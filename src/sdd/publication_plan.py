@@ -158,9 +158,9 @@ def _prepare(cfg, model, section_ids, impact, *, plan_only):
                     grounding_changed, changed = changes(saved['identity'], identity)
                     try:
                         statements = _validate_unit_response(cfg, model, reviewer, section, unit,
-                            saved['raw'], request.sources, request.passages, _unit_tag(section, unit),
+                            saved['raw'], request, _unit_tag(section, unit),
                             plan.policy['design_grounding'] and not grounding_changed,
-                            request.source_files, request.scopes, request.context_records, prior_answers=answers)
+                            prior_answers=answers)
                     except (ValueError, KeyError, TypeError):
                         if not (changed or grounding_changed):
                             raise

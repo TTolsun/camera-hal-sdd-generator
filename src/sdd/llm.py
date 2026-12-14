@@ -38,6 +38,12 @@ class Agent:
         self.last_receipt = None
         self.last_cli_attempt = None
 
+    def attempt_metadata(self):
+        """Journal fields for the latest attempt, including failed CLI calls."""
+        fields = {'receipt': str(self.last_receipt)} if self.last_receipt else {}
+        fields.update(self.last_cli_attempt or {})
+        return fields
+
     def chat(self, system: str, user: str, tag: str = "prompt", response_schema: dict | None = None) -> str:
         self._counter += 1
         self._transport_metadata = {}

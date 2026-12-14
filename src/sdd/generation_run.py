@@ -331,14 +331,15 @@ class Execution:
 
     def _dispatch(self, transport, system, user, **kwargs):
         from .execution_lock import lease
+        metadata = getattr(self.agent, 'attempt_metadata', None)
         if self.operation:
             import hashlib
             key = hashlib.sha256(self.operation.encode()).hexdigest()
             with lease(self.cfg, 'operation-'+key):
-                return self._chat(transport, system, user, **kwargs)
-        return self._chat(transport, system, user, **kwargs)
+                return self._chat(transport, system, user, attempt_metadata=metadata, **kwargs)
+        return self._chat(transport, system, user, attempt_metadata=metadata, **kwargs)
 
-    def _chat(self, transport, system, user, **kwargs):
+    def _chat(self, transport, system, user, *, attempt_metadata=None, **kwargs):
         if self.publication_contract:
             self.publication_contract.verify()
             self.publication_contract.verify_transport(transport)
@@ -385,11 +386,7 @@ class Execution:
         finally:
             self.cfg.agent.timeout_sec = timeout
             row['seconds'] = self.clock()-now
-            sender = getattr(transport, '__self__', None)
-            if getattr(sender, 'cfg', None) is self.cfg.agent:
-                if receipt := getattr(sender, 'last_receipt', None):
-                    row['receipt'] = str(receipt)
-                if record := getattr(sender, 'last_cli_attempt', None):
-                    row.update(record)
+            if attempt_metadata is not None:
+                row.update(attempt_metadata())
             self.report['current_task'] = previous_task
             self.persist()

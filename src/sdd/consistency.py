@@ -464,7 +464,7 @@ def _review_config(cfg):
     return selected
 
 
-@staged
+@staged(owns_execution=True)
 @locked('consistency')
 def audit(cfg, model, agent):
     from .generation_run import Execution

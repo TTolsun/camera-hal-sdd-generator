@@ -309,3 +309,27 @@ def test_cli_rejects_legacy_automation_command(tmp_cfg, tmp_path):
     tmp_cfg.agent.kind = 'cli'
     with pytest.raises(ValueError, match='agent.command'):
         _ask(tmp_cfg, 'prompt', {'command': ['hermes']}, tmp_path)
+
+
+def test_unknown_runner_is_never_treated_as_opencode(tmp_cfg):
+    from sdd.cli_agent import arguments, decode_response
+
+    tmp_cfg.agent.runner = 'unknown'
+    with pytest.raises(ValueError, match='agent.runner'):
+        arguments(tmp_cfg.agent)
+    with pytest.raises(ValueError, match='agent.runner'):
+        decode_response('unknown', '')
+
+
+def test_journal_accepts_explicit_attempt_metadata_without_a_bound_method(tmp_cfg):
+    from sdd.generation_run import Execution
+
+    class Transport:
+        chat = staticmethod(lambda system, user, **kwargs: 'answer')
+
+        def attempt_metadata(self):
+            return {'receipt': 'actual-attempt.json'}
+
+    execution = Execution(tmp_cfg, Transport())
+    assert execution.chat('system', 'user') == 'answer'
+    assert execution.report['calls'][0]['receipt'] == 'actual-attempt.json'

@@ -4,7 +4,7 @@ from __future__ import annotations
 from . import duplicates
 from .design_response import decode_unit, response_schema
 from .design_request import _unit_request, _unit_tag
-from .design_types import TopicPrompt, UnitResult
+from .design_types import TopicPrompt, UnitRequest, UnitResult
 from .llm import SCHEMA_KINDS
 from .design_trials import replay_unit, checkpoint
 
@@ -25,9 +25,9 @@ def _prior_decisions(model, section_id, answers, records):
     return '\n'.join(excerpts)[:1600]
 
 
-def _validate_unit_response(cfg, model, agent, section, topic, raw, sources, passages, tag,
-                            grounding, source_files, scopes, context_records, *, reviewer=None, prior_answers=None):
-    statements = decode_unit(model, section, topic, raw, sources, passages)
+def _validate_unit_response(cfg, model, agent, section, topic, raw, request: UnitRequest,
+                            tag, grounding, *, reviewer=None, prior_answers=None):
+    statements = decode_unit(model, section, topic, raw, request.sources, request.passages)
     if prior_answers is not None:
         prior = {tid: list(values) for tid, values in prior_answers.items()}
         repeated = duplicates.statement_findings(
@@ -41,8 +41,8 @@ def _validate_unit_response(cfg, model, agent, section, topic, raw, sources, pas
         # The existing grounding consumer needs only configuration and chat.
         from types import SimpleNamespace
         check_grounding(SimpleNamespace(cfg=cfg, agent=reviewer(agent) if reviewer else agent),
-                        topic, statements, sources, tag,
-                        source_files=source_files, source_scopes=scopes, context_records=context_records)
+                        topic, statements, request.sources, tag, source_files=request.source_files,
+                        source_scopes=request.scopes, context_records=request.context_records)
     return statements
 
 
@@ -100,8 +100,7 @@ def _retry_prompt(cfg, model, section, answers, context_records, focused_system,
 def _request_unit(cfg, model, agent, section, topic, prompt, grounding, archive, answers):
     focused_system, system, unit_policy = TopicPrompt(*prompt)
     request = _unit_request(model, section, topic, focused_system)
-    sources, source_files = request.sources, request.source_files
-    context_records, scopes = request.context_records, request.scopes
+    context_records = request.context_records
     passages, base_user = request.passages, request.user
     tag = _unit_tag(section, topic)
     schema = response_schema(topic, passages) if cfg.agent.kind in SCHEMA_KINDS else None
@@ -110,8 +109,8 @@ def _request_unit(cfg, model, agent, section, topic, prompt, grounding, archive,
     profile = dict(kind=cfg.agent.kind, runner=cfg.agent.runner, model=cfg.agent.model,
                    command=cfg.agent.identity_command, args=cfg.agent.args,
                    grounding_policy=policy_hash() if grounding else None)
-    diagnostic_context = dict(section=section['id'], topic=topic, sources=sources,
-                              scopes=scopes, source_commit=model.meta.get('source_commit'),
+    diagnostic_context = dict(section=section['id'], topic=topic, sources=request.sources,
+                              scopes=request.scopes, source_commit=model.meta.get('source_commit'),
                               system=system, unit_policy=unit_policy, profile=profile)
     rejected = rejected_reviews(tag, diagnostic_context)
     pending_checkpoint_raw, carried_receipts = None, []
@@ -139,8 +138,7 @@ def _request_unit(cfg, model, agent, section, topic, prompt, grounding, archive,
             checkpoint_review = ReviewAttempt(review_agent, rejected, profile) if grounding_changed else None
             try:
                 statements = _validate_unit_response(cfg, model, review_agent, section, topic,
-                    saved['raw'], sources, passages, tag, grounding, source_files, scopes,
-                    context_records, prior_answers=answers,
+                    saved['raw'], request, tag, grounding, prior_answers=answers,
                     reviewer=(lambda _: checkpoint_review) if checkpoint_review else None)
             except BaseException as exc:
                 if checkpoint_review is not None:
@@ -203,8 +201,8 @@ def _request_unit(cfg, model, agent, section, topic, prompt, grounding, archive,
         agent.receipts = carried_receipts
     replayed = replay_unit(archive, system, base_user, schema, tag, topic,
         lambda raw, reviewer: _validate_unit_response(cfg, model, agent,
-            section, topic, raw, sources, passages, tag + '_replay',
-            grounding, source_files, scopes, context_records, reviewer=reviewer, prior_answers=answers))
+            section, topic, raw, request, tag + '_replay',
+            grounding, reviewer=reviewer, prior_answers=answers))
     if replayed is not None:
         decision(agent, tag, 'replay-archive', dict(reason_codes=['historical-archive-passes-current-checks']),
                  stage='validated', origin=replayed.replayed)
@@ -240,8 +238,8 @@ def _request_unit(cfg, model, agent, section, topic, prompt, grounding, archive,
             draft_receipt = agent.receipts[-1] if len(agent.receipts) > receipt_count else None
         review_attempt = ReviewAttempt(agent, rejected, profile)
         try:
-            statements = _validate_unit_response(cfg, model, agent, section, topic, raw, sources, passages,
-                                                 f'{tag}_{attempt}', grounding, source_files, scopes, context_records,
+            statements = _validate_unit_response(cfg, model, agent, section, topic, raw, request,
+                                                 f'{tag}_{attempt}', grounding,
                                                  reviewer=lambda _: review_attempt, prior_answers=answers)
         except BaseException as exc:
             last = str(exc)

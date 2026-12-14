@@ -1,12 +1,15 @@
 """Execution observation above the independent input/configuration layer."""
 from contextlib import nullcontext
-from functools import wraps
+from functools import partial, wraps
 
 from .generation_run import observe, observed
 from .validation_stage import staged as input_stage
 
 
-def staged(function):
+def staged(function=None, *, owns_execution=False):
+    if function is None:
+        return partial(staged, owns_execution=owns_execution)
+
     @wraps(function)
     def verify_operation(*args, **kwargs):
         result = function(*args, **kwargs)
@@ -25,7 +28,7 @@ def staged(function):
     def wrapped(cfg, *args, **kwargs):
         # Audit owns an Execution with its explicitly independent review agent.
         model = args[0] if args and hasattr(args[0], 'evidence') else None
-        observation = observe(cfg, function.__name__, model) if function.__name__ != 'audit' else nullcontext()
+        observation = nullcontext() if owns_execution else observe(cfg, function.__name__, model)
         with observation:
             return checked(cfg, *args, **kwargs)
     return wrapped
