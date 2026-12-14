@@ -285,10 +285,6 @@ def match_entry(g: Graph, from_sig: str) -> tuple[FuncDef | None, str]:
     return None, f"같은 이름의 정의가 {len(candidates)}개라 고를 수 없습니다: {listed}"
 
 
-def find_entry(g: Graph, from_sig: str) -> FuncDef | None:
-    return match_entry(g, from_sig)[0]
-
-
 def trace(g: Graph, entry: FuncDef, depth: int) -> tuple[list[Message], int, int]:
     messages: list[Message] = []
     unresolved = 0

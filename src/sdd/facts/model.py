@@ -143,9 +143,6 @@ class KnowledgeModel:
                     out.add(m.loc.cite())
         return out
 
-    def cited_files(self) -> set[str]:
-        return {c.rsplit(":", 1)[0] for c in self.citations()}
-
     def classes_in_files(self, files: set[str]) -> list[ClassInfo]:
         """선언(.h) 또는 메서드 정의(.cpp)가 변경 파일에 있는 클래스."""
         out = []

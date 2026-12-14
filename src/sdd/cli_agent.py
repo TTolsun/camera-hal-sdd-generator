@@ -13,9 +13,7 @@ import re
 from contextlib import contextmanager
 from .trial_workspace import is_link
 from .cli_schema import schema_bytes, schema_hash, validate_original
-
-
-RUNNERS = ('hermes', 'opencode', 'claude', 'codex')
+from .config import RUNNERS
 
 
 def execution_profile(agent):
@@ -61,7 +59,7 @@ def failed_status(output):
 
 def command(cfg):
     if cfg.runner not in RUNNERS:
-        raise ValueError('agent.runner must be hermes, opencode, claude or codex')
+        raise ValueError(f"agent.runner must be one of {', '.join(RUNNERS)}")
     prefix = cfg.command or [cfg.runner]
     if any(not isinstance(a, str) or not a for a in [*prefix, *cfg.args]):
         raise ValueError('CLI command and args must contain nonempty strings')
@@ -165,6 +163,8 @@ def decode_response(runner, stdout):
         if not finished:
             raise ValueError('Codex final completion event is missing')
         return answer.strip(), metadata
+    if runner != 'opencode':
+        raise ValueError(f'Unsupported agent.runner: {runner}')
     parts, metadata, finished = [], {}, False
     for line in stdout.splitlines():
         event = json.loads(line)
@@ -215,8 +215,10 @@ def arguments(cfg, schema=None):
                 '-c', 'web_search="disabled"', '--json']
         if schema is not None:
             argv += ['--output-schema', 'response-schema.json']
-    else:
+    elif cfg.runner == 'opencode':
         argv = ['run', '--format', 'json']
+    else:
+        raise ValueError(f'Unsupported agent.runner: {cfg.runner}')
     if cfg.model:
         argv += ['--model', cfg.model]
     return argv + cfg.args

@@ -44,17 +44,6 @@ class SourceDetails:
         return '\n\n'.join(parts)
 
 
-def source_details(model: KnowledgeModel, section: str, topic: dict) -> str:
-    """Keep the original excerpt inspectable without mixing it with interpretation."""
-    parts = []
-    for source in topic.get("sources", []):
-        record = model.evidence.get(f"{section}/{topic['id']}/{source['id']}", {})
-        if record.get("status") != "available" or not record.get("text"):
-            continue
-        parts.append(_source_detail(record, str(source['id'])))
-    return "\n\n".join(parts)
-
-
 def _source_detail(record: dict, title: str) -> str:
     raw = record["text"]
     fence = "`" * max(3, 1 + max((len(m[0]) for m in re.finditer(r"`+", raw)), default=0))

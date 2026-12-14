@@ -320,8 +320,10 @@ class Execution:
                     print(f'중단 원인: {kind}. 기록을 보존한 뒤 같은 입력에서 재개할 명령 인자: '
                           + json.dumps(resume, ensure_ascii=False))
 
-    def chat(self, system, user, **kwargs):
-        return self._dispatch(self.agent.chat, system, user, **kwargs)
+    def chat(self, system, user, tag="prompt", response_schema=None, **kwargs):
+        if response_schema is not None:
+            kwargs['response_schema'] = response_schema
+        return self._dispatch(self.agent.chat, system, user, tag=tag, **kwargs)
 
     def fresh_chat(self, system, user, **kwargs):
         transport = getattr(self.agent, 'fresh_chat', self.agent.chat)
@@ -329,14 +331,15 @@ class Execution:
 
     def _dispatch(self, transport, system, user, **kwargs):
         from .execution_lock import lease
+        metadata = getattr(self.agent, 'attempt_metadata', None)
         if self.operation:
             import hashlib
             key = hashlib.sha256(self.operation.encode()).hexdigest()
             with lease(self.cfg, 'operation-'+key):
-                return self._chat(transport, system, user, **kwargs)
-        return self._chat(transport, system, user, **kwargs)
+                return self._chat(transport, system, user, attempt_metadata=metadata, **kwargs)
+        return self._chat(transport, system, user, attempt_metadata=metadata, **kwargs)
 
-    def _chat(self, transport, system, user, **kwargs):
+    def _chat(self, transport, system, user, *, attempt_metadata=None, **kwargs):
         if self.publication_contract:
             self.publication_contract.verify()
             self.publication_contract.verify_transport(transport)
@@ -383,11 +386,7 @@ class Execution:
         finally:
             self.cfg.agent.timeout_sec = timeout
             row['seconds'] = self.clock()-now
-            sender = getattr(transport, '__self__', None)
-            if getattr(sender, 'cfg', None) is self.cfg.agent:
-                if receipt := getattr(sender, 'last_receipt', None):
-                    row['receipt'] = str(receipt)
-                if record := getattr(sender, 'last_cli_attempt', None):
-                    row.update(record)
+            if attempt_metadata is not None:
+                row.update(attempt_metadata())
             self.report['current_task'] = previous_task
             self.persist()

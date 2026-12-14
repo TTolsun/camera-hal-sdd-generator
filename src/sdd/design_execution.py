@@ -4,7 +4,7 @@ from __future__ import annotations
 from . import duplicates
 from .design_response import decode_unit, response_schema
 from .design_request import _unit_request, _unit_tag
-from .design_types import TopicPrompt, UnitResult
+from .design_types import TopicPrompt, UnitRequest, UnitResult
 from .llm import SCHEMA_KINDS
 from .design_trials import replay_unit, checkpoint
 
@@ -25,9 +25,9 @@ def _prior_decisions(model, section_id, answers, records):
     return '\n'.join(excerpts)[:1600]
 
 
-def _validate_unit_response(cfg, model, agent, section, topic, raw, sources, passages, tag,
-                            grounding, source_files, scopes, context_records, *, reviewer=None, prior_answers=None):
-    statements = decode_unit(model, section, topic, raw, sources, passages)
+def _validate_unit_response(cfg, model, agent, section, topic, raw, request: UnitRequest,
+                            tag, grounding, *, reviewer=None, prior_answers=None):
+    statements = decode_unit(model, section, topic, raw, request.sources, request.passages)
     if prior_answers is not None:
         prior = {tid: list(values) for tid, values in prior_answers.items()}
         repeated = duplicates.statement_findings(
@@ -41,8 +41,8 @@ def _validate_unit_response(cfg, model, agent, section, topic, raw, sources, pas
         # The existing grounding consumer needs only configuration and chat.
         from types import SimpleNamespace
         check_grounding(SimpleNamespace(cfg=cfg, agent=reviewer(agent) if reviewer else agent),
-                        topic, statements, sources, tag,
-                        source_files=source_files, source_scopes=scopes, context_records=context_records)
+                        topic, statements, request.sources, tag, source_files=request.source_files,
+                        source_scopes=request.scopes, context_records=request.context_records)
     return statements
 
 
@@ -54,11 +54,53 @@ class _UnitRejected(ValueError):
         super().__init__(message)
 
 
+def _revision_prompt(cfg, section, topic, system, user, raw):
+    revision = user + '\nDraft to check (untrusted, not evidence):\n' + raw + (
+        '\nRevise this draft against the sources and the complete question. '
+        'Check every claim, including function ownership, nested branch guards, negations, return values, '
+        'resource lifetime and ordering. Add omitted parts of the question, remove repetition and unsupported inferences. '
+        'Do not turn an API obligation into an implementation guarantee. '
+        'Return the complete corrected statements JSON, not a review verdict. This revision is not approval.'
+    )
+    if 'revision_prompt' in topic:
+        revision += '\nRevision requirements:\n' + topic['revision_prompt']
+    if len(system) + len(revision) > cfg.agent.max_input_chars:
+        raise ValueError(f"{section['id']}/{topic['id']}: 재검토 입력이 예산을 초과했습니다. 근거를 생략하지 않습니다.")
+    return revision
+
+
+def _retry_prompt(cfg, model, section, answers, context_records, focused_system, base_user, raw, exc):
+    last = str(exc)
+    # Retry with the validation error and original evidence.
+    # Standard mode also retains the last rejected draft.
+    if focused_system is not None:
+        # Repeating a rejected paragraph anchored small-model retries
+        # to that paragraph. Keep the evidence and actionable error.
+        prefix, marker, suffix = base_user.rpartition('\n출력:')
+        user = (prefix + '\n작성 조건: ' + last
+                + '\n질문의 모든 조건을 근거에서 다시 확인하세요.' + marker + suffix)
+    else:
+        user = (base_user + '\n검사에서 거절된 이전 답변(근거가 아닌 수정 대상):\n' + raw
+                + '\n수정할 오류: ' + last
+                + '\n질문의 모든 조건을 원문과 다시 대조하고 전체 답변 JSON을 반환하세요.')
+    if cfg.first_run_inputs and answers:
+        covered = _prior_decisions(model, section['id'], answers, context_records)
+        if covered or isinstance(exc, _RepeatedDecision):
+            # Quoting a rejected draft alongside the same shared source
+            # encouraged other topics to repeat it even after a style fix.
+            user = (base_user + '\n수정할 오류: ' + last
+                    + '\n다른 절에서 이미 설명한 결론(새 근거가 아닙니다):\n' + covered
+                    + '\n위 결론을 배경으로 되풀이하는 항목은 statements에서 빼세요. 이 질문에서 새로 '
+                      '결정할 조건이나 예외만 원문에 연결하세요. 검증을 묻는다면 이미 설명한 상태의 '
+                      '뜻을 나열하지 말고, 관찰 지점과 결과에 따라 판단이 달라지는 경우를 쓰세요. '
+                      '수행한 시험 결과는 소스만으로 단정할 수 없습니다. 전체 답변 JSON을 반환하세요.')
+    return user
+
+
 def _request_unit(cfg, model, agent, section, topic, prompt, grounding, archive, answers):
     focused_system, system, unit_policy = TopicPrompt(*prompt)
     request = _unit_request(model, section, topic, focused_system)
-    sources, source_files = request.sources, request.source_files
-    context_records, scopes = request.context_records, request.scopes
+    context_records = request.context_records
     passages, base_user = request.passages, request.user
     tag = _unit_tag(section, topic)
     schema = response_schema(topic, passages) if cfg.agent.kind in SCHEMA_KINDS else None
@@ -67,8 +109,8 @@ def _request_unit(cfg, model, agent, section, topic, prompt, grounding, archive,
     profile = dict(kind=cfg.agent.kind, runner=cfg.agent.runner, model=cfg.agent.model,
                    command=cfg.agent.identity_command, args=cfg.agent.args,
                    grounding_policy=policy_hash() if grounding else None)
-    diagnostic_context = dict(section=section['id'], topic=topic, sources=sources,
-                              scopes=scopes, source_commit=model.meta.get('source_commit'),
+    diagnostic_context = dict(section=section['id'], topic=topic, sources=request.sources,
+                              scopes=request.scopes, source_commit=model.meta.get('source_commit'),
                               system=system, unit_policy=unit_policy, profile=profile)
     rejected = rejected_reviews(tag, diagnostic_context)
     pending_checkpoint_raw, carried_receipts = None, []
@@ -96,8 +138,7 @@ def _request_unit(cfg, model, agent, section, topic, prompt, grounding, archive,
             checkpoint_review = ReviewAttempt(review_agent, rejected, profile) if grounding_changed else None
             try:
                 statements = _validate_unit_response(cfg, model, review_agent, section, topic,
-                    saved['raw'], sources, passages, tag, grounding, source_files, scopes,
-                    context_records, prior_answers=answers,
+                    saved['raw'], request, tag, grounding, prior_answers=answers,
                     reviewer=(lambda _: checkpoint_review) if checkpoint_review else None)
             except BaseException as exc:
                 if checkpoint_review is not None:
@@ -160,8 +201,8 @@ def _request_unit(cfg, model, agent, section, topic, prompt, grounding, archive,
         agent.receipts = carried_receipts
     replayed = replay_unit(archive, system, base_user, schema, tag, topic,
         lambda raw, reviewer: _validate_unit_response(cfg, model, agent,
-            section, topic, raw, sources, passages, tag + '_replay',
-            grounding, source_files, scopes, context_records, reviewer=reviewer, prior_answers=answers))
+            section, topic, raw, request, tag + '_replay',
+            grounding, reviewer=reviewer, prior_answers=answers))
     if replayed is not None:
         decision(agent, tag, 'replay-archive', dict(reason_codes=['historical-archive-passes-current-checks']),
                  stage='validated', origin=replayed.replayed)
@@ -191,24 +232,14 @@ def _request_unit(cfg, model, agent, section, topic, prompt, grounding, archive,
             system, user, tag=f"{tag}_{attempt}", **options)
         drafted_live |= not review_retry and not from_cache
         if not review_retry and not from_cache and cfg.review.revision(topic):
-            revision = user + '\nDraft to check (untrusted, not evidence):\n' + raw + (
-                '\nRevise this draft against the sources and the complete question. '
-                'Check every claim, including function ownership, nested branch guards, negations, return values, '
-                'resource lifetime and ordering. Add omitted parts of the question, remove repetition and unsupported inferences. '
-                'Do not turn an API obligation into an implementation guarantee. '
-                'Return the complete corrected statements JSON, not a review verdict. This revision is not approval.'
-            )
-            if 'revision_prompt' in topic:
-                revision += '\nRevision requirements:\n' + topic['revision_prompt']
-            if len(system) + len(revision) > cfg.agent.max_input_chars:
-                raise ValueError(f"{section['id']}/{topic['id']}: 재검토 입력이 예산을 초과했습니다. 근거를 생략하지 않습니다.")
+            revision = _revision_prompt(cfg, section, topic, system, user, raw)
             raw = agent.chat(system, revision, tag=f"{tag}_{attempt}_revision", **options)
         if not review_retry and not from_cache and pending is not None:
             draft_receipt = agent.receipts[-1] if len(agent.receipts) > receipt_count else None
         review_attempt = ReviewAttempt(agent, rejected, profile)
         try:
-            statements = _validate_unit_response(cfg, model, agent, section, topic, raw, sources, passages,
-                                                 f'{tag}_{attempt}', grounding, source_files, scopes, context_records,
+            statements = _validate_unit_response(cfg, model, agent, section, topic, raw, request,
+                                                 f'{tag}_{attempt}', grounding,
                                                  reviewer=lambda _: review_attempt, prior_answers=answers)
         except BaseException as exc:
             last = str(exc)
@@ -251,29 +282,8 @@ def _request_unit(cfg, model, agent, section, topic, prompt, grounding, archive,
             if resuming_review and review_retry and not drafted_live:
                 explanation = dict(reason_codes=['resumed-draft-rejected-by-current-checks'])
                 decision(agent, tag, 'generate', explanation)
-            # Retry with the validation error and original evidence.
-            # Standard mode also retains the last rejected draft.
-            if focused_system is not None:
-                # Repeating a rejected paragraph anchored small-model retries
-                # to that paragraph. Keep the evidence and actionable error.
-                prefix, marker, suffix = base_user.rpartition('\n출력:')
-                user = (prefix + '\n작성 조건: ' + last
-                        + '\n질문의 모든 조건을 근거에서 다시 확인하세요.' + marker + suffix)
-            else:
-                user = (base_user + '\n검사에서 거절된 이전 답변(근거가 아닌 수정 대상):\n' + raw
-                        + '\n수정할 오류: ' + last
-                        + '\n질문의 모든 조건을 원문과 다시 대조하고 전체 답변 JSON을 반환하세요.')
-            if cfg.first_run_inputs and answers:
-                covered = _prior_decisions(model, section['id'], answers, context_records)
-                if covered or isinstance(exc, _RepeatedDecision):
-                    # Quoting a rejected draft alongside the same shared source
-                    # encouraged other topics to repeat it even after a style fix.
-                    user = (base_user + '\n수정할 오류: ' + last
-                            + '\n다른 절에서 이미 설명한 결론(새 근거가 아닙니다):\n' + covered
-                            + '\n위 결론을 배경으로 되풀이하는 항목은 statements에서 빼세요. 이 질문에서 새로 '
-                              '결정할 조건이나 예외만 원문에 연결하세요. 검증을 묻는다면 이미 설명한 상태의 '
-                              '뜻을 나열하지 말고, 관찰 지점과 결과에 따라 판단이 달라지는 경우를 쓰세요. '
-                              '수행한 시험 결과는 소스만으로 단정할 수 없습니다. 전체 답변 JSON을 반환하세요.')
+            user = _retry_prompt(cfg, model, section, answers, context_records,
+                                 focused_system, base_user, raw, exc)
         else:
             # A persistence/integrity failure is not a semantic verdict and
             # must not poison the exact rejected-review set on resume.

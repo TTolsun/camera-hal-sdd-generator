@@ -6,7 +6,8 @@ from pathlib import PurePosixPath as Path
 
 from .change_kind import CXX_SUFFIXES
 from .facts.model import KnowledgeModel
-from .matching import is_anonymous, match_any, matches_symbol, package_of, package_selected, watches
+from .matching import is_anonymous, match_any, matches_symbol, watches
+from .generation.selection import class_selected, indexed_package, package_in_scope
 
 
 def _select_sections(kind: str, name: str, snapshot: KnowledgeModel, sections: list[dict],
@@ -16,26 +17,20 @@ def _select_sections(kind: str, name: str, snapshot: KnowledgeModel, sections: l
         section_kind = section.get("kind", "prose")
         facts = section.get("facts", {})
         if kind == "class" and section_kind in ("prose", "per-package"):
-            if not matches_symbol(name, facts.get("classes") or []):
+            if not class_selected(name, section):
                 continue
             if section_kind == "per-package":
                 # 패키지 문서는 facts.packages 로 고른 패키지의 클래스만 싣는다. 실리지 않는 클래스를
                 # 다룬다고 보면 범위 누락이 감춰진다.
                 owners = [n for n, p in snapshot.packages.items() if name in p.classes]
-                pkg_pats = facts.get("packages") or []
-                if not owners or (pkg_pats and not any(package_selected(n, pkg_pats) for n in owners)):
+                if not any(package_in_scope(n, section) for n in owners):
                     continue
         elif kind == "function" and section_kind == "prose":
             if not matches_symbol(name, facts.get("functions") or []):
                 continue
         elif kind == "function" and section_kind == "per-package":
-            # 패키지 색인은 함수도 선언 파일의 패키지로 묶어 싣는다(generate._per_package 와 같은 규칙).
-            if not matches_symbol(name, facts.get("functions") or []):
-                continue
             entity = snapshot.functions.get(name)
-            loc = entity and (entity.loc or entity.def_loc)
-            pkg_pats = facts.get("packages") or []
-            if not loc or (pkg_pats and not package_selected(package_of(loc.file, package_depth), pkg_pats)):
+            if entity is None or indexed_package(entity, section, package_depth) is None:
                 continue
         else:
             continue

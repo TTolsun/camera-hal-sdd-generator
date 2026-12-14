@@ -160,7 +160,7 @@ def build_site(cfg: Config, out: Path, render, mermaid_src: str | None) -> Path:
         code_root = Path(__file__).parent
         engine = {p.name: digest(p) for p in [code_root / "diagrams.py", code_root / "visuals.py", code_root / "export_site.py",
                                             code_root / "document_health.py", code_root / "evidence_navigation.py",
-                                            code_root / "site_localization.py", code_root / "site_markdown.py",
+                                            code_root / "site_config.py", code_root / "site_localization.py", code_root / "site_markdown.py",
                                             code_root / "source_links.py", code_root / "glossary.py",
                                             code_root / "index_navigation.py", code_root / "reading_cleanup.py",
                                             code_root / "document_metadata.py", code_root / "scenario_document.py",
@@ -185,6 +185,8 @@ def build_site(cfg: Config, out: Path, render, mermaid_src: str | None) -> Path:
                                             code_root / "design_execution.py", code_root / "design_trials.py",
                                             code_root / "design_compat.py",
                                             Path(__file__)]}
+        engine.update({p.relative_to(code_root).as_posix(): digest(p)
+                       for p in sorted((code_root / 'generation').rglob('*.py'))})
         from .diagrams import POLICY_VERSION
         data = {"schema": 1, "diagram_policy": POLICY_VERSION, "inputs": inputs, "engine": engine,
                 "dependencies": {name: version(name) for name in ("Markdown", "pymdown-extensions", "PyYAML", "html5lib")},

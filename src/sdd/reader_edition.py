@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from . import site_config
+
 from dataclasses import dataclass
 import hashlib
 import html
@@ -454,14 +456,11 @@ def _shell(raw, source, current, prefix, edition, language, *, archived=False):
     navigation = _navigation(edition, prefix, language, current) if not archived else ''
     document = document[:menu.start()] + menu[1] + '<nav aria-label="' + menu[2] + '">' + (
         navigation) + '</nav>' + document[menu.end():]
-    config = _part(r'<script id="site-config" type="application/json">(.+?)</script>', document,
-                   'site config')
-    settings = json.loads(config[1])
+    settings, body = site_config.read(document, current)
     settings['root'] = _href(prefix + 'index.html', current).removesuffix('index.html') or './'
     if not archived:
         settings.pop('index', None)
-    encoded = json.dumps(settings, ensure_ascii=False).replace('<', '\\u003c')
-    document = document[:config.start(1)] + encoded + document[config.end(1):]
+    document = site_config.replace(document, body, settings)
     if archived:
         document = document.replace('</head>', '<meta name="robots" content="noindex"></head>', 1)
     if prefix or '<html lang="ko">' in raw:

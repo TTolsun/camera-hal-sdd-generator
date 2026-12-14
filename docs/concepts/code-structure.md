@@ -8,15 +8,17 @@ SOLID 원칙 중 단일 책임과 의존 방향을 우선 적용합니다. 실�
 | `document_metadata.py` | 수동 Markdown의 근거 메타데이터와 생성 방식·검증 범위 표시를 관리합니다. |
 | `scenario_document.py` | 시나리오 facts를 주요 확인 지점·호출 경계·접을 수 있는 전체 기록으로 구성합니다. 실행 순서를 추정하지 않습니다. |
 | `generate.py` | 문서 종류별 조립과 생성 순서를 관리합니다. |
-| `narration.py`, `prompting.py` | 작은 `ChatPort` 계약으로 모델을 호출하고 예산·재시도·문장 검사를 적용합니다. |
-| `fact_presenter.py` | 이미 추출된 facts에서 표를 만듭니다. Git·모델·출력 파일에 접근하지 않습니다. |
-| `page_writer.py` | Markdown 레이아웃·메타데이터·파일 출력을 관리합니다. |
+| `generation/selection.py` | 계획과 실행에 앞서 요청 ID와 소스 커밋을 검사하고 문서·심볼·패키지 선택 규칙을 공유합니다. |
+| `generation/narration.py`, `prompting.py` | 작은 `ChatPort` 계약으로 모델을 호출하고 예산·재시도·문장 검사를 적용합니다. |
+| `generation/fact_presenter.py` | 이미 추출된 facts에서 표를 만듭니다. Git·모델·출력 파일에 접근하지 않습니다. |
+| `generation/page_writer.py` | Markdown 레이아웃·메타데이터·파일 출력을 관리합니다. |
 | `contract_schema.py`, `reader_profiles.py` | 문서 설정과 독자별 필수 질문을 검사합니다. |
 | `evidence.py` | 고정 커밋에서 발췌하고 설명과 소스 지문을 대조합니다. |
 | `design_contracts.py` | 필수 질문과 답변·근거 연결을 판정합니다. 렌더러에 의존하지 않습니다. |
 | `contract_render.py` | 질문별 검증표와 페이지마다 중복을 제거한 원문 보기를 만듭니다. |
 | `state_io.py` | 자동 실행과 유휴 검토가 공유하는 상태를 원자적으로 저장합니다. |
 | `localization_cli.py` | 번역 카탈로그 갱신 명령에서 사이트 렌더링과 번역 모듈을 연결합니다. |
+| `site_config.py` | 일반 페이지·영문판·독자용 판본·전체 문서가 공유하는 설정 블록을 검사하고 JSON을 HTML에 안전하게 삽입합니다. |
 | `site_markdown.py` | 사이트와 표시 문장 대조가 공유하는 Markdown·인용 링크·표의 렌더링을 담당합니다. `export_site`와 `consistency`에서 사용하며 생성·재사용의 순수 판정 계층은 가져오지 않습니다. |
 | `config.py` | YAML 병합·경로 해석과 책임별 설정 객체를 제공합니다. 옵션 검증은 기존 소비 시점에 수행하며, 새 필수 키를 추가하지 않습니다. |
 | `generated_design.py` | 생성 순서·검증된 원고 재사용·최종 artifact 조립과 게시 재검증을 연결합니다. 기존 함수 import와 네 항목 반환 계약을 유지합니다. |

@@ -348,6 +348,26 @@ def inventory_page(source, page, options, *, source_commit='', root=None, draft=
         return document
 
     doc = read_document(source, page)
+    rows = _collect_items(doc, page, root, options, draft, section_relative)
+    by_id = {row['id']: row for row in rows}
+    window_hashes, window_references = {}, {}
+    # Compute children first. Their fingerprints are part of the parent identity.
+    for row in reversed(rows):
+        _classify_item(row, options)
+        _bind_sources(row, doc, page, root, read_document, comparison_transform,
+                      section_relative, window_hashes, window_references)
+        _bind_figures(row, page, root, draft)
+        row['source_commit'] = source_commit
+        row['fingerprint'] = digest({**row, 'child_fingerprints': [by_id[c]['fingerprint'] for c in row['children']],
+                                     'policy': {k: options[k] for k in ('thresholds', 'signals', 'style_policy')}, 'version': 1})
+        row['status'] = 'unreviewed'
+        row['reason'] = options['deferred_pages'].get(page, 'No current item review; candidate heuristics are not acceptance')
+        row['source_windows'] = []
+        row['unreviewed_scope'] = ['Meaning, visualization suitability and source grounding have not been reviewed']
+    return rows
+
+
+def _collect_items(doc, page, root, options, draft, section_relative):
     readable = without_navigation(doc.root)
     articles = list(readable.all('article'))
     if len(articles) != 1:
@@ -373,7 +393,6 @@ def inventory_page(source, page, options, *, source_commit='', root=None, draft=
     presentation = paths(readable, section_relative=section_relative)
     html = next(doc.root.all('html'), Node('html'))
     lang = html.attrs.get('lang', 'ko')
-    thresholds = options['thresholds'].get(lang, options['thresholds']['default'])
     rows, stack, seen = [], [], set()
     active = None
     visual_owner, visual_stack = None, None
@@ -592,148 +611,149 @@ def inventory_page(source, page, options, *, source_commit='', root=None, draft=
     walk(reading)
     if active is not None:
         raise ValueError('Unclosed visualization marker: '+page)
-    by_id = {row['id']: row for row in rows}
-    window_hashes, window_references = {}, {}
-    for row in reversed(rows):
-        if row['loose_text']:
-            row['paragraphs'].append(' '.join(' '.join(row['loose_text']).split()))
-        body = '\n\n'.join(row['paragraphs'])
-        text = row['title']+'\n'+body+'\n'+'\n'.join(row['tables'])
-        row['body'] = body
-        row['body_chars'], row['paragraph_count'] = len(body), len(row['paragraphs'])
-        row['complexity_signals'] = [name for name, pattern in options['signals'].items() if re.search(pattern, text, re.I)]
-        row['candidate_reasons'] = (['long_explanation'] if len(body) >= thresholds['chars'] else [])
-        if len(row['paragraphs']) >= thresholds['paragraphs']:
-            row['candidate_reasons'].append('multiple_paragraphs')
-        if row['complexity_signals']:
-            row['candidate_reasons'].append('possible_complexity')
-        row['table_count'] = len(row['tables'])
-        row['figures'] = [{**f, 'sha256': digest(f)} for f in row['figures']]
-        row['available_source_windows'] = sorted(set(row['available_source_windows']))
-        document_hash = digest(dict(title=row['title'], body=body, tables=row['tables'], content_blocks=row['content_blocks']))
-        row['source_window_hashes'] = {'item:'+row['id']: document_hash}
-        if row['anchor']:
-            row['source_window_hashes'][row['id']] = document_hash
-        row['unresolved_source_windows'] = []
-        row['source_window_references'] = {}
-        for href in row['available_source_windows']+[u for f in row['figures'] for u in f['evidence']]:
-            parts = urlsplit(href)
-            if not parts.scheme and not parts.netloc and parts.path and not parts.fragment:
-                target = posixpath.normpath(posixpath.join(posixpath.dirname(page), unquote(parts.path)))
-                if root is None:
-                    row['unresolved_source_windows'].append(href)
-                    continue
-                path = owned_path(root, target)
-                if not path.is_file():
-                    row['unresolved_source_windows'].append(href)
-                    continue
-                identity = path.read_bytes().hex()
-                if comparison_transform is not None and path.suffix == '.html':
-                    # Comparison only: the same normalized tree as fragment links use below.
-                    identity = canonical(read_document(path.read_text(encoding='utf-8'), target).root)
-                row['source_window_hashes'][target] = digest(identity)
+    return rows
+
+
+def _classify_item(row, options):
+    thresholds = options['thresholds'].get(row['language'], options['thresholds']['default'])
+    if row['loose_text']:
+        row['paragraphs'].append(' '.join(' '.join(row['loose_text']).split()))
+    body = '\n\n'.join(row['paragraphs'])
+    text = row['title']+'\n'+body+'\n'+'\n'.join(row['tables'])
+    row['body'] = body
+    row['body_chars'], row['paragraph_count'] = len(body), len(row['paragraphs'])
+    row['complexity_signals'] = [name for name, pattern in options['signals'].items() if re.search(pattern, text, re.I)]
+    row['candidate_reasons'] = (['long_explanation'] if len(body) >= thresholds['chars'] else [])
+    if len(row['paragraphs']) >= thresholds['paragraphs']:
+        row['candidate_reasons'].append('multiple_paragraphs')
+    if row['complexity_signals']:
+        row['candidate_reasons'].append('possible_complexity')
+    row['table_count'] = len(row['tables'])
+    row['figures'] = [{**f, 'sha256': digest(f)} for f in row['figures']]
+    row['available_source_windows'] = sorted(set(row['available_source_windows']))
+    document_hash = digest(dict(title=row['title'], body=body, tables=row['tables'], content_blocks=row['content_blocks']))
+    row['source_window_hashes'] = {'item:'+row['id']: document_hash}
+    if row['anchor']:
+        row['source_window_hashes'][row['id']] = document_hash
+    row['unresolved_source_windows'] = []
+    row['source_window_references'] = {}
+
+
+def _bind_sources(row, doc, page, root, read_document, comparison_transform,
+                  section_relative, window_hashes, window_references):
+    for href in row['available_source_windows']+[u for f in row['figures'] for u in f['evidence']]:
+        parts = urlsplit(href)
+        if not parts.scheme and not parts.netloc and parts.path and not parts.fragment:
+            target = posixpath.normpath(posixpath.join(posixpath.dirname(page), unquote(parts.path)))
+            if root is None:
+                row['unresolved_source_windows'].append(href)
                 continue
-            if not parts.scheme and not parts.netloc and parts.fragment:
-                fragment = parts.fragment
-                target = posixpath.normpath(posixpath.join(posixpath.dirname(page), unquote(parts.path))) if parts.path else page
-                key = target+'#'+fragment
-                if key not in window_hashes:
-                    if target == page:
-                        selected = source_window(doc, fragment, root=root, page=page, presentation=True,
-                                                 section_relative=section_relative)
-                        window_hashes[key] = digest(selected)
-                        window_references[key] = json.loads(selected.rsplit(WINDOW_BINDING, 1)[1])['references']
-                    elif root is not None:
-                        path = owned_path(root, target)
-                        if not path.is_file():
-                            row['unresolved_source_windows'].append(href)
-                            continue
-                        raw = path.read_text(encoding='utf-8')
-                        if path.suffix == '.html':
-                            document = read_document(raw, target)
-                            selected = source_window(document, fragment, root=root, page=target, presentation=True,
-                                                     section_relative=section_relative)
-                        else:
-                            lines = re.fullmatch(r'L([1-9][0-9]*)(?:-L([1-9][0-9]*))?', unquote(fragment))
-                            if not lines:
-                                row['unresolved_source_windows'].append(href)
-                                continue
-                            first = int(lines[1])
-                            last = int(lines[2] or lines[1])
-                            if first > last or last > len(raw.splitlines()):
-                                raise ValueError('Source window line range is invalid: '+key)
-                        # Keep the existing conservative cross-file byte pin.
-                        # The separately supplied selected window is the actual
-                        # review scope; a file hash never claims whole-file review.
-                        file_identity = path.read_bytes().hex()
-                        if path.suffix == '.html':
-                            if comparison_transform is not None:
-                                # Keep the complete HTML tree, including the
-                                # page outside the selected evidence window.
-                                file_identity = canonical(document.root)
-                            file_identity = [file_identity, selected]
-                        window_hashes[key] = digest(file_identity)
-                        window_references[key] = json.loads(selected.rsplit(WINDOW_BINDING, 1)[1])['references'] if path.suffix == '.html' else []
-                    else:
+            path = owned_path(root, target)
+            if not path.is_file():
+                row['unresolved_source_windows'].append(href)
+                continue
+            identity = path.read_bytes().hex()
+            if comparison_transform is not None and path.suffix == '.html':
+                # Comparison only: the same normalized tree as fragment links use below.
+                identity = canonical(read_document(path.read_text(encoding='utf-8'), target).root)
+            row['source_window_hashes'][target] = digest(identity)
+            continue
+        if not parts.scheme and not parts.netloc and parts.fragment:
+            fragment = parts.fragment
+            target = posixpath.normpath(posixpath.join(posixpath.dirname(page), unquote(parts.path))) if parts.path else page
+            key = target+'#'+fragment
+            if key not in window_hashes:
+                if target == page:
+                    selected = source_window(doc, fragment, root=root, page=page, presentation=True,
+                                             section_relative=section_relative)
+                    window_hashes[key] = digest(selected)
+                    window_references[key] = json.loads(selected.rsplit(WINDOW_BINDING, 1)[1])['references']
+                elif root is not None:
+                    path = owned_path(root, target)
+                    if not path.is_file():
                         row['unresolved_source_windows'].append(href)
                         continue
-                row['source_window_hashes'][key] = window_hashes[key]
-                row['source_window_references'][key] = window_references[key]
-            elif parts.scheme or parts.netloc:
-                row['unresolved_source_windows'].append(href)
-        for figure in row['figures']:
-            figure['download_bindings'] = []
-            for href in figure.get('downloads', []):
-                url = urlsplit(href)
-                if url.scheme or url.netloc or url.query or url.fragment or not url.path:
-                    raise ValueError('Unsupported visualization download: '+href)
-                name = posixpath.normpath(posixpath.join(posixpath.dirname(page), unquote(url.path)))
-                expected = figure['source']+'\n'  # Exporter's explicit UTF-8/LF serialization.
-                if draft:
-                    figure['download_bindings'].append(dict(path=name, kind='derived-after-draft', source_sha256=digest(expected)))
-                else:
-                    if root is None:
-                        raise ValueError('Visualization download needs a publication root: '+href)
-                    path = owned_path(root, name)
-                    if not path.is_file() or path.read_bytes() != expected.encode('utf-8'):
-                        raise ValueError('Visualization download missing or differs from inline figure: '+href)
-                    figure['download_bindings'].append(dict(path=name, kind='published-file', sha256=hashlib.sha256(path.read_bytes()).hexdigest()))
-            selected_evidence, convenience = [], []
-            for href in figure['evidence']:
-                url = urlsplit(href)
-                binding = None
-                if (url.scheme or url.netloc) and href in figure.get('convenience_designations', []):
-                    for group in figure.get('evidence_groups', []):
-                        if href not in group:
+                    raw = path.read_text(encoding='utf-8')
+                    if path.suffix == '.html':
+                        document = read_document(raw, target)
+                        selected = source_window(document, fragment, root=root, page=target, presentation=True,
+                                                 section_relative=section_relative)
+                    else:
+                        lines = re.fullmatch(r'L([1-9][0-9]*)(?:-L([1-9][0-9]*))?', unquote(fragment))
+                        if not lines:
+                            row['unresolved_source_windows'].append(href)
                             continue
-                        for local in group:
-                            loc = urlsplit(local)
-                            if loc.scheme or loc.netloc:
-                                continue
-                            name = posixpath.normpath(posixpath.join(posixpath.dirname(page), unquote(loc.path))) if loc.path else page
-                            key = name+('#'+loc.fragment if loc.fragment else '')
-                            if href in row['source_window_references'].get(key, []):
-                                binding = dict(url=href, local_window=key, local_sha256=row['source_window_hashes'][key], external_fetched=False)
-                                break
-                        if binding:
-                            break
-                if binding:
-                    convenience.append(binding)
-                    row['unresolved_source_windows'] = [u for u in row['unresolved_source_windows'] if u != href]
+                        first = int(lines[1])
+                        last = int(lines[2] or lines[1])
+                        if first > last or last > len(raw.splitlines()):
+                            raise ValueError('Source window line range is invalid: '+key)
+                    # Keep the existing conservative cross-file byte pin.
+                    # The separately supplied selected window is the actual
+                    # review scope; a file hash never claims whole-file review.
+                    file_identity = path.read_bytes().hex()
+                    if path.suffix == '.html':
+                        if comparison_transform is not None:
+                            # Keep the complete HTML tree, including the
+                            # page outside the selected evidence window.
+                            file_identity = canonical(document.root)
+                        file_identity = [file_identity, selected]
+                    window_hashes[key] = digest(file_identity)
+                    window_references[key] = json.loads(selected.rsplit(WINDOW_BINDING, 1)[1])['references'] if path.suffix == '.html' else []
                 else:
-                    selected_evidence.append(href)
-            figure['evidence'] = selected_evidence
-            figure['convenience_links'] = convenience
-            figure.pop('sha256', None)
-            figure['sha256'] = digest(figure)
-        row['source_commit'] = source_commit
-        row['fingerprint'] = digest({**row, 'child_fingerprints': [by_id[c]['fingerprint'] for c in row['children']],
-                                     'policy': {k: options[k] for k in ('thresholds', 'signals', 'style_policy')}, 'version': 1})
-        row['status'] = 'unreviewed'
-        row['reason'] = options['deferred_pages'].get(page, 'No current item review; candidate heuristics are not acceptance')
-        row['source_windows'] = []
-        row['unreviewed_scope'] = ['Meaning, visualization suitability and source grounding have not been reviewed']
-    return rows
+                    row['unresolved_source_windows'].append(href)
+                    continue
+            row['source_window_hashes'][key] = window_hashes[key]
+            row['source_window_references'][key] = window_references[key]
+        elif parts.scheme or parts.netloc:
+            row['unresolved_source_windows'].append(href)
+
+
+def _bind_figures(row, page, root, draft):
+    for figure in row['figures']:
+        figure['download_bindings'] = []
+        for href in figure.get('downloads', []):
+            url = urlsplit(href)
+            if url.scheme or url.netloc or url.query or url.fragment or not url.path:
+                raise ValueError('Unsupported visualization download: '+href)
+            name = posixpath.normpath(posixpath.join(posixpath.dirname(page), unquote(url.path)))
+            expected = figure['source']+'\n'  # Exporter's explicit UTF-8/LF serialization.
+            if draft:
+                figure['download_bindings'].append(dict(path=name, kind='derived-after-draft', source_sha256=digest(expected)))
+            else:
+                if root is None:
+                    raise ValueError('Visualization download needs a publication root: '+href)
+                path = owned_path(root, name)
+                if not path.is_file() or path.read_bytes() != expected.encode('utf-8'):
+                    raise ValueError('Visualization download missing or differs from inline figure: '+href)
+                figure['download_bindings'].append(dict(path=name, kind='published-file', sha256=hashlib.sha256(path.read_bytes()).hexdigest()))
+        selected_evidence, convenience = [], []
+        for href in figure['evidence']:
+            url = urlsplit(href)
+            binding = None
+            if (url.scheme or url.netloc) and href in figure.get('convenience_designations', []):
+                for group in figure.get('evidence_groups', []):
+                    if href not in group:
+                        continue
+                    for local in group:
+                        loc = urlsplit(local)
+                        if loc.scheme or loc.netloc:
+                            continue
+                        name = posixpath.normpath(posixpath.join(posixpath.dirname(page), unquote(loc.path))) if loc.path else page
+                        key = name+('#'+loc.fragment if loc.fragment else '')
+                        if href in row['source_window_references'].get(key, []):
+                            binding = dict(url=href, local_window=key, local_sha256=row['source_window_hashes'][key], external_fetched=False)
+                            break
+                    if binding:
+                        break
+            if binding:
+                convenience.append(binding)
+                row['unresolved_source_windows'] = [u for u in row['unresolved_source_windows'] if u != href]
+            else:
+                selected_evidence.append(href)
+        figure['evidence'] = selected_evidence
+        figure['convenience_links'] = convenience
+        figure.pop('sha256', None)
+        figure['sha256'] = digest(figure)
 
 
 def inspect_site(root, options, *, manifest=None, source_commit='', section_relative=False,

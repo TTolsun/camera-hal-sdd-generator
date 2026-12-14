@@ -5,6 +5,8 @@ intact. Missing text or stale page hashes abort the staged build.
 """
 from __future__ import annotations
 
+from . import site_config
+
 import hashlib
 import html
 import json
@@ -265,15 +267,15 @@ def localize_site(cfg, out: Path) -> None:
                 href += '#' + parts.fragment
             return f'{attr}="{html.escape(href, quote=True)}"'
         english = re.sub(r'(href|src)="([^"]+)"', shared, english)
-        def config(match):
-            data = json.loads(match[1])
+        # Standalone, script-free documents also support translated search.
+        if re.search(r'<script\b', english, re.I):
+            data, body = site_config.read(english, rel)
             data['language'] = 'en'
             if 'terms' in data and terms_version:
                 data['terms'] = terms_version
             if not urlsplit(data['mermaid']).scheme and not data['mermaid'].startswith('/'):
                 data['mermaid'] = '../' + data['mermaid']
-            return '<script id="site-config" type="application/json">' + json.dumps(data, ensure_ascii=False).replace('<', '\\u003c') + '</script>'
-        english = re.sub(r'<script id="site-config" type="application/json">(.*?)</script>', config, english, flags=re.S)
+            english = site_config.replace(english, body, data)
         english = english.replace('<article>', '<p class="translation-note">English translation · human review pending. Review states below refer to the Korean source.</p><article>', 1)
         dest = out / 'en' / rel
         dest.parent.mkdir(parents=True, exist_ok=True)

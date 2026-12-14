@@ -18,7 +18,7 @@ from .budget import fit
 from .config import load
 from .evidence import collect, topic_blocks
 from .facts.model import KnowledgeModel
-from .narration import Narrator
+from .generation.narration import Narrator
 from .llm import Agent, AgentError
 
 

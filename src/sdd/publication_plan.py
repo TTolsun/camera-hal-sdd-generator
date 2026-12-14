@@ -5,6 +5,7 @@ import json
 import re
 
 from .config import load, section_output
+from .generation.selection import section_selected
 from .state_io import save
 from .validation_stage import current, load_json, read_bytes, read_text, staged as input_staged
 from .validation_execution import staged
@@ -96,13 +97,12 @@ def preview(cfg, model, section_ids=None, impact=None):
 
 def _prepare(cfg, model, section_ids, impact, *, plan_only):
     from . import generated_design
-    from .design_request import prepare_requests, reusable_prefixes, _design_units
-    from .design_reuse import reusable
-    from .design_response import _validate_retained, response_schema
+    from .design_request import _design_units
+    from .design_response import response_schema
     from .design_checkpoint import PendingReview, store_for, changes
     from .design_execution import _validate_unit_response
     from .design_request import _unit_request, _unit_tag
-    from . import cli_agent, duplicates, generated_visuals
+    from . import cli_agent, generated_visuals
     from .consistency import groups, _review_config
     baseline = check_baseline(cfg)
     from .generation_run import observed
@@ -110,13 +110,12 @@ def _prepare(cfg, model, section_ids, impact, *, plan_only):
     contract = getattr(execution, 'publication_contract', None) if execution else None
     if contract:
         contract.select(model, [s['id'] for s in cfg.sections()
-            if (not section_ids or s['id'] in section_ids) and (not impact or s['id'] in impact.sections)])
+            if section_selected(s['id'], section_ids, impact)])
     check_catalog(cfg)
     check_reports(cfg, 'before-generation')
     selected, units, visuals, carryover = [], [], [], []
     for section in cfg.sections():
-        if ((section_ids and section['id'] not in section_ids)
-                or (impact and section['id'] not in impact.sections)):
+        if not section_selected(section['id'], section_ids, impact):
             carryover.append(dict(section=section['id'], document=section_output(section),
                                   reason='outside selected impact; current evidence must be revalidated'))
             continue
@@ -137,14 +136,7 @@ def _prepare(cfg, model, section_ids, impact, *, plan_only):
         from .design_response import preflight
         preflight(model, section)
         previous = read_text(path) if impact and path.exists() else None
-        plan = prepare_requests(cfg, model, section, previous)
-        retained, _ = reusable(model, section, plan.previous, plan.inputs, _validate_retained,
-                               compatible_inputs=plan.compatible_inputs)
-        for tid in duplicates.repeated_topics(model, section, retained):
-            retained.pop(tid)
-        _, prefixes = reusable_prefixes(cfg, model, section, plan, retained, _validate_retained)
-        for tid in duplicates.repeated_topics(model, section, {**retained, **prefixes}):
-            prefixes.pop(tid, None)
+        plan, retained, _, _, prefixes = generated_design.prepare_reuse(cfg, model, section, previous)
         retained_parts = {topic: {row['part_id'] for row in rows} for topic, rows in prefixes.items()}
         answers = {tid: list(values) for tid, values in {**retained, **prefixes}.items()}
         pending = []
@@ -166,9 +158,9 @@ def _prepare(cfg, model, section_ids, impact, *, plan_only):
                     grounding_changed, changed = changes(saved['identity'], identity)
                     try:
                         statements = _validate_unit_response(cfg, model, reviewer, section, unit,
-                            saved['raw'], request.sources, request.passages, _unit_tag(section, unit),
+                            saved['raw'], request, _unit_tag(section, unit),
                             plan.policy['design_grounding'] and not grounding_changed,
-                            request.source_files, request.scopes, request.context_records, prior_answers=answers)
+                            prior_answers=answers)
                     except (ValueError, KeyError, TypeError):
                         if not (changed or grounding_changed):
                             raise

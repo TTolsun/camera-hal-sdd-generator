@@ -93,12 +93,13 @@ def test_raw_configuration_access_stays_at_documented_boundaries():
                     'reader_loop': {'record'}, 'repair_reader': {'record'},
                     'cli_checkpoint': {'row', 'record'}, 'design_checkpoint': {'record'},
                     'translation_provenance': {'record'}}  # CallRecord.raw, not configuration.
-    for path in root.glob('*.py'):
+    for path in root.rglob('*.py'):
+        module = path.relative_to(root).with_suffix('').as_posix()
         accesses = [n for n in ast.walk(ast.parse(path.read_text(encoding='utf-8')))
                     if isinstance(n, ast.Attribute) and n.attr == 'raw'
                     and not (isinstance(n.value, ast.Name)
-                             and n.value.id in receipt_text.get(path.stem, set()))]
-        assert len(accesses) <= limits.get(path.stem, 0), (path.name, [n.lineno for n in accesses])
+                             and n.value.id in receipt_text.get(module, set()))]
+        assert len(accesses) <= limits.get(module, 0), (path.name, [n.lineno for n in accesses])
 
 
 def test_generation_core_does_not_interpret_transport_protocol_or_trial_storage():

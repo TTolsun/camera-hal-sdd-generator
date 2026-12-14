@@ -221,7 +221,7 @@ def test_per_package_regenerates_reused_section_with_broken_citations(tmp_cfg, s
 
 def test_impact_limits_regeneration(tmp_cfg, sample_model):
     agent = Agent(tmp_cfg.agent)
-    report = compute(tmp_cfg, sample_model, ["pipeline/PipeThread.h"], base="a", head="b")
+    report = compute(tmp_cfg, sample_model, ["pipeline/PipeThread.h"], base="a", head=sample_model.meta["source_commit"])
     written = Generator(tmp_cfg, sample_model, agent).run(impact=report)
     names = {p.name for p in written}
     assert "threading.md" in names and "overview.md" in names
@@ -233,7 +233,7 @@ def test_manual_page_evidence_files_flagged(tmp_cfg, sample_model):
     page.parent.mkdir(parents=True, exist_ok=True)
     page.write_text("---\nstatus: ok\nkind: manual\nevidence_files:\n  - device/CameraDevice.cpp\n---\n\n# 제약\n",
                     encoding="utf-8")
-    report = compute(tmp_cfg, sample_model, ["device/CameraDevice.cpp"], base="a", head="b")
+    report = compute(tmp_cfg, sample_model, ["device/CameraDevice.cpp"], base="a", head=sample_model.meta["source_commit"])
     assert "constraints" in report.sections
     assert any("재검토" in r for r in report.sections["constraints"])
     # manual 은 재생성 대상이 아니다.

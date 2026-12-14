@@ -21,13 +21,15 @@ from .diagrams import diagram_block, section_diagram
 from .document_metadata import generation_method
 from .design_contracts import audit as audit_design
 from .contract_render import coverage_table, SourceDetails
-from .scenario_document import build as scenario_document, hidden_message, fingerprint as scenario_fingerprint
-from .facts.model import ClassInfo, FunctionInfo, KnowledgeModel
+from .scenario_document import build as scenario_document, visible_messages, fingerprint as scenario_fingerprint
+from .facts.model import FunctionInfo, KnowledgeModel
 from .impact import ImpactReport
-from .matching import matches_symbol, package_of, package_selected
-from .narration import Narrator, ChatPort
-from .page_writer import PageWriter
-from .fact_presenter import FactPresenter
+from .matching import matches_symbol
+from .generation.selection import (class_selected, indexed_package, package_in_scope,
+                                   section_selected, validate_selection)
+from .generation.narration import Narrator, ChatPort
+from .generation.page_writer import PageWriter
+from .generation.fact_presenter import FactPresenter, class_fact, class_table, function_table
 from .markdown_text import slugify
 from .validate import Verdict, extract_citations
 from .llm import AgentError
@@ -118,10 +120,11 @@ class Generator:
     @locked('generation')
     def run(self, section_ids: list[str] | None = None, impact: ImpactReport | None = None) -> list[Path]:
         from .generation_run import Execution
+        validate_selection(self.cfg, self.model, section_ids, impact)
         original = self.agent
         self.agent = Execution(self.cfg, original, model=self.model)
         self.narrator.agent = self.agent
-        self.incremental = impact is not None and impact.head == self.model.meta.get('source_commit')
+        self.incremental = impact is not None
         try:
             with self.agent.track('generation'):
                 from . import first_run
@@ -148,8 +151,7 @@ class Generator:
         from .generation_run import Execution
         from .publication_plan import preview
         from .validation_stage import stage
-        if unknown := set(section_ids or ()) - {s['id'] for s in self.cfg.sections()}:
-            raise ValueError('Unknown section IDs: ' + ', '.join(sorted(unknown)))
+        validate_selection(self.cfg, self.model, section_ids, impact)
         Execution(self.cfg, None)  # Validate budgets without opening a run or charging the operation.
         with stage() as inputs:
             inputs.pin(self.cfg, self.model)
@@ -162,7 +164,7 @@ class Generator:
     def _preflight(self, section_ids, impact):
         # Validate every selected contract before replacing any manuscript.
         selected = [s for s in self.cfg.sections()
-                    if (not section_ids or s['id'] in section_ids) and (not impact or s['id'] in impact.sections)]
+                    if section_selected(s['id'], section_ids, impact)]
         from . import generated_visuals
         for section in selected:
             if section.get('index_only'):
@@ -231,14 +233,10 @@ class Generator:
         with stage() as inputs:
             inputs.pin(self.cfg, self.model)
             prepare(self.cfg, self.model, section_ids, impact)
-            self._prepare(section_ids, impact)
+            selected = self._prepare(section_ids, impact)
         written: list[Path] = []
-        for sec in self.cfg.sections():
+        for sec in selected:
             kind = sec.get("kind", "prose")
-            if section_ids and sec["id"] not in section_ids:
-                continue
-            if impact and sec["id"] not in impact.sections:
-                continue
             if kind == "manual":
                 # 고른 섹션만 만들 때는 그 섹션의 자리만 만든다. 범위 밖 파일을 건드리지 않는다.
                 stub = self._manual_stub(sec)
@@ -286,7 +284,7 @@ class Generator:
                 tables.append("## 관련 자유 함수\n\n" + t)
                 blocks.append(Block("functions", "### 관련 자유 함수\n" + t, 2))
         if facts.get("classes"):
-            classes = [c for c in self.facts.sorted_classes() if _match_class(c, sec)]
+            classes = [c for c in self.facts.sorted_classes() if class_selected(c.name, sec)]
             missing_classes = [name for name in facts["classes"] if not any(ch in name for ch in "*?[")
                                and not any(matches_symbol(c.name, [name]) for c in classes)]
             if missing_classes:
@@ -296,8 +294,8 @@ class Generator:
             if classes:
                 # class_table: false 이면 표는 안 그리고 LLM 에게 인용할 사실만 준다 (개요처럼 표가 과한 절).
                 if facts.get("class_table", True):
-                    tables.append("## 관련 클래스\n\n" + _class_table(classes))
-                blocks += [Block(f"class:{c.name}", _class_fact(c), 2) for c in classes]
+                    tables.append("## 관련 클래스\n\n" + class_table(classes))
+                blocks += [Block(f"class:{c.name}", class_fact(c), 2) for c in classes]
                 blocks.append(Block("relations", relation_facts(self.model, {c.name for c in classes}), 1))
         if facts.get("reading_order"):
             ro = self._reading_order(facts["reading_order"])
@@ -346,7 +344,7 @@ class Generator:
                 parts.append(sources.render())
             prose = "\n\n".join(parts)
         elif sec.get("narration") == "facts":
-            selected = {c.name for c in self.facts.sorted_classes() if _match_class(c, sec)}
+            selected = {c.name for c in self.facts.sorted_classes() if class_selected(c.name, sec)}
             text = structural_text(self.model, selected)
             omitted = []
             verdict = Verdict(ok=bool(selected) and all(self.model.classes[n].loc for n in selected))
@@ -393,29 +391,26 @@ class Generator:
         if diagram:
             parts.append("## 전체 구조도\n\n" + diagram)
 
-        pkg_pats = sec.get("facts", {}).get("packages") or []
         # narration: facts 는 패키지별 클래스 표만 facts 에서 만든다. LLM 을 부르지 않고, 패키지마다
         # 달라지는 설명 문장도 만들지 않는다(번역 목록과 검토 대상이 패키지 수만큼 늘지 않게).
         facts_only = sec.get("narration") == "facts"
         functions: dict[str, list[FunctionInfo]] = {}
-        if facts_only:
-            pats = sec.get("facts", {}).get("functions") or []
-            for f in self.model.functions.values():
-                loc = f.loc or f.def_loc
-                if loc and pats and matches_symbol(f.name, pats):
-                    functions.setdefault(package_of(loc.file, self.cfg.package_depth), []).append(f)
+        for function in self.model.functions.values():
+            package = indexed_package(function, sec, self.cfg.package_depth)
+            if package is not None:
+                functions.setdefault(package, []).append(function)
         for pkg_name in sorted(set(self.model.packages) | set(functions)):
-            if pkg_pats and not _pkg_selected(pkg_name, pkg_pats):
+            if not package_in_scope(pkg_name, sec):
                 continue
             classes = [self.model.classes[n] for n in self.model.packages[pkg_name].classes
                        if n in self.model.classes] if pkg_name in self.model.packages else []
-            classes = [c for c in classes if _match_class(c, sec)]
+            classes = [c for c in classes if class_selected(c.name, sec)]
             if facts_only:
                 tables = []
                 if classes:
-                    tables.append(_class_table(sorted(classes, key=lambda c: c.name)))
+                    tables.append(class_table(sorted(classes, key=lambda c: c.name)))
                 if functions.get(pkg_name):
-                    tables.append(_function_table(sorted(functions[pkg_name], key=lambda f: f.name)))
+                    tables.append(function_table(sorted(functions[pkg_name], key=lambda f: f.name)))
                 if not tables:
                     continue
                 table = "\n\n".join(tables)
@@ -434,12 +429,12 @@ class Generator:
                     routes.append((f"{pkg_name} 패키지의 클래스를 수정합니다.", f"#{slugify(pkg_name)}"))
                     all_tables.append(reused)   # 페이지 근거 파일 목록에 이월 절의 인용도 남긴다.
                     continue
-            table = _class_table(classes)
+            table = class_table(classes)
             blocks = [Block("table", f"### 패키지 {pkg_name}\n{table}", 0)]
-            blocks += [Block(f"class:{c.name}", _class_fact(c), 1) for c in classes]
+            blocks += [Block(f"class:{c.name}", class_fact(c), 1) for c in classes]
             text, omitted, verdict = self._ask(f"{sec['id']}_{slugify(pkg_name)}", sec,
                                                f"{sec['title']}: {pkg_name}", blocks, _subsection(existing, pkg_name))
-            evidence = self._evidence_lines(blocks, [table], verdict, omitted)
+            evidence = self.writer.evidence_lines(blocks, [table], verdict, omitted)
             parts.append(f"## {pkg_name}\n\n{table}\n\n{text}\n\n??? note \"근거와 검토 정보: {pkg_name}\"\n{evidence}")
             routes.append((f"{pkg_name} 패키지의 클래스를 수정합니다.", f"#{slugify(pkg_name)}"))
             all_blocks += blocks
@@ -465,19 +460,17 @@ class Generator:
         if sec.get('index_only'):
             rows = ['| 시나리오 | 확인할 동작과 조건 | 진입점 |', '|---|---|---|']
         routes: list[tuple[str, str]] = []
-        shown_by_id: dict[str, tuple[list[Any], int]] = {}
         policy = self.cfg.diagram_policy(sec)
         documents = {sid: scenario_document(sc, self.scenario_cfg.get(sid, {}), int(policy.get("max_nodes", 16)))
                      for sid, sc in ordered if not sec.get('index_only') and (not impact or sid in impact.scenarios)}
         for sid, sc in ordered:
-            shown, hidden = self._visible_messages(sc)
-            shown_by_id[sid] = (shown, hidden)
             # index.md 와 같은 디렉터리에 있으므로 파일 이름만 쓴다.
             if sec.get('index_only'):
                 from .scenario_document import cell
                 rows.append(f"| [{sc.title}]({sid}.md) | {cell(owners[sid].get('lead', ''))} | `{sc.entry}` |")
             else:
-                rows.append(f"| [{sc.title}]({sid}.md) | `{sc.entry}` | {len(shown)} | {hidden} "
+                hidden = documents[sid].hidden if sid in documents else self._visible_messages(sc)[1]
+                rows.append(f"| [{sc.title}]({sid}.md) | `{sc.entry}` | {len(sc.messages) - hidden} | {hidden} "
                             f"| {sc.deferred} | {sc.unresolved} |")
             routes.append((f"{sc.title} 흐름을 추적합니다.", f"scenarios/{sid}.md"))
 
@@ -505,10 +498,10 @@ class Generator:
             nxt = ordered[idx + 1][1] if idx + 1 < len(ordered) else None
             next_link = (nxt.title, f"scenarios/{nxt.id}.md") if nxt else ("핵심 시나리오 목록", "scenarios/index.md")
             path = self.cfg.sdd_dir / "scenarios" / f"{sid}.md"
-            page = self._render(
+            page = self.writer.render(
                 title=sc.title, lead=f"`{sc.entry}` 의 주요 호출과 추적 경계를 확인한 뒤 필요한 상세 기록을 펼쳐 보세요.",
                 body="\n\n".join(body_parts), routes=_routes_from_headings("\n\n".join(body_parts)),
-                evidence=self._evidence_lines(blocks, [doc.details], verdict, omitted),
+                evidence=self.writer.evidence_lines(blocks, [doc.details], verdict, omitted),
                 next_link=next_link, status=_status(verdict), omitted=omitted,
                 extra={"section": sec["id"], "entry": sc.entry,
                        "scenario_id": sid,
@@ -541,9 +534,9 @@ class Generator:
             index_extra['scenario_index_fingerprint'] = index_fingerprint(self.cfg, self.model, sec)
         if requires_fingerprint(sec):
             index_extra["evidence_fingerprint"] = fingerprint(self.model, sec)
-        index_page = self._render(
+        index_page = self.writer.render(
             title=sec["title"], lead=sec.get("lead", ""), body=index_body, routes=routes,
-            evidence=self._evidence_lines([], [], index_verdict, []),
+            evidence=self.writer.evidence_lines([], [], index_verdict, []),
             next_link=_next_of(sec), status=_status(index_verdict), omitted=[],
             extra=index_extra, page_path=index_path)
         if sec.get('index_only'):
@@ -631,11 +624,7 @@ class Generator:
 
     def _visible_messages(self, sc: Any) -> tuple[list[Any], int]:
         """문서에 쓸 메시지와 표시에서 뺀 개수를 돌려준다."""
-        hide = (self.scenario_cfg.get(sc.id) or {}).get("hide") or {}
-        if not hide:
-            return list(sc.messages), 0
-        shown = [m for m in sc.messages if not _hidden_message(m, hide)]
-        return shown, len(sc.messages) - len(shown)
+        return visible_messages(sc, self.scenario_cfg.get(sc.id) or {})
 
     def _reading_order(self, scenario_id: str) -> str:
         sc = self.model.scenarios.get(scenario_id)
@@ -673,10 +662,10 @@ class Generator:
             extra["needs_human"] = "true"
             status = "needs-review"
         path = self.cfg.sdd_dir / sec.get("output", f"{sec['id']}.md")
-        page = self._render(title=sec["title"], lead=sec.get("lead", ""), body=body,
+        page = self.writer.render(title=sec["title"], lead=sec.get("lead", ""), body=body,
                             routes=routes or _routes_from_config(sec) or
                                    _routes_from_headings(body),
-                            evidence=self._evidence_lines(blocks, tables, verdict, omitted, self.facts.entity_files(sec)),
+                            evidence=self.writer.evidence_lines(blocks, tables, verdict, omitted, self.facts.entity_files(sec)),
                             next_link=_next_of(sec), status=status, omitted=omitted, extra=extra, page_path=path)
         if generated_design.enabled(sec):
             from .document_metadata import split_frontmatter
@@ -704,18 +693,6 @@ class Generator:
                 generated_design.verify(self.model, sec, previous, cfg=self.cfg)
                 return self._write(path, previous, preserve=True)
         return self._write(path, page)
-
-    def _render(self, *args, **kwargs):
-        return self.writer._render(*args, **kwargs)
-
-    def _rel(self, *args, **kwargs):
-        return self.writer._rel(*args, **kwargs)
-
-    def _route_label(self, *args, **kwargs):
-        return self.writer._route_label(*args, **kwargs)
-
-    def _evidence_lines(self, *args, **kwargs):
-        return self.writer._evidence_lines(*args, **kwargs)
 
     def _existing_blocks(self, sec: dict[str, Any]) -> dict[str, str]:
         """기존 페이지의 `## 제목` 블록을 제목별로 돌려준다 (절 안의 근거 노트 포함).
@@ -745,42 +722,7 @@ class Generator:
         return re.sub(r"\n{3,}", "\n\n", "\n".join(kept)).strip()
 
     def _write(self, path, text, *, preserve=False):
-        if self.incremental and not preserve and path.is_file():
-            from .document_metadata import split_frontmatter
-            from .reader_scope import preserve_unchanged
-            previous = path.read_text(encoding='utf-8')
-            meta, _ = split_frontmatter(text)
-            old, _ = split_frontmatter(previous)
-            if ('generated_design' not in meta and 'generated_design' not in old
-                    and preserve_unchanged(previous, text)):
-                text, preserve = previous, True
-        from .generation_run import observed
-        execution = observed()
-        if execution is not None and execution.publication_contract is not None:
-            execution.publication_contract.preserve_output(path, text)
-        from .visual_audit import manuscript_gate, policy
-        if policy(self.cfg, draft=True).get('enabled', False):
-            manuscript_gate(self.cfg, self.model, path, text)
-        if preserve:
-            return path
-        from .validation_stage import current
-        inputs = current()
-        expected = (text.rstrip() + '\n').encode('utf-8')
-        if inputs is not None:
-            inputs.verify()
-            previous = path.read_bytes() if path.exists() else None
-            def rollback():
-                if not path.is_file() or path.read_bytes() != expected:
-                    return  # Do not overwrite an independently edited file.
-                if previous is None:
-                    path.unlink(missing_ok=True)
-                else:
-                    path.write_bytes(previous)
-            inputs.rollbacks.append(rollback)
-        written = self.writer._write(path, text)
-        if inputs is not None:
-            inputs.produced(path, expected)
-        return written
+        return self.writer.write(path, text, incremental=self.incremental, preserve=preserve)
 
 
 # ---- helpers -----------------------------------------------------------------
@@ -803,66 +745,6 @@ def _routes_from_config(sec: dict[str, Any]) -> list[routes.NavigationRoute] | N
 
 def _routes_from_headings(body: str) -> list[tuple[str, str]] | None:
     return routes.from_heading_content(body)
-
-
-def _hidden_message(m: Any, hide: dict[str, Any]) -> bool:
-    """이 호출을 표시에서 뺄지 판정한다. 사실에서 지우는 것이 아니라 문서에 쓰지 않는 것이다.
-
-    로깅 매크로와 d-pointer 접근자는 호출 그래프에서 수가 많아서, 걸러내지 않으면 실제 흐름이
-    묻힌다. 어떤 이름을 뺄지는 프로젝트마다 다르므로 scenarios.yaml 에서 정한다.
-    """
-    return hidden_message(m, hide)
-
-
-def _pkg_selected(name: str, pats: list[str]) -> bool:
-    return package_selected(name, pats)
-
-
-def _match_class(c: ClassInfo, sec: dict[str, Any]) -> bool:
-    pats = sec.get("facts", {}).get("classes") or []
-    return matches_symbol(c.name, pats)
-
-
-def _class_table(classes: list[ClassInfo]) -> str:
-    rows = ["| 클래스 | 선언 위치 | 상속 | 책임 (주석) |", "|---|---|---|---|"]
-    for c in classes:
-        bases = ", ".join(f"`{b}`" for b in c.bases) or "–"
-        loc = f"`{c.loc.cite()}`" if c.loc else "위치 없음"
-        rows.append(f"| `{c.name}` | {loc} | {bases} | {c.brief or '확인 필요'} |")
-    return "\n".join(rows)
-
-
-def _function_table(functions: list[FunctionInfo]) -> str:
-    rows = ["| 함수 | 선언 위치 | 정의 위치 | 설명 (주석) |", "|---|---|---|---|"]
-    for f in functions:
-        decl = f"`{f.loc.cite()}`" if f.loc else "–"
-        defn = f"`{f.def_loc.cite()}`" if f.def_loc else "–"
-        rows.append(f"| `{f.name}` | {decl} | {defn} | {f.brief or '확인 필요'} |")
-    return "\n".join(rows)
-
-
-def _class_fact(c: ClassInfo) -> str:
-    head = f"- {c.kind} {c.name}"
-    if c.loc:
-        head += f" `{c.loc.cite()}`"
-    if c.bases:
-        head += " : " + ", ".join(c.bases)
-    if c.brief:
-        head += f" -- {c.brief}"
-    lines = [head]
-    for m in c.methods[:12]:
-        line = f"  - {m.name}()"
-        # 정의 위치(.cpp)가 있으면 그쪽을 인용한다. 개발자가 열어 볼 곳이 거기다.
-        for l in (m.def_loc, m.loc):
-            if l:
-                line += f" `{l.cite()}`"
-                break
-        if m.brief:
-            line += f" -- {m.brief}"
-        lines.append(line)
-    if len(c.methods) > 12:
-        lines.append(f"  - (메서드 {len(c.methods) - 12} 개 생략)")
-    return "\n".join(lines)
 
 
 def _subsection(existing: str, heading: str) -> str:

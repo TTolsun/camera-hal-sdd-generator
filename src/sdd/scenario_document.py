@@ -25,6 +25,12 @@ def hidden_message(message: Message, hide: dict) -> bool:
             or any(fnmatch.fnmatchcase(message.name, p) for p in hide.get("names", [])))
 
 
+def visible_messages(sc: Scenario, settings: dict) -> tuple[list[Message], int]:
+    hide = settings.get("hide") or {}
+    shown = [m for m in sc.messages if not hidden_message(m, hide)]
+    return shown, len(sc.messages) - len(shown)
+
+
 def cell(value: str) -> str:
     return value.replace("|", "&#124;").replace("\n", " ").replace("`", "&#96;")
 
@@ -64,9 +70,7 @@ def build(sc: Scenario, settings: dict, max_nodes: int = 16) -> ScenarioDocument
     Legacy flat facts do not carry branch ancestry. Draw a call *map*, not a
     sequence across candidates. The full extracted trace stays in this page.
     """
-    hide = settings.get("hide") or {}
-    shown = [m for m in sc.messages if not hidden_message(m, hide)]
-    hidden = len(sc.messages) - len(shown)
+    shown, hidden = visible_messages(sc, settings)
     focus = settings.get("focus") or []
     groups: list[tuple[str, list[Message]]] = []
     if focus:

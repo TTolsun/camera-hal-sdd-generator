@@ -24,10 +24,8 @@ from .design_compat import (
 )
 
 
-def _prepare_generation(cfg, model, section, previous):
-    preflight(model, section)
-    if cfg.agent.kind == 'dry-run':
-        raise ValueError(f"{section['id']}: 필수 LLM 답변은 dry-run으로 생성할 수 없습니다.")
+def prepare_reuse(cfg, model, section, previous):
+    """Resolve whole topics and eligible prefixes before planning or drafting."""
     plan = prepare_requests(cfg, model, section, previous)
     from .design_reuse import reusable
     answers, origins = reusable(model, section, plan.previous, plan.inputs, _validate_retained,
@@ -69,7 +67,9 @@ def generate(cfg, model, agent, section, previous=None, *, replay_http=False, al
 
 
 def _generate(cfg, model, agent, section, previous=None, *, replay_http=False, all_design_units=False):
-    plan, answers, origins, part_inputs, prefixes = _prepare_generation(cfg, model, section, previous)
+    if cfg.agent.kind == 'dry-run':
+        raise ValueError(f"{section['id']}: 필수 LLM 답변은 dry-run으로 생성할 수 없습니다.")
+    plan, answers, origins, part_inputs, prefixes = prepare_reuse(cfg, model, section, previous)
     topic_prompts, policy, inputs = plan.prompts, plan.policy, plan.inputs
     reused = list(answers)
     retained_parts = {topic: {row['part_id'] for row in rows} for topic, rows in prefixes.items()}

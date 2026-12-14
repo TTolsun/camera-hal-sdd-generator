@@ -15,7 +15,7 @@ def writer(tmp_cfg):
 
 
 def render(tmp_cfg, rows, body="## 본문\n\n내용입니다."):
-    return writer(tmp_cfg)._render(
+    return writer(tmp_cfg).render(
         title="지원 범위", lead="확인하세요.", body=body, routes=rows, evidence="    - 근거",
         next_link=("연동 가이드", "vendor-integration.md"), status="ok", omitted=[], extra={},
         page_path=tmp_cfg.sdd_dir / "vendor-assurance.md")
@@ -40,7 +40,7 @@ def test_A3_q를_생략하면_대상_페이지의_lead가_문구가_된다(tmp_c
 def test_A3_lead가_없는_대상은_문구를_지어내지_않고_실패한다(tmp_cfg):
     leadless = PageWriter(tmp_cfg, KnowledgeModel(), TITLES, {})
     with pytest.raises(ValueError, match="lead"):
-        leadless._render(title="t", lead="l", body="## 본문\n\n내용", routes=[("", "vendor-overview.md")],
+        leadless.render(title="t", lead="l", body="## 본문\n\n내용", routes=[("", "vendor-overview.md")],
                          evidence="    - 근거", next_link=("n", "vendor-integration.md"), status="ok", omitted=[],
                          extra={}, page_path=tmp_cfg.sdd_dir / "x.md")
 

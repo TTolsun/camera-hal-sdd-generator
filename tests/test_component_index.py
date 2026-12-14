@@ -46,6 +46,16 @@ def test_facts_색인은_모델_없이_고른_패키지의_클래스_표만_만�
     assert generation_method(INDEX, "ollama") == "extracted-structure"
 
 
+def test_index_and_evidence_share_declaration_package(tmp_cfg):
+    from sdd.fact_presenter import FactPresenter
+
+    model = _model()
+    model.functions["drm_ioctl"].def_loc = Location("src/pipe/internal.cpp", 1)
+    presenter = FactPresenter(model, 2)
+    assert "src/pipe/internal.cpp" not in presenter.entity_files(INDEX)
+    assert "src/tools/helper.h" in presenter.entity_files(INDEX)
+
+
 def test_선언_위치가_없는_클래스가_있으면_확인_필요로_남긴다(tmp_cfg):
     model = _model()
     model.classes["Pipe"].loc = None

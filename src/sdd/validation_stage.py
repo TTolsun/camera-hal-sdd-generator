@@ -23,6 +23,7 @@ class Inputs:
         self.files, self.values, self.parses = {}, {}, {}
         self.objects, self.directories = {}, {}
         self.rollbacks = []
+        self.identities = {}
         self.stamps, self.aliases = {}, {}
         self.changes = Changes()
 
@@ -101,6 +102,11 @@ class Inputs:
         if raw is None and not optional:
             raise FileNotFoundError(path)
         return raw
+
+    def object_key(self, value):
+        # Keep a reference for the stage so ephemeral profiles cannot recycle an id.
+        self.identities[id(value)] = value
+        return id(value)
 
     def memo(self, key, make):
         if key not in self.values:
