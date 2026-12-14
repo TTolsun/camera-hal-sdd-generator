@@ -16,7 +16,7 @@ class PageWriter:
         self.page_leads = page_leads or {}
         self.page_tpl = (cfg.templates_dir / "page.md").read_text(encoding="utf-8")
 
-    def _render(self, title: str, lead: str, body: str,
+    def render(self, title: str, lead: str, body: str,
                 routes: list[route_rules.NavigationRoute | tuple[str, str]] | None, evidence: str,
                 next_link: tuple[str, str], status: str, omitted: list[str], extra: dict[str, str],
                 page_path: Path) -> str:
@@ -69,7 +69,7 @@ class PageWriter:
             return headings[to[1:]]
         return route_rules.resolve_title(to, self.page_titles)
 
-    def _evidence_lines(self, blocks: list[Block], tables: list[str], verdict: Verdict, omitted: list[str],
+    def evidence_lines(self, blocks: list[Block], tables: list[str], verdict: Verdict, omitted: list[str],
                         extra_files: set[str] | None = None) -> str:
         text = "\n".join([b.text for b in blocks] + tables)
         files = sorted({c.rsplit(":", 1)[0] for c in extract_citations(text)} | (extra_files or set()))

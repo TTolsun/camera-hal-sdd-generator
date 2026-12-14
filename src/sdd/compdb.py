@@ -305,14 +305,6 @@ def defines(entries: list[dict[str, Any]]) -> dict[str, str]:
     return out
 
 
-def include_dirs(entries: list[dict[str, Any]]) -> list[str]:
-    seen: dict[str, None] = {}
-    for e in entries:
-        for inc in _flag_values(_argv(e), ("-I", "-isystem", "-iquote")):
-            seen.setdefault(inc, None)
-    return list(seen)
-
-
 def sysroots(entries: list[dict[str, Any]]) -> list[str]:
     seen: dict[str, None] = {}
     for e in entries:

@@ -21,7 +21,7 @@ from .diagrams import diagram_block, section_diagram
 from .document_metadata import generation_method
 from .design_contracts import audit as audit_design
 from .contract_render import coverage_table, SourceDetails
-from .scenario_document import build as scenario_document, hidden_message, fingerprint as scenario_fingerprint
+from .scenario_document import build as scenario_document, visible_messages, fingerprint as scenario_fingerprint
 from .facts.model import FunctionInfo, KnowledgeModel
 from .impact import ImpactReport
 from .matching import (class_selected, indexed_package, matches_symbol, package_in_scope,
@@ -433,7 +433,7 @@ class Generator:
             blocks += [Block(f"class:{c.name}", class_fact(c), 1) for c in classes]
             text, omitted, verdict = self._ask(f"{sec['id']}_{slugify(pkg_name)}", sec,
                                                f"{sec['title']}: {pkg_name}", blocks, _subsection(existing, pkg_name))
-            evidence = self._evidence_lines(blocks, [table], verdict, omitted)
+            evidence = self.writer.evidence_lines(blocks, [table], verdict, omitted)
             parts.append(f"## {pkg_name}\n\n{table}\n\n{text}\n\n??? note \"근거와 검토 정보: {pkg_name}\"\n{evidence}")
             routes.append((f"{pkg_name} 패키지의 클래스를 수정합니다.", f"#{slugify(pkg_name)}"))
             all_blocks += blocks
@@ -459,19 +459,17 @@ class Generator:
         if sec.get('index_only'):
             rows = ['| 시나리오 | 확인할 동작과 조건 | 진입점 |', '|---|---|---|']
         routes: list[tuple[str, str]] = []
-        shown_by_id: dict[str, tuple[list[Any], int]] = {}
         policy = self.cfg.diagram_policy(sec)
         documents = {sid: scenario_document(sc, self.scenario_cfg.get(sid, {}), int(policy.get("max_nodes", 16)))
                      for sid, sc in ordered if not sec.get('index_only') and (not impact or sid in impact.scenarios)}
         for sid, sc in ordered:
-            shown, hidden = self._visible_messages(sc)
-            shown_by_id[sid] = (shown, hidden)
             # index.md 와 같은 디렉터리에 있으므로 파일 이름만 쓴다.
             if sec.get('index_only'):
                 from .scenario_document import cell
                 rows.append(f"| [{sc.title}]({sid}.md) | {cell(owners[sid].get('lead', ''))} | `{sc.entry}` |")
             else:
-                rows.append(f"| [{sc.title}]({sid}.md) | `{sc.entry}` | {len(shown)} | {hidden} "
+                hidden = documents[sid].hidden if sid in documents else self._visible_messages(sc)[1]
+                rows.append(f"| [{sc.title}]({sid}.md) | `{sc.entry}` | {len(sc.messages) - hidden} | {hidden} "
                             f"| {sc.deferred} | {sc.unresolved} |")
             routes.append((f"{sc.title} 흐름을 추적합니다.", f"scenarios/{sid}.md"))
 
@@ -499,10 +497,10 @@ class Generator:
             nxt = ordered[idx + 1][1] if idx + 1 < len(ordered) else None
             next_link = (nxt.title, f"scenarios/{nxt.id}.md") if nxt else ("핵심 시나리오 목록", "scenarios/index.md")
             path = self.cfg.sdd_dir / "scenarios" / f"{sid}.md"
-            page = self._render(
+            page = self.writer.render(
                 title=sc.title, lead=f"`{sc.entry}` 의 주요 호출과 추적 경계를 확인한 뒤 필요한 상세 기록을 펼쳐 보세요.",
                 body="\n\n".join(body_parts), routes=_routes_from_headings("\n\n".join(body_parts)),
-                evidence=self._evidence_lines(blocks, [doc.details], verdict, omitted),
+                evidence=self.writer.evidence_lines(blocks, [doc.details], verdict, omitted),
                 next_link=next_link, status=_status(verdict), omitted=omitted,
                 extra={"section": sec["id"], "entry": sc.entry,
                        "scenario_id": sid,
@@ -535,9 +533,9 @@ class Generator:
             index_extra['scenario_index_fingerprint'] = index_fingerprint(self.cfg, self.model, sec)
         if requires_fingerprint(sec):
             index_extra["evidence_fingerprint"] = fingerprint(self.model, sec)
-        index_page = self._render(
+        index_page = self.writer.render(
             title=sec["title"], lead=sec.get("lead", ""), body=index_body, routes=routes,
-            evidence=self._evidence_lines([], [], index_verdict, []),
+            evidence=self.writer.evidence_lines([], [], index_verdict, []),
             next_link=_next_of(sec), status=_status(index_verdict), omitted=[],
             extra=index_extra, page_path=index_path)
         if sec.get('index_only'):
@@ -625,11 +623,7 @@ class Generator:
 
     def _visible_messages(self, sc: Any) -> tuple[list[Any], int]:
         """문서에 쓸 메시지와 표시에서 뺀 개수를 돌려준다."""
-        hide = (self.scenario_cfg.get(sc.id) or {}).get("hide") or {}
-        if not hide:
-            return list(sc.messages), 0
-        shown = [m for m in sc.messages if not _hidden_message(m, hide)]
-        return shown, len(sc.messages) - len(shown)
+        return visible_messages(sc, self.scenario_cfg.get(sc.id) or {})
 
     def _reading_order(self, scenario_id: str) -> str:
         sc = self.model.scenarios.get(scenario_id)
@@ -667,10 +661,10 @@ class Generator:
             extra["needs_human"] = "true"
             status = "needs-review"
         path = self.cfg.sdd_dir / sec.get("output", f"{sec['id']}.md")
-        page = self._render(title=sec["title"], lead=sec.get("lead", ""), body=body,
+        page = self.writer.render(title=sec["title"], lead=sec.get("lead", ""), body=body,
                             routes=routes or _routes_from_config(sec) or
                                    _routes_from_headings(body),
-                            evidence=self._evidence_lines(blocks, tables, verdict, omitted, self.facts.entity_files(sec)),
+                            evidence=self.writer.evidence_lines(blocks, tables, verdict, omitted, self.facts.entity_files(sec)),
                             next_link=_next_of(sec), status=status, omitted=omitted, extra=extra, page_path=path)
         if generated_design.enabled(sec):
             from .document_metadata import split_frontmatter
@@ -698,18 +692,6 @@ class Generator:
                 generated_design.verify(self.model, sec, previous, cfg=self.cfg)
                 return self._write(path, previous, preserve=True)
         return self._write(path, page)
-
-    def _render(self, *args, **kwargs):
-        return self.writer._render(*args, **kwargs)
-
-    def _rel(self, *args, **kwargs):
-        return self.writer._rel(*args, **kwargs)
-
-    def _route_label(self, *args, **kwargs):
-        return self.writer._route_label(*args, **kwargs)
-
-    def _evidence_lines(self, *args, **kwargs):
-        return self.writer._evidence_lines(*args, **kwargs)
 
     def _existing_blocks(self, sec: dict[str, Any]) -> dict[str, str]:
         """기존 페이지의 `## 제목` 블록을 제목별로 돌려준다 (절 안의 근거 노트 포함).
@@ -762,15 +744,6 @@ def _routes_from_config(sec: dict[str, Any]) -> list[routes.NavigationRoute] | N
 
 def _routes_from_headings(body: str) -> list[tuple[str, str]] | None:
     return routes.from_heading_content(body)
-
-
-def _hidden_message(m: Any, hide: dict[str, Any]) -> bool:
-    """이 호출을 표시에서 뺄지 판정한다. 사실에서 지우는 것이 아니라 문서에 쓰지 않는 것이다.
-
-    로깅 매크로와 d-pointer 접근자는 호출 그래프에서 수가 많아서, 걸러내지 않으면 실제 흐름이
-    묻힌다. 어떤 이름을 뺄지는 프로젝트마다 다르므로 scenarios.yaml 에서 정한다.
-    """
-    return hidden_message(m, hide)
 
 
 def _subsection(existing: str, heading: str) -> str:

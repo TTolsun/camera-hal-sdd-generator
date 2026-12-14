@@ -18,7 +18,7 @@ class FactPresenter:
     def package_table(self, pats: list[str]) -> str:
         rows = ["| 패키지 | 클래스 수 | 대표 클래스 |", "|---|---|---|"]
         for name in sorted(self.model.packages):
-            if not _pkg_selected(name, pats):
+            if not package_selected(name, pats):
                 continue
             p = self.model.packages[name]
             # 익명 구조체의 libclang 이름에는 파싱한 기계의 절대 경로가 들어간다. 대표 클래스에서 뺀다.
@@ -34,7 +34,7 @@ class FactPresenter:
         edges: Counter[tuple[str, str, str]] = Counter()
         for r in self.model.relations:
             s, t = pkg_of.get(r.source), pkg_of.get(r.target)
-            if s and t and s != t and _pkg_selected(s, pats) and _pkg_selected(t, pats):
+            if s and t and s != t and package_selected(s, pats) and package_selected(t, pats):
                 edges[(s, t, r.type)] += 1
         if not edges:
             return ""
@@ -86,10 +86,6 @@ class FactPresenter:
         if sc:
             files.update(m.loc.file for m in sc.messages if m.loc)
         return files
-
-
-def _pkg_selected(name: str, pats: list[str]) -> bool:
-    return package_selected(name, pats)
 
 
 def class_table(classes: list[ClassInfo]) -> str:
