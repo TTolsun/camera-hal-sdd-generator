@@ -8,6 +8,7 @@ from pathlib import PurePosixPath
 import re
 
 from .evidence_span import select_span
+from .matching import section_selected
 from .source_git import file_at, resolve_commit
 from .state_io import save
 from .first_run_catalog import SCHEMA, SYSTEM, _catalog, _fact_inputs, _identity, _key, _response, catalog_path, enabled
@@ -39,8 +40,7 @@ def pending(cfg, sections, impact=None):
         return []
     return [(section, topic) for section in cfg.sections()
             if section.get("design_generation") == "llm"
-            and (not sections or section["id"] in sections)
-            and (not impact or section["id"] in impact.sections)
+            and section_selected(section["id"], sections, impact)
             for topic in section.get("design_topics", [])
             if topic.get("sources") == [] and not any(key in topic for key in
                 ("parts", "explanation", "product", "statements", "narration", "answer_contract"))]

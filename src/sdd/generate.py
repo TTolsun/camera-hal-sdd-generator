@@ -24,7 +24,8 @@ from .contract_render import coverage_table, SourceDetails
 from .scenario_document import build as scenario_document, hidden_message, fingerprint as scenario_fingerprint
 from .facts.model import ClassInfo, FunctionInfo, KnowledgeModel
 from .impact import ImpactReport
-from .matching import matches_symbol, package_of, package_selected
+from .matching import (class_selected, indexed_package, matches_symbol, package_in_scope,
+                       section_selected, validate_selection)
 from .narration import Narrator, ChatPort
 from .page_writer import PageWriter
 from .fact_presenter import FactPresenter
@@ -79,14 +80,6 @@ def _cached_scope_page(section, artifact, previous, candidate, verify_origins=No
     confirmed = {origin(row) for row in checkpoints}
     missing = [row for row in old_rows if origin(row) not in confirmed]
     return not missing or (verify_origins is not None and verify_origins(missing))
-
-
-def validate_selection(cfg, model, section_ids, impact):
-    """Reject an invalid request before collecting evidence or writing state."""
-    if impact is not None and (not impact.head or impact.head != model.meta.get('source_commit')):
-        raise ValueError("영향 보고서와 facts의 소스 커밋이 다릅니다. sdd impact를 다시 실행하세요.")
-    if section_ids and (unknown := set(section_ids) - {s['id'] for s in cfg.sections()}):
-        raise ValueError('Unknown section IDs: ' + ', '.join(sorted(unknown)))
 
 
 class Generator:
@@ -170,7 +163,7 @@ class Generator:
     def _preflight(self, section_ids, impact):
         # Validate every selected contract before replacing any manuscript.
         selected = [s for s in self.cfg.sections()
-                    if (not section_ids or s['id'] in section_ids) and (not impact or s['id'] in impact.sections)]
+                    if section_selected(s['id'], section_ids, impact)]
         from . import generated_visuals
         for section in selected:
             if section.get('index_only'):
@@ -239,14 +232,10 @@ class Generator:
         with stage() as inputs:
             inputs.pin(self.cfg, self.model)
             prepare(self.cfg, self.model, section_ids, impact)
-            self._prepare(section_ids, impact)
+            selected = self._prepare(section_ids, impact)
         written: list[Path] = []
-        for sec in self.cfg.sections():
+        for sec in selected:
             kind = sec.get("kind", "prose")
-            if section_ids and sec["id"] not in section_ids:
-                continue
-            if impact and sec["id"] not in impact.sections:
-                continue
             if kind == "manual":
                 # 고른 섹션만 만들 때는 그 섹션의 자리만 만든다. 범위 밖 파일을 건드리지 않는다.
                 stub = self._manual_stub(sec)
@@ -294,7 +283,7 @@ class Generator:
                 tables.append("## 관련 자유 함수\n\n" + t)
                 blocks.append(Block("functions", "### 관련 자유 함수\n" + t, 2))
         if facts.get("classes"):
-            classes = [c for c in self.facts.sorted_classes() if _match_class(c, sec)]
+            classes = [c for c in self.facts.sorted_classes() if class_selected(c.name, sec)]
             missing_classes = [name for name in facts["classes"] if not any(ch in name for ch in "*?[")
                                and not any(matches_symbol(c.name, [name]) for c in classes)]
             if missing_classes:
@@ -354,7 +343,7 @@ class Generator:
                 parts.append(sources.render())
             prose = "\n\n".join(parts)
         elif sec.get("narration") == "facts":
-            selected = {c.name for c in self.facts.sorted_classes() if _match_class(c, sec)}
+            selected = {c.name for c in self.facts.sorted_classes() if class_selected(c.name, sec)}
             text = structural_text(self.model, selected)
             omitted = []
             verdict = Verdict(ok=bool(selected) and all(self.model.classes[n].loc for n in selected))
@@ -401,23 +390,20 @@ class Generator:
         if diagram:
             parts.append("## 전체 구조도\n\n" + diagram)
 
-        pkg_pats = sec.get("facts", {}).get("packages") or []
         # narration: facts 는 패키지별 클래스 표만 facts 에서 만든다. LLM 을 부르지 않고, 패키지마다
         # 달라지는 설명 문장도 만들지 않는다(번역 목록과 검토 대상이 패키지 수만큼 늘지 않게).
         facts_only = sec.get("narration") == "facts"
         functions: dict[str, list[FunctionInfo]] = {}
-        if facts_only:
-            pats = sec.get("facts", {}).get("functions") or []
-            for f in self.model.functions.values():
-                loc = f.loc or f.def_loc
-                if loc and pats and matches_symbol(f.name, pats):
-                    functions.setdefault(package_of(loc.file, self.cfg.package_depth), []).append(f)
+        for function in self.model.functions.values():
+            package = indexed_package(function, sec, self.cfg.package_depth)
+            if package is not None:
+                functions.setdefault(package, []).append(function)
         for pkg_name in sorted(set(self.model.packages) | set(functions)):
-            if pkg_pats and not _pkg_selected(pkg_name, pkg_pats):
+            if not package_in_scope(pkg_name, sec):
                 continue
             classes = [self.model.classes[n] for n in self.model.packages[pkg_name].classes
                        if n in self.model.classes] if pkg_name in self.model.packages else []
-            classes = [c for c in classes if _match_class(c, sec)]
+            classes = [c for c in classes if class_selected(c.name, sec)]
             if facts_only:
                 tables = []
                 if classes:
@@ -820,15 +806,6 @@ def _hidden_message(m: Any, hide: dict[str, Any]) -> bool:
     묻힌다. 어떤 이름을 뺄지는 프로젝트마다 다르므로 scenarios.yaml 에서 정한다.
     """
     return hidden_message(m, hide)
-
-
-def _pkg_selected(name: str, pats: list[str]) -> bool:
-    return package_selected(name, pats)
-
-
-def _match_class(c: ClassInfo, sec: dict[str, Any]) -> bool:
-    pats = sec.get("facts", {}).get("classes") or []
-    return matches_symbol(c.name, pats)
 
 
 def _class_table(classes: list[ClassInfo]) -> str:

@@ -7,26 +7,14 @@ from pathlib import Path
 from .call_records import iter_records
 from .cli_provenance import verify_cli_receipt
 from .translation import (_batch_schema, _batch_system, _single_schema,
-                          _single_system, _single_retry_system, _validate_text, _retry_feedback,
-                          _batch_values, _single_value)
+                          _single_system, _single_retry_system, _retry_feedback, check_response)
 from .translation_context import matches_archive, for_source
 
 
 def _next_retry(payload, raw, *, batch):
     """Derive exactly the feedback and remaining input of a real failed unit."""
     sources = payload['texts'] if batch else {'source':payload['source']}
-    pending, errors, values = {}, [], {}
-    try:
-        values = _batch_values(raw, sources) if batch else {'source':_single_value(raw)}
-    except (ValueError, TypeError, KeyError) as exc:
-        pending, errors = dict(sources), [str(exc)]
-    else:
-        for key, source in sources.items():
-            try:
-                _validate_text(source, values[key])
-            except (ValueError, TypeError, KeyError) as exc:
-                pending[key] = source
-                errors.append(f'Translation ID {key}: {exc}' if batch else str(exc))
+    values, pending, error = check_response(sources, raw, batch=batch)
     if not pending:
         return None, values
     if batch:
@@ -36,7 +24,7 @@ def _next_retry(payload, raw, *, batch):
             next_payload['read_only_context'] = context
     else:
         next_payload = payload
-    user = json.dumps(next_payload, ensure_ascii=False) + _retry_feedback(' / '.join(errors), batch=batch)
+    user = json.dumps(next_payload, ensure_ascii=False) + _retry_feedback(error, batch=batch)
     return (user, (_batch_schema(pending) if batch else _single_schema())), values
 
 
@@ -114,10 +102,9 @@ def verified_catalog_units(agent, catalog, archives, *, allow_other_values=False
                 if (source not in catalog['strings']
                         or not matches_archive({'request':request}, key, catalog, source)):
                     continue
-                try:
-                    value = _validate_text(source, values[key])
-                except (ValueError, TypeError, KeyError):
+                if key not in values:
                     continue
+                value = values[key]
                 if not allow_other_values and value != catalog['strings'][source]:
                     continue
                 context = json.dumps(for_source(catalog, source), ensure_ascii=False, sort_keys=True)

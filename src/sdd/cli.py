@@ -27,7 +27,8 @@ from . import approvals as approvals_mod, compdb, coverage_triage, extract, impa
 from .carryover import carry_forward
 from .config import Config, load
 from .facts.model import KnowledgeModel
-from .generate import Generator, validate_selection
+from .generate import Generator
+from .matching import validate_selection
 from .llm import Agent, AgentError
 from .impact_review import review_markdown
 from .source_git import changed_files, resolve_commit

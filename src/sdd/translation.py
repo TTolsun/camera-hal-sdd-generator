@@ -162,6 +162,22 @@ def _batch_values(raw, pending):
     return values
 
 
+def check_response(sources, raw, *, batch):
+    """Apply the same per-ID acceptance and retry rules to live and archived replies."""
+    try:
+        values = _batch_values(raw, sources) if batch else {'source': _single_value(raw)}
+    except (ValueError, TypeError, KeyError) as exc:
+        return {}, dict(sources), str(exc)
+    accepted, pending, errors = {}, {}, []
+    for key, source in sources.items():
+        try:
+            accepted[key] = _validate_text(source, values[key])
+        except (ValueError, TypeError, KeyError) as exc:
+            pending[key] = source
+            errors.append(f'Translation ID {key}: {exc}' if batch else str(exc))
+    return accepted, pending, ' / '.join(errors)
+
+
 def _single_retry_system(strings):
     retry_system = ('Translate the Korean sentence into English. Copy every numbered placeholder '
                     'with its exact source occurrence count, without changing its number. Preserve conditions, negations, '
@@ -250,14 +266,15 @@ def _translate_missing(cfg, catalog, agent=None):
                                    options.get('response_schema'), units=[source])
             from_cache = cached is not None and attempt == 0
             raw = cached if from_cache else call.chat(f'translation_{index}_{attempt}')
-            try:
-                translated[source] = _validate_text(source, _single_value(raw))
-                if not from_cache:
-                    call.validated(dict(text=translated[source]))
-                answer_cache.save(cached_path, raw)
-                break
-            except (ValueError, TypeError, KeyError) as exc:
-                user = base_user + _retry_feedback(str(exc))
+            values, pending, error = check_response({'source': source}, raw, batch=False)
+            if pending:
+                user = base_user + _retry_feedback(error)
+                continue
+            translated[source] = values['source']
+            if not from_cache:
+                call.validated(dict(text=translated[source]))
+            answer_cache.save(cached_path, raw)
+            break
         else:
             raise ValueError(f'Translation failed validation: {source[:80]}')
     return {**catalog, 'strings': translated, 'review_status': 'human-review-pending'}
@@ -327,24 +344,15 @@ def _batched(cfg, catalog, agent, size):
             call = TranslationCall(cfg, agent, system, user, options.get('response_schema'),
                                    fresh=True, units=list(requested.values()))
             raw = call.chat(f'translation_batch_{offset}_{attempt}')
-            try:
-                values = _batch_values(raw, pending)
-                errors = []
-                for key, source in list(pending.items()):
-                    try:
-                        accepted[key] = _validate_text(source, values[key])
-                        del pending[key]
-                    except (ValueError, TypeError, KeyError) as exc:
-                        errors.append(f'Translation ID {key}: {exc}')
-                if pending:
-                    raise ValueError(' / '.join(errors))
-                translated.update({source: accepted[key] for key, source in batch.items()})
-                call.validated({key: accepted[key] for key in requested})
-                print(f'Translation: {offset + len(batch)}/{len(missing)} strings', flush=True)
-                break
-            except (ValueError, TypeError, KeyError) as exc:
-                last_error = str(exc)
+            values, pending, last_error = check_response(requested, raw, batch=True)
+            accepted.update(values)
+            if pending:
                 feedback = _retry_feedback(last_error, batch=True)
+                continue
+            translated.update({source: accepted[key] for key, source in batch.items()})
+            call.validated(values)
+            print(f'Translation: {offset + len(batch)}/{len(missing)} strings', flush=True)
+            break
         else:
             raise ValueError('Translation batch failed validation at offset ' + str(offset) + ': ' + last_error)
         offset += len(batch)

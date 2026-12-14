@@ -1,10 +1,9 @@
 """Select and present structural facts without model calls or output writes."""
 from __future__ import annotations
-import fnmatch
 from collections import Counter
 from typing import Any
 from .facts.model import ClassInfo
-from .matching import is_anonymous, matches_symbol, package_of, package_selected
+from .matching import indexed_package, is_anonymous, matches_symbol, package_selected
 
 _MAX_DEPS = 20
 
@@ -70,23 +69,19 @@ class FactPresenter:
         files: set[str] = set()
         pkg_pats = facts.get("packages") or []
         for name, p in self.model.packages.items():
-            if any(fnmatch.fnmatch(name, pat) for pat in pkg_pats):
+            if package_selected(name, pkg_pats):
                 for cname in p.classes:
                     c = self.model.classes.get(cname)
                     if c and c.loc:
                         files.add(c.loc.file)
         fn_pats = facts.get("functions") or []
-        # 패키지 색인은 고른 패키지의 함수만 싣는다. 싣지 않은 함수의 파일을 근거로 적지 않는다.
-        if sec.get("kind") == "per-package" and sec.get("narration") != "facts":
-            fn_pats = []
-        by_package = sec.get("kind") == "per-package" and bool(pkg_pats)
         for name, fn in self.model.functions.items():
-            if matches_symbol(name, fn_pats):
-                locs = [l for l in (fn.def_loc, fn.loc) if l]
-                if by_package and not any(package_selected(package_of(l.file, self.package_depth), pkg_pats)
-                                          for l in locs):
+            if sec.get("kind") == "per-package":
+                if indexed_package(fn, sec, self.package_depth) is None:
                     continue
-                files.update(l.file for l in locs)
+            elif not matches_symbol(name, fn_pats):
+                continue
+            files.update(loc.file for loc in (fn.loc, fn.def_loc) if loc)
         sc = self.model.scenarios.get(str(facts.get("reading_order", "")))
         if sc:
             files.update(m.loc.file for m in sc.messages if m.loc)
