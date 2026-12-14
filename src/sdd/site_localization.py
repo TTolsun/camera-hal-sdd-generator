@@ -267,13 +267,15 @@ def localize_site(cfg, out: Path) -> None:
                 href += '#' + parts.fragment
             return f'{attr}="{html.escape(href, quote=True)}"'
         english = re.sub(r'(href|src)="([^"]+)"', shared, english)
-        data, body = site_config.read(english, rel)
-        data['language'] = 'en'
-        if 'terms' in data and terms_version:
-            data['terms'] = terms_version
-        if not urlsplit(data['mermaid']).scheme and not data['mermaid'].startswith('/'):
-            data['mermaid'] = '../' + data['mermaid']
-        english = site_config.replace(english, body, data)
+        # Standalone, script-free documents also support translated search.
+        if re.search(r'<script\b', english, re.I):
+            data, body = site_config.read(english, rel)
+            data['language'] = 'en'
+            if 'terms' in data and terms_version:
+                data['terms'] = terms_version
+            if not urlsplit(data['mermaid']).scheme and not data['mermaid'].startswith('/'):
+                data['mermaid'] = '../' + data['mermaid']
+            english = site_config.replace(english, body, data)
         english = english.replace('<article>', '<p class="translation-note">English translation · human review pending. Review states below refer to the Korean source.</p><article>', 1)
         dest = out / 'en' / rel
         dest.parent.mkdir(parents=True, exist_ok=True)

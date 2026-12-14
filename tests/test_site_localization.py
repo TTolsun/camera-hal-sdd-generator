@@ -169,3 +169,17 @@ def test_invalid_scoped_figure_labels_fail_closed(tag,value,body):
     parser.feed(f'<{tag} data-sdd-label-en="{value}">{body}</{tag}>')
     with pytest.raises(ValueError,match='scoped diagram'):
         parser.output
+
+
+def test_localization_rejects_missing_settings_on_scripted_page(tmp_cfg, sample_model):
+    from sdd.site_localization import localize_site
+
+    out, path, catalog = bilingual(tmp_cfg, sample_model)
+    page = out / 'index.html'
+    source = re.sub(r'<script id="site-config".*?</script>', '', page.read_text(encoding='utf-8'), flags=re.S)
+    assert '<script defer' in source and 'id="site-config"' not in source
+    page.write_text(source, encoding='utf-8')
+    catalog['pages']['index.html'] = source_hash(source)
+    path.write_text(json.dumps(catalog), encoding='utf-8')
+    with pytest.raises(ValueError, match='missing or incomplete site-config'):
+        localize_site(tmp_cfg, out)
