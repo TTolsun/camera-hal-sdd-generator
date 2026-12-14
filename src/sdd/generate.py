@@ -22,13 +22,13 @@ from .document_metadata import generation_method
 from .design_contracts import audit as audit_design
 from .contract_render import coverage_table, SourceDetails
 from .scenario_document import build as scenario_document, hidden_message, fingerprint as scenario_fingerprint
-from .facts.model import ClassInfo, FunctionInfo, KnowledgeModel
+from .facts.model import FunctionInfo, KnowledgeModel
 from .impact import ImpactReport
 from .matching import (class_selected, indexed_package, matches_symbol, package_in_scope,
                        section_selected, validate_selection)
 from .narration import Narrator, ChatPort
 from .page_writer import PageWriter
-from .fact_presenter import FactPresenter
+from .fact_presenter import FactPresenter, class_fact, class_table, function_table
 from .markdown_text import slugify
 from .validate import Verdict, extract_citations
 from .llm import AgentError
@@ -293,8 +293,8 @@ class Generator:
             if classes:
                 # class_table: false 이면 표는 안 그리고 LLM 에게 인용할 사실만 준다 (개요처럼 표가 과한 절).
                 if facts.get("class_table", True):
-                    tables.append("## 관련 클래스\n\n" + _class_table(classes))
-                blocks += [Block(f"class:{c.name}", _class_fact(c), 2) for c in classes]
+                    tables.append("## 관련 클래스\n\n" + class_table(classes))
+                blocks += [Block(f"class:{c.name}", class_fact(c), 2) for c in classes]
                 blocks.append(Block("relations", relation_facts(self.model, {c.name for c in classes}), 1))
         if facts.get("reading_order"):
             ro = self._reading_order(facts["reading_order"])
@@ -407,9 +407,9 @@ class Generator:
             if facts_only:
                 tables = []
                 if classes:
-                    tables.append(_class_table(sorted(classes, key=lambda c: c.name)))
+                    tables.append(class_table(sorted(classes, key=lambda c: c.name)))
                 if functions.get(pkg_name):
-                    tables.append(_function_table(sorted(functions[pkg_name], key=lambda f: f.name)))
+                    tables.append(function_table(sorted(functions[pkg_name], key=lambda f: f.name)))
                 if not tables:
                     continue
                 table = "\n\n".join(tables)
@@ -428,9 +428,9 @@ class Generator:
                     routes.append((f"{pkg_name} 패키지의 클래스를 수정합니다.", f"#{slugify(pkg_name)}"))
                     all_tables.append(reused)   # 페이지 근거 파일 목록에 이월 절의 인용도 남긴다.
                     continue
-            table = _class_table(classes)
+            table = class_table(classes)
             blocks = [Block("table", f"### 패키지 {pkg_name}\n{table}", 0)]
-            blocks += [Block(f"class:{c.name}", _class_fact(c), 1) for c in classes]
+            blocks += [Block(f"class:{c.name}", class_fact(c), 1) for c in classes]
             text, omitted, verdict = self._ask(f"{sec['id']}_{slugify(pkg_name)}", sec,
                                                f"{sec['title']}: {pkg_name}", blocks, _subsection(existing, pkg_name))
             evidence = self._evidence_lines(blocks, [table], verdict, omitted)
@@ -739,42 +739,7 @@ class Generator:
         return re.sub(r"\n{3,}", "\n\n", "\n".join(kept)).strip()
 
     def _write(self, path, text, *, preserve=False):
-        if self.incremental and not preserve and path.is_file():
-            from .document_metadata import split_frontmatter
-            from .reader_scope import preserve_unchanged
-            previous = path.read_text(encoding='utf-8')
-            meta, _ = split_frontmatter(text)
-            old, _ = split_frontmatter(previous)
-            if ('generated_design' not in meta and 'generated_design' not in old
-                    and preserve_unchanged(previous, text)):
-                text, preserve = previous, True
-        from .generation_run import observed
-        execution = observed()
-        if execution is not None and execution.publication_contract is not None:
-            execution.publication_contract.preserve_output(path, text)
-        from .visual_audit import manuscript_gate, policy
-        if policy(self.cfg, draft=True).get('enabled', False):
-            manuscript_gate(self.cfg, self.model, path, text)
-        if preserve:
-            return path
-        from .validation_stage import current
-        inputs = current()
-        expected = (text.rstrip() + '\n').encode('utf-8')
-        if inputs is not None:
-            inputs.verify()
-            previous = path.read_bytes() if path.exists() else None
-            def rollback():
-                if not path.is_file() or path.read_bytes() != expected:
-                    return  # Do not overwrite an independently edited file.
-                if previous is None:
-                    path.unlink(missing_ok=True)
-                else:
-                    path.write_bytes(previous)
-            inputs.rollbacks.append(rollback)
-        written = self.writer._write(path, text)
-        if inputs is not None:
-            inputs.produced(path, expected)
-        return written
+        return self.writer.write(path, text, incremental=self.incremental, preserve=preserve)
 
 
 # ---- helpers -----------------------------------------------------------------
@@ -806,48 +771,6 @@ def _hidden_message(m: Any, hide: dict[str, Any]) -> bool:
     묻힌다. 어떤 이름을 뺄지는 프로젝트마다 다르므로 scenarios.yaml 에서 정한다.
     """
     return hidden_message(m, hide)
-
-
-def _class_table(classes: list[ClassInfo]) -> str:
-    rows = ["| 클래스 | 선언 위치 | 상속 | 책임 (주석) |", "|---|---|---|---|"]
-    for c in classes:
-        bases = ", ".join(f"`{b}`" for b in c.bases) or "–"
-        loc = f"`{c.loc.cite()}`" if c.loc else "위치 없음"
-        rows.append(f"| `{c.name}` | {loc} | {bases} | {c.brief or '확인 필요'} |")
-    return "\n".join(rows)
-
-
-def _function_table(functions: list[FunctionInfo]) -> str:
-    rows = ["| 함수 | 선언 위치 | 정의 위치 | 설명 (주석) |", "|---|---|---|---|"]
-    for f in functions:
-        decl = f"`{f.loc.cite()}`" if f.loc else "–"
-        defn = f"`{f.def_loc.cite()}`" if f.def_loc else "–"
-        rows.append(f"| `{f.name}` | {decl} | {defn} | {f.brief or '확인 필요'} |")
-    return "\n".join(rows)
-
-
-def _class_fact(c: ClassInfo) -> str:
-    head = f"- {c.kind} {c.name}"
-    if c.loc:
-        head += f" `{c.loc.cite()}`"
-    if c.bases:
-        head += " : " + ", ".join(c.bases)
-    if c.brief:
-        head += f" -- {c.brief}"
-    lines = [head]
-    for m in c.methods[:12]:
-        line = f"  - {m.name}()"
-        # 정의 위치(.cpp)가 있으면 그쪽을 인용한다. 개발자가 열어 볼 곳이 거기다.
-        for l in (m.def_loc, m.loc):
-            if l:
-                line += f" `{l.cite()}`"
-                break
-        if m.brief:
-            line += f" -- {m.brief}"
-        lines.append(line)
-    if len(c.methods) > 12:
-        lines.append(f"  - (메서드 {len(c.methods) - 12} 개 생략)")
-    return "\n".join(lines)
 
 
 def _subsection(existing: str, heading: str) -> str:

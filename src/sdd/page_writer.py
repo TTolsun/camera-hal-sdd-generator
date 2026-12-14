@@ -90,3 +90,41 @@ class PageWriter:
         # 플랫폼과 무관하게 LF 로 쓴다. Windows 개발자와 Linux CI 가 같은 파일을 만들어야 diff 가 조용하다.
         path.write_text(text.rstrip() + "\n", encoding="utf-8", newline="\n")
         return path
+
+    def write(self, path, text, *, incremental=False, preserve=False):
+        if incremental and not preserve and path.is_file():
+            from .document_metadata import split_frontmatter
+            from .reader_scope import preserve_unchanged
+            previous = path.read_text(encoding='utf-8')
+            meta, _ = split_frontmatter(text)
+            old, _ = split_frontmatter(previous)
+            if ('generated_design' not in meta and 'generated_design' not in old
+                    and preserve_unchanged(previous, text)):
+                text, preserve = previous, True
+        from .generation_run import observed
+        execution = observed()
+        if execution is not None and execution.publication_contract is not None:
+            execution.publication_contract.preserve_output(path, text)
+        from .visual_audit import manuscript_gate, policy
+        if policy(self.cfg, draft=True).get('enabled', False):
+            manuscript_gate(self.cfg, self.model, path, text)
+        if preserve:
+            return path
+        from .validation_stage import current
+        inputs = current()
+        expected = (text.rstrip() + '\n').encode('utf-8')
+        if inputs is not None:
+            inputs.verify()
+            previous = path.read_bytes() if path.exists() else None
+            def rollback():
+                if not path.is_file() or path.read_bytes() != expected:
+                    return  # Do not overwrite an independently edited file.
+                if previous is None:
+                    path.unlink(missing_ok=True)
+                else:
+                    path.write_bytes(previous)
+            inputs.rollbacks.append(rollback)
+        written = self._write(path, text)
+        if inputs is not None:
+            inputs.produced(path, expected)
+        return written

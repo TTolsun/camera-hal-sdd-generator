@@ -2,7 +2,7 @@
 from __future__ import annotations
 from collections import Counter
 from typing import Any
-from .facts.model import ClassInfo
+from .facts.model import ClassInfo, FunctionInfo
 from .matching import indexed_package, is_anonymous, matches_symbol, package_selected
 
 _MAX_DEPS = 20
@@ -90,3 +90,45 @@ class FactPresenter:
 
 def _pkg_selected(name: str, pats: list[str]) -> bool:
     return package_selected(name, pats)
+
+
+def class_table(classes: list[ClassInfo]) -> str:
+    rows = ["| 클래스 | 선언 위치 | 상속 | 책임 (주석) |", "|---|---|---|---|"]
+    for c in classes:
+        bases = ", ".join(f"`{b}`" for b in c.bases) or "–"
+        loc = f"`{c.loc.cite()}`" if c.loc else "위치 없음"
+        rows.append(f"| `{c.name}` | {loc} | {bases} | {c.brief or '확인 필요'} |")
+    return "\n".join(rows)
+
+
+def function_table(functions: list[FunctionInfo]) -> str:
+    rows = ["| 함수 | 선언 위치 | 정의 위치 | 설명 (주석) |", "|---|---|---|---|"]
+    for f in functions:
+        decl = f"`{f.loc.cite()}`" if f.loc else "–"
+        defn = f"`{f.def_loc.cite()}`" if f.def_loc else "–"
+        rows.append(f"| `{f.name}` | {decl} | {defn} | {f.brief or '확인 필요'} |")
+    return "\n".join(rows)
+
+
+def class_fact(c: ClassInfo) -> str:
+    head = f"- {c.kind} {c.name}"
+    if c.loc:
+        head += f" `{c.loc.cite()}`"
+    if c.bases:
+        head += " : " + ", ".join(c.bases)
+    if c.brief:
+        head += f" -- {c.brief}"
+    lines = [head]
+    for m in c.methods[:12]:
+        line = f"  - {m.name}()"
+        # 정의 위치(.cpp)가 있으면 그쪽을 인용한다. 개발자가 열어 볼 곳이 거기다.
+        for l in (m.def_loc, m.loc):
+            if l:
+                line += f" `{l.cite()}`"
+                break
+        if m.brief:
+            line += f" -- {m.brief}"
+        lines.append(line)
+    if len(c.methods) > 12:
+        lines.append(f"  - (메서드 {len(c.methods) - 12} 개 생략)")
+    return "\n".join(lines)
