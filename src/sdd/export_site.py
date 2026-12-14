@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from . import site_config
+
 import hashlib
 import html
 import json
@@ -617,7 +619,7 @@ def _write_pages(cfg, out, entries, sections, rendered_pages, approval_states, l
             page_config['index'] = True
         if any(entry[2] == glossary.PAGE for entry in entries) and rel != glossary.PAGE:
             page_config["terms"] = terms_version  # 본문의 첫 용어에 밑줄과 뜻 상자를 붙인다(site.js)
-        config_json = json.dumps(page_config, ensure_ascii=False).replace("<", "\\u003c")
+
         mobile_toc = f'<details class="mobile-toc"><summary>이 페이지의 목차</summary>{toc}</details>'
         toc_marker = '<!-- sdd:mobile-toc -->'
         if rel == 'index.md' and toc_marker in content:
@@ -638,7 +640,7 @@ def _write_pages(cfg, out, entries, sections, rendered_pages, approval_states, l
 <aside class="page-toc"><nav aria-label="현재 페이지 목차"><p>이 페이지에서</p>{toc}</nav></aside></div>
 <dialog id="search-dialog" aria-labelledby="search-title"><div class="dialog-head"><h2 id="search-title">문서 찾기</h2><button data-close>닫기 <kbd>Esc</kbd></button></div><label for="search-input">문서·절·용어·코드 요소 검색</label><input id="search-input" type="search" autocomplete="off" placeholder="예: Pipeline, IPA, 클래스 관계"><p id="search-count" role="status"></p><ul id="search-results"></ul></dialog>
 <dialog id="diagram-dialog" aria-labelledby="diagram-title"><div class="dialog-head"><h2 id="diagram-title">클래스 관계</h2><button data-close>닫기 <kbd>Esc</kbd></button></div><div class="diagram-tools"><label for="node-search">요소 찾기</label><input id="node-search" type="search" placeholder="그림 요소·함수 이름"><output id="node-count" aria-live="polite"></output><button id="zoom-out" aria-label="축소">−</button><output id="zoom-value">100%</output><button id="zoom-in" aria-label="확대">+</button><button id="zoom-fit">화면에 맞춤</button><button id="zoom-reset">100%</button></div><p class="diagram-pan-hint">마우스로 끌거나 터치로 밀어서 그림을 이동합니다. '화면에 맞춤'은 그림 전체를 보는 개요 보기입니다.</p><div id="diagram-viewport" tabindex="0" role="region" aria-label="확대된 다이어그램"><div id="diagram-canvas"></div></div></dialog>
-<script id="site-config" type="application/json">{config_json}</script><script defer src="{root}assets/site.js?v={asset_version}"></script><script defer src="{root}assets/reader-tools.js?v={asset_version}"></script></body></html>'''
+{site_config.script(page_config)}<script defer src="{root}assets/site.js?v={asset_version}"></script><script defer src="{root}assets/reader-tools.js?v={asset_version}"></script></body></html>'''
         target = out / current
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(doc, encoding="utf-8", newline="\n")

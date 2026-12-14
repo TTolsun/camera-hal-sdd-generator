@@ -6,8 +6,8 @@ from pathlib import PurePosixPath as Path
 
 from .change_kind import CXX_SUFFIXES
 from .facts.model import KnowledgeModel
-from .matching import (class_selected, indexed_package, is_anonymous, match_any,
-                       matches_symbol, package_in_scope, watches)
+from .matching import is_anonymous, match_any, matches_symbol, watches
+from .generation.selection import class_selected, indexed_package, package_in_scope
 
 
 def _select_sections(kind: str, name: str, snapshot: KnowledgeModel, sections: list[dict],

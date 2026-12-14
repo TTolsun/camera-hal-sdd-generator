@@ -131,8 +131,8 @@ def evaluate(cfg, out: Path, *, translate: bool = False, previous: Path | None =
         'model_selection': 'cli-default' if cfg.agent.kind == 'cli' and not cfg.agent.model else 'explicit',
         'agent_label': cfg.agent.label,
         'sections_sha256': hashlib.sha256(sections_snapshot.read_bytes()).hexdigest(),
-        'engine_sha256': {p.name: hashlib.sha256(p.read_bytes()).hexdigest()
-                          for p in sorted(Path(__file__).parent.glob('*.py'))},
+        'engine_sha256': {p.relative_to(Path(__file__).parent).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
+                          for p in sorted(Path(__file__).parent.rglob('*.py'))},
         'settings': {key: getattr(cfg.agent, key) for key in
                      ('max_input_chars', 'num_ctx', 'max_output_tokens', 'temperature', 'think')},
         'results': [], 'stages': [], 'semantic_review': 'pending',

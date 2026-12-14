@@ -5,7 +5,7 @@ import json
 import re
 
 from .config import load, section_output
-from .matching import section_selected
+from .generation.selection import section_selected
 from .state_io import save
 from .validation_stage import current, load_json, read_bytes, read_text, staged as input_staged
 from .validation_execution import staged

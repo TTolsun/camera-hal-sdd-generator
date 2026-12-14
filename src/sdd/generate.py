@@ -24,11 +24,12 @@ from .contract_render import coverage_table, SourceDetails
 from .scenario_document import build as scenario_document, visible_messages, fingerprint as scenario_fingerprint
 from .facts.model import FunctionInfo, KnowledgeModel
 from .impact import ImpactReport
-from .matching import (class_selected, indexed_package, matches_symbol, package_in_scope,
-                       section_selected, validate_selection)
-from .narration import Narrator, ChatPort
-from .page_writer import PageWriter
-from .fact_presenter import FactPresenter, class_fact, class_table, function_table
+from .matching import matches_symbol
+from .generation.selection import (class_selected, indexed_package, package_in_scope,
+                                   section_selected, validate_selection)
+from .generation.narration import Narrator, ChatPort
+from .generation.page_writer import PageWriter
+from .generation.fact_presenter import FactPresenter, class_fact, class_table, function_table
 from .markdown_text import slugify
 from .validate import Verdict, extract_citations
 from .llm import AgentError

@@ -10,8 +10,9 @@ the build instead of shipping a copy with silently missing content.
 """
 from __future__ import annotations
 
+from . import site_config
+
 import html
-import json
 import posixpath
 import re
 from pathlib import Path
@@ -212,8 +213,7 @@ def _rewrite(body: str, page: str, number: int, page_numbers: dict[str, int], di
 
 
 def _config(document: str, page: str, directory: str) -> dict:
-    data = json.loads(_single(r'<script id="site-config" type="application/json">(.*?)</script>',
-                              document, page, 'site configuration')[1])
+    data, _ = site_config.read(document, page)
     root = posixpath.normpath(posixpath.join(posixpath.dirname(page), data['root']))
     data['root'] = posixpath.relpath(root, directory).rstrip('/') + '/'
     return {key: data[key] for key in ('root', 'mermaid', 'language') if key in data}
@@ -239,7 +239,7 @@ def _print_view(original, page, print_path, english, heading, content, back, md_
 <body class="full-document"><div class="full-document-bar"><a href="{html.escape(back, quote=True)}">← {text["back"]}</a><p id="print-status" role="status">{text["preparing"]}</p>
 <div class="full-actions"><button id="print-document" type="button" disabled>{text["save"]}</button><a href="{html.escape(md_href, quote=True)}" download="{html.escape(name, quote=True)}">{text["save_markdown"]}</a></div><p class="full-hint">{text["hint"]}</p></div>
 <main id="main">{content}</main>
-<script id="site-config" type="application/json">{json.dumps(config, ensure_ascii=False).replace("<", chr(92) + "u003c")}</script><script>{SCRIPT}</script></body></html>
+{site_config.script(config)}<script>{SCRIPT}</script></body></html>
 '''
 
 

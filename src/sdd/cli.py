@@ -28,7 +28,7 @@ from .carryover import carry_forward
 from .config import Config, load
 from .facts.model import KnowledgeModel
 from .generate import Generator
-from .matching import validate_selection
+from .generation.selection import validate_selection
 from .llm import Agent, AgentError
 from .impact_review import review_markdown
 from .source_git import changed_files, resolve_commit
