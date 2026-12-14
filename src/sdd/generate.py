@@ -81,6 +81,14 @@ def _cached_scope_page(section, artifact, previous, candidate, verify_origins=No
     return not missing or (verify_origins is not None and verify_origins(missing))
 
 
+def validate_selection(cfg, model, section_ids, impact):
+    """Reject an invalid request before collecting evidence or writing state."""
+    if impact is not None and (not impact.head or impact.head != model.meta.get('source_commit')):
+        raise ValueError("영향 보고서와 facts의 소스 커밋이 다릅니다. sdd impact를 다시 실행하세요.")
+    if section_ids and (unknown := set(section_ids) - {s['id'] for s in cfg.sections()}):
+        raise ValueError('Unknown section IDs: ' + ', '.join(sorted(unknown)))
+
+
 class Generator:
     def __init__(self, cfg: Config, model: KnowledgeModel, agent: ChatPort, *, replay_http=False, all_design_units=False):
         from .reader_profiles import family_errors
@@ -118,10 +126,11 @@ class Generator:
     @locked('generation')
     def run(self, section_ids: list[str] | None = None, impact: ImpactReport | None = None) -> list[Path]:
         from .generation_run import Execution
+        validate_selection(self.cfg, self.model, section_ids, impact)
         original = self.agent
         self.agent = Execution(self.cfg, original, model=self.model)
         self.narrator.agent = self.agent
-        self.incremental = impact is not None and impact.head == self.model.meta.get('source_commit')
+        self.incremental = impact is not None
         try:
             with self.agent.track('generation'):
                 from . import first_run
@@ -148,8 +157,7 @@ class Generator:
         from .generation_run import Execution
         from .publication_plan import preview
         from .validation_stage import stage
-        if unknown := set(section_ids or ()) - {s['id'] for s in self.cfg.sections()}:
-            raise ValueError('Unknown section IDs: ' + ', '.join(sorted(unknown)))
+        validate_selection(self.cfg, self.model, section_ids, impact)
         Execution(self.cfg, None)  # Validate budgets without opening a run or charging the operation.
         with stage() as inputs:
             inputs.pin(self.cfg, self.model)

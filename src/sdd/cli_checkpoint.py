@@ -101,8 +101,10 @@ class Capture:
     def __getattr__(self, name):
         return getattr(self.agent, name)
 
-    def chat(self, system, user, **kwargs):
-        raw = self.agent.chat(system, user, **kwargs)
+    def chat(self, system, user, tag="prompt", response_schema=None, **kwargs):
+        if response_schema is not None:
+            kwargs['response_schema'] = response_schema
+        raw = self.agent.chat(system, user, tag=tag, **kwargs)
         path = getattr(self.agent, 'last_receipt', None)
         if path is not None:
             self.receipts.append(Path(path))

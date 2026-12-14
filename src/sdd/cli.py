@@ -27,7 +27,7 @@ from . import approvals as approvals_mod, compdb, coverage_triage, extract, impa
 from .carryover import carry_forward
 from .config import Config, load
 from .facts.model import KnowledgeModel
-from .generate import Generator
+from .generate import Generator, validate_selection
 from .llm import Agent, AgentError
 from .impact_review import review_markdown
 from .source_git import changed_files, resolve_commit
@@ -224,12 +224,9 @@ def cmd_generate(args: argparse.Namespace) -> int:
         report = impact_mod.ImpactReport.load(p)
         if report.coverage.get("findings"):
             print(f"문서 범위 검토 {len(report.coverage['findings'])}개가 남아 있습니다. build/impact-review.md를 확인하세요.")
+    validate_selection(cfg, model, sections, report)
     if first_run.enabled(cfg):
-        commit = first_run.source_commit(cfg, model)
-        if report and report.head != commit:
-            raise ValueError("영향 보고서와 현재 소스 커밋이 다릅니다. sdd impact를 다시 실행하세요.")
-        if unknown := set(sections or ()) - {s["id"] for s in cfg.sections()}:
-            raise ValueError("Unknown section IDs: " + ", ".join(sorted(unknown)))
+        first_run.source_commit(cfg, model)
     missing = first_run.pending(cfg, sections, report)
     if missing and plan_only:
         print(f"첫 실행 입력 준비 계획: {first_run.plan(cfg, model, missing)}")

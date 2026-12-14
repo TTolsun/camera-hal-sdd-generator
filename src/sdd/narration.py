@@ -26,22 +26,29 @@ class Narrator:
         # must not contaminate B after a class is added.
         if sec.get("semantic_review"):
             existing = ""
-        if existing:
-            blocks = blocks + [Block("existing", existing, 9)]
-        reserved = len(self.system) + len(self.section_tpl) + len(title) + 400
-        facts, omitted = fit(blocks, self.cfg.agent.max_input_chars, reserved=reserved)
-        existing_txt = existing if existing and "existing" not in omitted else "(없음)"
         answers = "\n".join(f"- {a}" for a in (sec.get("answers") or ["이 절의 독자가 알아야 하는 구조와 관계는 무엇인가?"]))
-        fields = {"title": title, "reader": sec.get("reader", "이 HAL 을 수정하는 개발자"),
-                  "answers": answers, "facts": facts}
-        user = self.section_tpl.format(**fields, existing=existing_txt)
-        # 메아리 판정에서 기존 본문은 뺀다. 프롬프트가 "구조를 유지하고 바뀐 부분만 고치라" 고
-        # 지시하므로 모델이 기존 문장을 그대로 다시 쓰는 것이 정상이다. 그 문장까지 메아리로
-        # 지우면 증분 생성에서 본문이 통째로 사라지고 빈 페이지가 남는다.
-        echo_source = self.system + "\n" + self.section_tpl.format(**fields, existing="(없음)")
+        fields = {"title": title, "reader": sec.get("reader", "이 HAL 을 수정하는 개발자"), "answers": answers}
+
+        def render(facts, prior="(없음)"):
+            return self.section_tpl.format(**fields, facts=facts, existing=prior)
+
+        def size(user):
+            if self.cfg.agent.kind == "cli":
+                from .cli_agent import build_prompt
+                return len(build_prompt(self.system, user))
+            return len(self.system) + len(user)
+
+        limit = self.cfg.agent.max_input_chars
+        facts, omitted = fit(blocks, limit, reserved=size(render("")))
+        # Existing prose is optional context and must never enter the facts block.
+        user = render(facts)
+        echo_source = self.system + "\n" + user
         if existing:
-            # 기존 본문은 사실 블록으로도 들어가므로 렌더링된 프롬프트에서 한 번 더 뺀다.
-            echo_source = echo_source.replace(existing, "")
+            candidate = render(facts, existing)
+            if size(candidate) <= limit:
+                user = candidate
+            else:
+                omitted.append("existing")
         # 페이지 머리말(lead)은 뼈대가 굵게 한 번 찍는다. 모델이 그 문장을 본문 첫 줄로 다시 쓰면
         # 같은 문장이 두 번 보이므로 메아리로 본다.
         if sec.get("lead"):

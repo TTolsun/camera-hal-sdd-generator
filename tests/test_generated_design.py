@@ -744,7 +744,7 @@ def test_scenario_call_and_display_changes_select_rebuild_and_reuse_prose(scenar
     impact = compute(tmp_cfg, model, ['device/CameraDevice.cpp'], 'base', 'head', non_semantic={})
     assert section['id'] in impact.sections
     # Call-only changes rebuild the appendix but revalidate/reuse unchanged source answers.
-    Generator(tmp_cfg, model, agent).run(impact=ImpactReport('base', 'head', sections={'device': ['calls']}))
+    Generator(tmp_cfg, model, agent).run(impact=ImpactReport('base', model.meta['source_commit'], sections={'device': ['calls']}))
     assert len(agent.calls) == 1 and 'updatedFrame()' in path.read_text(encoding='utf-8')
     tmp_cfg.scenarios_file.write_text(tmp_cfg.scenarios_file.read_text(encoding='utf-8') + '\ndefaults:\n  hide:\n    names: [updatedFrame]\n', encoding='utf-8')
     assert section['id'] in config_changes(tmp_cfg, model)
@@ -1030,7 +1030,7 @@ def test_impact_reuses_only_unchanged_topics_and_preserves_origin(tmp_cfg, gener
     section, model, save, agent = generated
     path = Generator(tmp_cfg, model, agent).run()[0]
     first = _split(path.read_text(encoding='utf-8'))[0]
-    report = ImpactReport(base='a' * 40, head='b' * 40, sections=['device'])
+    report = ImpactReport(base='a' * 40, head=model.meta['source_commit'], sections=['device'])
     tmp_cfg.agent.model = 'new-model'
     agent.calls.clear()
     Generator(tmp_cfg, model, agent).run(impact=report)
@@ -1108,7 +1108,7 @@ def test_structural_change_rebuilds_page_without_rewriting_unchanged_source_pros
     save()
     assert fingerprint(model, section) != old_fingerprint
     agent.calls.clear()
-    Generator(tmp_cfg, model, agent).run(impact=ImpactReport(base='a'*40, head='b'*40, sections=['device']))
+    Generator(tmp_cfg, model, agent).run(impact=ImpactReport(base='a'*40, head=model.meta['source_commit'], sections=['device']))
     assert not agent.calls
     verify(model, section, path.read_text(encoding='utf-8'))
     assert 'device.cpp:11' in path.read_text(encoding='utf-8')
@@ -1116,7 +1116,7 @@ def test_structural_change_rebuilds_page_without_rewriting_unchanged_source_pros
     record['text'] += ' // Changed evidence still requires generation'
     record['sha256'] = hashlib.sha256(record['text'].encode()).hexdigest()
     save()
-    Generator(tmp_cfg, model, agent).run(impact=ImpactReport(base='a'*40, head='b'*40, sections=['device']))
+    Generator(tmp_cfg, model, agent).run(impact=ImpactReport(base='a'*40, head=model.meta['source_commit'], sections=['device']))
     assert len(agent.calls) == 1
 
 
@@ -1493,7 +1493,7 @@ def test_enabling_grounding_invalidates_unguarded_topic_reuse(tmp_cfg, generated
     agent.calls.clear()
     tmp_cfg.raw.setdefault('review', {})['design_grounding'] = True
     with pytest.raises(ValueError, match='근거 대조'):
-        Generator(tmp_cfg, model, agent).run(impact=ImpactReport(base='a'*40, head='b'*40, sections=['device']))
+        Generator(tmp_cfg, model, agent).run(impact=ImpactReport(base='a'*40, head=model.meta['source_commit'], sections=['device']))
     assert agent.calls and path.read_bytes() == before
 
 
@@ -1810,7 +1810,7 @@ def test_cli_selection_invalidates_topic_reuse(tmp_cfg, generated, selection):
         tmp_cfg.agent.model = 'other-model'
     elif selection == 'args':
         tmp_cfg.agent.args = ['--provider', 'other']
-    Generator(tmp_cfg, model, agent).run(impact=ImpactReport(base='a'*40, head='b'*40, sections=['device']))
+    Generator(tmp_cfg, model, agent).run(impact=ImpactReport(base='a'*40, head=model.meta['source_commit'], sections=['device']))
     assert len(agent.calls) == 1
 
 
@@ -1876,7 +1876,7 @@ def test_new_typography_keeps_source_identical_saved_answers(tmp_cfg, generated)
     with patch.object(design, 'normalize_answer'), patch.object(design, 'source_names', return_value=set()):
         Generator(tmp_cfg, model, agent).run()
     agent.calls.clear()
-    paths = Generator(tmp_cfg, model, agent).run(impact=ImpactReport(base='a'*40, head='b'*40, sections=['device']))
+    paths = Generator(tmp_cfg, model, agent).run(impact=ImpactReport(base='a'*40, head=model.meta['source_commit'], sections=['device']))
     assert not agent.calls
     assert '`status_`' in paths[0].read_text(encoding='utf-8')
 

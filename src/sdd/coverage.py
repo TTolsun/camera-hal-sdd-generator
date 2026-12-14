@@ -32,6 +32,8 @@ def _select_sections(kind: str, name: str, snapshot: KnowledgeModel, sections: l
             # 패키지 색인은 함수도 선언 파일의 패키지로 묶어 싣는다(generate._per_package 와 같은 규칙).
             if not matches_symbol(name, facts.get("functions") or []):
                 continue
+            if section.get("narration") != "facts":
+                continue
             entity = snapshot.functions.get(name)
             loc = entity and (entity.loc or entity.def_loc)
             pkg_pats = facts.get("packages") or []

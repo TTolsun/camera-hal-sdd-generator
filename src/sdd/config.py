@@ -423,6 +423,11 @@ class Config:
         return self._sections()
 
     def _section_key(self):
+        # Catalog binding depends on the entire selection profile. Only share
+        # raw YAML parses between profiles, even if their paths coincide.
+        if self.first_run_inputs:
+            from .validation_stage import current
+            return ('bound-sections', current().object_key(self))
         return ('sections', str(self.sections_file), str(self.scenarios_file),
                 str(self.root), str(self.paths.get('products_file')), repr(self._option('products')),
                 self.review.check_field_validity)

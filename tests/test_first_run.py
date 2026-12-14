@@ -309,3 +309,21 @@ def test_scenario_call_and_definition_are_presented_together(initial):
     other = ClassInfo("other::Provider", methods=[Method("cancelPending", def_loc=Location("other.cpp", 1))])
     model.classes[other.name] = other
     assert not list(first_run._scenario_pairs(model))
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+def test_shared_stage_respects_each_selection_profile(initial, reverse):
+    from copy import deepcopy
+    from sdd.validation_stage import stage
+
+    cfg, model, _ = initial
+    first_run.prepare(cfg, model, first_run.pending(cfg, ["selected"]), Execution(cfg, Selected(cfg), model=model))
+    changed = deepcopy(cfg)
+    changed.raw["visuals"] = {"max_nodes": cfg.visuals.max_nodes + 1}
+    cases = [(cfg, 0), (changed, 2)]
+    with stage() as inputs:
+        for profile, expected in reversed(cases) if reverse else cases:
+            inputs.pin(profile, model)
+            assert len(first_run.pending(profile, ["selected"])) == expected
+            topics = profile.section("selected")["design_topics"]
+            assert sum(not topic["sources"] for topic in topics) == expected

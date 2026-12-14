@@ -77,6 +77,8 @@ class FactPresenter:
                         files.add(c.loc.file)
         fn_pats = facts.get("functions") or []
         # 패키지 색인은 고른 패키지의 함수만 싣는다. 싣지 않은 함수의 파일을 근거로 적지 않는다.
+        if sec.get("kind") == "per-package" and sec.get("narration") != "facts":
+            fn_pats = []
         by_package = sec.get("kind") == "per-package" and bool(pkg_pats)
         for name, fn in self.model.functions.items():
             if matches_symbol(name, fn_pats):

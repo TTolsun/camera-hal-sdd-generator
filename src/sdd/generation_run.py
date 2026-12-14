@@ -320,8 +320,10 @@ class Execution:
                     print(f'중단 원인: {kind}. 기록을 보존한 뒤 같은 입력에서 재개할 명령 인자: '
                           + json.dumps(resume, ensure_ascii=False))
 
-    def chat(self, system, user, **kwargs):
-        return self._dispatch(self.agent.chat, system, user, **kwargs)
+    def chat(self, system, user, tag="prompt", response_schema=None, **kwargs):
+        if response_schema is not None:
+            kwargs['response_schema'] = response_schema
+        return self._dispatch(self.agent.chat, system, user, tag=tag, **kwargs)
 
     def fresh_chat(self, system, user, **kwargs):
         transport = getattr(self.agent, 'fresh_chat', self.agent.chat)
