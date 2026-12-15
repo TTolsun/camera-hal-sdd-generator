@@ -167,7 +167,7 @@ def _resume(cfg, opts, pub, repo, out, path, state, job):
         job["build_id"] = manifest["build_id"]
         phase("copy")
     if job["phase"] == "copy":
-        from .publication import copy_site
+        from .publication import copy_site, _outputs
         staged = cfg.build_dir / "automation-site"
         verify_site(staged)
         if json.loads((staged / MANIFEST).read_text(encoding="utf-8"))["build_id"] != job["build_id"]:
@@ -176,8 +176,8 @@ def _resume(cfg, opts, pub, repo, out, path, state, job):
             raise RuntimeError("문서 저장소 HEAD가 게시 도중 변경됐습니다.")
         if "owned" not in job:
             old_manifest = out / MANIFEST
-            old = json.loads(old_manifest.read_text(encoding="utf-8"))["outputs"] if old_manifest.exists() else {}
-            new = json.loads((staged / MANIFEST).read_text(encoding="utf-8"))["outputs"]
+            old = _outputs(out, json.loads(old_manifest.read_bytes())) if old_manifest.exists() else {}
+            new = _outputs(staged, json.loads((staged / MANIFEST).read_bytes()))
             job["owned"] = sorted(set(old) | set(new) | {MANIFEST})
             save(path, state)
         metadata = Path(git(repo, "rev-parse", "--absolute-git-dir"))

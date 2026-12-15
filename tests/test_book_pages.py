@@ -33,12 +33,14 @@ def test_book_shell(tmp_path, cfg):
         file.write_text(json.dumps(items))
         nav[lang] = [(group, "Home", prefix + "index.html"), (group, "Book", "index.html"),
                      (group, "API", "chapter-01.html"), (group, "Terms", prefix + "glossary.html")]
-    build_pages(root, cfg, KO, EN, COMMIT, nav)
+    original = {**KO, "index.md": KO["index.md"] + "\n\n설계 본문"}
+    build_pages(root, cfg, original, EN, COMMIT, nav)
     assert (root / "assets/mermaid" / MERMAID_ENTRY).exists()
     ko = (root / "index.html").read_text(encoding="utf-8")
     assert 'href="en/index.html"' in ko and 'href="../index.html"' in ko
     assert '<summary>설계</summary>' in ko
     assert 'href="chapter-01.html">구조</a>' in ko
+    assert ko.index("목차</h2>") < ko.index("설계 개요</h2>") < ko.index("설계 본문")
     assert site_config.read(ko, "index.html")[0]["storageRoot"] == "../"
     doc = (root / "en/chapter-01.html").read_text(encoding="utf-8")
     config, _ = site_config.read(doc, "chapter-01.html")

@@ -97,7 +97,10 @@ def _language(root, lang, pages, rows, commit, asset_version, mermaid, directory
             title_line = "## Contents" if english else "## 목차"
             links = [f"{i}. [{_section(pages[name], max_nodes)[0]}]({name})"
                      for i, name in enumerate(list(pages)[1:], 1)]
-            body = first + "\n\n" + title_line + "\n\n" + "\n".join(links) + separator + rest
+            overview = "## Architecture overview" if english else "## 설계 개요"
+            body = first + "\n\n" + title_line + "\n\n" + "\n".join(links)
+            if rest:
+                body += separator + overview + "\n\n" + rest
         if _UNSUPPORTED.search(body):
             raise ValueError("Unsupported book markup or link")
         # The same section in either language should have the same fragment.
