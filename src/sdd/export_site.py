@@ -553,7 +553,7 @@ def _pagination_html(entries, sections, index, rel, current):
 
 
 def _write_pages(cfg, out, entries, sections, rendered_pages, approval_states, ledger, diagram_sources,
-                 mermaid_src, *, title, asset_version, terms_version, selected_pages=None):
+                 mermaid_src, *, title, asset_version, terms_version, selected_pages=None, transform=None):
     if selected_pages is not None:
         selected_pages = set(selected_pages)
         if selected_pages - {entry[2] for entry in entries}:
@@ -643,6 +643,8 @@ def _write_pages(cfg, out, entries, sections, rendered_pages, approval_states, l
 {site_config.script(page_config)}<script defer src="{root}assets/site.js?v={asset_version}"></script><script defer src="{root}assets/reader-tools.js?v={asset_version}"></script></body></html>'''
         target = out / current
         target.parent.mkdir(parents=True, exist_ok=True)
+        if transform:
+            doc = transform(doc, current)
         target.write_text(doc, encoding="utf-8", newline="\n")
 
 

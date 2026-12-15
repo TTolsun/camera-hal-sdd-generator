@@ -170,6 +170,8 @@ def study(args, cfg, review, spec, *, brief=None, prepared=None):
                 raise
             save(folder / "draft-error.json", dict(reason=str(exc)))
             feedback = "\n".join(filter(None, (feedback, str(exc))))
+            if edited:
+                history.append(str(exc))
             needs_analysis = False
             continue
         save(folder / "draft.json", draft)
@@ -187,7 +189,7 @@ def study(args, cfg, review, spec, *, brief=None, prepared=None):
             print(folder / "article.md")
             return folder, article, (sources, refs, bounds)
         previous = article
-    if edited and previous and history:
+    if edited and history:
         args.retry = (previous, history, (sources, refs, bounds))
     return None
 

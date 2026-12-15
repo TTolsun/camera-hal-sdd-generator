@@ -1,0 +1,25 @@
+# Chapter numbers correspond to the reviewed cc00c969 design outline.
+source_commit: cc00c9690257ca82f311a62af3a7c5d7056cfe3b
+pages:
+  - {path: index.html, group: start, ko: 소개, en: Introduction}
+  - {path: architecture.html, group: start, ko: 아키텍처, en: Architecture}
+  - {path: book/index.html, group: start, ko: 소프트웨어 설계서, en: Software Design}
+  - {path: book/chapter-01.html, group: start, ko: 카메라 API, en: Camera API}
+  - {path: glossary.html, group: start, ko: 용어집, en: Glossary}
+  - {path: for-vendor.html, group: vendor, ko: 연동 가이드, en: Integration Guide}
+  - {path: features-and-support.html, group: vendor, ko: 플랫폼 지원, en: Platform Support}
+  - {path: device-integration.html, group: vendor, ko: 장치 검증, en: Device Testing}
+  - {path: book/chapter-02.html, group: vendor, ko: 카메라 탐색, en: Camera Discovery}
+  - {path: book/chapter-03.html, group: vendor, ko: 스트림 구성, en: Stream Configuration}
+  - {path: book/chapter-04.html, group: vendor, ko: 센서와 RAW 형식, en: Sensors and RAW Formats}
+  - {path: for-developer.html, group: developer, ko: 개발 가이드, en: Developer Guide}
+  - {path: request-flow.html, group: developer, ko: 요청 수명주기, en: Request Lifecycle}
+  - {path: book/chapter-05.html, group: developer, ko: 버퍼 관리, en: Buffer Management}
+  - {path: book/chapter-06.html, group: developer, ko: 요청 완료, en: Request Completion}
+  - {path: book/chapter-07.html, group: developer, ko: 버퍼 재사용, en: Buffer Reuse}
+  - {path: book/chapter-08.html, group: developer, ko: IPA와 센서 제어, en: IPA and Sensor Controls}
+  - {path: book/chapter-09.html, group: developer, ko: 자동 노출 설계, en: Auto Exposure Design}
+  - {path: book/chapter-10.html, group: developer, ko: Android와 버퍼 펜스, en: Android and Buffer Fences}
+  - {path: book/chapter-11.html, group: developer, ko: Android와 GStreamer, en: Android and GStreamer}
+  - {path: implementation.html, group: developer, ko: 파이프라인 확장, en: Pipeline Extensions}
+  - {path: troubleshooting.html, group: developer, ko: 문제 해결, en: Troubleshooting}

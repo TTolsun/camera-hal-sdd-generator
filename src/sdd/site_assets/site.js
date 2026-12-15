@@ -255,7 +255,7 @@
     if (!index) {
       count.textContent = t('검색 목록을 읽고 있습니다.', 'Loading the search index.');
       try {
-        const response = await fetch(new URL('assets/search.json', root));
+        const response = await fetch(new URL(config.searchIndex || 'assets/search.json', root));
         if (!response.ok) throw new Error(String(response.status));
         index = await response.json();
       } catch (_) {
@@ -551,7 +551,7 @@
       const title = Object.assign(document.createElement('strong'), {textContent: item.term});
       const text = Object.assign(document.createElement('p'), {textContent: item.definition});
       const more = Object.assign(document.createElement('a'), {
-        href: new URL(`glossary.html#${encodeURIComponent(item.id)}`, root).href,
+        href: new URL(`${config.glossary || 'glossary.html'}#${encodeURIComponent(item.id)}`, root).href,
         textContent: t('용어집에서 보기', 'Open in glossary')});
       popover.replaceChildren(title, text, more);
       popover.setAttribute('aria-label', item.term);

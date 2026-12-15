@@ -65,6 +65,26 @@ uv run python -m sdd.design_study --config examples/libcamera/sdd.yaml --review-
 
 같은 입력에서 `--mode assisted`와 새 출력 경로를 지정하면 분석 때부터 대조 문서를 함께 읽습니다. `source`는 별도 문서를 집필 이후 비교에만 사용합니다. 코드 주석과 모델의 사전 지식은 남습니다. 두 조건 모두 기술 검토자는 지정된 소스만 근거로 판정합니다.
 
+## 설계 결정을 조사하고 한 권으로 편집하기
+
+위의 `--book` 명령에 `--edit`를 추가하고 새 출력 폴더를 지정하세요. 첫 장의 문제를 어떤 사례로 풀고 마지막 장에서 무엇을 판단할지 먼저 정합니다. 장마다 중심 개념과 설명 방식, 다음 장으로 이어질 질문을 `edition.json`에 기록합니다.
+
+장별 `decisions.json`에서 구현이 택한 방식과 제약, 대안의 비용을 확인하세요. 문서에 명시된 이유와 조건부 해석을 구분합니다. 근거가 부족하면 그 장의 해당 집필 회차에서 우선순위가 가장 높은 질문 하나를 골라 같은 커밋에서 최대 세 파일의 미검토 구간을 찾습니다. `search.json`은 추가로 읽은 범위와 남은 한계를, `evidence.json`은 실제 대조한 전체 발췌의 위치와 해시를 담습니다. 추가 근거가 있으면 분석과 설계 판단을 다시 합니다.
+
+장별 검토가 반복되면 앞서 받은 지적을 모아서 다음 수정에 전달합니다. 장별 시도 한도를 소진해도 수정 의견과 남은 편집 회차가 있으면 해당 장만 다시 씁니다. 이때도 `--book-passes` 한 회를 사용합니다. 모든 장이 통과하면 전권을 읽고 사례 연결, 중복, 모순, 근거를 넘어선 해석을 검토합니다.
+
+## 검토한 설계서를 기존 사이트에 싣기
+
+아래 예에서 `../libcamera-sdd/docs`는 기존 매니페스트와 로컬 Mermaid가 있는 공개 독자판입니다. `build/book-edited`에는 위에서 `--edit`로 완성한 전권과 검토 기록이 필요합니다. PDF를 사용하면 Playwright Chromium도 준비하세요.
+
+```sh
+uv run --extra pdf python -m sdd.design_study.publish_book --config examples/libcamera/sdd.yaml --review-config examples/libcamera/studies/review.yaml --navigation examples/libcamera/config/design-book.yaml --commit cc00c9690257ca82f311a62af3a7c5d7056cfe3b --site ../libcamera-sdd/docs --book build/book-edited --translations build/book-en --jobs 4 --out build/reader-with-book
+```
+
+기존 사이드바의 그룹은 독자판 설정에서 가져옵니다. 새 목차의 소제목과 순서는 `design-book.yaml`에서 지정하고 소스 커밋과 페이지 목록을 맞추세요. 기존 본문은 자체 분석 기준을 유지하고 새 설계서는 `book/` 아래에서 근거 커밋과 다운로드를 따로 관리합니다. 새 설계서의 영어판은 한국어와 독립 대조하며 같은 소스 커밋, 원고, CLI 설정에서 검토를 통과한 번역만 다시 사용합니다.
+
+출력은 기존 사이트 밖의 새 경로에 생성합니다. 두 매니페스트와 링크를 검증한 뒤 기존 저장소의 별도 보관 자료를 유지하면서 생성 파일만 반영하세요. 기존 독자판 자체를 갱신할 때도 별도 경로에 먼저 빌드한 뒤 설계서를 다시 연결합니다. 내부 검토 기록과 명령 실행 로그는 공개 경로에 복사하지 마세요.
+
 ## 한 회차의 결과 읽기
 
 1. `inputs.json`에서 소스 커밋과 입력별 해시를 확인하세요. 파일 목록은 사람이 선택합니다. 각 입력 묶음은 최대 15만 자이며 CLI 한도는 규칙과 응답 형식까지 포함하므로 더 작을 수 있습니다.
