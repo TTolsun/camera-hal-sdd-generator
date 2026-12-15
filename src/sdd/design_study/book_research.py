@@ -45,7 +45,7 @@ def cross_check(repo, commit, files, sources, bounds, peers, requests, budget, a
                         rows.append(dict(id=len(rows) + 1, chapter=chapter, file=name,
                                          start=pos, end=stop, text=text[pos:stop]))
                         total += stop - pos
-                seen.setdefault(name, []).append([start, end])
+                        seen.setdefault(name, []).append([pos, stop])
     if not rows:
         return sources, bounds, report
     schema = _record(picks={"type": "array", "items": {"type": "integer", "minimum": 1,

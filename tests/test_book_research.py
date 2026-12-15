@@ -9,6 +9,20 @@ SOURCE = {"api.h": "void cancel();"}
 BOUNDS = {"api.h": [[TEXT.index("void"), TEXT.index(";") + 1]]}
 
 
+def test_skipped_peer_window_is_still_available_to_later_chapter(monkeypatch):
+    text = "a" * 2000
+    monkeypatch.setattr(book_research, "corpus", lambda *args: {"a.cpp": text})
+    peer = {"a.cpp": [[0, len(text)]]}
+
+    def select(system, data, schema):
+        assert [row["chapter"] for row in data["excerpts"]] == [2]
+        return dict(picks=[1])
+
+    sources, _, _ = book_research.cross_check(
+        "repo", "revision", {"a.cpp": {}}, {}, {}, {1: peer, 2: peer}, ["대조"], 5000, select)
+    assert sources == {"a.cpp": text}
+
+
 def test_peer_evidence_is_reread_without_duplicate_spans(monkeypatch):
     def read(repo, commit, paths, mode):
         assert (repo, commit, mode, paths) == ("repo", "revision", "source", ["api.h"])
