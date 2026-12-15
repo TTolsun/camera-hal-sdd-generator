@@ -84,7 +84,7 @@ Git push는 생성 명령에 포함하지 않습니다. 검증된 출력 디렉�
 
 ## 실행 중 진행 기록을 감시하기
 
-장시간 작업을 시작할 때 현재 실행의 진행 파일을 별도 프로세스로 감시하세요. 기본 30초마다 파일 갱신을 확인합니다. 10분 동안 갱신이 없으면 표준 오류와 JSONL 파일에 한 번 기록합니다. 갱신이 재개되면 재개 이벤트를 남기고, 다시 중단되면 다음 경고를 보냅니다. `--desktop`을 지정하면 Windows의 현재 사용자 화면에도 경고가 표시됩니다. 감시는 종료 표식이 생기거나 실행 한도에 도달하면 종료됩니다. 기본 실행 한도는 24시간입니다.
+장시간 작업은 별도 프로세스에서 30초마다 확인합니다. 시작 전에 기록이 멈춰 있던 시간은 정체 판정에서 뺍니다. 채팅이나 진행 파일만 10분 동안 바뀌지 않으면 상태를 알 수 없다는 뜻으로 `unknown`을 표준 오류와 JSONL에 남깁니다. 이때는 화면에 알림을 띄우지 않습니다.
 
 Windows의 Codex 채팅에서 생성기 저장소 루트를 작업 디렉터리로 사용한다면 다음처럼 시작할 수 있습니다.
 
@@ -93,13 +93,32 @@ $watch = 'build/watch-' + $env:CODEX_THREAD_ID + '-' + [guid]::NewGuid().ToStrin
 New-Item -Path build -ItemType Directory -Force | Out-Null
 $observer = Start-Process -FilePath python -WindowStyle Hidden -PassThru -RedirectStandardError "$watch.stderr.log" -ArgumentList @(
     'tools/run_sdd.py', 'watch-progress', '--codex-thread', $env:CODEX_THREAD_ID,
-    '--stop-file', "$watch.done", '--alerts', "$watch.jsonl", '--desktop'
+    '--stop-file', "$watch.done", '--alerts', "$watch.jsonl", '--desktop', '--task-name', 'SDD'
 )
 # 작업 완료 또는 명시적 중단 시 실행합니다.
 New-Item -Path "$watch.done" -ItemType File
 ```
 
-진행 장부를 직접 지정하려면 `--codex-thread` 대신 `--activity`와 해당 파일 경로를 사용하세요. 채팅 로그를 감시하면 채팅 기록 중단을 확인할 수 있고, `build/generation-runs/`의 현재 실행 장부를 감시하면 해당 CLI 작업의 기록 중단을 확인할 수 있습니다. 알림은 감시하는 컴퓨터와 프로세스가 실행 중일 때 전달됩니다. 진행 파일이 갱신되지 않았다는 관측을 남기므로, 실제 작업 상태는 원래 실행 장부에서 확인하세요.
+Codex에서는 현재 요청의 시작과 완료 또는 중단 이벤트를 같은 `turn_id`로 대조합니다. 다음 요청으로 넘어가거나 기록이 교체되면 이전 감시를 끝냅니다. 기록 형식이 달라 자동 종료를 확인할 수 없는 경우를 위해 종료 표식도 남기세요. 기본 감시 한도는 24시간(`--max-seconds 86400`)입니다. 감시가 끝나도 대상 프로세스는 그대로 둡니다.
+
+### 별도 CLI와 빌드를 감시할 때
+
+Codex 외의 환경에서는 `--codex-thread` 대신 `--activity`에 이번 실행의 진행 장부를 지정합니다. 다음 예시는 이미 시작한 작업의 PID가 1234인 경우입니다. 실제 PID와 실행별 경로로 바꿔 사용하세요.
+
+```powershell
+python tools/run_sdd.py watch-progress --activity build/run42.jsonl --pid 1234 `
+    --progress-file build/run42.out --waiting-file build/run42.wait `
+    --failed-file build/run42.failed --stop-file build/run42.done `
+    --alerts build/run42.alerts.jsonl --task-name review --desktop
+```
+
+- 작업을 직접 실행한 쪽에서 PID를 확인하세요. 여러 작업을 처리하는 데스크톱 앱의 PID는 사용하지 마세요. 감시 시작 후 PID가 재사용되면 새 프로세스를 따라가지 않습니다. 시작 전 재사용은 판별할 수 없습니다.
+- `--progress-file`은 산출물마다 반복할 수 있습니다. 진행 장부와 산출물의 갱신, 하위 프로세스 구성이나 CPU 시간 변화를 함께 봅니다. CPU를 계속 쓰는 무한 루프는 놓칠 수 있습니다. 원격 추론처럼 조용한 대기는 실행 측에서 대기 표식을 만들고 응답이 오면 지워야 정체와 구분됩니다.
+- PID를 확인할 수 있고 진행 장부가 존재할 때, 관측한 변화가 10분간 없으면 `suspected`를 남깁니다. 이후 2분 동안 변화가 없으면 `stalled`를 한 번 알립니다. 진행이 재개되면 `resumed`를 기록하고 다음 정체를 알릴 수 있습니다. 절전 등으로 관측 간격이 두 배를 넘으면 다시 시간을 잽니다. `--idle-seconds`, `--grace-seconds`(기본은 유휴 기준과 동일), `--confirm-seconds`, `--interval`로 조절합니다.
+- 정상 완료나 명시적 중단에는 종료 표식만, 실패에는 실패 표식만 만드세요. 종료 표식이 우선합니다. Windows에서는 관찰 중인 프로세스의 0이 아닌 종료 코드도 실패로 알립니다. 종료 코드가 불분명하면 종료 사실만 기록합니다.
+- `--desktop`은 Windows 알림 영역을 사용합니다. 확인 버튼은 없습니다. 시스템 설정이 알림을 숨겨도 로그가 남습니다. 다른 OS나 로그만 필요한 환경에서는 이 옵션을 생략하세요.
+
+같은 사용자 환경에서 같은 진행 파일의 절대 경로로 감시를 다시 시작하면 오류가 납니다. Windows는 로그인 세션별로 잠급니다. 기존 감시의 종료 표식과 로그를 확인하세요. JSONL의 `run_id`로 실행을 구분할 수 있습니다. 구버전 감시는 잠금을 사용하지 않으므로 해당 작업의 종료 표식으로 먼저 정리하세요.
 
 ## 디자인 기준
 
