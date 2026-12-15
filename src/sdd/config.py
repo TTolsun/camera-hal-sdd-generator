@@ -498,7 +498,8 @@ def find_root(start: Path | None = None) -> Path:
 
 
 @staged
-def load(path: Path | None = None, *, manuscript_profile: bool = False) -> Config:
+def load(path: Path | None = None, *, manuscript_profile: bool = False,
+         require_explicit_cli: bool = False) -> Config:
     root = path.parent.resolve() if path else find_root()
     # 지정한 파일을 그대로 읽는다. 이름을 버리고 sdd.yaml 만 읽으면, 한 디렉터리에 설정을 여럿 둔
     # 실행(두 커밋 비교 등)에서 지정하지 않은 설정이 조용히 돌고 그 사실이 로그에 드러나지 않는다.
@@ -516,6 +517,9 @@ def load(path: Path | None = None, *, manuscript_profile: bool = False) -> Confi
     out = raw.get("output", {}) or {}
     tools = raw.get("tools", {}) or {}
     agent_raw = raw.get("agent", {}) or {}
+    if require_explicit_cli and (not isinstance(agent_raw, dict)
+                                 or agent_raw.get("kind") != "cli" or not agent_raw.get("runner")):
+        raise ValueError("설계 실험에는 agent.kind: cli와 agent.runner를 명시하세요.")
     review = raw.get("review", {}) or {}
     if manuscript_profile:
         editorial_paths = raw.get('paths', {})

@@ -1,0 +1,44 @@
+import pytest
+
+from sdd.design_study.author import markdown, write
+
+
+@pytest.fixture
+def draft():
+    return dict(title="어떤 결과를 쓸 수 있을까?", plan="검토 전용 메모", sections=[
+        dict(heading="완료와 성공", lead="알림이 와도 상태를 확인하세요.", findings=[1],
+             nodes=["완료 알림", "결과 확인"], edges=[dict(start=1, end=2, label='상태가 "성공"')],
+             visual_reason="경계 표시", explanation="취소된 요청은 제외하세요.")])
+
+
+def test_reader_view_and_revision(draft):
+    def ask(system, payload, schema):
+        assert "집필 정책" in system and payload["feedback"] == "조건 추가"
+        assert payload["goal"] == "연동" and payload["max_nodes"] == 2
+        return draft
+    article = markdown(write({"findings": [{}]}, "연동", ask, feedback="조건 추가",
+                             style="집필 정책", max_nodes=2))
+    assert "검토 전용" not in article and "경계 표시" not in article
+    assert article.index("알림이 와도") < article.index("```mermaid") < article.index("취소된")
+    assert 'v1 -->|"상태가 #34;성공#34;"| v2' in article
+
+
+@pytest.mark.parametrize("update", [
+    {"lead": "main.cpp:120"}, {"title": "unknown field"}, {"lead": "<script>"},
+    {"explanation": "문장\n## 새 제목"}, {"visual_reason": " "}, {"findings": [0]},
+    {"findings": [2]}, {"nodes": ["A", "B", "C"]}, {"nodes": ["A", "A"]},
+    {"nodes": [], "edges": []}, {"edges": []}, {"edges": [dict(start=1, end=3, label="실패")]},
+])
+def test_invalid_author_output_fails_closed(draft, update):
+    draft["sections"][0].update(update)
+    with pytest.raises(ValueError):
+        write({"findings": [{}]}, "연동", lambda *_: draft, max_nodes=2)
+
+
+def test_render_preserves_lower_configured_limit(draft):
+    section = draft["sections"][0]
+    section["nodes"].append("반환")
+    section["edges"].append(dict(start=2, end=3, label="처리 완료"))
+    assert "반환" in markdown(draft)
+    with pytest.raises(ValueError, match="2개 이하"):
+        markdown(draft, max_nodes=2)

@@ -1,0 +1,51 @@
+import pytest
+
+from sdd.design_study.evaluation import evaluate
+
+
+SOURCES = {"pipe.cpp": "if (ready) send();"}
+ANSWER = {"role": "개발자", "answer": "준비가 끝나면 전송합니다.", "basis": "전송 조건 절"}
+PASS = {"outcome": "pass", "file": "pipe.cpp", "reason": "ready 검사와 일치", "revision": ""}
+
+
+def test_readers_see_only_their_task_and_comparison_cannot_steer_rewrite():
+    calls = []
+    fail = dict(PASS, outcome="visual", reason="실패 경로 누락", revision="실패 분기를 표시")
+    responses = iter([ANSWER, ANSWER, {"task_1": PASS, "task_2": fail},
+                      {"recovered": "전송", "missing": "비공개 대조 정보", "differences": "없음"}])
+
+    def ask(system, payload, schema):
+        calls.append(payload)
+        assert schema["additionalProperties"] is False
+        return next(responses)
+
+    result = evaluate("원고", SOURCES, ["전송 조건", "실패 조건"], ask, reference="대조 문서")
+    assert calls[:2] == [{"article": "원고", "task": t} for t in ["전송 조건", "실패 조건"]]
+    assert calls[2] == {"article": "원고", "sources": SOURCES, "answers": result["answers"]}
+    assert calls[3]["reference"] == "대조 문서"
+    assert not result["passed"]
+    assert result["feedback"] == "task_2 (visual) 실패 경로 누락 실패 분기를 표시"
+    assert result["comparison"]["missing"] == "비공개 대조 정보"
+
+
+def test_no_reference_needs_no_comparison():
+    replies = iter([ANSWER, {"task_1": PASS}])
+    result = evaluate("원고", SOURCES, ["전송 조건"], lambda *_: next(replies))
+    assert result["passed"] and not result["feedback"] and result["comparison"] is None
+
+
+@pytest.mark.parametrize("tasks", [[], [" "], ["전송", "전송 "], "전송"])
+def test_invalid_tasks_do_not_call_model(tasks):
+    with pytest.raises(ValueError):
+        evaluate("원고", SOURCES, tasks, lambda *_: pytest.fail("invalid tasks"))
+
+
+@pytest.mark.parametrize("verdict", [
+    {}, {"task_2": PASS}, {"task_1": dict(PASS, outcome="analysis")},
+    {"task_1": dict(PASS, file="other.cpp")}, {"task_1": dict(PASS, reason=" ")},
+    {"task_1": dict(PASS, outcome="ok")}, {"task_1": PASS, "task_2": PASS},
+])
+def test_malformed_or_unsupported_judgment_fails_closed(verdict):
+    replies = iter([ANSWER, verdict])
+    with pytest.raises(ValueError):
+        evaluate("원고", SOURCES, ["전송"], lambda *_: next(replies))

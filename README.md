@@ -1,5 +1,7 @@
 # camera-hal-sdd-generator
 
+[설계 원리 집필 실험](docs/concepts/design-study.md)에서는 같은 사례를 소스만 읽고 쓴 뒤 공식 문서를 함께 읽은 경우와 비교합니다. 별도 CLI로 원고만 읽은 독자의 답변과 기술적 주장을 대조합니다.
+
 사내에 전달하려면 [11월 27일 개정판 릴리스](https://github.com/TTolsun/camera-hal-sdd-generator/releases/tag/inhouse-2026-11-27.1) 링크를 공유하세요. 메일에 ZIP을 첨부할 필요 없이 반입 파일·시작 프롬프트·체크섬·검증 기록을 각각 받을 수 있습니다. [시작 안내](docs/inhouse/package.md)에 실행 순서, 품질 합격 기준과 복구 절차를 모았습니다.
 
 [11월 27일 개정판 릴리스 노트](docs/inhouse/release-2026-11-27.1.md)에서 변경 내용을 확인하세요. ZIP에 동봉한 `START_PROMPT.txt`에서 Hermes, OpenCode, Claude Code, Codex 중 사용할 CLI를 고르며, 설치·업그레이드는 [스킬 안내](skills/README.md)를 따릅니다.
