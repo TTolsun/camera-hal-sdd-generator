@@ -91,6 +91,8 @@ def study(args, cfg, review, spec, *, brief=None, prepared=None):
     feedback = None
     previous = None
     needs_analysis = True
+    edited = bool(brief and "edition" in brief)
+    researched = False
     for index in range(1, args.rounds + 1):
         folder = out / str(index)
         folder.mkdir()
@@ -112,6 +114,28 @@ def study(args, cfg, review, spec, *, brief=None, prepared=None):
                 return generate(system, payload, schema)
 
             knowledge = analyze(inputs, question, investigate)
+            if edited:
+                from .decisions import analyze_decisions
+                from .book_research import expand
+                decisions = analyze_decisions(sources, knowledge, brief, caller(cfg.agent, folder / "decision"))
+                if not researched and decisions["gaps"]:
+                    researched = True
+                    save(folder / "before-search.json", dict(knowledge=knowledge, decisions=decisions))
+                    gap = decisions["gaps"][0]
+                    budget = min(cfg.agent.max_input_chars, review.agent.max_input_chars) * 2 // 3
+                    expanded, ranges, report = expand(args.repo, args.commit, args.research_files,
+                        sources, bounds, gap, budget, caller(cfg.agent, folder / "search"))
+                    save(folder / "search.json", report)
+                    if ranges != bounds:
+                        sources, inputs, bounds = expanded, expanded, ranges
+                        knowledge = analyze(inputs, question + "\n추가 조사한 질문: " + gap["question"], investigate)
+                        decisions = analyze_decisions(sources, knowledge, brief,
+                                                      caller(cfg.agent, folder / "reconsider"))
+                save(folder / "decisions.json", decisions)
+                knowledge["design"] = decisions
+        if edited:
+            save(folder / "evidence.json", dict(source_commit=args.commit, ranges=bounds,
+                 sha256={p: hashlib.sha256(v.encode()).hexdigest() for p, v in sources.items()}))
         save(folder / "knowledge.json", knowledge)
 
         def compose_chapter(system, payload, schema):
@@ -125,6 +149,14 @@ def study(args, cfg, review, spec, *, brief=None, prepared=None):
                            "각 그림에도 조건과 예외를 명시하세요. 모든 노드는 반드시 화살표에 연결하세요. "
                            "그림을 생략하면 nodes와 edges를 모두 비우세요. 부등호, 대괄호, 백틱은 쓰지 마세요.")
                 payload = {**payload, "book": brief, "previous": previous}
+                if edited:
+                    system += ("\nbook.edition의 장별 역할과 사례를 살리세요. 편집 제안이 근거를 넘으면 범위를 좁히세요. "
+                               "knowledge.design의 제약과 선택이 독자의 판단에 미치는 영향을 사례로 보여 주세요. "
+                               "inferred는 조건부 해석이고 가상의 대안은 실제 개발 이력이 아닙니다. 확인되지 않은 "
+                               "동기를 단정하지 마세요. 조사 한계는 결론을 바꿀 때만 간결히 밝히세요. "
+                               "소제목은 평서형, 명사형과 질문을 섞고, 모든 절을 같은 형식으로 시작하지 마세요. "
+                               "두 책임을 하나로 묶으면 같은 상투적인 표현을 반복하지 마세요. 그림에서 조건이 "
+                               "서로 반대인 경로를 분리하고 단순한 설명에는 생략 사유를 남기세요.")
             return generate(system, payload, schema)
 
         try:
@@ -160,6 +192,7 @@ def main():
     action.add_argument("--discover", action="store_true")
     action.add_argument("--architecture", action="store_true")
     action.add_argument("--book", type=Path, help="Reviewed --architecture output directory")
+    parser.add_argument("--edit", action="store_true", help="Plan narrative, analyze decisions and investigate missing evidence")
     parser.add_argument("--book-passes", type=int, choices=range(1, 5))
     parser.add_argument("--gap-passes", type=int, choices=[1, 2])
     parser.add_argument("--jobs", type=int, choices=range(1, 5), default=1)
@@ -167,6 +200,8 @@ def main():
     parser.add_argument("--mode", default="source", choices=["source", "assisted"])
     parser.add_argument("--rounds", type=int, choices=range(1, 7), default=1)
     args = parser.parse_args()
+    if args.edit and not args.book:
+        parser.error("--edit requires --book")
     if args.book_passes and not args.book:
         parser.error("--book-passes requires --book")
     args.book_passes = args.book_passes or 2

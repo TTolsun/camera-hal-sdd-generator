@@ -20,6 +20,13 @@ def compose(args, cfg, review, caller, save, prepare, study):
     args.out.mkdir(parents=True, exist_ok=False)
     with ThreadPoolExecutor(max_workers=args.jobs) as pool:
         sources = list(pool.map(lambda spec: prepare(args, cfg, review, spec), specs))
+    edition = None
+    if getattr(args, "edit", False):
+        from .editor import plan_edition, brief_for
+        from .inventory import inventory
+        files = inventory(args.repo, args.commit, cfg.exclude)["files"]
+        edition = plan_edition(outline, model, principles, caller(cfg.agent, args.out / "editor"))
+        save(args.out / "edition.json", edition)
     save(args.out / "inputs.json", dict(source_commit=args.commit, outline=outline, model=model, principles=principles,
          generator=cfg.agent.label, reviewer=review.agent.label, rounds=args.rounds, passes=args.book_passes))
     targets = numbers
@@ -33,6 +40,9 @@ def compose(args, cfg, review, caller, save, prepare, study):
             spec = specs[i - 1]
             brief = dict(shared, chapter=i, architecture=spec["architecture"],
                          assigned=[principles[n - 1] for n in chapters[i - 1]["concepts"]])
+            if edition:
+                brief["edition"] = brief_for(edition, i)
+                local.research_files = files
             if issues:
                 requests = [item for item in issues if item["chapter"] == i]
                 related = sorted({j for item in requests for j in item["related"]})
@@ -60,7 +70,7 @@ def compose(args, cfg, review, caller, save, prepare, study):
             return 1
         manuscript = render(outline, model, articles, cfg.visuals.max_nodes)
         verdict = audit(outline, model, articles, caller(review.agent, folder / "review"),
-                        principles=principles)
+                        principles=principles, edition=edition)
         save(folder / "review.json", verdict)
         issues = verdict["issues"]
         if not issues:

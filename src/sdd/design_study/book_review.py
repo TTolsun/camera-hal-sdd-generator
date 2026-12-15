@@ -28,7 +28,7 @@ _SCHEMA = _record(issues={"type": "array", "items": _ISSUE}, rationale=_TEXT,
                   coverage={"type": "array", "items": _record(chapter=_ID, finding=_TEXT)})
 
 
-def audit(outline, model, articles: dict[int, str], ask, *, principles=None) -> dict:
+def audit(outline, model, articles: dict[int, str], ask, *, principles=None, edition=None) -> dict:
     chapters = outline["chapters"]
     ids = set(range(1, len(chapters) + 1))
     if (not ids or not isinstance(articles, dict) or set(articles) != ids
@@ -42,7 +42,12 @@ def audit(outline, model, articles: dict[int, str], ask, *, principles=None) -> 
     context = {k: model[k] for k in ("purpose", "components", "relations", "gaps") if k in model}
     payload = dict(outline=public, architecture=context, principles=principles,
                    articles=[dict(chapter=i, body=articles[i]) for i in sorted(ids)])
-    result = ask(_SYSTEM + review_hint("\n".join(articles.values())), payload, _SCHEMA)
+    system = _SYSTEM
+    if edition:
+        from .editor import REVIEW_INSTRUCTION
+        system += "\n" + REVIEW_INSTRUCTION
+        payload["edition"] = edition
+    result = ask(system + review_hint("\n".join(articles.values())), payload, _SCHEMA)
     validate_original(json.dumps(result), _SCHEMA)
     covered = [row["chapter"] for row in result["coverage"]]
     if any(type(i) is not int for i in covered) or sorted(covered) != sorted(ids):
