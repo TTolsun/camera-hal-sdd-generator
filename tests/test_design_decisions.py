@@ -27,6 +27,16 @@ def _run(decisions, gaps):
                              dict(chapter=1, assigned=["재사용"], tasks=["비공개"], original="기존 글"), ask)
 
 
+def test_research_sees_revision_request_but_not_other_manuscripts():
+    def ask(system, data, schema):
+        assert data["brief"] == {"requests": ["제출 조건을 확인하세요."]}
+        return dict(decisions=[], gaps=[GAP])
+
+    brief = dict(requests=[dict(revision="제출 조건을 확인하세요.", reason="검토 자료")],
+                 related=[dict(article="다른 장의 본문")])
+    assert analyze_decisions(SOURCES, {}, brief, ask)["gaps"] == [GAP]
+
+
 def test_preserve_exact_source_for_inference_and_optional_alternative():
     result = _run([_decision()], [GAP])
     item, = result["decisions"]

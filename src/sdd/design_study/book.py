@@ -34,6 +34,7 @@ def compose(args, cfg, review, caller, save, prepare, study):
     for index in range(1, args.book_passes + 1):
         folder = args.out / f"pass-{index}"
         folder.mkdir()
+        previous_bounds = [item[2] for item in sources]
 
         def produce(i):
             local = copy(args)
@@ -49,6 +50,8 @@ def compose(args, cfg, review, caller, save, prepare, study):
             if issues:
                 requests = [item for item in issues if item["chapter"] == i]
                 related = sorted({j for item in requests for j in item["related"]})
+                if edition and related and i not in retries:
+                    local.peers = {j: previous_bounds[j - 1] for j in related}
                 brief.update(requests=requests, original=articles[i],
                              related=[dict(chapter=j, article=articles[j]) for j in related])
             result = study(local, cfg, review, spec, brief=brief, prepared=sources[i - 1])

@@ -47,7 +47,7 @@ def articles(base: Path, commit: str, limit: int) -> dict[str, str]:
     for i in numbers:
         item = manifest["chapters"][str(i)]
         origin = item["origin"]
-        if not re.fullmatch(rf"pass-[1-4]/chapter-{i:02}/[1-6]", origin):
+        if not re.fullmatch(rf"pass-[1-6]/chapter-{i:02}/[1-6]", origin):
             raise ValueError("장별 원고 위치가 올바르지 않습니다.")
         path = base / origin
         spec = read(path.parent / "inputs.json")

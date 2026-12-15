@@ -19,6 +19,9 @@ alternatives에는 조건을 하나 바꾼다면 가능한 다른 설계와 그�
 이 비교는 가정입니다. 실제 선택과 비교해 소스로 설명할 수 없다면 빈 배열로 두세요.
 결정 자체도 뒷받침할 수 없으면 decisions를 비우세요.
 gaps는 독자가 이 장의 핵심 판단을 내리는 데 꼭 필요한 구현 근거가 빠졌을 때만 한 건 적으세요.
+brief.requests가 있으면 전권 검토에서 지적한 조건과 결론을 sources로 먼저 대조하세요.
+다른 장에서 설명하는 계약이라도 수정에 필요하고 근거가 없으면 그 계약을 gaps의 최우선으로 삼으세요.
+검토 의견 자체는 증거가 아닙니다. 해당 조건을 구현한 함수명을 검색어로 사용하세요.
 question은 결과를 바꾸는 조건에 대한 질문, reason은 지금 내릴 수 없는 판단입니다.
 terms에는 관련 정의나 호출을 찾을 실제 식별자 또는 파일명을 넣으세요.
 설계자의 의도를 추측하거나 주변 정보를 늘리기 위한 조사는 생략하고 필요 없으면 gaps를 비우세요."""
@@ -44,6 +47,8 @@ def analyze_decisions(sources, knowledge, brief, ask) -> dict:
                      gaps={"type": "array", "items": _GAP, "maxItems": 1})
     # Exclude other manuscripts and private tests. The plan only sets scope.
     scope = {k: brief[k] for k in ("title", "purpose", "chapter", "assigned", "contents") if k in brief}
+    if brief.get("requests"):
+        scope["requests"] = [request["revision"] for request in brief["requests"]]
     result = ask(_SYSTEM, dict(sources=sources, knowledge=knowledge, brief=scope), schema)
     validate_original(json.dumps(result), schema)
     for item in result["decisions"]:

@@ -83,6 +83,14 @@ def study(args, cfg, review, spec, *, brief=None, prepared=None):
     limit = cfg.visuals.max_nodes
     out = args.out
     out.mkdir(parents=True, exist_ok=False)
+    if getattr(args, "peers", None):
+        from .book_research import cross_check
+        sources, bounds, report = cross_check(
+            args.repo, args.commit, args.research_files, sources, bounds, args.peers, brief["requests"],
+            min(cfg.agent.max_input_chars, review.agent.max_input_chars) * 3 // 4,
+            caller(cfg.agent, out / "cross-check"))
+        save(out / "cross-check.json", report)
+        inputs = sources
     if "anchors" in spec:
         save(out / "ranges.json", bounds)
     save(out / "inputs.json", dict(source_commit=args.commit, mode=args.mode, study=spec,
@@ -126,7 +134,8 @@ def study(args, cfg, review, spec, *, brief=None, prepared=None):
                     researched = True
                     save(folder / "before-search.json", dict(knowledge=knowledge, decisions=decisions))
                     gap = decisions["gaps"][0]
-                    budget = min(cfg.agent.max_input_chars, review.agent.max_input_chars) * 2 // 3
+                    capacity = min(cfg.agent.max_input_chars, review.agent.max_input_chars)
+                    budget = max(capacity * 2 // 3, sum(map(len, sources.values())))
                     expanded, ranges, report = expand(args.repo, args.commit, args.research_files,
                         sources, bounds, gap, budget, caller(cfg.agent, folder / "search"))
                     save(folder / "search.json", report)
@@ -204,7 +213,7 @@ def main():
     action.add_argument("--architecture", action="store_true")
     action.add_argument("--book", type=Path, help="Reviewed --architecture output directory")
     parser.add_argument("--edit", action="store_true", help="Plan narrative, analyze decisions and investigate missing evidence")
-    parser.add_argument("--book-passes", type=int, choices=range(1, 5))
+    parser.add_argument("--book-passes", type=int, choices=range(1, 7))
     parser.add_argument("--gap-passes", type=int, choices=[1, 2])
     parser.add_argument("--jobs", type=int, choices=range(1, 5), default=1)
     parser.add_argument("--commit", required=True)

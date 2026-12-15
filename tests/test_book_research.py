@@ -9,6 +9,25 @@ SOURCE = {"api.h": "void cancel();"}
 BOUNDS = {"api.h": [[TEXT.index("void"), TEXT.index(";") + 1]]}
 
 
+def test_peer_evidence_is_reread_without_duplicate_spans(monkeypatch):
+    def read(repo, commit, paths, mode):
+        assert (repo, commit, mode, paths) == ("repo", "revision", "source", ["api.h"])
+        return {"api.h": TEXT}
+
+    def select(system, data, schema):
+        assert data["requests"] == ["취소 순서"]
+        assert [row["text"] for row in data["excerpts"]] == ["구현 시작\n", "\n정리 끝"]
+        return {"picks": [2]}
+
+    monkeypatch.setattr(book_research, "corpus", read)
+    peer = {"api.h": [[0, len(TEXT)]]}
+    sources, bounds, report = book_research.cross_check(
+        "repo", "revision", {"api.h": {}}, SOURCE, BOUNDS, {1: peer, 2: peer}, ["취소 순서"], 500, select)
+    assert sources["api.h"] == "void cancel();\n…\n\n정리 끝"
+    assert report["ranges"]["api.h"] == [[TEXT.index(";") + 1, len(TEXT)]]
+    assert bounds["api.h"] == BOUNDS["api.h"] + report["ranges"]["api.h"]
+
+
 @pytest.fixture
 def expand(monkeypatch):
     def run(*picks, sources=SOURCE, bounds=BOUNDS, budget=800, extra=None):
