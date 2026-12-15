@@ -35,6 +35,14 @@ def _hash(text):
     return sha256(text.encode()).hexdigest()
 
 
+def edition_identity(commit, manuscript, cfg, review):
+    return dict(commit=commit, manuscript=manuscript,
+                profiles=_hash(json.dumps([vars(c.agent) for c in (cfg, review)], sort_keys=True)),
+                style=digest(cfg.style_dir / "README.md"),
+                exclusions=_hash(json.dumps(cfg.exclude, ensure_ascii=False)),
+                max_nodes=cfg.visuals.max_nodes)
+
+
 def _assemble(base, ko, paths, limit):
     revised, refs, additions, chapters = dict(ko), {}, {}, {}
     for i in range(1, len(ko)):

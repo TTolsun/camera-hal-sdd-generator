@@ -90,6 +90,7 @@ def test_publish_origins(tmp_path, monkeypatch, mode):
     folder.mkdir()
     record = folder / "origins.json"
     record.write_text("reviewed")
+    (folder / "edition.json").write_text("{}")
 
     def load_volume(path, ko, revision, limit):
         assert mode != "legacy"
@@ -110,7 +111,8 @@ def test_publish_origins(tmp_path, monkeypatch, mode):
             for path, text in source.items():
                 (stage / lang / path.replace(".md", ".html")).write_text(text)
 
-    monkeypatch.setitem(sys.modules, "sdd.design_study.origin_volume", SimpleNamespace(load_volume=load_volume))
+    monkeypatch.setitem(sys.modules, "sdd.design_study.origin_volume",
+                        SimpleNamespace(load_volume=load_volume, edition_identity=lambda *_: {}))
     monkeypatch.setattr(publish_book, "translate_pages", translate)
     monkeypatch.setattr(publish_book, "build_pages", pages)
     argv = ["publish_book", "--commit", commit]

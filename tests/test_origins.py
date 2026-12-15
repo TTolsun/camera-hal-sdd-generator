@@ -8,6 +8,20 @@ from sdd.design_study import origins, origin_volume
 from sdd.design_study.__main__ import save
 
 
+def test_edition_binds_style_and_exclusions(tmp_path):
+    cfg = NS(agent=NS(), visuals=NS(max_nodes=8), style_dir=tmp_path, exclude=[])
+    def identity():
+        return origin_volume.edition_identity("a" * 40, "original", cfg, cfg)
+    style = tmp_path / "README.md"
+    style.write_text("first")
+    original = identity()
+    cfg.exclude.append("docs/private/*")
+    assert original != identity()
+    cfg.exclude.clear()
+    style.write_text("second")
+    assert original != identity()
+
+
 def test_retry_scope_independent_of_selected_chapters():
     def choice(key):
         return (dict(choice=[dict(evidence=[dict(file=key)])]),)

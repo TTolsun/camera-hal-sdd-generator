@@ -114,15 +114,15 @@ def followups(chapters):
     return pending
 
 
-def broaden(args, cfg, path, article, sources, records, scope, owned):
+def broaden(args, cfg, path, article, sources, records, scope, previous):
     original = records
     path = path / "followup"
     path.mkdir(exist_ok=True)
-    payload = dict(scope=scope, article=article, records=records, already_covered=sorted(owned))
+    payload = dict(scope=scope, article=article, records=records, previous_records=sorted(previous))
     prompt = _QUERY + """
 첫 질문의 근거가 부족하거나 다른 장과 겹칩니다. records를 먼저 읽고 실제로
 이전 방식과 해결 이유를 밝힌 별개의 변경을 찾으세요. 설계 문서의 논점도 살피세요.
-현재 장에서 확인 가능한 구체적인 동작과 이어지도록 선택하고 already_covered는 피하세요.
+현재 장에서 확인 가능한 구체적인 동작과 이어지도록 선택하고 첫 질문의 previous_records는 피하세요.
 기록이 충분하지 않다면 다른 질문으로 조사 범위를 넓히세요."""
     target = path / "query.json"
     if target.exists():
@@ -135,7 +135,7 @@ def broaden(args, cfg, path, article, sources, records, scope, owned):
     scope = dict(scope, question=query["question"], correction=(
         "질문은 단서일 뿐입니다. 이 장의 목표에 맞는 실제 변경을 기록에서 먼저 고르고, "
         "기존 방식을 바꾼 이유를 현재 코드에서 확인되는 범위와 연결하세요. "
-        "다음 기록을 이미 다른 장에서 다루므로 별개 결정을 찾으세요. " + ", ".join(sorted(owned))))
+        "첫 조사에서 다룬 기록과 별개 결정을 찾으세요. " + ", ".join(sorted(previous))))
     evidence = decision(path, sources, records, scope, cfg.agent)
     if not evidence["choice"]:
         # A guide may explain a constraint without documenting who made a historical choice.
@@ -176,8 +176,8 @@ def main():
     if len(set(numbers)) != len(numbers) or any(not 1 <= i < len(ko) for i in numbers):
         parser.error("조사할 장 번호를 확인하세요.")
     args.out.mkdir(parents=True, exist_ok=True)
-    identity = dict(commit=args.commit, manuscript=manifest["sha256"],
-                    profiles=fingerprint(json.dumps([vars(c.agent) for c in (cfg, review)], sort_keys=True)))
+    from .origin_volume import edition_identity
+    identity = edition_identity(args.commit, manifest["sha256"], cfg, review)
     pin = args.out / "edition.json"
     if pin.exists() and read(pin) != identity:
         raise ValueError("다른 판본이나 실행 설정은 새 출력 경로를 지정하세요.")

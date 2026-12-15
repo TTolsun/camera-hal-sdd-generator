@@ -207,7 +207,10 @@ def main():
     ko = articles(args.book, args.commit, cfg.visuals.max_nodes)
     origins = references = None
     if args.origins is not None:
-        from .origin_volume import load_volume
+        from .origin_volume import edition_identity, load_volume
+        identity = edition_identity(args.commit, digest(args.book / "book.md"), cfg, review)
+        if read(args.origins / "edition.json") != identity:
+            raise ValueError("설계 결정 검토 시 사용한 원고·집필 규칙·제외 경로·설정을 확인하세요.")
         origins = digest(args.origins / "origins.json")
         ko, references = load_volume(args.origins, ko, args.commit, cfg.visuals.max_nodes)
     en = translate_pages(ko, cfg, review, args.translations, caller, save, args.jobs, args.commit)
