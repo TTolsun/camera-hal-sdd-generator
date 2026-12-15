@@ -129,7 +129,7 @@ def test_discover_then_write(tmp_path, monkeypatch, sources, rounds, architectur
     monkeypatch.setattr(sys, "argv", ["study", "--architecture" if architecture else "--discover",
                                      "--config", str(args.config), "--review-config", str(args.review_config),
                                      "--repo", str(tmp_path), "--commit", args.commit, "--out", str(out),
-                                     "--rounds", str(rounds), "--jobs", "2"])
+                                     "--rounds", "4" if architecture else str(rounds), "--jobs", "2"])
     assert study.main() == (1 if rounds == 1 else 0)
     assert (out / "architecture.md").exists() == architecture
     assert (out / "architecture.json").exists() == architecture

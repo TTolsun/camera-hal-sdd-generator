@@ -108,6 +108,16 @@ def test_failed_review_preserves_verdict_and_blocks_output(study):
     assert not (study.args.out / "architecture.json").exists()
 
 
+def test_extended_review_reuses_source_and_stops_at_first_pass(study):
+    study.args.rounds = 4
+    study.issues = [["제출 조건"], ["취소 조건"], []]
+    assert study.run()
+    revisions = [payload for stage, payload in study.calls if stage == "synthesis"]
+    assert [p["issues"] for p in revisions] == [None, ["제출 조건"], ["취소 조건"]]
+    assert revisions[1]["excerpts"] == revisions[2]["excerpts"] == {"a.cpp": [_FIRST]}
+    assert not (study.args.out / "integration/check-4").exists()
+
+
 def test_unseen_quote_is_not_recovered_from_outside_reviewed_window(study):
     study.args.gap_passes = 0
     study.initial[0]["evidence"][0]["quote"] = "cancel();"

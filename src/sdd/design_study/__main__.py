@@ -121,8 +121,10 @@ def main():
     parser.add_argument("--jobs", type=int, choices=range(1, 5), default=1)
     parser.add_argument("--commit", required=True)
     parser.add_argument("--mode", default="source", choices=["source", "assisted"])
-    parser.add_argument("--rounds", type=int, choices=[1, 2], default=1)
+    parser.add_argument("--rounds", type=int, choices=range(1, 5), default=1)
     args = parser.parse_args()
+    if args.rounds > 2 and not args.architecture:
+        parser.error("more than two rounds requires --architecture")
     if not args.study and args.mode != "source":
         parser.error("project discovery requires source mode")
     if args.gap_passes and not args.architecture:
