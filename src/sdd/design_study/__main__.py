@@ -27,8 +27,8 @@ def caller(profile, directory):
 
 
 def run(args):
-    cfg = load(args.config)
-    review = load(args.review_config)
+    cfg = load(args.config, require_explicit_cli=True)
+    review = load(args.review_config, require_explicit_cli=True)
     if args.config.resolve() == args.review_config.resolve() or any(
         a.kind != "cli" for a in (cfg.agent, review.agent)
     ):

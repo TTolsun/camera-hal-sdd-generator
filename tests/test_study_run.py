@@ -9,13 +9,29 @@ from sdd.design_study import __main__ as study
 
 @pytest.fixture
 def args(tmp_path, monkeypatch):
-    def profile(path):
+    def profile(path, *, require_explicit_cli):
+        assert require_explicit_cli
         agent = SimpleNamespace(kind=path.suffix[1:], label=path.stem)
         return SimpleNamespace(agent=agent, style_dir=tmp_path, visuals=SimpleNamespace(max_nodes=3))
 
     monkeypatch.setattr(study, "load", profile)
     return SimpleNamespace(config=tmp_path / "writer.cli", review_config=tmp_path / "judge.cli",
                            repo=tmp_path, study=tmp_path / "study.json", out=tmp_path / "results")
+
+
+@pytest.mark.parametrize("agent", ["{}", "{kind: cli}", "{runner: codex}", "{kind: dry-run, runner: codex}"])
+def test_no_implicit_runner(tmp_path, agent):
+    path = tmp_path / "review.yaml"
+    path.write_text("agent: " + agent, encoding="utf-8")
+    with pytest.raises(ValueError, match="agent.runner"):
+        study.load(path, require_explicit_cli=True)
+
+
+def test_explicit_local_profile(tmp_path):
+    path = tmp_path / "review.yaml"
+    path.write_text("agent: {kind: cli}", encoding="utf-8")
+    (tmp_path / "review.local.yaml").write_text("agent: {runner: codex}", encoding="utf-8")
+    assert study.load(path, require_explicit_cli=True).agent.runner == "codex"
 
 
 @pytest.mark.parametrize("review", ["writer.cli", "judge.http"])
