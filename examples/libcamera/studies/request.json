@@ -1,0 +1,14 @@
+{
+  "goal": "한 카메라에 여러 촬영 요청을 맡기면 앱은 언제 결과를 받는가? 버퍼를 처리하는 시점부터 앱이 요청 완료를 확인할 때까지 한 장면을 따라가며, 처리 속도가 달라지면 어떤 일이 일어나는지 설명하세요.",
+  "tasks": [
+    "앱 개발자로서 같은 카메라에 A와 B를 차례로 제출했다. A는 아직 처리 중이고 B는 마지막 버퍼까지 처리됐다. B의 요청 완료 알림이 오지 않았다는 이유로 오류를 보고해도 될까? 판단에 필요한 조건과 이후 예상되는 알림 순서를 설명하라."
+  ],
+  "files": [
+    "src/libcamera/request.cpp",
+    "src/libcamera/framebuffer.cpp",
+    "src/libcamera/pipeline_handler.cpp"
+  ],
+  "references": [
+    "Documentation/guides/application-developer.rst"
+  ]
+}

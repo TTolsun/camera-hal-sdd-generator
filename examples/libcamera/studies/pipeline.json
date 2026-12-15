@@ -1,0 +1,14 @@
+{
+  "goal": "실물 장치와 가상 카메라는 어떻게 같은 카메라 목록에 나타나는가? 파이프라인을 찾는 과정에서 카메라가 등록되기까지 공통 계층과 개별 구현이 맡는 일을 가상 카메라 사례로 설명하세요.",
+  "tasks": [
+    "플랫폼 연동 담당자로서 가상 카메라 두 대를 설정했다. 파이프라인 매칭은 성공했지만 목록에는 한 대만 보인다. 이 결과가 가능한지 판단하고 원인을 좁히기 위해 어디서 무엇을 확인할지 설명하라."
+  ],
+  "files": [
+    "src/libcamera/pipeline_handler.cpp",
+    "src/libcamera/pipeline/virtual/virtual.cpp",
+    "include/libcamera/internal/pipeline_handler.h"
+  ],
+  "references": [
+    "Documentation/libcamera_architecture.rst"
+  ]
+}
