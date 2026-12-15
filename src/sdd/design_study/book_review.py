@@ -2,6 +2,7 @@
 import json
 
 from ..cli_schema import validate_original
+from ..mermaid_text import review_hint
 from .analysis import _record
 
 
@@ -41,7 +42,7 @@ def audit(outline, model, articles: dict[int, str], ask, *, principles=None) -> 
     context = {k: model[k] for k in ("purpose", "components", "relations", "gaps") if k in model}
     payload = dict(outline=public, architecture=context, principles=principles,
                    articles=[dict(chapter=i, body=articles[i]) for i in sorted(ids)])
-    result = ask(_SYSTEM, payload, _SCHEMA)
+    result = ask(_SYSTEM + review_hint("\n".join(articles.values())), payload, _SCHEMA)
     validate_original(json.dumps(result), _SCHEMA)
     covered = [row["chapter"] for row in result["coverage"]]
     if any(type(i) is not int for i in covered) or sorted(covered) != sorted(ids):
