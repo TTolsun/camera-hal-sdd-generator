@@ -51,7 +51,9 @@ def compose(args, cfg, review, caller, save, prepare, study):
             result = study(local, cfg, review, spec, brief=brief, prepared=sources[i - 1])
             if result is None:
                 return i, None, None
-            path, article = result
+            # Each worker owns one distinct chapter. A rewrite must retain its
+            # previous source windows even when it identifies no further gap.
+            path, article, sources[i - 1] = result
             return i, path.relative_to(args.out).as_posix(), article
 
         # All revisions see the same previously reviewed edition, regardless of job order.

@@ -178,7 +178,7 @@ def study(args, cfg, review, spec, *, brief=None, prepared=None):
         needs_analysis = any(v["outcome"] == "analysis" for v in result["evaluations"].values())
         if result["passed"]:
             print(folder / "article.md")
-            return folder, article
+            return folder, article, (sources, refs, bounds)
         previous = article
     return None
 

@@ -74,6 +74,9 @@ def test_book(tmp_path, monkeypatch, case):
                     if directory.name == "editor":
                         return edition
                     if directory.name == "decision":
+                        if revision:
+                            assert data["sources"] == expanded
+                            return dict(decisions=[decision], gaps=[])
                         assert data["sources"] == {"a.cpp": "void run();"}
                         return dict(decisions=[], gaps=[gap] if chapter == 2 else [])
                     if directory.name == "search":
@@ -95,7 +98,7 @@ def test_book(tmp_path, monkeypatch, case):
                     assert len(brief["requests"]) == 3
                 if "sources" in data:
                     if edited and "b.cpp" in data["sources"]:
-                        assert data["sources"] == expanded and gap["question"] in data["goal"]
+                        assert data["sources"] == expanded and (revision or gap["question"] in data["goal"])
                     return dict(problem="요청", concepts=[dict(name="처리", role="실행", files=["a.cpp"])],
                                 findings=[dict(kind="implementation", claim="실행", counterexample="없음",
                                                files=list(data["sources"]))], unknowns=[])
@@ -169,7 +172,10 @@ def test_book(tmp_path, monkeypatch, case):
                 assert evidence["source_commit"] == commit
                 assert evidence["ranges"]["b.cpp"] == [[0, len(expanded["b.cpp"])]]
                 assert evidence["sha256"]["b.cpp"] == hashlib.sha256(expanded["b.cpp"].encode()).hexdigest()
-                assert json.loads((folder / "search.json").read_text(encoding="utf-8"))["gap"] == gap
+                if i == 1:
+                    assert json.loads((folder / "search.json").read_text(encoding="utf-8"))["gap"] == gap
+                else:
+                    assert not (folder / "search.json").exists()
                 assert json.loads((folder / "decisions.json").read_text(encoding="utf-8"))["decisions"] == [decision]
     else:
         assert not (out / "book.md").exists() and not (out / "book.json").exists()
