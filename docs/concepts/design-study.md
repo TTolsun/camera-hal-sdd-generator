@@ -6,6 +6,28 @@
 
 프로젝트에 승인된 집필 설정과 독립 검토 설정을 별도 파일로 준비하세요. 두 파일 모두 `agent.kind: cli`가 필요합니다. 집필 설정에서 `paths.style`이 가리키는 디렉터리에 집필 규칙 `README.md`가 있어야 합니다. 공개 예제는 두 역할 모두 Codex CLI의 gpt-6.1-terra와 high를 사용합니다. 사내 설정과 결과는 사내 환경에 보관하세요. 출력에는 원본 소스, 프롬프트와 CLI 기록이 포함됩니다.
 
+## 파일과 주제를 정하지 않고 목차 만들기
+
+분석할 Git 저장소와 커밋 전체 해시를 지정합니다. 두 설정의 `agent.runner`를 명시하세요. 탐색은 집필 설정의 `source.exclude`를 따릅니다. 승인된 CLI가 색인과 선택한 소스 발췌를 받으므로 대상 저장소, 제외 경로, 실행기와 모델 제공 환경을 먼저 확인하세요.
+
+```sh
+uv run python -m sdd.design_study --config examples/libcamera/sdd.yaml --review-config examples/libcamera/studies/review.yaml --repo ../libcamera --commit cc00c9690257ca82f311a62af3a7c5d7056cfe3b --discover --jobs 3 --rounds 2 --out build/map-01
+```
+
+1. `inventory.json`은 지정한 커밋에서 추적하는 전체 파일을 분류합니다. 일반 C/C++ 소스에서 심볼과 헤더 연결 후보를 찾습니다. 별도 문서, 심볼릭 링크, 15만 자를 넘는 파일과 제외 경로는 사유별로 기록합니다. 작업 중인 파일이나 하위 모듈 내부는 읽지 않습니다. 컴파일 조건과 실제 호출 여부는 별도 검증이 필요합니다.
+2. `routes.json`에는 CLI가 파일 색인을 보고 고른 조사 질문과 식별자가 있습니다. 색인이 크면 나누어 조사합니다. `selection.json`에는 저장소 전체에서 우선 조사할 질문을 최대 다섯 개까지 고르고 나머지는 보류한 결과를 기록합니다. 번호는 0부터 시작합니다.
+3. 각 질문에서 파일을 최대 네 개 선택합니다. `group-*/ranges.json`은 실제 읽은 구간입니다. 원문 첫 문자가 0이고 끝 위치는 포함하지 않습니다. 긴 파일의 발췌 사이에는 생략 표시를 넣습니다. `concepts.json`에 원리와 사례, 적용 한계와 원문에서 확인한 구절을 남깁니다. 인용 일치만으로 설계 해석이 맞는지는 판단할 수 없습니다.
+4. `plan-*/outline.json`은 장마다 담당 개념, 먼저 읽을 장, 다음 장으로 넘어갈 이유와 독자 시험을 담습니다. 각 개념을 한 장에 배정하거나 보류 이유를 기록합니다. `review.json`에서 별도 CLI의 검토 결과를 확인하세요. 검토에서 반려된 경우 `--rounds 2`이면 같은 개념으로 한 번 다시 기획합니다.
+5. 통과하면 `outline.md`와 장별 입력 `chapter-01.json` 등이 생깁니다. 번호는 1부터 시작합니다. 아래처럼 한 장을 집필하세요. 앞서 인용한 구절을 중심으로 소스를 다시 읽고 별도 과제로 검증합니다. 소스 커밋이 바뀌면 새 출력 경로에서 다시 탐색해야 합니다.
+
+```sh
+uv run python -m sdd.design_study --config examples/libcamera/sdd.yaml --review-config examples/libcamera/studies/review.yaml --repo ../libcamera --commit cc00c9690257ca82f311a62af3a7c5d7056cfe3b --study build/map-01/chapter-01.json --rounds 2 --out build/first-chapter
+```
+
+`--jobs`는 질문별 개념 분석의 동시 실행 수입니다. 기본값은 1이고 최대 4입니다. 전체 색인과 심층 분석의 범위는 다릅니다. 선택하지 않은 구현이나 발췌 밖의 동작은 미검토 상태입니다. CLI 요청이 한도를 넘으면 중단합니다.
+
+## 직접 고른 사례로 두 조건 비교하기
+
 [가상 카메라](../../examples/libcamera/studies/pipeline.json)와 [요청 완료](../../examples/libcamera/studies/request.json)의 입력 목록을 참고하세요. `goal`은 집필 목표, `tasks`는 집필 후 독자에게 줄 서로 다른 과제입니다. 소스 전용 실험에서는 질문에 정답이나 프로젝트별 해설을 넣지 마세요. `files`에는 같은 Git 저장소의 C/C++ 파일을 지정합니다. `references`에는 같은 커밋의 비교 문서를 지정하며 소스 전용 실험에서는 생략할 수 있습니다.
 
 ```sh
@@ -23,4 +45,4 @@ uv run python -m sdd.design_study --config examples/libcamera/sdd.yaml --review-
 
 기본 1회이며 최대 2회까지 실행합니다. 분석 오류가 있으면 다시 분석하고, 전개나 그림 문제만 있으면 같은 분석으로 다시 씁니다. 과제 하나와 대조 문서가 있을 때 첫 회차는 CLI를 5번 호출합니다. 최종 반려 또는 호출 실패 시 종료 코드는 0이 아닙니다. 이전 실행 폴더에 덮어쓰지 않습니다.
 
-이 실험은 주제별 원고를 비교합니다. 자동 통과는 사람 승인이나 기기 시험 결과가 아닙니다. 전체 저장소 탐색과 변경 영향 분석, 중단 지점 재개, 정식 사이트 편입은 이 명령에 연결되지 않았습니다. 기존 `sdd generate`와 게시 절차는 유지됩니다.
+자동 통과는 사람 승인이나 기기 시험 결과가 아닙니다. 변경 영향 분석, 중단 지점 재개, 정식 사이트 편입은 이 명령에 연결되지 않았습니다. 기존 `sdd generate`와 게시 절차는 유지됩니다.

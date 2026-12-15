@@ -1,6 +1,6 @@
 # camera-hal-sdd-generator
 
-[설계 원리 집필 실험](docs/concepts/design-study.md)에서는 같은 사례를 소스만 읽고 쓴 뒤 공식 문서를 함께 읽은 경우와 비교합니다. 별도 CLI로 원고만 읽은 독자의 답변과 기술적 주장을 대조합니다.
+[설계 원리 집필 실험](docs/concepts/design-study.md)에서는 저장소와 커밋을 지정하면 C/C++ 소스를 탐색해 핵심 개념과 목차를 제안합니다. 검토를 통과한 목차에서 원하는 장을 골라 원고를 생성하고 독자 과제를 시험할 수 있습니다.
 
 사내에 전달하려면 [11월 27일 개정판 릴리스](https://github.com/TTolsun/camera-hal-sdd-generator/releases/tag/inhouse-2026-11-27.1) 링크를 공유하세요. 메일에 ZIP을 첨부할 필요 없이 반입 파일·시작 프롬프트·체크섬·검증 기록을 각각 받을 수 있습니다. [시작 안내](docs/inhouse/package.md)에 실행 순서, 품질 합격 기준과 복구 절차를 모았습니다.
 

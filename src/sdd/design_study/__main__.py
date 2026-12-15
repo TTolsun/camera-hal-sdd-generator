@@ -33,10 +33,28 @@ def run(args):
         a.kind != "cli" for a in (cfg.agent, review.agent)
     ):
         raise ValueError("집필과 독립 검토에 사용할 CLI 설정 파일을 각각 지정하세요.")
+    if getattr(args, "discover", False):
+        from .project import project
+        return project(args, cfg, review, caller, save)
     spec = json.loads(args.study.read_text(encoding="utf-8"))
     goal, tasks = spec["goal"], spec["tasks"]
     validate_tasks(tasks)
-    sources = corpus(args.repo, args.commit, spec["files"], "source")
+    if spec.get("source_commit", args.commit) != args.commit:
+        raise ValueError("목차와 집필의 소스 커밋이 다릅니다.")
+    if "anchors" in spec:
+        from ..matching import match_any
+        from .explore import read_windows
+        anchors = spec["anchors"]
+        if (spec.get("source_commit") != args.commit or not isinstance(anchors, dict)
+                or not anchors or list(anchors) != spec["files"]
+                or any(match_any(path, cfg.exclude) or not isinstance(quotes, list) or not quotes
+                       or any(not isinstance(q, str) or not q.strip() for q in quotes)
+                       for path, quotes in anchors.items())):
+            raise ValueError("목차의 소스 목록과 근거가 다릅니다.")
+        budget = min(cfg.agent.max_input_chars, review.agent.max_input_chars) // 2
+        sources, bounds = read_windows(args.repo, args.commit, anchors, budget, exact=True)
+    else:
+        sources = corpus(args.repo, args.commit, spec["files"], "source")
     reference_files = spec.get("references", [])
     refs = ({} if args.mode == "source" and reference_files == [] else
             corpus(args.repo, args.commit, reference_files, "assisted"))
@@ -47,6 +65,8 @@ def run(args):
     limit = cfg.visuals.max_nodes
     out = args.out
     out.mkdir(parents=True, exist_ok=False)
+    if "anchors" in spec:
+        save(out / "ranges.json", bounds)
     save(out / "inputs.json", dict(source_commit=args.commit, mode=args.mode, study=spec,
          generator=cfg.agent.label, reviewer=review.agent.label,
          sha256={p: hashlib.sha256(v.encode()).hexdigest() for p, v in {**sources, **refs}.items()}))
@@ -78,12 +98,19 @@ def run(args):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    for name in ("config", "review-config", "repo", "study", "out"):
+    for name in ("config", "review-config", "repo", "out"):
         parser.add_argument("--" + name, type=Path, required=True)
+    action = parser.add_mutually_exclusive_group(required=True)
+    action.add_argument("--study", type=Path)
+    action.add_argument("--discover", action="store_true")
+    parser.add_argument("--jobs", type=int, choices=range(1, 5), default=1)
     parser.add_argument("--commit", required=True)
-    parser.add_argument("--mode", required=True, choices=["source", "assisted"])
+    parser.add_argument("--mode", default="source", choices=["source", "assisted"])
     parser.add_argument("--rounds", type=int, choices=[1, 2], default=1)
-    return run(parser.parse_args())
+    args = parser.parse_args()
+    if args.discover and args.mode != "source":
+        parser.error("--discover requires source mode")
+    return run(args)
 
 
 if __name__ == "__main__":
