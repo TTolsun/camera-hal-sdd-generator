@@ -1,5 +1,6 @@
 """Separate documented design rationale from observations of the current implementation."""
 import json
+import re
 
 from ..cli_schema import validate_original
 from .analysis import _record
@@ -40,6 +41,13 @@ def _claims():
     return _items(_record(claim=_TEXT, evidence=_evidence()))
 
 
+def _quotable(name, text):
+    """Keep Git change counts visible to the reader but outside the evidence window."""
+    if name.startswith("history/") and re.fullmatch(r".+ \+\d+ -\d+", text.partition("\n")[0]):
+        return text.partition("\n\n")[2]
+    return text
+
+
 def analyze(sources, records, scope, ask) -> dict:
     """Check quote provenance locally. Semantic support still needs independent review."""
     if (any(not isinstance(value, str) or not value.strip()
@@ -50,7 +58,7 @@ def analyze(sources, records, scope, ask) -> dict:
         raise ValueError("구현 소스와 설계 기록의 이름과 원문을 확인하세요.")
     if not sources or not records:
         return dict(problem=[], options=[], choice=[], current=[], limits=[])
-    all_files = {**sources, **records}
+    all_files = {**sources, **{key: _quotable(key, text) for key, text in records.items()}}
     option = _record(kind={"type": "string", "enum": ["rejected", "existing", "hypothetical"]},
                      option=_TEXT, tradeoff=_TEXT, evidence=_evidence())
     schema = _record(problem=_claims(), options=_items(option), choice=_claims(),

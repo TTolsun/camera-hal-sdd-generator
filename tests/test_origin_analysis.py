@@ -54,6 +54,18 @@ def test_no_supported_decision():
         assert analyze(sources, records, {}, lambda *_: pytest.fail()) == EMPTY
 
 
+@pytest.mark.parametrize("section", ["problem", "choice", "options", "limits"])
+def test_history_statistics_are_not_commit_evidence(section):
+    summary = "src/a file.cpp +100 -20\nqueue.cpp +2 -1"
+    records = {**RECORDS, HISTORY: summary + "\n\n" + RECORDS[HISTORY]}
+    assert analyze(SOURCES, records, {}, lambda *_: _decision())["problem"] == _decision()["problem"]
+    for quote in ("src/a file.cpp +100 -20", "queue.cpp", "queue.cpp +2 -1 Sharing led"):
+        decision = _decision()
+        decision[section][0]["evidence"] = _evidence(HISTORY, quote)
+        with pytest.raises(ValueError, match="인용"):
+            analyze(SOURCES, records, {}, lambda *_: decision)
+
+
 @pytest.mark.parametrize("section", ["problem", "choice", "current"])
 def test_incomplete_decision(section):
     decision = _decision()

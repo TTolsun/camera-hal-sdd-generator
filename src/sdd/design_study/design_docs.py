@@ -16,11 +16,15 @@ _REASONS = re.compile(
     r"설계 이유|대안|제약|단점|결정|때문", re.I)
 _DESIGN = re.compile(r"(?:^|[/_.-])(?:design|architecture|adr|decisions?|rationale)(?:[/_.-]|$)", re.I)
 _STOP = {"an", "and", "as", "at", "by", "for", "from", "in", "is", "of", "on", "or", "the", "to", "with"}
+_WORD = re.compile(r"[A-Za-z][A-Za-z0-9]+|[가-힣]+")
+_PARTICLE = re.compile(r"(?<=[가-힣])(?:에서|으로|에게|까지|부터|은|는|이|가|을|를|에|의|와|과|로|도|만)$")
 
 
 def _tokens(value):
     split = re.sub(r"(?<=[a-z])(?=[A-Z])", " ", value)
-    return {s.lower() for s in re.findall(r"[A-Za-z][A-Za-z0-9]+", value + " " + split)} - _STOP
+    words = {s.lower() for s in _WORD.findall(value + " " + split)} - _STOP
+    # Keep the original too: a final syllable may belong to the noun itself.
+    return words | {_PARTICLE.sub("", word) for word in words if "가" <= word[0] <= "힣"}
 
 
 def _rank(name, text, terms, stems):
@@ -41,7 +45,7 @@ def _rank(name, text, terms, stems):
             continue
         reasons = list(_REASONS.finditer(passage))
         score = base + 4 * len(terms & words) + 2 * len(stems & words) + min(len(reasons), 5) * 3
-        position = next((m.start() for m in re.finditer(r"[A-Za-z0-9]+", passage)
+        position = next((m.start() for m in _WORD.finditer(passage)
                          if _tokens(m[0]) & topic), 0)
         center = start + (reasons[0].start() if reasons else position)
         if best is None or score > best[0]:
@@ -96,7 +100,11 @@ def discover(repo, commit, paths, terms, exclude, budget):
     for entry in git("ls-tree", "-rlz", commit).split(b"\0")[:-1]:
         meta, raw = entry.split(b"\t", 1)
         mode, kind, oid, size = meta.split()
-        name = raw.decode("utf-8")
+        try:
+            name = raw.decode("utf-8")
+        except UnicodeDecodeError:
+            skipped["path_encoding"].append(raw.decode("utf-8", "backslashreplace"))
+            continue
         path = PurePosixPath(name)
         if path.suffix.lower() not in _EXTENSIONS and path.name.lower() not in {"readme", "design", "architecture"}:
             report["non_document_count"] += 1

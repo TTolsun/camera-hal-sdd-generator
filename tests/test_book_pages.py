@@ -21,6 +21,52 @@ def cfg(tmp_path):
 KO = {"index.md": "# 안내\n\n[개요](chapter-01.md)", "chapter-01.md": "# 구조\n\n## 흐름\n\nAPI"}
 EN = {"index.md": "# Introduction\n\n[Start](chapter-01.md)", "chapter-01.md": "# Structure\n\n## Flow\n\nAPI"}
 COMMIT = "a" * 40
+REPO = "https://github.com/example/project"
+
+
+@pytest.mark.parametrize("repo", [REPO + "/", ""])
+def test_chapter_records(tmp_path, cfg, monkeypatch, repo):
+    monkeypatch.setattr("sdd.design_study.book_indexes.indexes", lambda *_: ({}, [], b"[]"))
+    root = tmp_path / "book"
+    previous = "b" * 40
+    refs = ["history/" + previous, "design/docs/Queue & API.md", "history/" + previous]
+    primary = SimpleNamespace(titles={"ko": "설계", "en": "Design"}, site=tmp_path,
+                              references={"chapter-01.html": refs}, source_url=repo)
+    nav = {lang: [(title, "Book", "index.html"), (title, "API", "chapter-01.html")]
+           for lang, title in primary.titles.items()}
+    build_pages(root, cfg, KO, EN, COMMIT, nav, primary=primary)
+    for folder, label in ((root, "설계 근거 자료"), (root / "en", "Design records")):
+        assert label not in (folder / "index.html").read_text(encoding="utf-8")
+        doc = (folder / "chapter-01.html").read_text(encoding="utf-8")
+        assert doc.index("</article>") < doc.index('id="page-evidence"') < doc.index(label)
+        assert doc.count("<code>" + previous[:12] + "</code>") == 1
+        assert "docs/Queue &amp; API.md" in doc
+        if repo:
+            assert f'href="{REPO}/commit/{previous}"' in doc
+            assert f'href="{REPO}/blob/{COMMIT}/docs/Queue%20%26%20API.md"' in doc
+        else:
+            assert "<a " not in doc.split(label, 1)[1].split("</section>", 1)[0]
+
+
+@pytest.mark.parametrize("repo,refs", [
+    ("https://github.com.evil.org/example/project", {}),
+    ("https://github.com/example/..", {}),
+    (REPO + "?foo", {}),
+    ("javascript:alert(1)", {}),
+    ("", {"index.html": []}),
+    ("", {"chapter-02.html": []}),
+    ("", {"chapter-01.html": "design/readme.md"}),
+    ("", {"chapter-01.html": ["history/main"]}),
+    ("", {"chapter-01.html": ["design/../private.md"]}),
+    ("", {"chapter-01.html": ["design/docs/%2e%2e/private.md"]}),
+    ("", {"chapter-01.html": ["design//private.md"]}),
+    ("", {"chapter-01.html": ["design/docs\\private.md"]}),
+    ("", {"chapter-01.html": ["source/queue.cpp"]}),
+])
+def test_reject_invalid_public_records(tmp_path, cfg, repo, refs):
+    with pytest.raises(ValueError):
+        build_pages(tmp_path / "book", cfg, KO, EN, COMMIT,
+                    primary=SimpleNamespace(source_url=repo, references=refs))
 
 
 def test_book_shell(tmp_path, cfg):

@@ -6,7 +6,7 @@ from pathlib import Path
 import posixpath
 import re
 from types import SimpleNamespace
-from urllib.parse import urlsplit
+from urllib.parse import quote, urlsplit
 
 from .. import glossary, reader_edition, site_config
 from ..export_site import MERMAID_ENTRY, _heading_search, _write_assets, _write_pages
@@ -81,8 +81,40 @@ def _terms(directory, lang, rows, search):
     return link, data
 
 
+def _record_links(primary, chapters, commit):
+    """Render only the record identifiers selected by the publication verifier."""
+    repo = getattr(primary, "source_url", "")
+    refs = getattr(primary, "references", {})
+    if not isinstance(repo, str) or (repo and not re.fullmatch(
+            r"https://github\.com/[a-zA-Z0-9][a-zA-Z0-9-]*/(?!\.{1,2}/?$)[a-zA-Z0-9_.-]+/?", repo)):
+        raise ValueError("Invalid GitHub repository URL")
+    if not isinstance(refs, dict) or not refs.keys() <= set(chapters):
+        raise ValueError("Unexpected design record chapter")
+    result = {}
+    for page, records in refs.items():
+        if not isinstance(records, list) or not all(isinstance(item, str) for item in records):
+            raise ValueError("Expected a list of design records")
+        links = []
+        for item in dict.fromkeys(records):
+            kind, _, path = item.partition("/")
+            if kind == "history" and re.fullmatch(r"[0-9a-f]{40}(?:[0-9a-f]{24})?", path):
+                label, target = path[:12], "commit/" + path
+            elif (kind == "design" and not re.search(r'[\\:%\x00-\x1f\x7f]', path)
+                  and all(part.strip() not in ("", ".", "..") for part in path.split("/"))):
+                label, target = path, f"blob/{commit}/{quote(path)}"
+            else:
+                raise ValueError("Invalid design record")
+            text = f"<code>{escape(label)}</code>"
+            if repo:
+                text = f'<a href="{repo.rstrip("/")}/{target}">{text}</a>'
+            links.append(text)
+        if links:
+            result[page] = " · ".join(links)
+    return result
+
+
 def _language(root, lang, pages, rows, commit, asset_version, mermaid, directory, max_nodes, groups,
-              primary=None):
+              primary=None, record_links=None):
     english = lang == "en"
     title = "Design book" if english else "설계서"
     if primary:
@@ -144,8 +176,12 @@ def _language(root, lang, pages, rows, commit, asset_version, mermaid, directory
                      doc, count=1, flags=re.S)
         evidence = ("Source revision", "Automated checks only. Human review pending.") if english else (
             "분석 기준 커밋", "자동 검토를 거쳤으며 사람 검토 전입니다.")
+        records = ""
+        if record_links and current in record_links:
+            label = "Design records" if english else "설계 근거 자료"
+            records = f'<p><strong>{label}</strong> · {record_links[current]}</p>'
         info = (f'<section class="evidence"><h2 id="page-evidence">{evidence[0]}</h2>'
-                f'<p><code>{escape(commit)}</code></p><p>{evidence[1]}</p></section>')
+                f'<p><code>{escape(commit)}</code></p>{records}<p>{evidence[1]}</p></section>')
         if not utility:
             doc = doc.replace("</article>", "</article>" + info, 1)
         if primary and current == "index.html":
@@ -183,6 +219,7 @@ def build_pages(root: Path, cfg, ko: dict[str, str], en: dict[str, str], commit:
     expected = ["index.md", *(f"chapter-{i:02}.md" for i in range(1, len(ko)))]
     if len(ko) < 2 or set(ko) != set(expected) or set(ko) != set(en):
         raise ValueError("한영 설계서의 목차와 장 번호를 확인하세요.")
+    record_links = _record_links(primary, [_html_path(p) for p in expected[1:]], commit)
     if root.exists() and any(root.iterdir()):
         raise ValueError("설계서는 빈 출력 경로에 생성하세요.")
     directory = cfg.root / cfg.site.mermaid_dir if cfg.site.mermaid_dir else None
@@ -196,4 +233,5 @@ def build_pages(root: Path, cfg, ko: dict[str, str], en: dict[str, str], commit:
         if lang == "en" and not urlsplit(src).scheme and not src.startswith("/"):
             src = "../" + src
         _language(root, lang, {p: texts[p] for p in expected}, nav[lang] if nav else None, commit,
-                  version, src, directory, cfg.visuals.max_nodes, edition.groups if edition else {}, primary)
+                  version, src, directory, cfg.visuals.max_nodes, edition.groups if edition else {}, primary,
+                  record_links)

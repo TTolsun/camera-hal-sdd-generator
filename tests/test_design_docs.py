@@ -59,3 +59,23 @@ def test_source_stems_without_terms_and_no_spurious_match(project):
     assert not discover(*project, ["src/queue.cpp"], [], [], 0)[0]
     with pytest.raises(ValueError, match="commit"):
         discover(project[0], "HEAD", [], [], [], 20)
+
+
+def test_korean_terms_and_unrelated_non_utf8_filename(tmp_path):
+    def git(*args, data=None):
+        return subprocess.check_output(["git", *args], cwd=tmp_path, input=data).strip()
+
+    git("init", "-q")
+    # Build the tree directly: some filesystems cannot represent arbitrary path bytes.
+    text = "설명 " * 120 + "버퍼를 반환하고 소유권을 넘긴다." + " 설명" * 120
+    oid = git("hash-object", "-w", "--stdin", data=text.encode())
+    tree = git("mktree", "-z", data=b"".join(b"100644 blob " + oid + b"\t" + raw + b"\0"
+                                            for raw in [b"notes.md", b"unrelated-\xff.cpp"]))
+    commit = git("-c", "user.name=Tester", "-c", "user.email=test@example.org",
+                 "commit-tree", tree.decode(), "-m", "docs").decode()
+    excerpts, report = discover(tmp_path, commit, [], ["버퍼", "소유권"], [], 55)
+    assert "버퍼를 반환하고 소유권을 넘긴다" in excerpts["design/notes.md"]
+    assert report["skipped"]["path_encoding"] == [r"unrelated-\xff.cpp"]
+    assert report == json.loads(json.dumps(report))
+    by_stem, _ = discover(tmp_path, commit, ["src/소유권.cpp"], [], [], 55)
+    assert "소유권을" in by_stem["design/notes.md"]
