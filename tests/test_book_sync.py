@@ -1,6 +1,7 @@
 import hashlib
 import io
 import json
+from types import SimpleNamespace
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -90,6 +91,14 @@ def test_remote_verifies_actual_book_files(tmp_path, monkeypatch):
         return io.BytesIO((remote / urlsplit(request.full_url).path.lstrip("/")).read_bytes())
 
     monkeypatch.setattr(publication.urllib.request, "urlopen", fetch)
+    elapsed = 0
+
+    def advance(seconds):
+        nonlocal elapsed
+        elapsed += seconds
+
+    # Keep the last retry from expiring midway through a file read on slow hosts.
+    monkeypatch.setattr(publication, "time", SimpleNamespace(monotonic=lambda: elapsed, sleep=advance))
     publication.verify_remote(stage, "https://example.org")
     (remote / "book/new.pdf").write_text("stale")
     with pytest.raises(RuntimeError, match="book/new.pdf"):

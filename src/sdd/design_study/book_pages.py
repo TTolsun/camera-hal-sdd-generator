@@ -49,7 +49,7 @@ def _english(value):
     return value.replace(key, _UI[key])
 
 
-def _navigation(rows, current, lang, groups):
+def _navigation(rows, current, lang, groups, *, utility=False):
     # Express every target relative to the enclosing site for the shared reader menu.
     base = "book/en" if lang == "en" else "book"
     menu = SimpleNamespace(groups={}, pages=[])
@@ -61,7 +61,7 @@ def _navigation(rows, current, lang, groups):
         key = ids.get(group, group)
         menu.groups[key] = {lang: group}
         menu.pages.append({"group": key, lang: name, "path": target.removesuffix(".html") + ".md"})
-    if sum(href == current for _, _, href in rows) != 1:
+    if not utility and sum(href == current for _, _, href in rows) != 1:
         raise ValueError(f"Expected one navigation link for {current}")
     return reader_edition._navigation(menu, "", lang, base + "/" + current)
 
@@ -81,9 +81,12 @@ def _terms(directory, lang, rows, search):
     return link, data
 
 
-def _language(root, lang, pages, rows, commit, asset_version, mermaid, directory, max_nodes, groups):
+def _language(root, lang, pages, rows, commit, asset_version, mermaid, directory, max_nodes, groups,
+              primary=None):
     english = lang == "en"
     title = "Design book" if english else "설계서"
+    if primary:
+        title = primary.titles[lang]
     out = root / "en" if english else root
     (out / "assets").mkdir(parents=True, exist_ok=True)
     entries, rendered, search = [], {}, []
@@ -107,34 +110,59 @@ def _language(root, lang, pages, rows, commit, asset_version, mermaid, directory
         ids = iter(range(1, len(body) + 1))
         body = re.sub(r"^#{2,5} .+$", lambda m: m[0] + " {#section-" + str(next(ids)) + "}", body, flags=re.M)
         content, toc, tokens = _render(body, rel, set(pages), None, "", commit)
-        entries.append((title, heading, rel))
+        group = next(g for g, _, href in rows if href == _html_path(rel)) if primary else title
+        entries.append((group, heading, rel))
         rendered[rel] = heading, {}, content, toc
         search.append(dict(title=heading, page=heading, url=_html_path(rel)))
         search.extend(_heading_search(tokens, heading, rel))
     if rows is None:
         rows = [(title, "Home" if english else "홈", "../../en/index.html" if english else "../index.html")]
         rows.extend((g, h, _html_path(p)) for g, h, p in entries)
-    terms = _terms(directory, lang, rows, search)
+    extra = {}
+    if primary:
+        from .book_indexes import indexes
+        extra, references, glossary_data = indexes(primary.site, lang)
+        search.extend(references)
+        terms = ("glossary.html", glossary_data)
+        for group, label, href in rows:
+            search.append(dict(title=label, page=group, url=href))
+    else:
+        terms = _terms(directory, lang, rows, search)
     if terms:
         (out / "assets/glossary.json").write_bytes(terms[1])
     (out / "assets/search.json").write_text(json.dumps(search, ensure_ascii=False), encoding="utf-8")
 
     def shell(doc, current):
+        utility = current.removesuffix(".html") + ".md" in extra
         if english:
             parser = DisplayText(_english)
             parser.feed(doc)
             doc = "".join(parser.output).replace('<html lang="ko">', '<html lang="en">', 1)
             doc = doc.replace('href="./assets/', 'href="../assets/').replace('src="./assets/', 'src="../assets/')
         doc = re.sub(r'(<aside id="sidebar">.*?<nav [^>]*>).*?</nav>',
-                     lambda m: m[1] + _navigation(rows, current, lang, groups) + "</nav>", doc, count=1, flags=re.S)
+                     lambda m: m[1] + _navigation(rows, current, lang, groups, utility=utility) + "</nav>",
+                     doc, count=1, flags=re.S)
         evidence = ("Source revision", "Automated checks only. Human review pending.") if english else (
             "분석 기준 커밋", "자동 검토를 거쳤으며 사람 검토 전입니다.")
         info = (f'<section class="evidence"><h2 id="page-evidence">{evidence[0]}</h2>'
                 f'<p><code>{escape(commit)}</code></p><p>{evidence[1]}</p></section>')
-        doc = doc.replace("</article>", "</article>" + info, 1)
+        if not utility:
+            doc = doc.replace("</article>", "</article>" + info, 1)
+        if primary and current == "index.html":
+            starts = {}
+            for group, name, href in rows:
+                starts.setdefault(group, (name, href))
+            links = "".join(f'<section><h3>{escape(group)}</h3><a href="{escape(href)}">'
+                            f'{escape(name)} →</a></section>' for group, (name, href) in list(starts.items())[1:])
+            tools = " · ".join(f'<a href="{_html_path(path)}">{escape(value[0])}</a>'
+                               for path, value in extra.items())
+            doc = doc.replace("</h1>", f'</h1><div class="reader-start">{links}</div><p>{tools}</p>', 1)
         config, slot = site_config.read(doc, current)
         config["language"] = lang
-        config["storageRoot"] = "../../" if english else "../"
+        if not primary:
+            config["storageRoot"] = "../../" if english else "../"
+        if current == "component-index.html":
+            config["index"] = True
         if terms:
             config.update(glossary=terms[0], terms=sha256(terms[1]).hexdigest()[:10])
         return selector(site_config.replace(doc, slot, config), current, english)
@@ -143,9 +171,12 @@ def _language(root, lang, pages, rows, commit, asset_version, mermaid, directory
     isolated = SimpleNamespace(paths={}, sdd_dir=root / ".unused")
     _write_pages(isolated, out, entries, {}, rendered, {}, {"pages": {}}, {}, mermaid,
                  title=title, asset_version=asset_version, terms_version="", transform=shell)
+    for path, value in extra.items():
+        _write_pages(isolated, out, [(title, value[0], path)], {}, extra, {}, {"pages": {}}, {}, mermaid,
+                     title=title, asset_version=asset_version, terms_version="", transform=shell)
 
 
-def build_pages(root: Path, cfg, ko: dict[str, str], en: dict[str, str], commit: str, nav=None):
+def build_pages(root: Path, cfg, ko: dict[str, str], en: dict[str, str], commit: str, nav=None, *, primary=None):
     """Generate into an empty staging tree. Downloads are added by the normal publisher."""
     if not re.fullmatch(r"[a-f0-9]{40}(?:[a-f0-9]{24})?", commit) or cfg.site.require_approval:
         raise ValueError("설계서의 소스 커밋과 사람 검토 조건을 확인하세요.")
@@ -165,4 +196,4 @@ def build_pages(root: Path, cfg, ko: dict[str, str], en: dict[str, str], commit:
         if lang == "en" and not urlsplit(src).scheme and not src.startswith("/"):
             src = "../" + src
         _language(root, lang, {p: texts[p] for p in expected}, nav[lang] if nav else None, commit,
-                  version, src, directory, cfg.visuals.max_nodes, edition.groups if edition else {})
+                  version, src, directory, cfg.visuals.max_nodes, edition.groups if edition else {}, primary)

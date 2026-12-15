@@ -75,7 +75,7 @@ uv run python -m sdd.design_study --config examples/libcamera/sdd.yaml --review-
 
 장별 검토가 반복되면 앞서 받은 지적을 모아서 다음 수정에 전달합니다. 장별 시도 한도를 소진해도 수정 의견과 남은 편집 회차가 있으면 해당 장만 다시 씁니다. 이때도 `--book-passes` 한 회를 사용합니다. 모든 장이 통과하면 전권을 읽고 사례 연결, 중복, 모순, 근거를 넘어선 해석을 검토합니다.
 
-## 검토한 설계서를 기존 사이트에 싣기
+## 검토한 설계서로 기존 사이트 본문 교체하기
 
 아래 예에서 `../libcamera-sdd/docs`는 기존 매니페스트와 로컬 Mermaid가 있는 공개 독자판입니다. `build/book-edited`에는 위에서 `--edit`로 완성한 전권과 검토 기록이 필요합니다. PDF를 사용하면 Playwright Chromium도 준비하세요.
 
@@ -83,7 +83,7 @@ uv run python -m sdd.design_study --config examples/libcamera/sdd.yaml --review-
 uv run --extra pdf python -m sdd.design_study.publish_book --config examples/libcamera/sdd.yaml --review-config examples/libcamera/studies/review.yaml --navigation examples/libcamera/config/design-book.yaml --commit cc00c9690257ca82f311a62af3a7c5d7056cfe3b --site ../libcamera-sdd/docs --book build/book-edited --translations build/book-en --jobs 4 --out build/reader-with-book
 ```
 
-기존 사이드바의 그룹은 독자판 설정에서 가져옵니다. 새 목차의 소제목과 순서는 `design-book.yaml`에서 지정하고 소스 커밋과 페이지 목록을 맞추세요. 기존 본문은 자체 분석 기준을 유지하고 새 설계서는 `book/` 아래에서 근거 커밋과 다운로드를 따로 관리합니다. 새 설계서의 영어판은 한국어와 독립 대조하며 같은 소스 커밋, 원고, CLI 설정에서 검토를 통과한 번역만 다시 사용합니다.
+공개 예제는 `design-book.yaml`에서 `primary: true`를 사용합니다. 기존 사이드바의 그룹은 독자판 설정에서 가져오고 새 목차에는 설계 개요와 각 장을 순서대로 한 번씩 지정합니다. 기존 문서의 본문과 검색 항목을 제거하고 장별·전체 다운로드도 새로 만듭니다. 이전 문서 주소는 `aliases`로 관련 장에 연결하고 지정하지 않은 주소는 개요로 보냅니다. 이전 `book/` 주소는 같은 장으로 연결합니다. 용어집과 코드 색인은 이전 사이트에서 검색용 데이터만 읽고 색인의 출처는 별도로 표시합니다. 영어판은 한국어와 독립 대조하며 같은 소스 커밋, 원고, CLI 설정에서 검토를 통과한 번역만 다시 사용합니다.
 
 출력은 기존 사이트 밖의 새 경로에 생성합니다. 두 매니페스트와 링크를 검증한 뒤 기존 저장소의 별도 보관 자료를 유지하면서 생성 파일만 반영하세요. 기존 독자판 자체를 갱신할 때도 별도 경로에 먼저 빌드한 뒤 설계서를 다시 연결합니다. 내부 검토 기록과 명령 실행 로그는 공개 경로에 복사하지 마세요.
 

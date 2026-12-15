@@ -2,7 +2,32 @@ from types import SimpleNamespace
 
 import pytest
 
-from sdd.design_study.publish_book import menu, mount
+from sdd.design_study.publish_book import compatibility, menu, mount, primary_menu
+
+
+def test_primary_navigation_and_previous_addresses(tmp_path):
+    groups = {"start": {"ko": "시작하기", "en": "Start Here"}, "dev": dict(ko="Dev", en="Dev")}
+    edition = SimpleNamespace(groups=groups)
+    names = ["index.html", "chapter-01.html"]
+    spec = dict(pages=[dict(group=k, path=p, ko="구조", en="Architecture")
+                       for k, p in zip(groups, names, strict=True)],
+                titles=dict(ko="설계", en="Design"), source_commit="a" * 40)
+    nav = primary_menu(edition, spec, names, "a" * 40)
+    assert nav["ko"][0] == ("시작하기", "구조", "index.html")
+    with pytest.raises(ValueError):
+        primary_menu(edition, spec, names[::-1], "a" * 40)
+    with pytest.raises(ValueError):
+        primary_menu(edition, spec, names, "b" * 40)
+    for folder in (tmp_path, tmp_path / "en"):
+        folder.mkdir(exist_ok=True)
+        for name in names:
+            (folder / name).write_text("new")
+    compatibility(tmp_path, ["index.html", "en/old.html", "reader-archive/other.html"], names,
+                  {"chapter-01.html": ["old"]})
+    assert (tmp_path / "index.html").read_text() == "new"
+    assert 'url=chapter-01.html' in (tmp_path / "en/old.html").read_text()
+    assert 'url=../index.html' in (tmp_path / "reader-archive/other.html").read_text()
+    assert 'url=../../en/chapter-01.html' in (tmp_path / "book/en/chapter-01.html").read_text()
 
 
 def test_shared_sidebar_preserves_groups_and_resolves_language(tmp_path):

@@ -2,6 +2,7 @@
 import argparse
 from dataclasses import replace
 from hashlib import sha256
+from html import escape
 import json
 from pathlib import Path
 import posixpath
@@ -73,13 +74,85 @@ def manifest(root, data, paths):
     save(root / MANIFEST, data)
 
 
+def primary_menu(edition, spec, chapters, commit):
+    pages = spec["pages"]
+    if (spec["source_commit"] != commit or [page["path"] for page in pages] != chapters
+            or [p["group"] for p in pages] != [g for g in edition.groups for p in pages if p["group"] == g]
+            or {p["group"] for p in pages} != set(edition.groups)
+            or any(not isinstance(page[k], str) or not page[k].strip()
+                   for page in [*pages, spec["titles"]] for k in ("ko", "en"))):
+        raise ValueError("설계서의 소스 커밋, 장 순서, 메뉴 이름과 그룹을 확인하세요.")
+    return {lang: [(edition.groups[p["group"]][lang], p[lang], p["path"]) for p in pages]
+            for lang in ("ko", "en")}
+
+
+def redirect(stage, path, destination):
+    target = owned_path(stage, path)
+    if target.exists() or not owned_path(stage, destination).is_file():
+        raise ValueError(f"잘못된 이전 주소 연결입니다. {path}")
+    target.parent.mkdir(parents=True, exist_ok=True)
+    href = escape(posixpath.relpath(destination, posixpath.dirname(path)))
+    target.write_text('<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex">'
+                      f'<meta http-equiv="refresh" content="0;url={href}">'
+                      f'<title>SDD</title><a href="{href}">SDD</a>', encoding="utf-8")
+
+
+def compatibility(stage, outputs, chapters, aliases):
+    """Keep inbound URLs out of navigation, search and the downloadable volume."""
+    mapping = {name + ".html": dest for dest, names in aliases.items() for name in names}
+    if not set(mapping.values()) <= set(chapters) or len(mapping) != sum(map(len, aliases.values())):
+        raise ValueError("이전 주소의 연결 대상이나 중복을 확인하세요.")
+    targets = set(chapters) | {"glossary.html", "component-index.html"}
+    for path in outputs:
+        if not path.endswith(".html") or path.startswith("book/") or (stage / path).exists():
+            continue
+        prefix = "en/" if path.startswith("en/") else ""
+        name = posixpath.basename(path)
+        dest = name if name in targets else mapping.get(name, "index.html")
+        redirect(stage, path, prefix + dest)
+    for prefix in ("", "en/"):
+        for name in chapters:
+            redirect(stage, "book/" + prefix + name, prefix + name)
+        for source in (stage / prefix / "download").rglob("*"):
+            if source.is_file():
+                rel = source.relative_to(stage).as_posix()
+                if rel.endswith(".html"):
+                    redirect(stage, "book/" + rel, rel)
+                else:
+                    target = stage / "book" / rel
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copyfile(source, target)
+
+
+def primary_site(stage, cfg, site, spec, ko, en, commit, inputs, parent, edition, chapters):
+    nav = primary_menu(edition, spec, chapters, commit)
+    for name, expected in parent["outputs"].items():
+        if digest(owned_path(site, name)) != expected:
+            raise ValueError(f"기존 사이트 파일이 변경됐습니다. {name}")
+    options = replace(cfg.site, mermaid_dir=str((site / "assets/mermaid").resolve()) if cfg.site.mermaid_dir else "")
+    settings = SimpleNamespace(root=cfg.root, visuals=cfg.visuals, site=options)
+    build_pages(stage, settings, ko, en, commit, nav, primary=SimpleNamespace(site=site, titles=spec["titles"]))
+    build_downloads(stage, settings, ko, en, commit)
+    compatibility(stage, parent["outputs"], chapters, spec["aliases"])
+    book = stage / "book"
+    manifest(book, dict(schema=1, **inputs, role="compatibility"),
+             [p.relative_to(book).as_posix() for p in book.rglob("*") if p.is_file()])
+    data = dict(schema=1, inputs=dict(design_book=inputs), source_commit=commit, human_review="pending")
+    manifest(stage, data, [p.relative_to(stage).as_posix() for p in stage.rglob("*")
+                           if p.is_file() and (book not in p.parents or p == book / MANIFEST)])
+
+
 def assemble(stage, cfg, site, navigation, ko, en, commit, manuscript):
     edition = reader_edition.load(cfg)
     chapters = [n.removesuffix(".md") + ".html" for n in ko]
-    legacy, pages = menu(edition, yaml.safe_load(navigation.read_bytes()), chapters, commit)
+    spec = yaml.safe_load(navigation.read_bytes())
     parent = read(site / MANIFEST)
     if parent["schema"] != 1:
         raise ValueError("Unsupported reader site")
+    inputs = dict(source_commit=commit, navigation=digest(navigation), manuscript=manuscript)
+    if spec.get("primary") is True:
+        return primary_site(stage, cfg, site, spec, ko, en, commit, inputs, parent, edition, chapters)
+    legacy, pages = menu(edition, spec, chapters, commit)
     for name, expected in parent["outputs"].items():
         source = owned_path(site, name)
         if digest(source) != expected:
@@ -100,7 +173,6 @@ def assemble(stage, cfg, site, navigation, ko, en, commit, manuscript):
     build_pages(book, settings, ko, en, commit, nav)
     build_downloads(book, settings, ko, en, commit)
     combine_search(stage, dict.fromkeys(nav, legacy), chapters)
-    inputs = dict(source_commit=commit, navigation=digest(navigation), manuscript=manuscript)
     manifest(book, dict(schema=1, **inputs, human_review="pending"),
              [p.relative_to(book).as_posix() for p in book.rglob("*") if p.is_file()])
     parent["inputs"]["design_book"] = inputs
