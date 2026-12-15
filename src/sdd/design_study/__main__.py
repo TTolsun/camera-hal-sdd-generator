@@ -92,6 +92,10 @@ def study(args, cfg, review, spec, *, brief=None, prepared=None):
     previous = None
     needs_analysis = True
     edited = bool(brief and "edition" in brief)
+    history = list(getattr(args, "history", ()))
+    if history:
+        feedback = "\n".join(history)
+        previous = args.previous
     researched = False
     for index in range(1, args.rounds + 1):
         folder = out / str(index)
@@ -175,11 +179,16 @@ def study(args, cfg, review, spec, *, brief=None, prepared=None):
         result = evaluate(article, sources, tasks, judge, reference=reference)
         save(folder / "evaluation.json", result)
         feedback = result["feedback"]
+        if edited and feedback:
+            history.append(feedback)
+            feedback = "\n".join(history)
         needs_analysis = any(v["outcome"] == "analysis" for v in result["evaluations"].values())
         if result["passed"]:
             print(folder / "article.md")
             return folder, article, (sources, refs, bounds)
         previous = article
+    if edited and previous and history:
+        args.retry = (previous, history, (sources, refs, bounds))
     return None
 
 

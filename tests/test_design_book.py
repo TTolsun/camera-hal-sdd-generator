@@ -10,9 +10,9 @@ from sdd.design_study import __main__ as cli, book, explore
 
 
 @pytest.mark.parametrize("case", ["pass", "blocked", "local", "repair", "regression", "error",
-                                  "disconnected", "limit", "stale", "edited"])
+                                  "disconnected", "limit", "stale", "edited", "retry"])
 def test_book(tmp_path, monkeypatch, case):
-    edited = case == "edited"
+    edited = case in ("edited", "retry")
     repair = case in ("repair", "edited")
     out = tmp_path / "book"
     commit = "a" * 40
@@ -74,7 +74,7 @@ def test_book(tmp_path, monkeypatch, case):
                     if directory.name == "editor":
                         return edition
                     if directory.name == "decision":
-                        if revision:
+                        if revision or (case == "retry" and "b.cpp" in data["sources"]):
                             assert data["sources"] == expanded
                             return dict(decisions=[decision], gaps=[])
                         assert data["sources"] == {"a.cpp": "void run();"}
@@ -92,13 +92,18 @@ def test_book(tmp_path, monkeypatch, case):
                 assert brief["chapter"] == chapter and len(brief["contents"]) == 3
                 assert brief["assigned"] == [principles[chapter - 1]]
                 assert brief["contents"][0]["topics"] == ["주제 1"]
-                if revision:
+                if revision and case == "retry":
+                    assert chapter == 2
+                    if "previous" in data:
+                        assert data["feedback"].count("재검토") == 2
+                        assert data["previous"].startswith("# 초안 2")
+                elif revision:
                     assert chapter == 2 and brief["original"].startswith("# 초안 2")
                     assert brief["related"][0]["article"].startswith("# 초안 1")
                     assert len(brief["requests"]) == 3
                 if "sources" in data:
                     if edited and "b.cpp" in data["sources"]:
-                        assert data["sources"] == expanded and (revision or gap["question"] in data["goal"])
+                        assert data["sources"] == expanded and (revision or case == "retry" or gap["question"] in data["goal"])
                     return dict(problem="요청", concepts=[dict(name="처리", role="실행", files=["a.cpp"])],
                                 findings=[dict(kind="implementation", claim="실행", counterexample="없음",
                                                files=list(data["sources"]))], unknowns=[])
@@ -123,14 +128,15 @@ def test_book(tmp_path, monkeypatch, case):
                     raise RuntimeError("CLI failed")
                 issues = [dict(kind=k, chapter=2, related=[1], reason="중복", revision="구분")
                           for k in ("duplicate", "gap", "contradiction")]
-                return dict(issues=[] if case in ("pass", "disconnected") or (revision and repair) else issues,
+                return dict(issues=[] if case in ("pass", "disconnected", "retry") or (revision and repair) else issues,
                             rationale="검토", coverage=[dict(chapter=i, finding="확인") for i in (1, 2, 3)])
             if "task" in data:
                 assert data["task"] == chapters[chapter-1]["task"]
                 return dict(role="독자", answer="동작", basis="입력")
             if edited:
                 assert data["sources"] == (expanded if chapter == 2 else {"a.cpp": "void run();"})
-            fail = chapter == 2 and (case == "local" or (case == "regression" and revision))
+            fail = chapter == 2 and (case == "local" or (case == "regression" and revision)
+                                     or (case == "retry" and not revision))
             return dict(task_1=dict(outcome="analysis" if fail else "pass", file="a.cpp",
                                     reason="근거", revision="재검토" if fail else ""))
         return ask
@@ -144,6 +150,11 @@ def test_book(tmp_path, monkeypatch, case):
         with pytest.raises(ValueError, match="노드|stale"):
             cli.main()
         assert not reviews and not (out / "book.md").exists()
+        return
+    if case == "retry":
+        assert cli.main() == 0
+        assert len(reviews) == 1 and (out / "book.md").exists()
+        assert [p.name for p in (out / "pass-2").glob("chapter-*")] == ["chapter-02"]
         return
     if case == "error":
         with pytest.raises(RuntimeError, match="CLI failed"):

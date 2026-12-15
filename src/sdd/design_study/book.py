@@ -30,6 +30,7 @@ def compose(args, cfg, review, caller, save, prepare, study):
     save(args.out / "inputs.json", dict(source_commit=args.commit, outline=outline, model=model, principles=principles,
          generator=cfg.agent.label, reviewer=review.agent.label, rounds=args.rounds, passes=args.book_passes))
     targets = numbers
+    retries = {}
     for index in range(1, args.book_passes + 1):
         folder = args.out / f"pass-{index}"
         folder.mkdir()
@@ -37,6 +38,8 @@ def compose(args, cfg, review, caller, save, prepare, study):
         def produce(i):
             local = copy(args)
             local.out = folder / f"chapter-{i:02}"
+            if i in retries:
+                local.previous, local.history, sources[i - 1] = retries[i]
             spec = specs[i - 1]
             brief = dict(shared, chapter=i, architecture=spec["architecture"],
                          assigned=[principles[n - 1] for n in chapters[i - 1]["concepts"]])
@@ -50,7 +53,7 @@ def compose(args, cfg, review, caller, save, prepare, study):
                              related=[dict(chapter=j, article=articles[j]) for j in related])
             result = study(local, cfg, review, spec, brief=brief, prepared=sources[i - 1])
             if result is None:
-                return i, None, None
+                return i, None, getattr(local, "retry", None)
             # Each worker owns one distinct chapter. A rewrite must retain its
             # previous source windows even when it identifies no further gap.
             path, article, sources[i - 1] = result
@@ -60,15 +63,21 @@ def compose(args, cfg, review, caller, save, prepare, study):
         with ThreadPoolExecutor(max_workers=args.jobs) as pool:
             results = list(pool.map(produce, targets))
         failed = []
+        retries = {}
         for i, origin, text in results:
             if not origin:
                 failed.append(i)
+                if text:
+                    retries[i] = text
                 continue
             articles[i] = text
             accepted[i] = dict(origin=origin, sha256=hashlib.sha256(text.encode()).hexdigest())
         save(folder / "chapters.json", dict(targets=targets, failed=failed, accepted=accepted))
         if failed:
             print(f"장별 검토를 통과하지 못했습니다. {failed}")
+            if index < args.book_passes and len(retries) == len(failed):
+                targets = failed
+                continue
             return 1
         manuscript = render(outline, model, articles, cfg.visuals.max_nodes)
         verdict = audit(outline, model, articles, caller(review.agent, folder / "review"),
