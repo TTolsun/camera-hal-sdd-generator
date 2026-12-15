@@ -72,7 +72,8 @@ def study(tmp_path, monkeypatch):
 def test_reintegrate_unread_evidence_and_repair_after_independent_review(study):
     study.answers = [_concept("요청 취소", "if (stopped) cancel();", id=1)]
     study.issues = [["정지 조건을 밝히세요."], []]
-    model, concepts = study.run()
+    model, concepts, offsets = study.run()
+    assert offsets == [[0], [len(_FIRST)]]
     assert len(study.initial) == 1 and concepts[1]["followup"] == 1
     assert concepts[1]["evidence"] == [dict(file="a.cpp", quote=_NEXT.strip())]
     coverage = study.read("integration/coverage.json")
@@ -92,7 +93,7 @@ def test_reintegrate_unread_evidence_and_repair_after_independent_review(study):
 
 def test_no_new_evidence_stops_without_losing_question(study):
     study.issues = [[]]
-    model, concepts = study.run()
+    model, concepts, _ = study.run()
     assert model["gaps"] and concepts == study.initial
     assert study.read("architecture.json")["stop"] == "no_new_evidence"
     assert study.read("integration/coverage.json")["findings"][0]["remaining"] == "취소 조건 미확인"
@@ -127,7 +128,9 @@ def test_same_quote_rebound_to_each_original_context(study, monkeypatch):
     monkeypatch.setattr(integration, "corpus", lambda *args: {"a.cpp": first + second})
     concepts = [_concept(name, "cancel();", file="a.cpp") for name in ("정지", "만료")]
     origins = [{"a.cpp": [[0, len(first)]]}, {"a.cpp": [[len(first), len(first + second)]]}]
-    assert integration._excerpts(study.args, concepts, origins, 1000) == {"a.cpp": [first, second]}
+    excerpts, offsets = integration._excerpts(study.args, concepts, origins, 1000)
+    assert excerpts == {"a.cpp": [first, second]}
+    assert offsets == [[first.index("cancel")], [len(first) + second.index("cancel")]]
 
 
 def test_sibling_questions_share_pre_pass_coverage_even_with_one_worker(study):
@@ -136,7 +139,7 @@ def test_sibling_questions_share_pre_pass_coverage_even_with_one_worker(study):
                              concepts=[1], terms=["stopped"])]
     study.answers = [_concept("요청 취소", "cancel();", id=1)]
     study.issues = [[]]
-    _, concepts = study.run()
+    _, concepts, _ = study.run()
     reads = [(stage, payload["windows"]) for stage, payload in study.calls if "windows" in payload]
     assert reads == [(f"question-{i}", [dict(id=1, text=_NEXT)]) for i in (1, 2)]
     assert len(concepts) == 2

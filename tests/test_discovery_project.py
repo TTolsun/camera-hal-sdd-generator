@@ -143,7 +143,10 @@ def test_discover_then_write(tmp_path, monkeypatch, sources, rounds, architectur
     assert chapter["source_commit"] == args.commit
     assert chapter["anchors"] == anchors
     assert ("architecture" in chapter) == architecture
+    assert ("positions" in chapter) == architecture
     if architecture:
+        assert chapter["positions"] == {
+            path: [sources[path].index(q) for q in quotes] for path, quotes in anchors.items()}
         result = json.loads((out / "architecture.json").read_text(encoding="utf-8"))
         assert result["source_commit"] == args.commit and result["model"] == final
         assert result["concepts"][2]["evidence"] == [dict(file="usage.cc", quote=anchors["usage.cc"][0])]
@@ -160,3 +163,17 @@ def test_discover_then_write(tmp_path, monkeypatch, sources, rounds, architectur
     assert study.run(args) == 0
     assert (args.out / "1/article.md").is_file()
     assert json.loads((args.out / "1/evaluation.json").read_text(encoding="utf-8"))["passed"]
+
+
+def test_chapter_preserves_later_occurrence_and_rejects_stale_positions():
+    from sdd.design_study.explore import quoted_spans
+
+    quote = "cancel();"
+    text = "if (stopped) cancel();" + " " * 2000 + "if (expired) cancel();"
+    second = text.rindex(quote)
+    spans = quoted_spans(text, [quote], 512, [second])
+    assert len(spans) == 1 and "expired" in text[slice(*spans[0])] and spans[0][0] > 22
+    assert len(quoted_spans(text, [quote, quote], 512, [text.index(quote), second])) == 2
+    for positions in ([second - 1], [False], [], [-1], [second, second]):
+        with pytest.raises(ValueError, match="근거"):
+            quoted_spans(text, [quote], 512, positions)

@@ -88,7 +88,7 @@ def project(args, cfg, review, caller, save):
                            groups=groups)
         if result is None:
             return 1
-        architecture, concepts = result
+        architecture, concepts, offsets = result
     issues = []
     previous = None
     for index in range(1, args.rounds + 1):
@@ -120,17 +120,27 @@ def project(args, cfg, review, caller, save):
     chapters = []
     for chapter in outline["chapters"]:
         anchors = {}
+        positions = {} if architecture else None
         for number in chapter["concepts"]:
-            for item in concepts[number - 1]["evidence"]:
-                quotes = anchors.setdefault(item["file"], [])
-                if item["quote"] not in quotes:
-                    quotes.append(item["quote"])
+            for i, item in enumerate(concepts[number - 1]["evidence"]):
+                path, quote = item["file"], item["quote"]
+                quotes = anchors.setdefault(path, [])
+                if architecture:
+                    starts = positions.setdefault(path, [])
+                    start = offsets[number - 1][i]
+                    if (quote, start) in zip(quotes, starts):
+                        continue
+                    starts.append(start)
+                elif quote in quotes:
+                    continue
+                quotes.append(quote)
         budget = min(cfg.agent.max_input_chars, review.agent.max_input_chars) // 2
-        read_windows(args.repo, args.commit, anchors, budget, exact=True)
+        read_windows(args.repo, args.commit, anchors, budget, exact=True, positions=positions)
         chapters.append(dict(source_commit=args.commit, goal=chapter["title"] + " " + chapter["goal"],
                              tasks=[chapter["task"]], files=list(anchors), anchors=anchors))
         if architecture:
             from .architecture_view import context
+            chapters[-1]["positions"] = positions
             chapters[-1]["architecture"] = context(architecture, chapter["concepts"])
     for i, chapter in enumerate(chapters, 1):
         save(out / f"chapter-{i:02}.json", chapter)

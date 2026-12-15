@@ -12,7 +12,9 @@ from .followup import investigate
 def _excerpts(args, concepts, origins, budget):
     """Rebind each quote to its actual read range, retaining some surrounding context."""
     sources, matches = {}, {}
+    offsets = []
     for concept, bounds in zip(concepts, origins, strict=True):
+        offsets.append([])
         for item in concept["evidence"]:
             path, quote = item["file"], item["quote"]
             if path not in sources:
@@ -22,6 +24,7 @@ def _excerpts(args, concepts, origins, budget):
                 pos = text.find(quote, start, end)
                 if pos >= 0:
                     matches[path, quote, pos] = (start, end)
+                    offsets[-1].append(pos)
                     break
             else:
                 raise ValueError(f"조사 범위 안에 근거가 없습니다. {path}")
@@ -30,7 +33,7 @@ def _excerpts(args, concepts, origins, budget):
     for (path, quote, pos), (start, end) in matches.items():
         excerpt = sources[path][max(start, pos-padding):min(end, pos+len(quote)+padding)]
         excerpts.setdefault(path, []).append(excerpt)
-    return excerpts
+    return excerpts, offsets
 
 
 def _review(model, concepts, findings, excerpts, article, ask):
@@ -118,7 +121,7 @@ def integrate(args, cfg, review, caller, save, snapshot, initial, seen, style, *
     save(base / "coverage.json", dict(ranges=seen, stop=stop, findings=findings))
     save(base / "concepts.json", concepts)
     budget = min(cfg.agent.max_input_chars, review.agent.max_input_chars)
-    excerpts = _excerpts(args, concepts, origins, budget // 3)
+    excerpts, offsets = _excerpts(args, concepts, origins, budget // 3)
     for attempt in range(1, args.rounds + 1):
         folder = base / f"check-{attempt}"
         folder.mkdir()
@@ -133,5 +136,5 @@ def integrate(args, cfg, review, caller, save, snapshot, initial, seen, style, *
                  model=model, concepts=concepts, findings=findings, stop=stop,
                  visual_reason=VISUAL_REASON))
             (args.out / "architecture.md").write_text(article, encoding="utf-8")
-            return model, concepts
+            return model, concepts, offsets
     return None

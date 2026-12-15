@@ -54,7 +54,10 @@ def run(args):
                        for path, quotes in anchors.items())):
             raise ValueError("목차의 소스 목록과 근거가 다릅니다.")
         budget = min(cfg.agent.max_input_chars, review.agent.max_input_chars) // 2
-        sources, bounds = read_windows(args.repo, args.commit, anchors, budget, exact=True)
+        if "architecture" in spec and not spec.get("positions"):
+            raise ValueError("조사한 장별 근거의 위치가 필요합니다.")
+        sources, bounds = read_windows(args.repo, args.commit, anchors, budget, exact=True,
+                                       positions=spec.get("positions"))
     else:
         sources = corpus(args.repo, args.commit, spec["files"], "source")
     reference_files = spec.get("references", [])
