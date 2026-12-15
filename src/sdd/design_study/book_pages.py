@@ -92,6 +92,12 @@ def _language(root, lang, pages, rows, commit, asset_version, mermaid, directory
             raise ValueError("Untranslated English design page")
         heading, _ = _section(source, max_nodes)
         _, _, body = source.partition("\n")
+        if rel == "index.md":
+            first, separator, rest = body.strip().partition("\n\n")
+            title_line = "## Contents" if english else "## 목차"
+            links = [f"{i}. [{_section(pages[name], max_nodes)[0]}]({name})"
+                     for i, name in enumerate(list(pages)[1:], 1)]
+            body = first + "\n\n" + title_line + "\n\n" + "\n".join(links) + separator + rest
         if _UNSUPPORTED.search(body):
             raise ValueError("Unsupported book markup or link")
         # The same section in either language should have the same fragment.
@@ -125,6 +131,7 @@ def _language(root, lang, pages, rows, commit, asset_version, mermaid, directory
         doc = doc.replace("</article>", "</article>" + info, 1)
         config, slot = site_config.read(doc, current)
         config["language"] = lang
+        config["storageRoot"] = "../../" if english else "../"
         if terms:
             config.update(glossary=terms[0], terms=sha256(terms[1]).hexdigest()[:10])
         return selector(site_config.replace(doc, slot, config), current, english)

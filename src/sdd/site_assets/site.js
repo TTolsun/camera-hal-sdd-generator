@@ -30,7 +30,7 @@
   const sidebar = document.querySelector('#sidebar');
   const layout = sidebar.parentElement;
   const desktop = window.matchMedia('(min-width: 761px)');
-  const storageRoot = english ? new URL('../', root) : root;
+  const storageRoot = new URL(config.storageRoot || (english ? '../' : './'), root);
   const widthKey = `sdd.sidebar.width:${storageRoot.pathname}`;
   const resizer = document.createElement('div');
   resizer.className = 'sidebar-resizer';

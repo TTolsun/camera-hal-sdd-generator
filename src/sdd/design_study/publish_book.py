@@ -93,9 +93,9 @@ def assemble(stage, cfg, site, navigation, ko, en, commit, manuscript):
         shutil.copyfile(source, target)
     nav = {lang: mount(stage, edition, pages, legacy, lang) for lang in ("ko", "en")}
     url = cfg.site.public_url
-    options = dict(cfg.raw["site"], public_url=url.rstrip("/") + "/book/" if url else "",
+    options = replace(cfg.site, public_url=url.rstrip("/") + "/book/" if url else "",
                       mermaid_dir=str((site / "assets/mermaid").resolve()) if cfg.site.mermaid_dir else "")
-    settings = replace(cfg, raw=dict(cfg.raw, site=options))
+    settings = SimpleNamespace(root=cfg.root, visuals=cfg.visuals, site=options)
     book = stage / "book"
     build_pages(book, settings, ko, en, commit, nav)
     build_downloads(book, settings, ko, en, commit)

@@ -38,9 +38,12 @@ def test_book_shell(tmp_path, cfg):
     ko = (root / "index.html").read_text(encoding="utf-8")
     assert 'href="en/index.html"' in ko and 'href="../index.html"' in ko
     assert '<summary>설계</summary>' in ko
+    assert 'href="chapter-01.html">구조</a>' in ko
+    assert site_config.read(ko, "index.html")[0]["storageRoot"] == "../"
     doc = (root / "en/chapter-01.html").read_text(encoding="utf-8")
     config, _ = site_config.read(doc, "chapter-01.html")
     assert config["language"] == "en" and config["terms"]
+    assert config["storageRoot"] == "../../"
     assert config["glossary"] == "../../en/glossary.html"
     assert config["mermaid"] == "../assets/mermaid/" + MERMAID_ENTRY
     assert 'href="chapter-01.html" aria-current="page">API' in doc
