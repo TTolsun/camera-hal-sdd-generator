@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import shutil
 import tempfile
 from html.parser import HTMLParser
@@ -17,6 +18,7 @@ from .validation_stage import verify as verify_inputs, current
 from .validation_execution import staged
 
 MANIFEST = "site-manifest.json"
+BOOK_MANIFEST = "book/" + MANIFEST
 
 
 def digest(path: Path) -> str:
@@ -51,6 +53,40 @@ class Page(HTMLParser):
                 self.links.append(link)
 
 
+def _book_files(root: Path, parent: dict) -> set[Path]:
+    """The legacy reader and the mounted book have independent source revisions."""
+    reference = parent.get("inputs", {}).get("design_book")
+    outputs = parent["outputs"]
+    if BOOK_MANIFEST not in outputs and reference is None:
+        return set()
+    if not isinstance(reference, dict) or BOOK_MANIFEST not in outputs:
+        raise RuntimeError("Incomplete design book manifest reference")
+    if any(rel.startswith("book/") and rel != BOOK_MANIFEST for rel in outputs):
+        raise RuntimeError("Overlapping site and design book outputs")
+    path = owned_path(root, BOOK_MANIFEST)
+    if path != root / BOOK_MANIFEST or not path.is_file() or digest(path) != outputs[BOOK_MANIFEST]:
+        raise RuntimeError(f"Artifact changed or missing: {BOOK_MANIFEST}")
+    book = json.loads(path.read_bytes())
+    if not isinstance(book, dict) or type(book.get("schema")) is not int or book["schema"] != 1:
+        raise RuntimeError("Unsupported design book manifest schema")
+    build_id = book.pop("build_id", None)
+    if build_id != hashlib.sha256(json.dumps(book, sort_keys=True).encode()).hexdigest():
+        raise RuntimeError("Invalid design book build ID")
+    commit = book.get("source_commit")
+    if (not isinstance(commit, str) or not re.fullmatch(r"[0-9a-f]{40}(?:[0-9a-f]{24})?", commit)
+            or commit != reference.get("source_commit")):
+        raise RuntimeError("Invalid design book source commit")
+    if not isinstance(book.get("outputs"), dict) or not any(p.endswith(".html") for p in book["outputs"]):
+        raise RuntimeError("Missing design book outputs")
+    files = set()
+    for rel, expected in book["outputs"].items():
+        target = owned_path(path.parent, rel)
+        if target == path or target in files or not target.is_file() or digest(target) != expected:
+            raise RuntimeError(f"Invalid, changed or missing artifact: book/{rel}")
+        files.add(target)
+    return files
+
+
 def verify_site(root: Path, manifest: bool = True) -> dict:
     root = root.resolve()
     errors = []
@@ -62,9 +98,12 @@ def verify_site(root: Path, manifest: bool = True) -> dict:
             path = owned_path(root, rel)
             if not path.is_file() or digest(path) != expected:
                 errors.append(f"Artifact changed or missing: {rel}")
+        book_files = _book_files(root, data)
         html_files = [owned_path(root, rel) for rel in data["outputs"] if rel.endswith(".html")]
+        html_files.extend(sorted(p for p in book_files if p.suffix == ".html"))
     else:
         html_files = list(root.rglob("*.html"))
+        book_files = set()
     pages = {p: Page(p) for p in html_files if p.exists()}
     for path, page in pages.items():
         if page.repeated_id_attributes:
@@ -76,6 +115,8 @@ def verify_site(root: Path, manifest: bool = True) -> dict:
             target = (path.parent / unquote(url.path)).resolve() if url.path else path
             if not target.is_relative_to(root) or not target.is_file():
                 errors.append(f"Missing local target: {path.name} -> {link}")
+            elif book_files and target.is_relative_to(root / "book") and target not in book_files:
+                errors.append(f"Untracked design book target: {path.name} -> {link}")
             elif target in pages and url.fragment:
                 # HTML resolves a literal fragment ID before its decoded form.
                 from .site_fragments import fragment_id
@@ -89,7 +130,9 @@ def verify_site(root: Path, manifest: bool = True) -> dict:
     from .reader_edition import REPORT as READER_EDITION, verify as verify_reader_edition
     if (manifest and READER_EDITION in data['outputs']) or (not manifest and (root / READER_EDITION).is_file()):
         from .full_document import reader_html_files
-        by_name = {path.relative_to(root).as_posix(): page for path, page in pages.items()}
+        mounted = bool(book_files) if manifest else (root / BOOK_MANIFEST).is_file()
+        by_name = {path.relative_to(root).as_posix(): page for path, page in pages.items()
+                   if not mounted or not path.is_relative_to(root / "book")}
         verify_reader_edition(root, {name: by_name[name] for name in reader_html_files(root, by_name)})
     if manifest:
         from .visual_audit import verify_published
@@ -100,6 +143,9 @@ def verify_site(root: Path, manifest: bool = True) -> dict:
 @staged
 def build_site(cfg: Config, out: Path, render, mermaid_src: str | None) -> Path:
     out = out.resolve()
+    if (out / BOOK_MANIFEST).exists():
+        raise RuntimeError("This site contains a mounted design book. Build the ordinary site in a separate "
+                           "staging directory, then mount the reviewed book before publishing.")
     source = cfg.sdd_dir.resolve()
     if out == source or out in source.parents or source in out.parents:
         raise RuntimeError("Site output must be separate from the Markdown source directory")
@@ -203,6 +249,8 @@ def build_site(cfg: Config, out: Path, render, mermaid_src: str | None) -> Path:
         previous = json.loads(previous_file.read_text(encoding="utf-8")) if previous_file.exists() else {"schema": 1, "outputs": {}}
         if previous.get("schema") != 1:
             raise RuntimeError("Unsupported previous site manifest")
+        if BOOK_MANIFEST in previous["outputs"]:
+            raise RuntimeError("The previous site tracks a design book. Build in a separate staging directory.")
         # Check every conflict and path before changing the destination.
         for rel, expected in previous["outputs"].items():
             path = owned_path(out, rel)
