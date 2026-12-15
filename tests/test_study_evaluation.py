@@ -34,6 +34,20 @@ def test_no_reference_needs_no_comparison():
     assert result["passed"] and not result["feedback"] and result["comparison"] is None
 
 
+def test_renderer_entities_explained_without_rewriting_evidence():
+    from sdd.mermaid_text import label
+
+    article = '```mermaid\nflowchart TB\n  v1["' + label("uint32_t") + '"]\n```'
+    answers = iter([ANSWER, {"task_1": PASS}])
+
+    def ask(system, payload, schema):
+        assert "#95; → _" in system and "#35; → #" not in system
+        assert payload["article"] == article and "uint32#95;t" in article
+        return next(answers)
+
+    assert evaluate(article, SOURCES, ["변환"], ask)["passed"]
+
+
 @pytest.mark.parametrize("tasks", [[], [" "], ["전송", "전송 "], "전송"])
 def test_invalid_tasks_do_not_call_model(tasks):
     with pytest.raises(ValueError):

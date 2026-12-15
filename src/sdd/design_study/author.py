@@ -90,12 +90,22 @@ def markdown(draft, *, max_nodes=12):
     return "\n\n".join(blocks) + "\n"
 
 
+class DraftError(ValueError):
+    """A returned draft needs a new writing pass; transport failures are separate."""
+
+
 def write(knowledge, goal, ask, *, feedback=None, max_nodes=12, style=""):
     payload = dict(knowledge=knowledge, goal=goal, max_nodes=max_nodes, feedback=feedback)
     draft = ask(SYSTEM + "\n" + style, payload, SCHEMA)
-    markdown(draft, max_nodes=max_nodes)
+    try:
+        markdown(draft, max_nodes=max_nodes)
+    except ValueError as exc:
+        if not Draft202012Validator(SCHEMA).is_valid(draft) or any(
+                len(section["nodes"]) > max_nodes for section in draft["sections"]):
+            raise
+        raise DraftError(str(exc)) from exc
     for section in draft["sections"]:
         refs = section["findings"]
         if not refs or any(type(i) is not int or not 1 <= i <= len(knowledge["findings"]) for i in refs):
-            raise ValueError("각 절에 분석에서 확인한 근거 번호를 지정하세요.")
+            raise DraftError("각 절에 분석에서 확인한 근거 번호를 지정하세요.")
     return draft
