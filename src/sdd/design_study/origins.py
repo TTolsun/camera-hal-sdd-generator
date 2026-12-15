@@ -100,6 +100,20 @@ def choices(evidence):
     return {ref["file"] for item in evidence["choice"] for ref in item["evidence"]}
 
 
+def followups(chapters):
+    owned = set()
+    pending = {}
+    for i in sorted(chapters):
+        refs = choices(chapters[i][-1])
+        if not refs or refs & owned:
+            # Avoid this question's records. Other chapters may not yet have been
+            # analysed in a partial run, so never key a retry on their membership.
+            pending[i] = refs
+        else:
+            owned.update(refs)
+    return pending
+
+
 def broaden(args, cfg, path, article, sources, records, scope, owned):
     original = records
     path = path / "followup"
@@ -167,7 +181,14 @@ def main():
     pin = args.out / "edition.json"
     if pin.exists() and read(pin) != identity:
         raise ValueError("다른 판본이나 실행 설정은 새 출력 경로를 지정하세요.")
-    save(pin, identity)
+    pin_data(pin, identity)
+    if (args.out / "origins.json").exists():
+        # An approved edition is immutable, including revisions from the final review.
+        from .origin_volume import load_volume
+        for i in range(1, len(ko)):
+            chapter_input(args, cfg, i, manifest["chapters"][str(i)], ko[f"chapter-{i:02}.md"])
+        load_volume(args.out, ko, args.commit, cfg.visuals.max_nodes)
+        return
 
     def produce(i):
         path = args.out / f"chapter-{i:02}"
@@ -180,8 +201,8 @@ def main():
             query = read(query_file)
         else:
             query = caller(cfg.agent, path / "query")(_QUERY, dict(**scope, article=article), _QUERY_SCHEMA)
-            validate_original(json.dumps(query), _QUERY_SCHEMA)
             save(query_file, query)
+        validate_original(json.dumps(query), _QUERY_SCHEMA)
         if args.phase == "query":
             return
         records = research(args, cfg, path, sources, query)
@@ -196,20 +217,13 @@ def main():
         if args.phase != "write":
             return
         from .origin_story import compose
-        owned = set()
-        pending = []
-        for i in sorted(numbers):
-            refs = choices(chapters[i][-1])
-            if not refs or refs & owned:
-                pending.append(i)
-            else:
-                owned.update(refs)
+        pending = followups(chapters)
 
         def write(i):
             path, article, sources, records, scope, evidence = chapters[i]
             if i in pending:
                 path, records, scope, evidence = broaden(args, cfg, path, article, sources, records,
-                                                         scope, owned if choices(evidence) else set())
+                                                         scope, pending[i])
                 chapters[i] = path, article, sources, records, scope, evidence
             return compose(cfg, review, path, scope, article, sources, records, evidence, caller, save)
 

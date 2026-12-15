@@ -75,6 +75,13 @@ def test_retry_then_verified_reuse(setup):
     assert len(calls) == 6 and calls[-1]["scope"]["revision"] == "중복을 줄이세요."
 
 
+def test_insert_after_corrected_heading(setup):
+    _, _, run, _ = setup
+    article = ARTICLE.replace("## 요청", "## 요청が")
+    revised, _ = run(article, draft=dict(DRAFT, after="요청が", corrections=["이"]))
+    assert revised.index("## 요청이") < revised.index("## 경합") < revised.index("## 결론")
+
+
 def test_reviewed_omission_and_kana_repair(setup):
     _, calls, run, _ = setup
     article = '# 제목\n\n## 그림\n\n요청が 남습니다.\n\n잠금을 보유しない 규칙\n'

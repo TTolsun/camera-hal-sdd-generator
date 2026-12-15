@@ -107,10 +107,16 @@ def _render(data, draft, records):
             raise ValueError("조사 과정이나 보류한 질문은 빼고 입증한 선택과 한계에 집중하세요.")
         if figure := _figure(draft, limit):
             paragraphs.insert(-1, figure)
-        blocks = revised.rstrip().split("\n\n## ")
-        index = next(i for i, block in enumerate(blocks[1:], 1) if block.split("\n")[0] == draft["after"])
+        headings = re.findall(r"^## (.+)$", article, re.M)
+        index = headings.index(draft["after"]) + 1
+        blocks = re.split(r"\n(?=## )", revised.rstrip())
+        if len(blocks) != len(headings) + 1:
+            raise ValueError("삽입 위치를 확인하세요.")
+        blocks[index] = blocks[index].rstrip()
         blocks[index] += "\n\n" + "\n\n".join([heading, *paragraphs])
-        revised = "\n\n## ".join(blocks) + "\n"
+        if index + 1 < len(blocks):
+            blocks[index] += "\n"
+        revised = "\n".join(blocks) + "\n"
     if _KANA.search(revised):
         raise ValueError("일본어 표기가 남았습니다.")
     _section(revised, limit)

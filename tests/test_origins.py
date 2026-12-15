@@ -8,6 +8,13 @@ from sdd.design_study import origins, origin_volume
 from sdd.design_study.__main__ import save
 
 
+def test_retry_scope_independent_of_selected_chapters():
+    def choice(key):
+        return (dict(choice=[dict(evidence=[dict(file=key)])]),)
+    sample = {2: choice("A"), 3: choice("A")}
+    assert origins.followups(sample) == origins.followups({1: choice("B"), **sample}) == {3: {"A"}}
+
+
 def test_guards_and_pinned_code(monkeypatch, tmp_path):
     args = NS(commit="a" * 40, book=tmp_path, repo=tmp_path)
     cfg = NS(exclude=[])
