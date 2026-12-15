@@ -83,7 +83,7 @@ def _chapter(spec, commit, chapter, model, concepts, origins, cfg):
         raise ValueError("조사한 개념과 장별 인용 목록이 다릅니다.")
 
 
-def load_plan(directory: Path, commit: str, cfg) -> tuple[dict, dict, list[dict]]:
+def load_plan(directory: Path, commit: str, cfg) -> tuple[dict, dict, list[dict], list[dict]]:
     try:
         inputs = _read(directory / "inputs.json")
         data = _read(directory / "architecture.json")
@@ -111,6 +111,8 @@ def load_plan(directory: Path, commit: str, cfg) -> tuple[dict, dict, list[dict]
         specs = [_read(path) for path in paths]
         for spec, chapter in zip(specs, book["chapters"], strict=True):
             _chapter(spec, commit, chapter, model, concepts, origins, cfg)
-        return book, model, specs
+        fields = ("name", "principle", "example", "limit")
+        principles = [dict(id=i, **{k: c[k] for k in fields}) for i, c in enumerate(concepts, 1)]
+        return book, model, specs, principles
     except (OSError, KeyError, IndexError, TypeError, AttributeError) as exc:
         raise ValueError(f"검토한 설계서 입력을 확인하세요. {exc}") from exc

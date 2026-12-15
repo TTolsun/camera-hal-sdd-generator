@@ -31,8 +31,9 @@ def book(tmp_path):
     chapter = dict(title="누가 제출하나?", goal="제출 경계", task="반환 조건을 설명하세요.",
                    transition="정지", concepts=[1, 2], requires=[])
     outline = dict(title="흐름", premise="구성", chapters=[chapter], deferred=[])
-    initial = dict(group=1, evidence=[dict(file="a.cpp", quote="run();")])
-    extra = dict(evidence=[dict(file="a.cpp", quote="run();")])
+    fields = dict(name="제출", principle="신호", example="실행", limit="준비")
+    initial = dict(**fields, group=1, evidence=[dict(file="a.cpp", quote="run();")])
+    extra = dict(**fields, evidence=[dict(file="a.cpp", quote="run();")])
     concepts = [initial, dict(extra, followup=1)]
     findings = [dict(step=1, added=[2])]
     _save(tmp_path / "inputs.json", dict(source_commit=COMMIT, exclude=[]))
@@ -50,7 +51,7 @@ def book(tmp_path):
                 files=["a.cpp"], anchors={"a.cpp": ["run();", "run();"]}, positions={"a.cpp": [1, 21]},
                 architecture=context(model, [1, 2]))
     _save(tmp_path / "chapter-01.json", spec)
-    return outline, model, [spec]
+    return outline, model, [spec], [dict(id=i, **fields) for i in (1, 2)]
 
 
 def test_load_reviewed_plan(tmp_path, book):

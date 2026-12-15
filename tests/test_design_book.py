@@ -34,7 +34,8 @@ def test_book(tmp_path, monkeypatch, case):
         assert exact and positions == {"a.cpp": [5]} and sha == commit
         return {"a.cpp": "void run();"}, {"a.cpp": [[0, 11]]}
 
-    monkeypatch.setattr(book, "load_plan", lambda *args: (outline, model, specs))
+    principles = [dict(id=i, name=f"주제 {i}", principle=f"원리 {i}") for i in (1, 2, 3)]
+    monkeypatch.setattr(book, "load_plan", lambda *args: (outline, model, specs, principles))
     monkeypatch.setattr(cli, "load", config)
     monkeypatch.setattr(explore, "read_windows", windows)
     reviews = []
@@ -49,6 +50,8 @@ def test_book(tmp_path, monkeypatch, case):
                 assert "비공개" not in str(data)
                 brief = data["book"]
                 assert brief["chapter"] == chapter and len(brief["contents"]) == 3
+                assert brief["assigned"] == [principles[chapter - 1]]
+                assert brief["contents"][0]["topics"] == ["주제 1"]
                 if revision:
                     assert chapter == 2 and brief["original"].startswith("# 초안 2")
                     assert brief["related"][0]["article"].startswith("# 초안 1")
@@ -68,6 +71,7 @@ def test_book(tmp_path, monkeypatch, case):
             assert agent.label == "judge"
             if "articles" in data:
                 reviews.append(data)
+                assert data["principles"] == principles
                 assert "비공개" not in str(data) and len(data["articles"]) == 3
                 if case == "error":
                     raise RuntimeError("CLI failed")

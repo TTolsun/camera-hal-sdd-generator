@@ -9,17 +9,18 @@ from .book_view import render
 
 
 def compose(args, cfg, review, caller, save, prepare, study):
-    outline, model, specs = load_plan(args.book, args.commit, cfg)
+    outline, model, specs, principles = load_plan(args.book, args.commit, cfg)
     chapters = outline["chapters"]
     numbers = list(range(1, len(chapters) + 1))
     shared = dict(title=outline["title"], premise=outline["premise"], purpose=model["purpose"],
-                  contents=[dict(number=i, title=c["title"], goal=c["goal"], requires=c["requires"])
+                  contents=[dict(number=i, title=c["title"], goal=c["goal"], requires=c["requires"],
+                                 topics=[principles[n - 1]["name"] for n in c["concepts"]])
                             for i, c in enumerate(chapters, 1)])
     articles, accepted, issues = {}, {}, []
     args.out.mkdir(parents=True, exist_ok=False)
     with ThreadPoolExecutor(max_workers=args.jobs) as pool:
         sources = list(pool.map(lambda spec: prepare(args, cfg, review, spec), specs))
-    save(args.out / "inputs.json", dict(source_commit=args.commit, outline=outline, model=model,
+    save(args.out / "inputs.json", dict(source_commit=args.commit, outline=outline, model=model, principles=principles,
          generator=cfg.agent.label, reviewer=review.agent.label, rounds=args.rounds, passes=args.book_passes))
     targets = numbers
     for index in range(1, args.book_passes + 1):
@@ -30,7 +31,8 @@ def compose(args, cfg, review, caller, save, prepare, study):
             local = copy(args)
             local.out = folder / f"chapter-{i:02}"
             spec = specs[i - 1]
-            brief = dict(shared, chapter=i, architecture=spec["architecture"])
+            brief = dict(shared, chapter=i, architecture=spec["architecture"],
+                         assigned=[principles[n - 1] for n in chapters[i - 1]["concepts"]])
             if issues:
                 requests = [item for item in issues if item["chapter"] == i]
                 related = sorted({j for item in requests for j in item["related"]})
@@ -57,7 +59,8 @@ def compose(args, cfg, review, caller, save, prepare, study):
             print(f"장별 검토를 통과하지 못했습니다. {failed}")
             return 1
         manuscript = render(outline, model, articles, cfg.visuals.max_nodes)
-        verdict = audit(outline, model, articles, caller(review.agent, folder / "review"))
+        verdict = audit(outline, model, articles, caller(review.agent, folder / "review"),
+                        principles=principles)
         save(folder / "review.json", verdict)
         issues = verdict["issues"]
         if not issues:
