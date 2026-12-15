@@ -26,6 +26,20 @@ uv run python -m sdd.design_study --config examples/libcamera/sdd.yaml --review-
 
 `--jobs`는 질문별 개념 분석의 동시 실행 수입니다. 기본값은 1이고 최대 4입니다. 전체 색인과 심층 분석의 범위는 다릅니다. 선택하지 않은 구현이나 발췌 밖의 동작은 미검토 상태입니다. CLI 요청이 한도를 넘으면 중단합니다.
 
+## 구성 요소 사이의 관계를 추가로 조사하기
+
+요청을 보관하는 객체를 찾았더라도 누가 실제로 요청을 제출하는지, 시작에 실패하면 어떻게 되는지는 더 살펴봐야 합니다. `--architecture`로 실행하면 위의 초기 탐색을 수행한 뒤, 목차를 짜기 전에 이런 질문을 찾습니다.
+
+```sh
+uv run python -m sdd.design_study --config examples/libcamera/sdd.yaml --review-config examples/libcamera/studies/review.yaml --repo ../libcamera --commit cc00c9690257ca82f311a62af3a7c5d7056cfe3b --architecture --gap-passes 2 --jobs 3 --rounds 2 --out build/architecture-01
+```
+
+1. 처음 찾은 각 개념을 한 구성 요소의 책임에 배정합니다. 관계마다 방향과 적용 조건을 적고 양쪽 구성 요소의 개념을 근거로 연결합니다. `integration/model.json`에서 첫 설명과 미해결 질문을 확인할 수 있습니다.
+2. 한 차례에 질문을 최대 세 개까지 조사합니다. 검색어, 심볼, 헤더 연결과 기존 근거의 위치를 고려해 후보를 최대 24개로 좁힙니다. CLI가 질문마다 파일을 최대 세 개 고르고, 앞선 조사에서 읽지 않은 구간에서 원리를 한 개까지 추가합니다. 같은 차례의 질문은 같은 구간을 독립적으로 읽을 수 있습니다. `--jobs`로 동시 실행 수를 조절합니다.
+3. 새 근거를 통합해 설명과 질문을 다시 정합니다. 질문이 없거나 새 개념을 얻지 못하면 중단합니다. `--gap-passes`는 기본 1회, 최대 2회입니다. `integration/pass-*/result-*.json`은 후보와 읽은 구간, `integration/coverage.json`은 누적 구간과 질문별 성과, 남은 의문, 탐색 종료 사유를 담습니다. 탐색이 끝나도 미확인 영역은 남을 수 있습니다.
+4. 독립 CLI가 인용 주변의 소스와 설명, 그림을 대조합니다. `--rounds 2`이면 지적을 반영하고 한 번 더 검토합니다. 아키텍처 모드에서만 설명과 목차 각각 최대 4회까지 지정할 수 있습니다. 기본값은 1회이며 통과한 단계는 반복하지 않습니다. 반려가 계속되면 `integration/check-*/review.json`을 남기고 목차 기획 전에 중단합니다. 자동 검토 범위는 발췌에 한정됩니다.
+5. 통과한 설명은 `architecture.md`, 전체 개념과 관계, 조사 이력은 `architecture.json`에 저장합니다. 이 모드의 목차에서 개념 번호는 추가 조사까지 반영한 `architecture.json`의 `concepts` 배열에서 1부터 셉니다. 최상위 `concepts.json`에는 초기 개념만 있습니다. 목차는 별도 검토하며, 각 장을 집필할 때 관련 책임과 조건, 남은 질문을 배경으로 주고 장별 소스에서 다시 확인합니다.
+
 ## 직접 고른 사례로 두 조건 비교하기
 
 [가상 카메라](../../examples/libcamera/studies/pipeline.json)와 [요청 완료](../../examples/libcamera/studies/request.json)의 입력 목록을 참고하세요. `goal`은 집필 목표, `tasks`는 집필 후 독자에게 줄 서로 다른 과제입니다. 소스 전용 실험에서는 질문에 정답이나 프로젝트별 해설을 넣지 마세요. `files`에는 같은 Git 저장소의 C/C++ 파일을 지정합니다. `references`에는 같은 커밋의 비교 문서를 지정하며 소스 전용 실험에서는 생략할 수 있습니다.

@@ -81,12 +81,14 @@ def spans(text, anchors, limit):
     return ranges
 
 
-def quoted_spans(text, quotes, limit):
+def quoted_spans(text, quotes, limit, positions=None):
     """Keep every exact anchor; only context may shrink as the chapter grows."""
     matches = []
-    for quote in quotes:
-        start = text.find(quote)
-        if start < 0:
+    if positions is not None and (not isinstance(positions, list) or len(positions) != len(quotes)):
+        raise ValueError("장별 근거와 조사 위치의 개수가 다릅니다.")
+    for i, quote in enumerate(quotes):
+        start = text.find(quote) if positions is None else positions[i]
+        if type(start) is not int or start < 0 or not text.startswith(quote, start):
             raise ValueError("장별 근거를 지정한 커밋에서 찾지 못했습니다.")
         matches.append((start, start + len(quote)))
     matches.sort()
@@ -115,16 +117,20 @@ def quoted_spans(text, quotes, limit):
     return padded(high)
 
 
-def read_windows(repo, commit, picks, budget, *, exact=False):
+def read_windows(repo, commit, picks, budget, *, exact=False, positions=None):
     """Offsets are Unicode character indices, end exclusive. Never stitch separated fragments."""
     if not picks:
         raise ValueError("발췌할 파일이 없습니다.")
+    if positions is not None and (not isinstance(positions, dict) or positions.keys() != picks.keys()
+                                  or any(not isinstance(v, list) for v in positions.values())):
+        raise ValueError("장별 근거의 위치와 파일 목록이 다릅니다.")
     limit = budget // len(picks)
     if limit < 512:
         raise ValueError("선택한 소스 발췌를 담을 CLI 입력 한도가 부족합니다.")
     windows, bounds = {}, {}
     for name, anchors in picks.items():
         text = corpus(repo, commit, [name], "source")[name]
-        bounds[name] = (quoted_spans if exact else spans)(text, anchors, limit)
+        bounds[name] = (quoted_spans(text, anchors, limit, positions[name] if positions else None)
+                        if exact else spans(text, anchors, limit))
         windows[name] = "\n…\n".join(text[a:b] for a, b in bounds[name])
     return windows, bounds
