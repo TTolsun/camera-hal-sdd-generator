@@ -124,14 +124,16 @@ def compatibility(stage, outputs, chapters, aliases):
                     shutil.copyfile(source, target)
 
 
-def primary_site(stage, cfg, site, spec, ko, en, commit, inputs, parent, edition, chapters):
+def primary_site(stage, cfg, site, spec, ko, en, commit, inputs, parent, edition, chapters, references=None):
     nav = primary_menu(edition, spec, chapters, commit)
     for name, expected in parent["outputs"].items():
         if digest(owned_path(site, name)) != expected:
             raise ValueError(f"기존 사이트 파일이 변경됐습니다. {name}")
     options = replace(cfg.site, mermaid_dir=str((site / "assets/mermaid").resolve()) if cfg.site.mermaid_dir else "")
     settings = SimpleNamespace(root=cfg.root, visuals=cfg.visuals, site=options)
-    build_pages(stage, settings, ko, en, commit, nav, primary=SimpleNamespace(site=site, titles=spec["titles"]))
+    primary = SimpleNamespace(site=site, titles=spec["titles"], references=references or {},
+                              source_url=options.source_url if references and options.source_link == "github" else "")
+    build_pages(stage, settings, ko, en, commit, nav, primary=primary)
     build_downloads(stage, settings, ko, en, commit)
     compatibility(stage, parent["outputs"], chapters, spec["aliases"])
     book = stage / "book"
@@ -142,7 +144,7 @@ def primary_site(stage, cfg, site, spec, ko, en, commit, inputs, parent, edition
                            if p.is_file() and (book not in p.parents or p == book / MANIFEST)])
 
 
-def assemble(stage, cfg, site, navigation, ko, en, commit, manuscript):
+def assemble(stage, cfg, site, navigation, ko, en, commit, manuscript, *, origins=None, references=None):
     edition = reader_edition.load(cfg)
     chapters = [n.removesuffix(".md") + ".html" for n in ko]
     spec = yaml.safe_load(navigation.read_bytes())
@@ -150,8 +152,14 @@ def assemble(stage, cfg, site, navigation, ko, en, commit, manuscript):
     if parent["schema"] != 1:
         raise ValueError("Unsupported reader site")
     inputs = dict(source_commit=commit, navigation=digest(navigation), manuscript=manuscript)
+    if origins is not None:
+        if spec.get("primary") is not True or references is None:
+            raise ValueError("설계 근거 자료는 기본 설계서의 장별 참고 자료와 함께 지정하세요.")
+        inputs["origins"] = origins
+    elif references is not None:
+        raise ValueError("설계 근거 자료의 입력 해시가 필요합니다.")
     if spec.get("primary") is True:
-        return primary_site(stage, cfg, site, spec, ko, en, commit, inputs, parent, edition, chapters)
+        return primary_site(stage, cfg, site, spec, ko, en, commit, inputs, parent, edition, chapters, references)
     legacy, pages = menu(edition, spec, chapters, commit)
     for name, expected in parent["outputs"].items():
         source = owned_path(site, name)
@@ -185,6 +193,7 @@ def main():
     for name in ("config", "review-config", "navigation", "site", "book", "translations", "out"):
         parser.add_argument("--" + name, type=Path, required=True)
     parser.add_argument("--commit", required=True)
+    parser.add_argument("--origins", type=Path, help="검토를 마친 설계 결정 원고와 origins.json이 있는 디렉터리")
     parser.add_argument("--jobs", type=int, choices=range(1, 5), default=1)
     args = parser.parse_args()
     cfg, review = (load(p, require_explicit_cli=True) for p in (args.config, args.review_config))
@@ -196,11 +205,22 @@ def main():
     if any(args.translations.resolve().is_relative_to(root.resolve()) for root in (args.site, args.out)):
         parser.error("번역과 검토 기록은 공개 사이트 밖에 저장하세요.")
     ko = articles(args.book, args.commit, cfg.visuals.max_nodes)
+    origins = references = None
+    if args.origins is not None:
+        from .origin_volume import edition_identity, load_volume
+        identity = edition_identity(args.commit, digest(args.book / "book.md"), cfg, review)
+        if read(args.origins / "edition.json") != identity:
+            raise ValueError("설계 결정 검토 시 사용한 원고·집필 규칙·제외 경로·설정을 확인하세요.")
+        origins = digest(args.origins / "origins.json")
+        ko, references = load_volume(args.origins, ko, args.commit, cfg.visuals.max_nodes)
     en = translate_pages(ko, cfg, review, args.translations, caller, save, args.jobs, args.commit)
+    if args.origins is not None and digest(args.origins / "origins.json") != origins:
+        raise ValueError("번역 중 설계 결정 원고의 입력 기록이 변경됐습니다.")
     args.out.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=args.out.parent) as temp:
         stage = Path(temp) / "site"
-        assemble(stage, cfg, args.site, args.navigation, ko, en, args.commit, digest(args.book / "book.md"))
+        assemble(stage, cfg, args.site, args.navigation, ko, en, args.commit, digest(args.book / "book.md"),
+                 origins=origins, references=references)
         print(verify_site(stage))
         stage.rename(args.out)
 
