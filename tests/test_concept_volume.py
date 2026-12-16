@@ -6,6 +6,15 @@ from sdd.design_study import case_cycle, concept_volume as cv, edition_delta, pr
 from sdd.design_study.__main__ import save
 
 
+def test_evidence_limit_on_resume_and_replay():
+    assert cv._evidence_lines({}) == 8
+    for limit in (8, 16, 24):
+        assert cv._evidence_lines(dict(evidence_lines=limit)) == limit
+    for invalid in (8.0, 12, None, "24"):
+        with pytest.raises(ValueError, match="근거"):
+            cv._evidence_lines(dict(evidence_lines=invalid))
+
+
 def test_rounds_read_updated_volume_and_replay(tmp_path, monkeypatch):
     args = NS(rounds=3, width=1, phase="write", out=tmp_path, verify=False, commit="a"*40)
     cfg = NS(agent="author", visuals=NS(max_nodes=6))

@@ -136,12 +136,19 @@ def finish(args, cfg, review, ko, nav, refs, ledger, cases, ask_at):
     raise ValueError(f"전권 편집 검토 실패. {str(feedback)[:700]}")
 
 
+def _evidence_lines(record):
+    lines = record.get("evidence_lines", 8)
+    if type(lines) is not int or lines not in (8, 16, 24):
+        raise ValueError("절별 근거 줄 수는 8, 16, 24 중 하나여야 합니다.")
+    return lines
+
+
 def publication(args, cfg, review):
     record = read(args.concepts / "volume.json")
     rounds, width = (record["baseline"][key] for key in ("rounds", "width"))
-    lines = record["baseline"].get("evidence_lines", 8)
+    lines = _evidence_lines(record["baseline"])
     if (record["source_commit"] != args.commit or type(rounds) is not int or type(width) is not int
-            or not 1 <= rounds <= 6 or not 1 <= width <= 4 or type(lines) is not int or lines not in (8, 16, 24)):
+            or not 1 <= rounds <= 6 or not 1 <= width <= 4):
         raise ValueError("전권 재구성 커밋과 조사 한도를 확인하세요.")
     return run(_options(args, verify=True, phase="write", out=args.concepts,
                         rounds=rounds, width=width, evidence_lines=lines), cfg, review)
@@ -167,9 +174,12 @@ def main():
     if any(args.out.resolve().is_relative_to(p.resolve()) for p in (args.book, args.origins, args.replan) if p):
         parser.error("기존 원고 밖에 새 출력 경로를 지정하세요.")
     args.out.mkdir(parents=True, exist_ok=True)
+    existing = args.out / "baseline.json"
+    capacity = _evidence_lines(read(existing)) if existing.exists() else 24
     if args.evidence_lines is None:
-        existing = args.out / "baseline.json"
-        args.evidence_lines = read(existing).get("evidence_lines", 8) if existing.exists() else 24
+        args.evidence_lines = capacity
+    elif existing.exists() and args.evidence_lines != capacity:
+        parser.error("기준판과 근거 줄 수가 다릅니다. 새 출력 경로를 지정하세요.")
     args.verify = (args.out / "volume.json").exists()
     run(args, cfg, review)
 
