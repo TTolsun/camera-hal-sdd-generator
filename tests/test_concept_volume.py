@@ -52,7 +52,7 @@ def test_rounds_read_updated_volume_and_replay(tmp_path, monkeypatch, repair):
                             edits=[])
             if root.name == "polish-1":
                 assert agent == "author" and payload["issues"] == ["reorder"]
-                return dict(orders=[], replacements=[dict(id="1.1", paragraphs=["One contract."],
+                return dict(orders=[], boundaries=[], replacements=[dict(id="1.1", paragraphs=["One contract."],
                                                          covered_by="", reason="Overlap")])
             assert agent == "review"
             if root.name == "check-1":
@@ -69,6 +69,11 @@ def test_rounds_read_updated_volume_and_replay(tmp_path, monkeypatch, repair):
     assert bool(cv.read(tmp_path / "volume.json")["repairs"]) == repair
     args.concepts = tmp_path
     assert cv.publication(args, cfg, review) == (pages, refs)
+    if not repair:
+        previous = cv.read(tmp_path / "volume.json")
+        previous.pop("repairs")
+        save(tmp_path / "volume.json", previous)
+        assert cv.publication(args, cfg, review) == (pages, refs)
     (tmp_path / "round-2/selection.json").unlink()
     with pytest.raises(FileNotFoundError):
         cv.publication(args, cfg, review)

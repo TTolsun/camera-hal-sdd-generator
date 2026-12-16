@@ -78,3 +78,23 @@ def test_require_a_retained_figure_and_only_plain_summary_paragraphs(change):
 def test_reject_duplicate_targets_and_mutual_coverage(other):
     with pytest.raises(ValueError):
         _run([], [SUMMARY, other])
+
+
+@pytest.mark.parametrize("extra", ["### Exception\n\nOnly if 5 devices.", "|name|state|", "- Preserve this"])
+def test_summary_cannot_remove_nested_material(extra):
+    pages = deepcopy(PAGES)
+    pages["chapter-01.md"] += "\n" + extra + "\n"
+    changes = dict(orders=[], replacements=[dict(SUMMARY, id="1.3", covered_by="")])
+    with pytest.raises(ValueError):
+        polish(pages, PLAN, ISSUES, lambda *_: changes)
+
+
+def test_fix_boundary_keeps_figure_and_other_paragraphs():
+    update = dict(id="1.2", position="first", text="요청과 버퍼의 완료는 다릅니다.")
+    changes = dict(orders=[], replacements=[], boundaries=[update])
+    new, _, _ = polish(PAGES, PLAN, ISSUES, lambda *_: changes, boundaries=True)
+    assert new["chapter-01.md"] == PAGES["chapter-01.md"].replace(
+        "마지막 버퍼가 돌아와야 요청이 끝납니다.", update["text"])
+    update["position"] = "last"
+    with pytest.raises(ValueError):
+        polish(PAGES, PLAN, ISSUES, lambda *_: changes, boundaries=True)

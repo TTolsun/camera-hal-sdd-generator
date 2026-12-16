@@ -109,6 +109,7 @@ def finish(args, cfg, review, ko, nav, refs, ledger, cases, ask_at):
     from .concept_titles import arrange
     from .volume_judge import judge
     feedback = None
+    legacy = args.verify and "repairs" not in read(args.out / "volume.json")
     for i in range(1, 7):
         folder = args.out / f"edit-{i}"
         try:
@@ -119,15 +120,15 @@ def finish(args, cfg, review, ko, nav, refs, ledger, cases, ask_at):
         menu["source_commit"] = args.commit
         verdict = judge(ko, pages, menu, cases, ask_at(review.agent, folder / "review"))
         repairs = []
-        if verdict["issues"] and feedback and feedback.get("issues"):
+        if not legacy and verdict["issues"] and feedback and feedback.get("issues"):
             # Replanning headings cannot remove duplicate passages or illustrations.
             issues = verdict["issues"]
             for turn in range(1, 4):
                 try:
                     corrected, revision, changes = polish(
-                        pages, plan, issues, ask_at(cfg.agent, folder / f"polish-{turn}"))
+                        pages, plan, issues, ask_at(cfg.agent, folder / f"polish-{turn}"), boundaries=True)
                     retained = {r["covered_by"] for repair in repairs for r in repair["changes"]["replacements"]}
-                    if any(r["id"] in retained for r in changes["replacements"]):
+                    if any(r["id"] in retained for r in changes["replacements"] + changes["boundaries"]):
                         raise ValueError("앞선 교정에서 상세 설명을 남기기로 한 절은 유지하세요.")
                 except ValueError as exc:
                     issues = [*issues, str(exc)[:500]]
@@ -135,8 +136,11 @@ def finish(args, cfg, review, ko, nav, refs, ledger, cases, ask_at):
                 if corrected == pages:
                     break
                 pages, plan = corrected, revision
-                repairs.append(dict(turn=turn, changes=changes))
-                verdict = judge(ko, pages, menu, cases, ask_at(review.agent, folder / f"check-{turn}"))
+                repairs.append(dict(turn=turn, changes=changes, issues=issues))
+                notes = dict(repairs=repairs, headings={s["id"]: s["heading"] for c in plan["chapters"]
+                                                         for s in c["sections"]})
+                verdict = judge(ko, pages, menu, cases, ask_at(review.agent, folder / f"check-{turn}"),
+                                corrections=notes)
                 if not verdict["issues"]:
                     break
                 issues = verdict["issues"]
@@ -154,6 +158,8 @@ def finish(args, cfg, review, ko, nav, refs, ledger, cases, ask_at):
         manifest = dict(source_commit=args.commit, baseline=read(args.out / "baseline.json"),
                         delta=digest(args.out / "delta.json"), references=refs, ledger=ledger, plan=plan,
                         repairs=repairs, verdict=verdict, passes=i, sha256=sha256(data).hexdigest())
+        if legacy:
+            del manifest["repairs"]
         _pin(args, args.out / "volume.json", manifest)
         return pages, refs
     raise ValueError(f"전권 편집 검토 실패. {str(feedback)[:700]}")

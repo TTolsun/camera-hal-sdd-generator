@@ -52,7 +52,7 @@ def _case(before, case):
                 headings=[section.splitlines()[0][3:] for section in sections])
 
 
-def judge(before, after, navigation, cases, ask):
+def judge(before, after, navigation, cases, ask, *, corrections=None):
     pages = navigation["pages"]
     order = [row["path"].removesuffix(".html") + ".md" for row in pages]
     if (len(order) < 2 or order[0] != "index.md" or order != list(after)
@@ -66,7 +66,13 @@ def judge(before, after, navigation, cases, ask):
     schema = _record(coverage=dict(type="array", items=dict(type="string", enum=chapters),
                                    minItems=len(chapters), maxItems=len(chapters), uniqueItems=True),
                      issues=dict(type="array", items=_TEXT), rationale=_TEXT)
-    verdict = ask(_SYSTEM, payload, schema)
+    system = _SYSTEM
+    if corrections:
+        payload["corrections"] = corrections
+        system += ("\n교정된 도입과 연결, 생략한 그림마다 corrections의 지적과 이유, headings를 대조하세요. "
+                   "covered_by의 그림과 본문이 생략한 그림의 질문과 판단 조건을 실제로 설명하는지 확인하세요. "
+                   "원문에만 있던 별개 질문이나 중요한 예외가 사라지면 지적하세요.")
+    verdict = ask(system, payload, schema)
     validate_original(json.dumps(verdict), schema)
     if verdict["coverage"] != chapters:
         raise ValueError("전권 검토 결과가 최종 목차 순서와 다릅니다.")
