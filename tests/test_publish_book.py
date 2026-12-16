@@ -63,7 +63,7 @@ def test_shared_sidebar_preserves_groups_and_resolves_language(tmp_path):
         menu(edition, navigation, ["index.html"], "b" * 40)
 
 
-@pytest.mark.parametrize("mode", ["legacy", "github", "gitlab", "changed"])
+@pytest.mark.parametrize("mode", ["legacy", "github", "gitlab", "changed", "replan"])
 def test_publish_origins(tmp_path, monkeypatch, mode):
     commit = "a" * 40
     base = {"index.md": "Intro", "chapter-01.md": "Original"}
@@ -105,7 +105,7 @@ def test_publish_origins(tmp_path, monkeypatch, mode):
 
     def pages(stage, settings, ko, en, revision, nav, primary):
         assert primary.references == ({} if mode == "legacy" else references)
-        assert primary.source_url == (repo if mode == "github" else "")
+        assert primary.source_url == (repo if mode in ("github", "replan") else "")
         for lang, source in (("", ko), ("en", en)):
             (stage / lang).mkdir(parents=True, exist_ok=True)
             for path, text in source.items():
@@ -118,7 +118,13 @@ def test_publish_origins(tmp_path, monkeypatch, mode):
     argv = ["publish_book", "--commit", commit]
     for option in ("config", "review-config", "site", "navigation", "book", "translations", "out"):
         argv.extend(["--" + option, option])
-    if mode != "legacy":
+    if mode == "replan":
+        (folder / "navigation.json").write_text(json.dumps(spec))
+        (folder / "replan.json").write_text("approved")
+        monkeypatch.setitem(sys.modules, "sdd.design_study.replan",
+                            SimpleNamespace(publication=lambda *_: (edited, references)))
+        argv.extend(["--replan", "origins", "--repo", "repo"])
+    elif mode != "legacy":
         argv.extend(["--origins", "origins"])
     monkeypatch.setattr(sys, "argv", argv)
     if mode == "changed":
@@ -129,6 +135,8 @@ def test_publish_origins(tmp_path, monkeypatch, mode):
     publish_book.main()
     parent = publish_book.read(tmp_path / "out/site-manifest.json")
     child = publish_book.read(tmp_path / "out/book/site-manifest.json")
-    expected = None if mode == "legacy" else publish_book.digest(record)
+    expected = None if mode in ("legacy", "replan") else publish_book.digest(record)
+    if mode == "replan":
+        assert parent["inputs"]["design_book"]["replan"] == child["replan"] == publish_book.digest(folder / "replan.json")
     assert parent["inputs"]["design_book"].get("origins") == child.get("origins") == expected
     assert not (tmp_path / "out/origins.json").exists()

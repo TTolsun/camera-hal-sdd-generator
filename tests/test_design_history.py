@@ -81,3 +81,22 @@ def test_invalid_inputs(history):
         with pytest.raises(ValueError):
             discover(repo, bad, ["camera.cpp"], [], [], 300)
     assert not discover(repo, pin, ["camera.cpp"], [], ["**/*.cpp"], 300)[0]
+
+
+def test_sensitive_paths_and_commit_messages_are_skipped(tmp_path):
+    git(tmp_path, "init", "-q")
+    clean = change(tmp_path, "Queue update", "Avoid a race because requests own buffers.")
+    hidden = change(tmp_path, "Queue hidden", name=".internal.cpp")
+    protected = change(tmp_path, "Queue private", name="credentials.cpp")
+    first = change(tmp_path, "Queue change", "Use https://user:sentinel@example.org instead.")
+    second = change(tmp_path, "Queue fix", "Why this is necessary.\n\nReviewed-by: Test\npassword=sentinel")
+    records, report = discover(tmp_path, second, ["camera.cpp", ".internal.cpp", "credentials.cpp"],
+                               ["Queue"], [], 5000)
+    assert list(records) == ["history/" + clean]
+    assert report["paths"] == ["camera.cpp"]
+    assert {hidden, protected}.isdisjoint(report["examined"])
+    assert report["skipped"] == {
+        ".internal.cpp": "excluded", "credentials.cpp": "sensitive",
+        "history/" + first: "sensitive", "history/" + second: "sensitive",
+    }
+    assert "sentinel" not in json.dumps([records, report])

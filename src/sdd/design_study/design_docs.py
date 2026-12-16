@@ -5,8 +5,8 @@ from pathlib import PurePosixPath
 import re
 import subprocess
 
-from ..matching import match_any
 from .analysis import _DOCS, _LIMIT
+from .evidence_filter import skip_path, skip_text
 
 
 _EXTENSIONS = _DOCS | {".adr", ".asciidoc", ".markdown", ".mdx", ".org"}
@@ -53,7 +53,7 @@ def _rank(name, text, terms, stems):
     return best
 
 
-def discover(repo, commit, paths, terms, exclude, budget):
+def discover(repo, commit, paths, terms, exclude, budget, *, survey=False):
     """Return exact snippets and half-open Unicode offsets into the pinned UTF-8 blobs."""
     if not re.fullmatch(r"[0-9a-f]{40}(?:[0-9a-f]{24})?", commit):
         raise ValueError("Expected a full commit hash")
@@ -86,11 +86,18 @@ def discover(repo, commit, paths, terms, exclude, budget):
             except UnicodeDecodeError:
                 skipped["encoding"].append(name)
                 continue
-            if "\0" in text or not text.strip():
-                skipped["binary_or_empty"].append(name)
+            if reason := skip_text(text):
+                skipped[reason].append(name)
                 continue
             report["examined"][name] = len(text)
-            score = _rank(name, text, keywords, stems)
+            if survey:
+                # Look for problems left out of the existing book. Do not require
+                # the old chapter's vocabulary to appear in an independent ADR.
+                signals = {m[0].casefold() for m in _REASONS.finditer(text)}
+                priority = 12 * bool(_DESIGN.search(name)) + len(signals)
+                score = (priority, 0) if priority else None
+            else:
+                score = _rank(name, text, keywords, stems)
             if score is None:
                 skipped["unrelated"].append(name)
                 continue
@@ -110,8 +117,8 @@ def discover(repo, commit, paths, terms, exclude, budget):
             report["non_document_count"] += 1
         elif mode not in (b"100644", b"100755") or kind != b"blob":
             skipped["nonregular"].append(name)
-        elif re.search(r"[\\:\x00-\x1f]", name) or match_any(name, exclude):
-            skipped["excluded"].append(name)
+        elif reason := skip_path(path, exclude):
+            skipped[reason].append(name)
         elif int(size) > _LIMIT * 4:
             skipped["large"].append(name)
         else:
@@ -129,7 +136,7 @@ def discover(repo, commit, paths, terms, exclude, budget):
             skipped["budget"].append(name)
             continue
         text = git("cat-file", "blob", oid.decode("ascii")).decode("utf-8")
-        width = min(budget, len(text))
+        width = min(budget, len(text), 6000 if survey else len(text))
         start = max(0, min(center - width // 3, len(text) - width))
         end = start + width
         key = "design/" + name

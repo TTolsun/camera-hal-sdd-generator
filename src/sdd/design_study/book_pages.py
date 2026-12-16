@@ -12,6 +12,7 @@ from .. import glossary, reader_edition, site_config
 from ..export_site import MERMAID_ENTRY, _heading_search, _write_assets, _write_pages
 from ..site_localization import DisplayText, KOREAN, selector
 from ..site_markdown import _html_path, _render
+from .book_downloads import reading_order
 from .book_view import _section
 
 
@@ -99,7 +100,7 @@ def _record_links(primary, chapters, commit):
             kind, _, path = item.partition("/")
             if kind == "history" and re.fullmatch(r"[0-9a-f]{40}(?:[0-9a-f]{24})?", path):
                 label, target = path[:12], "commit/" + path
-            elif (kind == "design" and not re.search(r'[\\:%\x00-\x1f\x7f]', path)
+            elif (kind in ("design", "source") and not re.search(r'[\\:%\x00-\x1f\x7f]', path)
                   and all(part.strip() not in ("", ".", "..") for part in path.split("/"))):
                 label, target = path, f"blob/{commit}/{quote(path)}"
             else:
@@ -220,6 +221,11 @@ def build_pages(root: Path, cfg, ko: dict[str, str], en: dict[str, str], commit:
     if len(ko) < 2 or set(ko) != set(expected) or set(ko) != set(en):
         raise ValueError("한영 설계서의 목차와 장 번호를 확인하세요.")
     record_links = _record_links(primary, [_html_path(p) for p in expected[1:]], commit)
+    if primary:
+        expected = reading_order(ko, en)
+        paths = [_html_path(name) for name in expected]
+        if not nav or any([href for _, _, href in nav.get(lang, [])] != paths for lang in ("ko", "en")):
+            raise ValueError("한영 메뉴와 본문의 장 순서가 다릅니다.")
     if root.exists() and any(root.iterdir()):
         raise ValueError("설계서는 빈 출력 경로에 생성하세요.")
     directory = cfg.root / cfg.site.mermaid_dir if cfg.site.mermaid_dir else None

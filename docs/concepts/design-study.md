@@ -91,6 +91,20 @@ uv run python -m sdd.design_study.origins --config examples/libcamera/sdd.yaml -
 
 아래 명령에 `--origins build/origins-01`을 추가하면 검토한 새 본문으로 한영 기본 독자판을 만듭니다. `--book`에는 기존 원고 폴더를 그대로 지정합니다. 근거 자료는 장별로 표시하며 GitHub 링크를 설정하지 않은 환경에서는 커밋과 문서 경로만 표시합니다.
 
+## 빠진 설계 문제를 찾아 목차와 원고 다시 짜기
+
+기존 목차를 저장소의 설계 문서와 변경 이력에 대조합니다. 한 회차에는 독자가 실제로 겪을 만한 문제 중 기존 설명으로 풀기 어려운 한 가지를 고릅니다. 아래 명령은 앞서 검토한 설계 배경까지 반영합니다. 배경 원고 없이 실행할 때는 재기획과 발행 양쪽에서 `--origins`를 생략하세요.
+
+```sh
+uv run python -m sdd.design_study.replan --config examples/libcamera/sdd.yaml --review-config examples/libcamera/studies/review.yaml --repo ../libcamera --book build/book-edited --origins build/origins-01 --navigation examples/libcamera/config/design-book.yaml --commit cc00c9690257ca82f311a62af3a7c5d7056cfe3b --out build/replan-01
+```
+
+`--phase discover`로 질문과 선택 근거를 먼저 읽거나 `--phase research`로 추가 조사까지 실행할 수 있습니다. 같은 입력과 출력 경로로 이어서 실행하면 일치하는 CLI 기록만 재사용합니다. 제외 경로와 민감 정보 필터를 적용하므로 조사 범위는 `documents.json`, `history.json`, `search-*/windows.json`에서 확인하세요. 사내 환경에서는 CLI에 전달해도 되는 경로와 설정을 먼저 확인하세요.
+
+기존 장과 추가 자료를 읽고 근거가 모자라면 검색어를 바꾸며 최대 세 번 조사합니다. 문제가 없거나 이미 설명한 내용이거나 근거가 부족하면 새 판을 발행하지 않습니다. 편집자는 장 주소와 사이드바 대분류를 유지하면서 장 제목과 절 순서, 새 사례의 위치를 정하고 기존 문단도 고칩니다. 별도 검토자가 새 사례를 근거와 대조하고 전권의 연결과 누락을 확인합니다.
+
+완료한 판에는 `book.md`, `navigation.json`, `replan.json`이 생깁니다. 아래 발행 명령에 `--repo ../libcamera --replan build/replan-01 --origins build/origins-01`을 추가하세요. `--navigation`에는 처음 사용한 목차를 그대로 지정합니다. 발행 시 고정한 소스와 검토 기록으로 편집 과정을 재현해 새 목차와 원고를 확인합니다. 발행 없이 원고만 만들 때는 재기획에서 `--navigation`을 생략할 수 있습니다.
+
 ## 검토한 설계서로 기존 사이트 본문 교체하기
 
 아래 예에서 `../libcamera-sdd/docs`는 기존 매니페스트와 로컬 Mermaid가 있는 공개 독자판입니다. `build/book-edited`에는 위에서 `--edit`로 완성한 전권과 검토 기록이 필요합니다. PDF를 사용하면 Playwright Chromium도 준비하세요.

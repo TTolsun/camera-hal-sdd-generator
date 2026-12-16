@@ -47,6 +47,24 @@ def test_exports_both_languages_from_final_pages(tmp_path, site):
         assert 'href="download/pages/index.html?print"' in menu and 'href="download/full.md"' in menu
 
 
+def test_inserted_chapter_keeps_reading_order_in_both_downloads(tmp_path, site):
+    plan = {**PLAN, "chapter-03.md": "", "chapter-02.md": ""}
+    for folder in (tmp_path, tmp_path / "en"):
+        text = (folder / "chapter-01.html").read_text(encoding="utf-8")
+        for stem in ("chapter-02", "chapter-03"):
+            (folder / (stem + ".html")).write_text(text.replace("chapter-01", stem), encoding="utf-8")
+    with pytest.raises(ValueError, match="순서"):
+        build_downloads(tmp_path, site, plan, {**PLAN, "chapter-02.md": "", "chapter-03.md": ""}, COMMIT)
+    for bad in ({"chapter-01.md": "", "index.md": ""}, {**PLAN, "chapter-03.md": ""}):
+        with pytest.raises(ValueError, match="순서"):
+            build_downloads(tmp_path, site, bad, bad, COMMIT)
+    build_downloads(tmp_path, site, plan, plan, COMMIT)
+    for folder in (tmp_path, tmp_path / "en"):
+        for filename in ("full.md", "full.html"):
+            full = (folder / "download" / filename).read_text(encoding="utf-8")
+            assert full.index("chapter-01") < full.index("chapter-03") < full.index("chapter-02")
+
+
 def test_static_pdf_uses_local_print_views(tmp_path, site, monkeypatch):
     site.site = replace(site.site, pdf_downloads=True)
     calls = []

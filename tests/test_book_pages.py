@@ -29,7 +29,7 @@ def test_chapter_records(tmp_path, cfg, monkeypatch, repo):
     monkeypatch.setattr("sdd.design_study.book_indexes.indexes", lambda *_: ({}, [], b"[]"))
     root = tmp_path / "book"
     previous = "b" * 40
-    refs = ["history/" + previous, "design/docs/Queue & API.md", "history/" + previous]
+    refs = ["history/" + previous, "design/docs/Queue & API.md", "history/" + previous, "source/src/queue.cpp"]
     primary = SimpleNamespace(titles={"ko": "설계", "en": "Design"}, site=tmp_path,
                               references={"chapter-01.html": refs}, source_url=repo)
     nav = {lang: [(title, "Book", "index.html"), (title, "API", "chapter-01.html")]
@@ -41,9 +41,11 @@ def test_chapter_records(tmp_path, cfg, monkeypatch, repo):
         assert doc.index("</article>") < doc.index('id="page-evidence"') < doc.index(label)
         assert doc.count("<code>" + previous[:12] + "</code>") == 1
         assert "docs/Queue &amp; API.md" in doc
+        assert "<code>src/queue.cpp</code>" in doc
         if repo:
             assert f'href="{REPO}/commit/{previous}"' in doc
             assert f'href="{REPO}/blob/{COMMIT}/docs/Queue%20%26%20API.md"' in doc
+            assert f'href="{REPO}/blob/{COMMIT}/src/queue.cpp"' in doc
         else:
             assert "<a " not in doc.split(label, 1)[1].split("</section>", 1)[0]
 
@@ -61,12 +63,34 @@ def test_chapter_records(tmp_path, cfg, monkeypatch, repo):
     ("", {"chapter-01.html": ["design/docs/%2e%2e/private.md"]}),
     ("", {"chapter-01.html": ["design//private.md"]}),
     ("", {"chapter-01.html": ["design/docs\\private.md"]}),
-    ("", {"chapter-01.html": ["source/queue.cpp"]}),
+    ("", {"chapter-01.html": ["source/../queue.cpp"]}),
+    ("", {"chapter-01.html": ["unknown/queue.cpp"]}),
 ])
 def test_reject_invalid_public_records(tmp_path, cfg, repo, refs):
     with pytest.raises(ValueError):
         build_pages(tmp_path / "book", cfg, KO, EN, COMMIT,
                     primary=SimpleNamespace(source_url=repo, references=refs))
+
+
+def test_primary_order_drives_contents_and_pagination(tmp_path, cfg, monkeypatch):
+    monkeypatch.setattr("sdd.design_study.book_indexes.indexes", lambda *_: ({}, [], b"[]"))
+    primary = SimpleNamespace(titles={"ko": "설계", "en": "Design"}, site=tmp_path)
+    ko = {**KO, "chapter-03.md": "# 사례\n\n설명", "chapter-02.md": "# 결과\n\n조건"}
+    en = {**EN, "chapter-03.md": "# Example\n\nExplanation", "chapter-02.md": "# Result\n\nCondition"}
+    nav = {lang: [(title, name, name.replace(".md", ".html")) for name in ko]
+           for lang, title in primary.titles.items()}
+    root = tmp_path / "book"
+    build_pages(root, cfg, ko, en, COMMIT, nav, primary=primary)
+    for folder in (root, root / "en"):
+        html = (folder / "index.html").read_text(encoding="utf-8")
+        article = html.split("<article>", 1)[1].split("</article>", 1)[0]
+        assert article.index("chapter-03.html") < article.index("chapter-02.html")
+        page = (folder / "chapter-03.html").read_text(encoding="utf-8")
+        pagination = page.split('class="pagination"', 1)[1].split("</nav>", 1)[0]
+        assert pagination.index("chapter-01.html") < pagination.index("chapter-02.html")
+    nav["en"].reverse()
+    with pytest.raises(ValueError, match="순서"):
+        build_pages(tmp_path / "other", cfg, ko, en, COMMIT, nav, primary=primary)
 
 
 def test_book_shell(tmp_path, cfg):

@@ -71,7 +71,21 @@ def _book(pages, limit):
     return ("\n\n".join(parts) + "\n").encode()
 
 
-def load_volume(base, ko, commit, limit):
+def section_links(revised, refs, additions):
+    result = {}
+    for i, name in enumerate(list(revised)[1:], 1):
+        stem = name.removesuffix(".md")
+        if not (links := refs.get(stem + ".html")):
+            continue
+        headings = [line[3:] for line in revised[name].splitlines() if line.startswith("## ")]
+        heading = additions[stem].strip()
+        if headings.count(heading) != 1:
+            raise ValueError("설계 배경의 근거를 연결할 절이 불분명합니다.")
+        result[f"{i}.{headings.index(heading)+1}"] = links
+    return result
+
+
+def load_volume(base, ko, commit, limit, *, by_section=False):
     manifest = read(base / "origins.json")
     passes = manifest["passes"]
     if (type(passes) is not int or passes < 1 or commit != manifest["source_commit"]
@@ -91,6 +105,8 @@ def load_volume(base, ko, commit, limit):
             or _book(revised, limit) != (base / "book.md").read_bytes()
             or digest(base / "book.md") != manifest["sha256"]):
         raise ValueError("전권 검토와 발행할 설계 결정이 다릅니다.")
+    if by_section:
+        refs = section_links(revised, refs, payload["additions"])
     return revised, refs
 
 
