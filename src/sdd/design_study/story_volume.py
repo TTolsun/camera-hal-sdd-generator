@@ -121,16 +121,22 @@ def finish(args, cfg, review, pages, revised, refs, nav, orders=None):
             if orders and name in orders:
                 context["reading_order"] = orders[name]
             revised[name] = chapter(args, cfg, review, name, pages[name], context, folder)
-    data = markdown(revised, cfg.visuals.max_nodes)
+    from .story_copyedit import polish
+    with ThreadPoolExecutor(max_workers=getattr(args, "jobs", 1)) as pool:
+        texts = pool.map(lambda name: polish(args, cfg, review, name, revised[name]), revised)
+        edited = dict(zip(revised, texts, strict=True))
+    changed = [name for name in revised if revised[name] != edited[name]]
+    data = markdown(edited, cfg.visuals.max_nodes)
     output = root / "book.md"
     if not args.verify and not output.exists():
         output.write_bytes(data)
     if output.read_bytes() != data:
         raise ValueError("재집필한 원고가 검토본과 다릅니다.")
-    _pin(args, root / "pages.json", revised)
+    _pin(args, root / "pages.json", edited)
     _pin(args, root / "story.json", dict(source_commit=args.commit, baseline=read(root / "baseline.json"),
-                                        passes=i, verdict=verdict, sha256=sha256(data).hexdigest()))
-    return revised, refs
+                                        passes=i, verdict=verdict, copyedited=changed,
+                                        sha256=sha256(data).hexdigest()))
+    return edited, refs
 
 
 def main():

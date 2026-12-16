@@ -121,7 +121,7 @@ def test_edit_plan_keeps_one_copy_of_every_section():
     pages = {"index.md": "# Book", "a.md": "# Design\n\n## Trigger\n\nA\n\n## Cause\n\nB"}
     row = dict(page="a.md", order=[2, 1], reason="순서")
     assert sv.plan(pages, lambda *_: dict(orders=[row])) == {"a.md": row}
-    for bad in ([row, row], [dict(row, order=[1, 1])], [dict(row, order=[2])]):
+    for bad in ([row, row], [dict(row, order=[1, 1])], [dict(row, order=[2])], [dict(row, order=[1.0, 2])]):
         with pytest.raises(ValueError, match="편집 순서"):
             sv.plan(pages, lambda *_: dict(orders=bad))
 

@@ -26,7 +26,8 @@ def plan(pages, ask):
     orders = {}
     for entry in result["orders"]:
         name = entry["page"]
-        if name in orders or sorted(entry["order"]) != list(range(1, len(sections[name]) + 1)):
+        if (name in orders or any(type(n) is not int for n in entry["order"])
+                or sorted(entry["order"]) != list(range(1, len(sections[name]) + 1))):
             raise ValueError("설계 문제별 편집 순서에 모든 절이 한 번씩 필요합니다.")
         orders[name] = entry
     return orders
