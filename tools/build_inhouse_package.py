@@ -37,6 +37,10 @@ def start_prompt(guide):
 
 def selected(name):
     parts = PurePosixPath(name).parts
+    if name.startswith(("docs/libcamera/records/", "docs/inhouse/records/")):
+        # Evidence archives can contain raw CLI transcripts and workstation paths.
+        # Keep them in Git and let pin_excluded_links point at the original revision.
+        return False
     if name.startswith("examples/libcamera/validation/") and len(parts) > 5:
         return False  # historical raw model responses/prompts are not onboarding inputs
     return (name in ROOT_FILES or len(parts) > 1 and parts[0] in DIRECTORIES) and not any(
@@ -132,7 +136,7 @@ def build(repo, output, ref="HEAD", public_repo=PUBLIC_REPO):
     files["requirements-inhouse.txt"] = requirements(files["uv.lock"])
     manifest = {"schema": 1, "source_commit": revision, "entry": "START_HERE.md",
                 "scope": "Public generator source, guides, skill and templates; no internal inputs or execution outputs.",
-                "excluded": ["Git history/remotes", "local configuration", "generated documents/facts/logs", "historical raw model responses/prompts", "public deployment agent instructions", "Python wheels", "product toolchain", "Mermaid distribution"],
+                "excluded": ["Git history/remotes", "local configuration", "generated documents/facts/logs", "historical raw model responses/prompts", "docs/libcamera/records", "docs/inhouse/records", "public deployment agent instructions", "Python wheels", "product toolchain", "Mermaid distribution"],
                 "generated": {"AGENTS.md": "docs/inhouse/import-agent.md", "START_HERE.md": "tools/build_inhouse_package.py",
                               "START_PROMPT.txt": "docs/inhouse/package.md#시작-프롬프트",
                               "requirements-inhouse.txt": "uv.lock runtime/dev/pdf dependency closure"},
