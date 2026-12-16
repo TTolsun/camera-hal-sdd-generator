@@ -57,6 +57,43 @@ def test_survey_uses_outline_and_real_quote(survey, tmp_path):
         assert json.loads((tmp_path / f"{name}.json").read_bytes())["source_commit"] == COMMIT
 
 
+@pytest.mark.parametrize("name", ["documents.json", "history.json", "search-1/windows.json",
+                                  "search-1/assessment.json", "records.json"])
+def test_verify_requires_original_records(context, survey, monkeypatch, name):
+    args, cfg = context
+    scanned = {"q.cpp": "x"}, dict(source_commit=COMMIT, ranges={"q.cpp": [[0, 1]]})
+    monkeypatch.setattr(problem_search, "scan", lambda *a, **kw: scanned)
+
+    def run():
+        problem, = survey([PROBLEM])
+        return problems.investigate(args, cfg, problem, "article", lambda _: lambda *_: dict(
+            status="ready", reason="확인", terms=[]))
+
+    assert run() == scanned[0]
+    args.verify = True
+    monkeypatch.setattr(problems, "pin_data", lambda *_: pytest.fail("unexpected write during replay"))
+    assert run() == scanned[0]
+    record = args.out / name
+    record.write_text("{}")
+    with pytest.raises(ValueError, match="재검증"):
+        run()
+    assert record.read_text() == "{}"
+    record.unlink()
+    with pytest.raises(FileNotFoundError):
+        run()
+    assert not record.exists()
+
+
+def test_verify_does_not_create_search_folder(context, monkeypatch):
+    args, cfg = context
+    args.verify = True
+    monkeypatch.setattr(problem_search, "scan", lambda *a, **kw: (
+        {"q.cpp": "x"}, dict(source_commit=COMMIT, ranges={"q.cpp": [[0, 1]]})))
+    with pytest.raises(FileNotFoundError):
+        problems.investigate(args, cfg, PROBLEM, "article", lambda _: pytest.fail("unexpected assessment"))
+    assert not (args.out / "search-1").exists()
+
+
 @pytest.mark.parametrize("changes", [
     dict(anchor="index.md"), dict(anchor="chapter-02.md"), dict(file="design/missing.md"),
     dict(quote="fabricated"), dict(quote="Avoid stale state. Queue ownership."),

@@ -5,8 +5,8 @@ from pathlib import PurePosixPath
 import re
 import subprocess
 
-from ..matching import match_any
 from .analysis import _DOCS, _LIMIT
+from .evidence_filter import skip_path, skip_text
 
 
 _EXTENSIONS = _DOCS | {".adr", ".asciidoc", ".markdown", ".mdx", ".org"}
@@ -86,8 +86,8 @@ def discover(repo, commit, paths, terms, exclude, budget, *, survey=False):
             except UnicodeDecodeError:
                 skipped["encoding"].append(name)
                 continue
-            if "\0" in text or not text.strip():
-                skipped["binary_or_empty"].append(name)
+            if reason := skip_text(text):
+                skipped[reason].append(name)
                 continue
             report["examined"][name] = len(text)
             if survey:
@@ -117,8 +117,8 @@ def discover(repo, commit, paths, terms, exclude, budget, *, survey=False):
             report["non_document_count"] += 1
         elif mode not in (b"100644", b"100755") or kind != b"blob":
             skipped["nonregular"].append(name)
-        elif re.search(r"[\\:\x00-\x1f]", name) or match_any(name, exclude):
-            skipped["excluded"].append(name)
+        elif reason := skip_path(path, exclude):
+            skipped[reason].append(name)
         elif int(size) > _LIMIT * 4:
             skipped["large"].append(name)
         else:

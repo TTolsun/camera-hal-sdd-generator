@@ -6,7 +6,6 @@ from ..cli_schema import validate_original
 from ..mermaid_text import review_hint
 from .analysis import _record
 from .author import _EDGE, _figure, _plain
-from .concepts import _original
 
 
 _WRITE = """독자가 problem.question을 스스로 풀어 갈 수 있도록 한 사건을 따라가는 한국어 설계 사례를 쓰세요.
@@ -88,7 +87,11 @@ def render(draft, records, limit):
         headings.add(heading)
         for item in section["evidence"]:
             path, quote = item["file"], item["quote"]
-            if len(quote.splitlines()) != 1 or _original(records[path], quote) != quote:
+            pattern = (r"(?<!\w)" if re.match(r"\w", quote) else "") + re.escape(quote)
+            if re.search(r"\w$", quote):
+                pattern += r"(?!\w)"
+            if (len(quote.splitlines()) != 1 or "\n" in quote or "\r" in quote
+                    or not re.search(r"\w{2}", quote) or not re.search(pattern, records[path])):
                 raise ValueError(f"{heading}의 인용을 {path} 한 줄에서 그대로 복사하세요.")
             cited[path] = None
         paragraphs = [_prose(p) for p in section["paragraphs"]]

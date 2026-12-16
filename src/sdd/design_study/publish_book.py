@@ -144,7 +144,8 @@ def primary_site(stage, cfg, site, spec, ko, en, commit, inputs, parent, edition
                            if p.is_file() and (book not in p.parents or p == book / MANIFEST)])
 
 
-def assemble(stage, cfg, site, navigation, ko, en, commit, manuscript, *, origins=None, references=None):
+def assemble(stage, cfg, site, navigation, ko, en, commit, manuscript, *, origins=None, references=None,
+             replan=None):
     edition = reader_edition.load(cfg)
     chapters = [n.removesuffix(".md") + ".html" for n in ko]
     spec = yaml.safe_load(navigation.read_bytes())
@@ -152,10 +153,13 @@ def assemble(stage, cfg, site, navigation, ko, en, commit, manuscript, *, origin
     if parent["schema"] != 1:
         raise ValueError("Unsupported reader site")
     inputs = dict(source_commit=commit, navigation=digest(navigation), manuscript=manuscript)
-    if origins is not None:
+    if origins is not None or replan is not None:
         if spec.get("primary") is not True or references is None:
             raise ValueError("설계 근거 자료는 기본 설계서의 장별 참고 자료와 함께 지정하세요.")
-        inputs["origins"] = origins
+        if origins is not None:
+            inputs["origins"] = origins
+        if replan is not None:
+            inputs["replan"] = replan
     elif references is not None:
         raise ValueError("설계 근거 자료의 입력 해시가 필요합니다.")
     if spec.get("primary") is True:
@@ -194,8 +198,12 @@ def main():
         parser.add_argument("--" + name, type=Path, required=True)
     parser.add_argument("--commit", required=True)
     parser.add_argument("--origins", type=Path, help="검토를 마친 설계 결정 원고와 origins.json이 있는 디렉터리")
+    parser.add_argument("--replan", type=Path, help="재기획한 전권 원고와 검토 기록")
+    parser.add_argument("--repo", type=Path, help="재기획 기록에 사용한 Git 저장소")
     parser.add_argument("--jobs", type=int, choices=range(1, 5), default=1)
     args = parser.parse_args()
+    if bool(args.replan) != bool(args.repo):
+        parser.error("--replan과 --repo를 함께 지정하세요.")
     cfg, review = (load(p, require_explicit_cli=True) for p in (args.config, args.review_config))
     if (args.config.resolve() == args.review_config.resolve()
             or any(a.kind != "cli" for a in (cfg.agent, review.agent)) or cfg.site.require_approval):
@@ -213,14 +221,25 @@ def main():
             raise ValueError("설계 결정 검토 시 사용한 원고·집필 규칙·제외 경로·설정을 확인하세요.")
         origins = digest(args.origins / "origins.json")
         ko, references = load_volume(args.origins, ko, args.commit, cfg.visuals.max_nodes)
+    navigation, replan = args.navigation, None
+    manuscript = digest(args.book / "book.md")
+    if args.replan:
+        from .replan import publication
+        replan = digest(args.replan / "replan.json")
+        navigation = args.replan / "navigation.json"
+        nav_hash = digest(navigation)
+        ko, references = publication(args, cfg, review, ko, references)
     en = translate_pages(ko, cfg, review, args.translations, caller, save, args.jobs, args.commit)
+    if args.replan and (digest(args.replan / "replan.json") != replan or digest(navigation) != nav_hash
+                        or digest(args.book / "book.md") != manuscript):
+        raise ValueError("번역 중 재기획 입력이 변경됐습니다.")
     if args.origins is not None and digest(args.origins / "origins.json") != origins:
         raise ValueError("번역 중 설계 결정 원고의 입력 기록이 변경됐습니다.")
     args.out.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=args.out.parent) as temp:
         stage = Path(temp) / "site"
-        assemble(stage, cfg, args.site, args.navigation, ko, en, args.commit, digest(args.book / "book.md"),
-                 origins=origins, references=references)
+        assemble(stage, cfg, args.site, navigation, ko, en, args.commit, manuscript,
+                 origins=origins, references=references, replan=replan)
         print(verify_site(stage))
         stage.rename(args.out)
 

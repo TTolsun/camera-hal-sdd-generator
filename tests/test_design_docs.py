@@ -79,3 +79,33 @@ def test_korean_terms_and_unrelated_non_utf8_filename(tmp_path):
     assert report == json.loads(json.dumps(report))
     by_stem, _ = discover(tmp_path, commit, ["src/소유권.cpp"], [], [], 55)
     assert "소유권을" in by_stem["design/notes.md"]
+
+
+def test_sensitive_documents_never_enter_survey_or_targeted_search(tmp_path):
+    def git(*args):
+        return subprocess.check_output(["git", "-c", "user.name=Test", "-c", "user.email=test@example.org",
+                                        "-c", "commit.gpgsign=false", *args], cwd=tmp_path).decode().strip()
+
+    git("init", "-q")
+    docs = {
+        "design.md": "Queue rationale",
+        "docs/.internal/decision.md": "Queue rationale hidden",
+        "keys/credentials.md": "Queue rationale confidential",
+        "docs/architecture.rst": "Queue rationale\n" + "details\n" * 2000 + "api_key: sentinel",
+        "notes.txt": "Queue rationale\n-----BEGIN PRIVATE KEY-----",
+        "docs/decisions.md": "Queue rationale https://user:sentinel@example.org",
+    }
+    for name, text in docs.items():
+        path = tmp_path / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+    git("add", "-f", ".")
+    git("commit", "-qm", "Initial")
+    commit = git("rev-parse", "HEAD")
+    for survey in (True, False):
+        records, report = discover(tmp_path, commit, [], [] if survey else ["Queue"], [], 32000, survey=survey)
+        assert records == {"design/design.md": "Queue rationale"}
+        assert list(report["examined"]) == ["design.md"]
+        assert report["skipped"]["excluded"] == ["docs/.internal/decision.md"]
+        assert set(report["skipped"]["sensitive"]) == set(list(docs)[2:])
+        assert "sentinel" not in json.dumps(report)

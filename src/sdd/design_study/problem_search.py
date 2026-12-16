@@ -5,21 +5,13 @@ from pathlib import PurePosixPath
 import re
 import subprocess
 
-from ..matching import match_any
 from .analysis import _CODE
 from .design_docs import _DESIGN, _EXTENSIONS, _REASONS, _tokens
+from .evidence_filter import skip_path, skip_text
 from .followup import _unread
 
 
 _SEP = "\n…\n"
-_SENSITIVE = re.compile(
-    r"(?:^|[/_.-])(?:secrets?|credentials?|passwords?|tokens?|private[-_]?keys?|"
-    r"auth|kubeconfig|env|settings|deploy(?:ment)?|vault)(?:[/_.-]|$)|"
-    r"(?:^|[/_.-])(?:local|config|private|production)(?:[_.-][^/]*)?\.ya?ml$", re.I)
-_CREDENTIAL = re.compile(
-    r"-----BEGIN [\w ]*PRIVATE KEY-----|(?:password|passwd|secret|api[_-]?key|access[_-]?token|"
-    r"private[_-]?key|authorization|client[_-]?secret|token|access[_-]?key)['\"]?\s*[:=]|"
-    r"://[^\s/@]+:[^\s/@]+@", re.I)
 _SCHEMA = re.compile(
     r"(?mi)^\s*(?:openapi|swagger|definitions|schemas?|messages?|properties|controls?|"
     r"enums?|interfaces?|commands?|parameters?|fields?|methods?|tags?|types?)\s*:")
@@ -53,13 +45,8 @@ def _batches(git, commit, exclude, skipped):
         role = _kind(path)
         if mode not in (b"100644", b"100755") or kind != b"blob":
             skipped["nonregular"].append(name)
-        elif (re.search(r"[\\:\x00-\x1f]", name) or any(part.startswith(".") for part in path.parts)
-              or match_any(name, exclude)):
-            skipped["excluded"].append(name)
-        elif not role:
-            skipped["unsupported"].append(name)
-        elif _SENSITIVE.search(name):
-            skipped["sensitive"].append(name)
+        elif reason := skip_path(path, exclude, supported=bool(role)):
+            skipped[reason].append(name)
         elif int(size) > 2_000_000:
             skipped["large"].append(name)
         else:
@@ -137,10 +124,8 @@ def scan(repo, commit, exclude, terms, *, budget=40000, prior=None, anchor=None)
             except UnicodeDecodeError:
                 skipped["encoding"].append(name)
                 continue
-            if not text.strip() or re.search(r"[\x00-\x08\x0e-\x1f\x7f]", text):
-                skipped["binary_or_empty"].append(name)
-            elif _CREDENTIAL.search(text):
-                skipped["sensitive"].append(name)
+            if reason := skip_text(text):
+                skipped[reason].append(name)
             elif name.lower().endswith((".yaml", ".yml")) and not _SCHEMA.search(text):
                 skipped["non_api_yaml"].append(name)
             else:

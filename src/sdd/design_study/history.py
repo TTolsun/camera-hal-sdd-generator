@@ -3,9 +3,9 @@ from pathlib import PurePosixPath
 import re
 import subprocess
 
-from ..matching import match_any
 from .analysis import _code
 from .design_docs import _EXTENSIONS
+from .evidence_filter import skip_path, skip_text
 
 
 _LIMIT = 4096
@@ -59,8 +59,8 @@ def discover(repo, commit, paths, terms, exclude, budget):
         path = PurePosixPath(name)
         if not path.parts or path.is_absolute() or ".." in path.parts or str(path) != name:
             raise ValueError("Invalid history path")
-        if match_any(name, exclude):
-            skipped[name] = "excluded"
+        if reason := skip_path(path, exclude):
+            skipped[name] = reason
         elif not _code(path) and path.suffix.lower() not in _EXTENSIONS:
             skipped[name] = "unsupported"
         elif name not in eligible:
@@ -100,7 +100,7 @@ def discover(repo, commit, paths, terms, exclude, budget):
         sha = tokens[i].decode("ascii")
         if not _HASH.fullmatch(sha) or i + 1 >= len(tokens):
             raise ValueError("Malformed history record")
-        message = _clean(tokens[i + 1])
+        message = tokens[i + 1]
         report["examined"].append(sha)
         i += 2
         changes = []
@@ -109,6 +109,12 @@ def discover(repo, commit, paths, terms, exclude, budget):
             if name in regular and plus.isdecimal() and minus.isdecimal():
                 changes.append(f"{name} +{plus} -{minus}")
             i += 1
+        # Check before removing trailers and email addresses: either operation
+        # can hide part of a credential marker in the original message.
+        if reason := skip_text(message.decode("utf-8", "replace")):
+            skipped["history/" + sha] = reason
+            continue
+        message = _clean(message)
         if message and changes:
             candidates.append((_score(message, keys), sha, message, changes))
 

@@ -76,6 +76,11 @@ def test_invalid_section_rejected_on_generation_and_reload(draft, change):
         problem_story.render(draft, RECORDS, 2)
 
 
+def test_later_verbatim_quote_survives_similar_line(draft):
+    records = dict(RECORDS, **{"design.md": "Locking  costs one frame.\n" + RECORDS["design.md"]})
+    problem_story.render(draft, records, 2)
+
+
 def test_story_size_and_verdict(draft):
     for count in (1, 5):
         with pytest.raises(ValueError):

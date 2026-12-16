@@ -29,13 +29,22 @@ def outline(ko):
     return {path: re.findall(r"^#{1,2} .+", text, re.M) for path, text in ko.items()}
 
 
+def _pin(args, path, data):
+    if getattr(args, "verify", False):
+        # A replay must not repair missing evidence or write new records.
+        if json.loads(path.read_bytes()) != data:
+            raise ValueError(f"기존 조사 기록과 재검증 결과가 다릅니다. {path}")
+    else:
+        pin_data(path, data)
+
+
 def discover(args, cfg, ko, paths, ask):
     docs, report = design_docs.discover(args.repo, args.commit, [], [], cfg.exclude, 32000, survey=True)
     doc_paths = [k.removeprefix("design/") for k in docs]
     messages, log = history.discover(args.repo, args.commit, doc_paths + sorted(paths)[:60],
                                      ["alternative", "instead", "limitation", "trade-off"], cfg.exclude, 12000)
-    pin_data(args.out / "documents.json", report)
-    pin_data(args.out / "history.json", log)
+    _pin(args, args.out / "documents.json", report)
+    _pin(args, args.out / "history.json", log)
     records = {**docs, **messages}
     if not records:
         raise ValueError("조사 가능한 설계 문서 또는 변경 기록이 없습니다.")
@@ -69,12 +78,13 @@ def investigate(args, cfg, problem, article, ask_at):
     records, prior, terms = {}, None, problem["terms"]
     for i, budget in enumerate((42000, 11000, 7000), 1):
         folder = args.out / f"search-{i}"
-        folder.mkdir(exist_ok=True)
+        if not getattr(args, "verify", False):
+            folder.mkdir(exist_ok=True)
         found, report = scan(args.repo, args.commit, cfg.exclude, terms, budget=budget, prior=prior,
                              anchor=problem["file"].removeprefix("design/"))
         if report["source_commit"] != args.commit or set(found) != set(report["ranges"]):
             raise ValueError("추가 조사 커밋이나 범위가 다릅니다.")
-        pin_data(folder / "windows.json", dict(terms=terms, report=report))
+        _pin(args, folder / "windows.json", dict(terms=terms, report=report))
         for name, text in found.items():
             records[name] = records[name] + "\n…\n" + text if name in records else text
         if not found:
@@ -82,9 +92,9 @@ def investigate(args, cfg, problem, article, ask_at):
         payload = dict(problem=problem, existing=article, records=records, remaining_rounds=3-i)
         result = ask_at(folder)(_ASSESS, payload, _ASSESS_SCHEMA)
         validate_original(json.dumps(result), _ASSESS_SCHEMA)
-        pin_data(folder / "assessment.json", result)
+        _pin(args, folder / "assessment.json", result)
         if result["status"] == "ready":
-            pin_data(args.out / "records.json", records)
+            _pin(args, args.out / "records.json", records)
             return records
         if result["status"] != "search" or len(result["terms"]) < 2:
             raise ValueError("기존 원고 유지. " + result["reason"])
