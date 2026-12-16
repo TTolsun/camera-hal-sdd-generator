@@ -48,6 +48,12 @@ def kit_repo(tmp_path):
         "sdd/generated.md": "GENERATED OUTPUT",
         "examples/libcamera/validation/run/model/repeat/response.md": "HISTORICAL RAW",
         "examples/libcamera/validation/run/result.json": "{}",
+        "docs/libcamera/records/old/run.zip": "HISTORICAL ARCHIVE",
+        "examples/libcamera/runtime/host.log": "RUNTIME LOG",
+        "examples/libcamera/validation/run/evidence.tar.gz": "MODEL TRANSCRIPT",
+        "examples/libcamera/validation/run/reader.ZIP": "READER ARCHIVE",
+        "docs/inhouse/records/old/log.txt": "HISTORICAL LOG",
+        "docs/inhouse/history.md": "[log](records/old/log.txt) [archive](../libcamera/records/old/run.zip)",
     }
     for tool in ("verify_import.py", "run_sdd.py"):
         files[f"tools/{tool}"] = (ROOT / "tools" / tool).read_text(encoding="utf-8")
@@ -74,6 +80,11 @@ def test_package_is_committed_allowlisted_deterministic_and_relocatable(kit_repo
     with zipfile.ZipFile(first) as archive:
         names = archive.namelist()
         assert all(n.startswith(builder.PREFIX) for n in names)
+        assert not any("/records/old/" in name for name in names)
+        assert not any(name.lower().endswith((".tar.gz", ".zip", ".log")) for name in names)
+        history = archive.read(builder.PREFIX + "docs/inhouse/history.md").decode()
+        for record in ("inhouse/records/old/log.txt", "libcamera/records/old/run.zip"):
+            assert f"{builder.PUBLIC_REPO}/blob/{info['source_commit']}/docs/{record}" in history
         assert not any("private-notes" in n or "sdd.local" in n or "/.env" in n or "/build/" in n or "CLAUDE.md" in n or "response.md" in n for n in names)
         archive.extractall(moved)
     root = moved / "camera-hal-sdd-generator"
