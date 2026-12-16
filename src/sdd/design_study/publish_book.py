@@ -145,7 +145,7 @@ def primary_site(stage, cfg, site, spec, ko, en, commit, inputs, parent, edition
 
 
 def assemble(stage, cfg, site, navigation, ko, en, commit, manuscript, *, origins=None, references=None,
-             replan=None, concepts=None):
+             replan=None, concepts=None, stories=None):
     edition = reader_edition.load(cfg)
     chapters = [n.removesuffix(".md") + ".html" for n in ko]
     spec = yaml.safe_load(navigation.read_bytes())
@@ -162,6 +162,8 @@ def assemble(stage, cfg, site, navigation, ko, en, commit, manuscript, *, origin
             inputs["replan"] = replan
         if concepts is not None:
             inputs["concepts"] = concepts
+            if stories is not None:
+                inputs["stories"] = stories
     elif references is not None:
         raise ValueError("설계 근거 자료의 입력 해시가 필요합니다.")
     if spec.get("primary") is True:
@@ -198,16 +200,23 @@ def publish_concepts(args, cfg, review):
     from .concept_volume import publication
     nav = args.concepts / "navigation.json"
     volume = args.concepts / "volume.json"
-    manuscript = args.concepts / "book.md"
+    stories = getattr(args, "stories", None)
+    manuscript = (stories or args.concepts) / "book.md"
     tracked = (nav, volume, manuscript)
+    if stories:
+        tracked += (stories / "story.json",)
     before = [digest(p) for p in tracked]
-    ko, refs = publication(args, cfg, review)
+    if stories:
+        from .story_volume import run
+        ko, refs = run(SimpleNamespace(**vars(args), verify=True), cfg, review)
+    else:
+        ko, refs = publication(args, cfg, review)
     en = translate_pages(ko, cfg, review, args.translations, caller, save, args.jobs, args.commit)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=args.out.parent) as temp:
         stage = Path(temp) / "site"
         assemble(stage, cfg, args.site, nav, ko, en, args.commit, before[2],
-                 references=refs, concepts=before[1])
+                 references=refs, concepts=before[1], stories=before[3] if stories else None)
         if before != [digest(p) for p in tracked]:
             raise ValueError("출판 중 재구성 판본이 변경됐습니다.")
         print(verify_site(stage))
@@ -222,9 +231,12 @@ def main():
     parser.add_argument("--origins", type=Path, help="검토를 마친 설계 결정 원고와 origins.json이 있는 디렉터리")
     parser.add_argument("--replan", type=Path, help="재기획한 전권 원고와 검토 기록")
     parser.add_argument("--concepts", type=Path, help="반복 조사와 개념 목차의 전권 검토 기록")
+    parser.add_argument("--stories", type=Path, help="개념 목차에 따라 재집필하고 검토한 전권 기록")
     parser.add_argument("--repo", type=Path, help="재기획 기록에 사용한 Git 저장소")
     parser.add_argument("--jobs", type=int, choices=range(1, 5), default=1)
     args = parser.parse_args()
+    if args.stories and not args.concepts:
+        parser.error("--stories에는 기준판 --concepts가 필요합니다.")
     if bool(args.replan or args.concepts) != bool(args.repo):
         parser.error("--replan 또는 --concepts와 --repo를 함께 지정하세요.")
     cfg, review = (load(p, require_explicit_cli=True) for p in (args.config, args.review_config))

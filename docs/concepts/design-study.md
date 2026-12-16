@@ -131,6 +131,25 @@ uv run python -m sdd.design_study.concept_volume --config examples/libcamera/sdd
 uv run --extra pdf python -m sdd.design_study.publish_book --config examples/libcamera/sdd.yaml --review-config examples/libcamera/studies/review.yaml --repo ../libcamera --book build/book-edited --navigation examples/libcamera/config/design-book.yaml --origins build/origins-01 --replan build/replan-01 --commit 8b48f906ecdd66c3e00b24394856163a17320510 --concepts build/concept-01 --site ../libcamera-sdd/docs --translations build/concept-en --jobs 4 --out build/concept-site
 ```
 
+## 검토한 개념 목차로 전권 다시 쓰기
+
+설계 문제의 발단부터 선택의 결과까지 이어 읽으려면 위 단계가 만든 `--concepts`를 기준판으로 지정하세요.
+개요와 모든 장을 다시 씁니다. [카메라 집필 기준](camera-writing.md)과 프로젝트의 집필 규칙을 함께 사용합니다.
+
+```sh
+uv run python -m sdd.design_study.story_volume --config examples/libcamera/sdd.yaml --review-config examples/libcamera/studies/review.yaml --repo ../libcamera --book build/book-edited --navigation examples/libcamera/config/design-book.yaml --origins build/origins-01 --replan build/replan-01 --commit 8b48f906ecdd66c3e00b24394856163a17320510 --concepts build/concept-01 --stories build/story-01 --jobs 4
+```
+
+기준판의 소스 커밋, 근거와 검토 기록을 먼저 재현합니다. 장 안에서는 사건을 따라 절 순서를 바꿀 수 있습니다.
+전권에서 떨어져 있는 문제와 대안을 찾아 절 순서를 orders.json에 기록하고 집필 결과와 대조합니다. 제목과 표, 코드 등은 보존하고 평문 문단을 다시 씁니다. 원문에서 확인되지 않은 대안이나 동기를 추가할 수 없습니다.
+독립 검토자가 원문과 대조하고 절마다 그림으로 답한 질문이나 생략 이유를 기록합니다.
+장별 심사는 기본 여섯 번이며 어려운 교정을 위해 세 번 더 시도합니다. 전권의 절 배치 계획은 최대 세 번, 장 사이의 중복과 모순을 살피는 전권 심사는 최대 네 번입니다.
+검토자가 그림의 오류를 지적하면 해당 절의 기존 흐름도 하나만 다시 그리고, 처음 원고와 대조합니다. 그림이 없거나 한 절에 여러 그림이 있어 수정 대상을 특정할 수 없으면 기준판부터 보완하세요. 지적이 남으면 발행을 중단합니다.
+
+위 발행 명령에 `--stories build/story-01`을 추가하고 `--translations build/story-en --out build/story-site`로 경로를 바꾸세요.
+발행할 때는 기준판과 재집필 기록을 모두 재현하고 번역과 검토가 끝난 원고만 사용합니다.
+기존 개념판만 발행하려면 `--stories`를 생략하세요. 검토 기록은 공개 사이트 밖에 둡니다.
+
 ## 검토한 설계서로 기존 사이트 본문 교체하기
 
 아래 예에서 `../libcamera-sdd/docs`는 기존 매니페스트와 로컬 Mermaid가 있는 공개 독자판입니다. `build/book-edited`에는 위에서 `--edit`로 완성한 전권과 검토 기록이 필요합니다. PDF를 사용하면 Playwright Chromium도 준비하세요.
