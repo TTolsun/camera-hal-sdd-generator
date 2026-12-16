@@ -15,7 +15,8 @@ def test_evidence_limit_on_resume_and_replay():
             cv._evidence_lines(dict(evidence_lines=invalid))
 
 
-def test_rounds_read_updated_volume_and_replay(tmp_path, monkeypatch):
+@pytest.mark.parametrize("repair", [False, True])
+def test_rounds_read_updated_volume_and_replay(tmp_path, monkeypatch, repair):
     args = NS(rounds=3, width=1, phase="write", out=tmp_path, verify=False, commit="a"*40)
     cfg = NS(agent="author", visuals=NS(max_nodes=6))
     review = NS(agent="review")
@@ -49,9 +50,15 @@ def test_rounds_read_updated_volume_and_replay(tmp_path, monkeypatch):
                 return dict(chapters=[dict(path="chapter-01.html", title="Design", ko="설계", en="Design",
                             sections=[dict(id="1.2", heading="Failure"), dict(id="1.1", heading="Contract")])],
                             edits=[])
+            if root.name == "polish-1":
+                assert agent == "author" and payload["issues"] == ["reorder"]
+                return dict(orders=[], replacements=[dict(id="1.1", paragraphs=["One contract."],
+                                                         covered_by="", reason="Overlap")])
             assert agent == "review"
+            if root.name == "check-1":
+                assert "One contract." in payload["articles"]["chapter-01.md"]
             return dict(coverage=["chapter-01.md"], rationale="Reviewed",
-                        issues=["reorder"] if root.parent.name == "edit-1" else [])
+                        issues=["reorder"] if root.parent.name == "edit-1" or repair and root.name == "review" else [])
         return ask
     monkeypatch.setattr(cv.replan, "archived", archived)
     pages, refs = cv.run(args, cfg, review)
@@ -59,6 +66,7 @@ def test_rounds_read_updated_volume_and_replay(tmp_path, monkeypatch):
     assert pages[problem["anchor"]].index("Failure") < pages[problem["anchor"]].index("Contract")
     assert refs["chapter-01.html"] == ["source/example.cpp"]
     assert cv.read(tmp_path / "volume.json")["passes"] == 2
+    assert bool(cv.read(tmp_path / "volume.json")["repairs"]) == repair
     args.concepts = tmp_path
     assert cv.publication(args, cfg, review) == (pages, refs)
     (tmp_path / "round-2/selection.json").unlink()

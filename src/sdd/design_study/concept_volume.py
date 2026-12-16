@@ -105,6 +105,7 @@ def run(args, cfg, review):
 
 
 def finish(args, cfg, review, ko, nav, refs, ledger, cases, ask_at):
+    from .concept_polish import polish
     from .concept_titles import arrange
     from .volume_judge import judge
     feedback = None
@@ -117,6 +118,28 @@ def finish(args, cfg, review, ko, nav, refs, ledger, cases, ask_at):
             continue
         menu["source_commit"] = args.commit
         verdict = judge(ko, pages, menu, cases, ask_at(review.agent, folder / "review"))
+        repairs = []
+        if verdict["issues"] and feedback and feedback.get("issues"):
+            # Replanning headings cannot remove duplicate passages or illustrations.
+            issues = verdict["issues"]
+            for turn in range(1, 4):
+                try:
+                    corrected, revision, changes = polish(
+                        pages, plan, issues, ask_at(cfg.agent, folder / f"polish-{turn}"))
+                    retained = {r["covered_by"] for repair in repairs for r in repair["changes"]["replacements"]}
+                    if any(r["id"] in retained for r in changes["replacements"]):
+                        raise ValueError("앞선 교정에서 상세 설명을 남기기로 한 절은 유지하세요.")
+                except ValueError as exc:
+                    issues = [*issues, str(exc)[:500]]
+                    continue
+                if corrected == pages:
+                    break
+                pages, plan = corrected, revision
+                repairs.append(dict(turn=turn, changes=changes))
+                verdict = judge(ko, pages, menu, cases, ask_at(review.agent, folder / f"check-{turn}"))
+                if not verdict["issues"]:
+                    break
+                issues = verdict["issues"]
         if verdict["issues"]:
             feedback = dict(issues=verdict["issues"], previous=plan)
             continue
@@ -130,7 +153,7 @@ def finish(args, cfg, review, ko, nav, refs, ledger, cases, ask_at):
         _pin(args, args.out / "pages.json", pages)
         manifest = dict(source_commit=args.commit, baseline=read(args.out / "baseline.json"),
                         delta=digest(args.out / "delta.json"), references=refs, ledger=ledger, plan=plan,
-                        verdict=verdict, passes=i, sha256=sha256(data).hexdigest())
+                        repairs=repairs, verdict=verdict, passes=i, sha256=sha256(data).hexdigest())
         _pin(args, args.out / "volume.json", manifest)
         return pages, refs
     raise ValueError(f"전권 편집 검토 실패. {str(feedback)[:700]}")
