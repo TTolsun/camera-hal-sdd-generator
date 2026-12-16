@@ -77,12 +77,13 @@ def survey(args, cfg, ko, paths, ask, previous):
                               if name.startswith("design/"))]
     docs, report = design_docs.discover(args.repo, args.commit, [], [], exclude, 22000, survey=True)
     known = sorted(set(paths))
-    sample, windows = _sample(args, cfg.exclude, set(known) | prior, len(previous))
+    sample, windows = _sample(args, cfg.exclude, set(known) | prior, getattr(args, "round_index", 0))
     # Cover the full sorted range even when the pathspec list must be bounded.
     selected = [known[i * (len(known) - 1) // 59] for i in range(60)] if len(known) > 60 else known
     targets = [*sample, *(name.removeprefix("design/") for name in docs), *selected]
     messages, log = history.discover(args.repo, args.commit, targets,
-                                     ["alternative", "instead", "limitation", "trade-off"], cfg.exclude, 10000)
+                                     ["alternative", "instead", "limitation", "trade-off"], cfg.exclude, 10000,
+                                     previous=prior)
     for name, data in (("documents", report), ("sample", windows), ("history", log)):
         if data["source_commit"] != args.commit:
             raise ValueError("조사 자료의 커밋이 다릅니다.")

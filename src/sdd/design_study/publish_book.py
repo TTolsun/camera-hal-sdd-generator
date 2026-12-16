@@ -145,7 +145,7 @@ def primary_site(stage, cfg, site, spec, ko, en, commit, inputs, parent, edition
 
 
 def assemble(stage, cfg, site, navigation, ko, en, commit, manuscript, *, origins=None, references=None,
-             replan=None):
+             replan=None, concepts=None):
     edition = reader_edition.load(cfg)
     chapters = [n.removesuffix(".md") + ".html" for n in ko]
     spec = yaml.safe_load(navigation.read_bytes())
@@ -153,13 +153,15 @@ def assemble(stage, cfg, site, navigation, ko, en, commit, manuscript, *, origin
     if parent["schema"] != 1:
         raise ValueError("Unsupported reader site")
     inputs = dict(source_commit=commit, navigation=digest(navigation), manuscript=manuscript)
-    if origins is not None or replan is not None:
+    if origins is not None or replan is not None or concepts is not None:
         if spec.get("primary") is not True or references is None:
             raise ValueError("설계 근거 자료는 기본 설계서의 장별 참고 자료와 함께 지정하세요.")
         if origins is not None:
             inputs["origins"] = origins
         if replan is not None:
             inputs["replan"] = replan
+        if concepts is not None:
+            inputs["concepts"] = concepts
     elif references is not None:
         raise ValueError("설계 근거 자료의 입력 해시가 필요합니다.")
     if spec.get("primary") is True:
@@ -192,6 +194,26 @@ def assemble(stage, cfg, site, navigation, ko, en, commit, manuscript, *, origin
                              if p.is_file() and (book not in p.parents or p == book / MANIFEST)])
 
 
+def publish_concepts(args, cfg, review):
+    from .concept_volume import publication
+    nav = args.concepts / "navigation.json"
+    volume = args.concepts / "volume.json"
+    manuscript = args.concepts / "book.md"
+    tracked = (nav, volume, manuscript)
+    before = [digest(p) for p in tracked]
+    ko, refs = publication(args, cfg, review)
+    en = translate_pages(ko, cfg, review, args.translations, caller, save, args.jobs, args.commit)
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=args.out.parent) as temp:
+        stage = Path(temp) / "site"
+        assemble(stage, cfg, args.site, nav, ko, en, args.commit, before[2],
+                 references=refs, concepts=before[1])
+        if before != [digest(p) for p in tracked]:
+            raise ValueError("출판 중 재구성 판본이 변경됐습니다.")
+        print(verify_site(stage))
+        stage.rename(args.out)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("config", "review-config", "navigation", "site", "book", "translations", "out"):
@@ -199,11 +221,12 @@ def main():
     parser.add_argument("--commit", required=True)
     parser.add_argument("--origins", type=Path, help="검토를 마친 설계 결정 원고와 origins.json이 있는 디렉터리")
     parser.add_argument("--replan", type=Path, help="재기획한 전권 원고와 검토 기록")
+    parser.add_argument("--concepts", type=Path, help="반복 조사와 개념 목차의 전권 검토 기록")
     parser.add_argument("--repo", type=Path, help="재기획 기록에 사용한 Git 저장소")
     parser.add_argument("--jobs", type=int, choices=range(1, 5), default=1)
     args = parser.parse_args()
-    if bool(args.replan) != bool(args.repo):
-        parser.error("--replan과 --repo를 함께 지정하세요.")
+    if bool(args.replan or args.concepts) != bool(args.repo):
+        parser.error("--replan 또는 --concepts와 --repo를 함께 지정하세요.")
     cfg, review = (load(p, require_explicit_cli=True) for p in (args.config, args.review_config))
     if (args.config.resolve() == args.review_config.resolve()
             or any(a.kind != "cli" for a in (cfg.agent, review.agent)) or cfg.site.require_approval):
@@ -212,6 +235,8 @@ def main():
         parser.error("기존 사이트 밖에 새 출력 경로를 지정하세요.")
     if any(args.translations.resolve().is_relative_to(root.resolve()) for root in (args.site, args.out)):
         parser.error("번역과 검토 기록은 공개 사이트 밖에 저장하세요.")
+    if args.concepts:
+        return publish_concepts(args, cfg, review)
     ko = articles(args.book, args.commit, cfg.visuals.max_nodes)
     origins = references = None
     if args.origins is not None:

@@ -105,6 +105,28 @@ uv run python -m sdd.design_study.replan --config examples/libcamera/sdd.yaml --
 
 완료한 판에는 `book.md`, `navigation.json`, `replan.json`이 생깁니다. 아래 발행 명령에 `--repo ../libcamera --replan build/replan-01 --origins build/origins-01`을 추가하세요. `--navigation`에는 처음 사용한 목차를 그대로 지정합니다. 발행 시 고정한 소스와 검토 기록으로 편집 과정을 재현해 새 목차와 원고를 확인합니다. 발행 없이 원고만 만들 때는 재기획에서 `--navigation`을 생략할 수 있습니다.
 
+## 여러 문제를 다시 찾고 설계 개념 중심으로 전권 편집하기
+
+완성한 책의 원고와 목차를 기준으로 시작합니다. 아래 예의 `--origins`와 `--replan`은 기존 판에 두 단계를 적용했을 때만 사용합니다. 기본 독자판의 원래 목차는 `--navigation`으로 지정하세요. 소스·검토 기록을 담는 출력은 공개 사이트 밖에 두세요.
+
+```sh
+uv run python -m sdd.design_study.concept_volume --config examples/libcamera/sdd.yaml --review-config examples/libcamera/studies/review.yaml --repo ../libcamera --book build/book-edited --navigation examples/libcamera/config/design-book.yaml --origins build/origins-01 --replan build/replan-01 --commit 8b48f906ecdd66c3e00b24394856163a17320510 --rounds 2 --width 2 --jobs 2 --out build/concept-01
+```
+
+기준 원고를 원래 커밋에서 재현합니다. 대상이 후속 커밋이면 변경 파일과 패치 전체를 개요 및 본문과 독립 대조합니다. 제외 경로, 민감한 자료, 입력 한도 초과, 설명이 무효화된 경우에는 재사용을 중단합니다. 원고의 전제가 바뀌었다면 새 소스에서 해당 기초 원고부터 다시 생성하세요.
+
+1. 각 회차에서 현재 목차를 설계 문서·변경 이력·기존 범위 밖의 소스 표본과 비교합니다. 우선순위가 높은 후보부터 서로 다른 장에 최대 `--width`개를 배정합니다. `round-*/selection.json`에 선택하지 않은 후보도 남습니다. 각 회차의 표본·선별 이력과 실제로 읽은 구간은 구별하세요.
+2. 각 문제에 대해 최대 세 번 검색하고 원래 장으로 충분하거나 근거가 부족하면 보류합니다. 직접 인용과 그림을 검증하고 독립 심사를 통과한 사례만 다음 회차의 책에 반영합니다. `--jobs`는 병렬 실행 수입니다. 후보가 없거나 `--rounds`에 이르면 멈춥니다. 기본값은 두 회차에 두 문제씩이며 최대 여섯 회차에 네 문제씩입니다.
+3. 장 주소와 그룹을 유지하며 그룹 내 장 순서와 장 안의 절 순서를 다시 기획합니다. 한영 메뉴, 장과 절 제목은 설계 개념으로 구분하고 문제 상황은 본문에서 설명합니다. 도입을 고친 경우에는 교정 전후와 사례를 전권 검토자가 대조합니다. 미해결 지적이 있으면 다시 편집합니다.
+
+`--phase discover`는 첫 후보 선정까지, `--phase cases`는 반복 조사 및 사례 심사까지 실행합니다. 이어서 같은 입력·출력으로 기본 실행하면 일치하는 CLI 기록을 검증해 이어갑니다. 입력을 바꿀 때는 새 출력 경로를 사용하세요. 승인된 편집 결과는 `volume.json`, `navigation.json`, `pages.json`, `book.md`입니다. CLI 자동 검토와 사람 승인은 별개입니다.
+
+발행 예시는 아래와 같습니다. 편집본을 재현해 승인된 결과와 일치할 때만 번역과 사이트 생성을 진행합니다.
+
+```sh
+uv run --extra pdf python -m sdd.design_study.publish_book --config examples/libcamera/sdd.yaml --review-config examples/libcamera/studies/review.yaml --repo ../libcamera --book build/book-edited --navigation examples/libcamera/config/design-book.yaml --origins build/origins-01 --replan build/replan-01 --commit 8b48f906ecdd66c3e00b24394856163a17320510 --concepts build/concept-01 --site ../libcamera-sdd/docs --translations build/concept-en --jobs 4 --out build/concept-site
+```
+
 ## 검토한 설계서로 기존 사이트 본문 교체하기
 
 아래 예에서 `../libcamera-sdd/docs`는 기존 매니페스트와 로컬 Mermaid가 있는 공개 독자판입니다. `build/book-edited`에는 위에서 `--edit`로 완성한 전권과 검토 기록이 필요합니다. PDF를 사용하면 Playwright Chromium도 준비하세요.

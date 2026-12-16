@@ -74,6 +74,30 @@ def test_previous_material_is_excluded_and_empty_result_allowed(context):
     assert survey(*context, ask, [DOC]) == []
 
 
+def test_previous_history_does_not_consume_selection_budget(context):
+    args = context[0]
+    prior = dict(DOC, file="history/" + args.commit)
+    survey(*context, lambda *_: {"problems": []}, [prior])
+    report = json.loads((args.out / "history.json").read_bytes())
+    assert not report["selected"]
+    assert report["skipped"][prior["file"]] == "previously selected"
+
+
+def test_samples_rotate_by_round_even_when_two_questions_selected(context, monkeypatch):
+    from sdd.design_study import problem_survey
+    args = context[0]
+    args.round_index = 1
+    offsets = []
+    original = problem_survey._sample
+
+    def sample(repo, exclude, known, offset):
+        offsets.append(offset)
+        return original(repo, exclude, known, offset)
+    monkeypatch.setattr(problem_survey, "_sample", sample)
+    survey(*context, lambda *_: {"problems": []}, [DOC, SOURCE])
+    assert offsets == [1]
+
+
 @pytest.mark.parametrize("case", ["quote", "anchor", "history", "repeat", "previous", "limit"])
 def test_invalid_candidates(context, case):
     bad = {"quote": [dict(DOC, quote="made up")], "anchor": [dict(DOC, anchor="index.md")],

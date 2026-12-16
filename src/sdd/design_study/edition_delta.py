@@ -58,6 +58,14 @@ def _changes(repo, base, head, exclude):
     return changes
 
 
+def _matches_change(patch, quote):
+    header, marker, hunks = patch.partition("\n@@")
+    if not marker:
+        return quote.startswith(("old mode ", "new mode ")) and quote in header.splitlines()
+    return any(quote == line[1:] or (len(quote.strip()) >= 2 and quote in line[1:])
+               for line in hunks.splitlines() if line.startswith(("+", "-")))
+
+
 def check_delta(args, cfg, base_commit, ko, ask):
     if not all(isinstance(c, str) and _HASH.fullmatch(c) for c in (base_commit, args.commit)):
         raise ValueError("원고와 소스의 전체 커밋 해시가 필요합니다.")
@@ -74,17 +82,17 @@ def check_delta(args, cfg, base_commit, ko, ask):
                      issues=dict(type="array", items=_TEXT), rationale=_TEXT)
     payload = dict(base_commit=base_commit, source_commit=args.commit, changes=changes,
                    order=list(ko), articles=ko)
-    verdict = ask(_SYSTEM, payload, schema)
+    system = _SYSTEM
+    if any("\nold mode " in c["diff"] and "\n@@" not in c["diff"] for c in changes.values()):
+        system += "\n권한만 바뀐 파일은 diff의 new mode 줄 전체를 그대로 인용하세요."
+    verdict = ask(system, payload, schema)
     validate_original(json.dumps(verdict), schema)
     if verdict["coverage"] != list(ko):
         raise ValueError("개요와 전권의 검토 순서를 확인하세요.")
     if {row["file"] for row in verdict["evidence"]} != set(changes):
         raise ValueError("변경 파일의 근거가 누락됐습니다.")
     for row in verdict["evidence"]:
-        patch = changes[row["file"]]["diff"]
-        lines = patch.partition("\n@@")[2].splitlines()
-        quote = row["quote"]
-        if len(quote.strip()) < 2 or not any(quote in line[1:] for line in lines if line.startswith(("+", "-"))):
+        if not _matches_change(changes[row["file"]]["diff"], row["quote"]):
             raise ValueError("인용한 근거가 실제 변경 줄에 없습니다.")
     if verdict["issues"]:
         raise ValueError("새 커밋에서 기존 원고를 재사용할 수 없습니다. " + " ".join(verdict["issues"]))

@@ -73,9 +73,13 @@ _ASSESS_SCHEMA = _record(status=dict(type="string", enum=["ready", "search", "co
                          reason=_TEXT, terms=dict(_TERMS, minItems=0))
 
 
-def investigate(args, cfg, problem, article, ask_at):
+class IncompleteEvidence(ValueError):
+    """A particular question cannot yet justify a new section."""
+
+
+def investigate(args, cfg, problem, article, ask_at, *, seed=None):
     from .problem_search import scan
-    records, prior, terms = {}, None, problem["terms"]
+    records, prior, terms = dict(seed or {}), None, problem["terms"]
     for i, budget in enumerate((42000, 11000, 7000), 1):
         folder = args.out / f"search-{i}"
         if not getattr(args, "verify", False):
@@ -88,7 +92,7 @@ def investigate(args, cfg, problem, article, ask_at):
         for name, text in found.items():
             records[name] = records[name] + "\n…\n" + text if name in records else text
         if not found:
-            raise ValueError("조사 가능한 추가 구간이 없습니다. 기존 원고를 유지합니다.")
+            raise IncompleteEvidence("조사 가능한 추가 구간이 없습니다. 기존 원고를 유지합니다.")
         payload = dict(problem=problem, existing=article, records=records, remaining_rounds=3-i)
         result = ask_at(folder)(_ASSESS, payload, _ASSESS_SCHEMA)
         validate_original(json.dumps(result), _ASSESS_SCHEMA)
@@ -97,6 +101,6 @@ def investigate(args, cfg, problem, article, ask_at):
             _pin(args, args.out / "records.json", records)
             return records
         if result["status"] != "search" or len(result["terms"]) < 2:
-            raise ValueError("기존 원고 유지. " + result["reason"])
+            raise IncompleteEvidence(result["status"] + " 기존 원고 유지. " + result["reason"])
         prior, terms = report, result["terms"]
-    raise ValueError("세 차례 추가 조사 후에도 근거가 부족합니다. " + result["reason"])
+    raise IncompleteEvidence("세 차례 추가 조사 후에도 근거가 부족합니다. " + result["reason"])

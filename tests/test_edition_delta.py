@@ -3,7 +3,7 @@ from types import SimpleNamespace as NS
 
 import pytest
 
-from sdd.design_study.edition_delta import check_delta
+from sdd.design_study.edition_delta import _matches_change, check_delta
 
 
 BOOK = {"index.md": "# Overview", "chapter-01.md": "# Scheduling"}
@@ -16,9 +16,11 @@ def edition(tmp_path):
 
     git("init", "-q")
 
-    def commit(text):
+    def commit(text, *, executable=False):
         (tmp_path / "src.cpp").write_text(text)
         git("add", "src.cpp")
+        if executable:
+            git("update-index", "--chmod=+x", "src.cpp")
         git("-c", "user.name=Test", "-c", "user.email=test@example.org",
             "commit", "-qm", "change")
         return git("rev-parse", "HEAD")
@@ -67,3 +69,26 @@ def test_delta_rejects_unsafe_input_before_review(edition):
     args.commit = commit("x" * 160000)
     with pytest.raises(ValueError, match="한도"):
         check_delta(args, cfg, base, BOOK, None)
+
+
+def test_single_character_must_match_whole_changed_line():
+    patch = "diff --git a/x b/x\n@@ -1 +1 @@\n-0\n+10\n"
+    assert _matches_change(patch, "0")
+    assert not _matches_change(patch, "1")
+
+
+@pytest.mark.parametrize("mode_only", [False, True])
+def test_delta_mode_or_single_character_evidence(edition, mode_only):
+    args, cfg, _, commit = edition
+    base = commit("0\n")
+    args.commit = commit("0\n" if mode_only else "1\n", executable=True)
+    evidence = dict(file="src.cpp", quote="new mode 100755" if mode_only else "1")
+
+    def ask(system, payload, schema):
+        assert ("new mode" in system) == mode_only
+        return dict(coverage=list(BOOK), evidence=[evidence], issues=[], rationale="Checked")
+
+    assert check_delta(args, cfg, base, BOOK, ask)["changed"] == ["src.cpp"]
+    evidence["quote"] = "100755" if mode_only else "new mode 100755"
+    with pytest.raises(ValueError, match="근거"):
+        check_delta(args, cfg, base, BOOK, ask)
