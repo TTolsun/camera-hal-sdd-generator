@@ -50,7 +50,7 @@ _TEXT = dict(type="string", pattern=r"\S", maxLength=900)
 _VERDICT = _record(issues=dict(type="array", items=_TEXT, maxItems=10), rationale=_TEXT)
 
 
-def _schema(records, limit):
+def _schema(records, limit, *, evidence_limit=8):
     if not records or any(not isinstance(v, str) or not v.strip() for pair in records.items() for v in pair):
         raise ValueError("사례의 근거 파일과 발췌가 필요합니다.")
     if type(limit) is not int or limit < 1:
@@ -63,7 +63,7 @@ def _schema(records, limit):
         nodes=dict(type="array", items=_TEXT, maxItems=limit),
         edges=dict(type="array", items=_EDGE, maxItems=limit * 2),
         visual_reason=_TEXT,
-        evidence=dict(type="array", minItems=1, maxItems=8, uniqueItems=True, items=citation),
+        evidence=dict(type="array", minItems=1, maxItems=evidence_limit, uniqueItems=True, items=citation),
     )
     return _record(sections=dict(type="array", minItems=2, maxItems=4, items=section))
 
@@ -78,7 +78,7 @@ def _prose(value):
 
 def render(draft, records, limit):
     """Recheck archived drafts too. Keep evidence and editorial notes out of the article."""
-    validate_original(json.dumps(draft), _schema(records, limit))
+    validate_original(json.dumps(draft), _schema(records, limit, evidence_limit=24))
     blocks, headings, cited = [], set(), {}
     for section in draft["sections"]:
         heading = _prose(section["heading"])

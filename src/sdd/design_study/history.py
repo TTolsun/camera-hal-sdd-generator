@@ -36,7 +36,7 @@ def _score(message, terms):
             + min(3, len(body) // 140) - 24 * bool(_COSMETIC.search(subject)))
 
 
-def discover(repo, commit, paths, terms, exclude, budget):
+def discover(repo, commit, paths, terms, exclude, budget, *, previous=()):
     """Return historical messages and line counts, never evidence of present behavior."""
     if (not isinstance(commit, str) or not _HASH.fullmatch(commit)
             or type(budget) is not int or budget < 0):
@@ -120,6 +120,9 @@ def discover(repo, commit, paths, terms, exclude, budget):
 
     excerpts = {}
     for score, sha, message, changes in sorted(candidates, key=lambda row: -row[0]):
+        if "history/" + sha in previous:
+            skipped["history/" + sha] = "previously selected"
+            continue
         if score < 0 or budget < 100:
             break
         summary = "\n".join(changes[:4]) + "\n\n"
