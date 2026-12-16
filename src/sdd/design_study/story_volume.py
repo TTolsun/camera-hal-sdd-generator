@@ -25,14 +25,26 @@ def chapter(args, cfg, review, name, original, context, root):
     draft = None
     source = original
     figures = []
-    for i in range(1, 7):
+    for i in range(1, 10):
         directory = root / name / f"pass-{i}"
         hints = dict(context, feedback=feedback, previous_draft=draft)
         try:
             if figures:
-                source = repair_figures(source, figures, cfg.visuals.max_nodes,
-                                        archived(cfg.agent, directory / "figures", verify=args.verify))
+                draw = archived(cfg.agent, directory / "figures", verify=args.verify)
+
+                def illustrate(system, payload, schema):
+                    if i > 6:
+                        system += ("\n최초 검토본 original의 그림도 근거입니다. 이전 교정 중 빠진 관계를 "
+                                   "최초 그림과 본문으로 확인하고 지적된 관계만 고치세요. 기존 그림을 "
+                                   "그대로 돌려주지 마세요. review는 이전 시도의 오류입니다.")
+                        payload = dict(payload, original=original, review=feedback)
+                    return draw(system, payload, schema)
+
+                source = repair_figures(source, figures, cfg.visuals.max_nodes, illustrate)
                 figures = []
+            if i > 6:
+                hints["repair"] = ("직전 오류를 우선 해결하세요. 각 절마다 prose 블록 수와 slots 배열 "
+                                   "길이가 정확히 일치해야 합니다. 한 슬롯에 문단을 여럿 넣어도 됩니다.")
             writer = archived(cfg.agent, directory / "write", verify=args.verify)
             draft = rewrite_chapter(source, hints, lambda system, payload, schema:
                                     writer(system + "\n" + style, payload, schema))
@@ -46,6 +58,20 @@ def chapter(args, cfg, review, name, original, context, root):
     raise ValueError(f"{name} 재집필 검토 실패. {str(feedback)[:700]}")
 
 
+def reading_order(args, cfg, pages):
+    correction = ""
+    for attempt in range(1, 4):
+        folder = "order" if attempt == 1 else f"order-{attempt}"
+        ask = archived(cfg.agent, args.stories / folder, verify=args.verify)
+        try:
+            return plan(pages, lambda system, payload, schema:
+                        ask(system + correction, payload, schema))
+        except ValueError as exc:
+            if attempt == 3:
+                raise
+            correction = f"\n직전 배치 오류를 고치세요. {exc}"
+
+
 def run(args, cfg, review):
     pages, refs = concept_volume.publication(args, cfg, review)
     root = args.stories
@@ -54,7 +80,7 @@ def run(args, cfg, review):
     _pin(args, root / "baseline.json", dict(edition=identity, volume=digest(args.concepts / "volume.json")))
     outline = {name: [s for s in text.splitlines() if s.startswith(("# ", "## "))]
                for name, text in pages.items()}
-    orders = plan(pages, archived(cfg.agent, root / "order", verify=args.verify))
+    orders = reading_order(args, cfg, pages)
     _pin(args, root / "orders.json", orders)
 
     def write(name):

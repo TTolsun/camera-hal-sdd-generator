@@ -55,3 +55,13 @@ def test_enforce_selected_reading_order():
     response = [_section("1", "도입", "결론"), _section("2", "원인")]
     with pytest.raises(ValueError, match="편집 순서"):
         rewrite_chapter(PAGE, {"reading_order": {"order": [2, 1]}}, lambda *_: dict(sections=response))
+
+
+def test_bounded_repair_maps_required_prose_keys_around_fixed_diagrams():
+    def ask(system, payload, schema):
+        assert list(payload["keys_in_reading_order"]) == ["2", "1"]
+        return dict(section_2_block_1=["등록을 요청합니다."], section_1_block_1=["제출을 시작합니다."],
+                    section_1_block_3=["실행 중인지 확인합니다."])
+
+    result = rewrite_chapter(PAGE, {"reading_order": {"order": [2, 1]}, "repair": True}, ask)
+    assert result.index("등록을 요청") < result.index("제출을 시작") < result.index(FIGURE) < result.index("실행 중인지")

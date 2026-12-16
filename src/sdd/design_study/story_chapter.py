@@ -90,7 +90,23 @@ def rewrite_chapter(markdown: str, context: dict, ask) -> str:
     if any(word in markdown for word in PREVIEW.alternatives):
         system += ("\n원문의 미리보기·프리뷰가 카메라 실시간 영상이라면 첫 설명에 Preview를 명시하세요. "
                    "쉬운 말로 풀어 쓰면서 이 이름을 생략하지 마세요. 해당 API 식별자는 그대로 두세요.")
-    result = ask(system, dict(title=title, context=context, sections=parts), schema)
+    payload = dict(title=title, context=context, sections=parts)
+    if context.get("repair") and "reading_order" in context:
+        # Keep the approved order local when a long chapter repeatedly loses
+        # paragraph boundaries. Each prose block now has its own required key.
+        ids = (["intro"] if "intro" in parts else []) + [str(n) for n in context["reading_order"]["order"]]
+        keys = {key: [f"section_{key}_block_{i}" for i, block in enumerate(parts[key]["blocks"], 1)
+                      if "prose" in block] for key in ids}
+        fields = _record(**{field: slot for names in keys.values() for field in names})
+        system += ("\n이번 교정은 sections와 slots 배열 대신 지정한 키마다 문단 배열을 쓰세요. "
+                   "section은 절 id, block은 fixed도 포함해 1부터 센 블록 번호입니다. "
+                   "각 prose 블록을 개별 집필하되 전권 편집 순서에 따라 연결하세요.")
+        payload["keys_in_reading_order"] = keys
+        response = ask(system, payload, fields)
+        validate_original(json.dumps(response), fields)
+        result = dict(sections=[dict(id=key, slots=[response[field] for field in keys[key]]) for key in ids])
+    else:
+        result = ask(system, payload, schema)
     validate_original(json.dumps(result), schema)
     ids = [row["id"] for row in result["sections"]]
     if set(ids) != set(parts) or ("intro" in parts and ids[0] != "intro"):

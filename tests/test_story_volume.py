@@ -146,3 +146,22 @@ def test_failed_figure_is_repaired_and_rechecked_against_original(tmp_path, monk
     result = sv.chapter(NS(verify=False), cfg, cfg, "a.md", "old", {}, tmp_path)
     assert result == "repaired prose"
     assert seen == [("old", "old prose"), ("old", "repaired prose")]
+
+
+def test_invalid_archived_order_gets_fresh_attempt_on_replay(tmp_path, monkeypatch):
+    pages = {"index.md": "# Book", "a.md": "# A\n\n## Input\n\nBody"}
+    attempts = []
+
+    def archive(agent, directory, verify):
+        def ask(system, payload, schema):
+            attempts.append((directory.name, verify))
+            if directory.name == "order":
+                return dict(orders=[dict(page="a.md", order=[1, 1], reason="duplicate")])
+            assert "직전 배치 오류" in system
+            return dict(orders=[])
+        return ask
+
+    monkeypatch.setattr(sv, "archived", archive)
+    for verify in (False, True):
+        assert sv.reading_order(NS(stories=tmp_path, verify=verify), NS(agent="a"), pages) == {}
+    assert attempts == [(folder, mode) for mode in (False, True) for folder in ("order", "order-2")]
