@@ -18,9 +18,9 @@ def test_writer_selects_exact_source_lines_and_judge_sees_original(tmp_path):
 
     def ask(system, payload, output):
         assert payload["records"]["second.cpp"] == "3   another line"
-        assert output != schema
+        assert output["properties"]["sections"]["items"]["properties"]["evidence"]["maxItems"] == 24
         return answer
-    factory = case_cycle.indexed(lambda *_: ask)
+    factory = case_cycle.indexed(lambda *_: ask, 24)
     draft = factory(None, tmp_path / "generation")("write", {"records": source}, schema)
     assert draft["sections"][0]["evidence"] == [
         dict(file="second.cpp", quote="another line"), dict(file="first.cpp", quote="last line")]

@@ -10,7 +10,7 @@ from .problems import IncompleteEvidence, _pin, investigate
 from .replanned_book import _compose
 
 
-def indexed(ask_at):
+def indexed(ask_at, evidence_limit=8):
     """Resolve numbered evidence to verbatim source lines before the independent review."""
     def factory(agent, folder):
         ask = ask_at(agent, folder)
@@ -33,6 +33,7 @@ def indexed(ask_at):
                 raise ValueError("인용 가능한 줄이 없습니다.")
             output = deepcopy(schema)
             evidence = output["properties"]["sections"]["items"]["properties"]["evidence"]
+            evidence["maxItems"] = evidence_limit
             evidence["items"] = _record(line=dict(type="integer", minimum=1, maximum=len(lines)))
             instruction = ("\n이번 집필에서 evidence는 file과 quote 대신 원문 앞의 전역 번호 line으로 지정하세요. "
                            "절마다 주장을 직접 지지하는 줄만 고르세요. 번호는 본문에 쓰지 마세요. "
@@ -67,7 +68,8 @@ def collect(args, cfg, review, ko, selected, records, ask_at):
             "기존 설명과 중복되지 않는 설계 선택을 두세 절로 이어 쓰세요. 첫 문단에서 구체적인 실패를 "
             "먼저 보여 주세요. 역사 기록의 동기와 현재 구현을 분리하고 발췌에 없는 타 기종 보장은 피하세요. "
             "인용은 한 줄 안에서 짧게, 연속된 단어를 원문 그대로 고르세요."))
-        text, cited, attempt, draft = _compose(local.out, cfg, review, problem, found, context, indexed(ask_at), None)
+        writer = indexed(ask_at, getattr(args, "evidence_lines", 8))
+        text, cited, attempt, draft = _compose(local.out, cfg, review, problem, found, context, writer, None)
         links = [name if name in seed else "source/" + name for name in cited]
         case = dict(question=problem["question"], owner=problem["anchor"], story=text)
         item = dict(problem=problem, status="accepted", attempt=attempt, links=links,

@@ -40,8 +40,10 @@ def baseline(args, cfg, review):
         ko, refs = replan.publication(base, cfg, review, ko, refs)
         nav = read(base.replan / "navigation.json")
         identity["replan"] = digest(base.replan / "replan.json")
-    _pin(args, args.out / "baseline.json", dict(inputs=identity, target=args.commit,
-                                                rounds=args.rounds, width=args.width))
+    options = dict(inputs=identity, target=args.commit, rounds=args.rounds, width=args.width)
+    if args.evidence_lines != 8:
+        options["evidence_lines"] = args.evidence_lines
+    _pin(args, args.out / "baseline.json", options)
     return base.commit, ko, nav, refs, paths
 
 
@@ -137,11 +139,12 @@ def finish(args, cfg, review, ko, nav, refs, ledger, cases, ask_at):
 def publication(args, cfg, review):
     record = read(args.concepts / "volume.json")
     rounds, width = (record["baseline"][key] for key in ("rounds", "width"))
+    lines = record["baseline"].get("evidence_lines", 8)
     if (record["source_commit"] != args.commit or type(rounds) is not int or type(width) is not int
-            or not 1 <= rounds <= 6 or not 1 <= width <= 4):
+            or not 1 <= rounds <= 6 or not 1 <= width <= 4 or type(lines) is not int or lines not in (8, 16, 24)):
         raise ValueError("전권 재구성 커밋과 조사 한도를 확인하세요.")
     return run(_options(args, verify=True, phase="write", out=args.concepts,
-                        rounds=rounds, width=width), cfg, review)
+                        rounds=rounds, width=width, evidence_lines=lines), cfg, review)
 
 
 def main():
@@ -154,6 +157,8 @@ def main():
     parser.add_argument("--jobs", type=int, choices=range(1, 5), default=2)
     parser.add_argument("--rounds", type=int, choices=range(1, 7), default=2)
     parser.add_argument("--width", type=int, choices=range(1, 5), default=2)
+    parser.add_argument("--evidence-lines", type=int, choices=(8, 16, 24),
+                        help="한 절에서 선택할 수 있는 근거 줄 수. 새 판 기본 24")
     parser.add_argument("--phase", choices=["discover", "cases", "write"], default="write")
     args = parser.parse_args()
     cfg, review = (load(p, require_explicit_cli=True) for p in (args.config, args.review_config))
@@ -162,6 +167,9 @@ def main():
     if any(args.out.resolve().is_relative_to(p.resolve()) for p in (args.book, args.origins, args.replan) if p):
         parser.error("기존 원고 밖에 새 출력 경로를 지정하세요.")
     args.out.mkdir(parents=True, exist_ok=True)
+    if args.evidence_lines is None:
+        existing = args.out / "baseline.json"
+        args.evidence_lines = read(existing).get("evidence_lines", 8) if existing.exists() else 24
     args.verify = (args.out / "volume.json").exists()
     run(args, cfg, review)
 

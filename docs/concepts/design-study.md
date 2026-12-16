@@ -121,6 +121,8 @@ uv run python -m sdd.design_study.concept_volume --config examples/libcamera/sdd
 
 `--phase discover`는 첫 후보 선정까지, `--phase cases`는 반복 조사 및 사례 심사까지 실행합니다. 이어서 같은 입력·출력으로 기본 실행하면 일치하는 CLI 기록을 검증해 이어갑니다. 입력을 바꿀 때는 새 출력 경로를 사용하세요. 승인된 편집 결과는 `volume.json`, `navigation.json`, `pages.json`, `book.md`입니다. CLI 자동 검토와 사람 승인은 별개입니다.
 
+집필자는 조사한 원문에서 각 주장과 그림을 뒷받침하는 줄을 선택합니다. 생성기는 선택한 번호를 실제 파일과 원문으로 복원해 별도 검토자에게 전달합니다. `--evidence-lines`는 절별 근거 줄 수의 상한입니다. 새 판은 24줄이며 8줄 또는 16줄로 제한할 수도 있습니다. 이어서 실행하면 기준판의 한도를 유지합니다.
+
 발행 예시는 아래와 같습니다. 편집본을 재현해 승인된 결과와 일치할 때만 번역과 사이트 생성을 진행합니다.
 
 ```sh
