@@ -75,7 +75,7 @@ def run(args, cfg, review):
     ask_at = partial(replan.archived, verify=args.verify)
     old, ko, nav, refs, paths = baseline(args, cfg, review)
     from .edition_delta import check_delta
-    delta = check_delta(args, cfg, old, ko, ask_at(review.agent, args.out / "delta"))
+    delta = check_delta(args, cfg, old, ko, ask_at(review.agent, args.out / "delta"), references=refs)
     _pin(args, args.out / "delta.json", delta)
     previous, cases, ledger = [], [], []
     for i in range(1, args.rounds + 1):

@@ -15,7 +15,7 @@ def test_rounds_read_updated_volume_and_replay(tmp_path, monkeypatch):
     problem = dict(question="Why?", anchor="chapter-01.md", file="example.cpp")
     save(tmp_path / "baseline.json", dict(rounds=3, width=1))
     monkeypatch.setattr(cv, "baseline", lambda *_: (args.commit, book.copy(), nav, {}, set()))
-    monkeypatch.setattr(edition_delta, "check_delta", lambda *_: {})
+    monkeypatch.setattr(edition_delta, "check_delta", lambda *_, **kw: {})
     calls = []
 
     def survey(local, cfg, ko, paths, ask, previous):

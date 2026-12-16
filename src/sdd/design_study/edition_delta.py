@@ -62,16 +62,22 @@ def _matches_change(patch, quote):
     header, marker, hunks = patch.partition("\n@@")
     if not marker:
         return quote.startswith(("old mode ", "new mode ")) and quote in header.splitlines()
-    return any(quote == line[1:] or (len(quote.strip()) >= 2 and quote in line[1:])
+    return any(quote == line[1:] or (not line[1:].strip() and quote == line)
+               or (len(quote.strip()) >= 2 and quote in line[1:])
                for line in hunks.splitlines() if line.startswith(("+", "-")))
 
 
-def check_delta(args, cfg, base_commit, ko, ask):
+def check_delta(args, cfg, base_commit, ko, ask, *, references=None):
     if not all(isinstance(c, str) and _HASH.fullmatch(c) for c in (base_commit, args.commit)):
         raise ValueError("원고와 소스의 전체 커밋 해시가 필요합니다.")
     if base_commit == args.commit:
         return dict(changed=[], verdict=None)
     changes = _changes(args.repo, base_commit, args.commit, cfg.exclude)
+    for links in (references or {}).values():
+        for link in links:
+            kind, _, path = link.partition("/")
+            if kind in ("source", "design") and path in changes and changes[path]["source"] is None:
+                raise ValueError(f"새 커밋에서 기존 근거 경로가 삭제됐습니다. {path}")
     if not changes:
         return dict(changed=[], verdict=None)
     if "index.md" not in ko or len(ko) < 2:
@@ -83,6 +89,10 @@ def check_delta(args, cfg, base_commit, ko, ask):
     payload = dict(base_commit=base_commit, source_commit=args.commit, changes=changes,
                    order=list(ko), articles=ko)
     system = _SYSTEM
+    if any("\n@@" in c["diff"] and not any(line[1:].strip() for line in
+           c["diff"].partition("\n@@")[2].splitlines() if line.startswith(("+", "-")))
+           for c in changes.values()):
+        system += "\n빈 줄만 변경됐을 때는 앞의 +/- 표시를 포함해 해당 줄 전체를 인용하세요."
     if any("\nold mode " in c["diff"] and "\n@@" not in c["diff"] for c in changes.values()):
         system += "\n권한만 바뀐 파일은 diff의 new mode 줄 전체를 그대로 인용하세요."
     verdict = ask(system, payload, schema)

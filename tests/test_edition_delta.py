@@ -75,6 +75,19 @@ def test_single_character_must_match_whole_changed_line():
     patch = "diff --git a/x b/x\n@@ -1 +1 @@\n-0\n+10\n"
     assert _matches_change(patch, "0")
     assert not _matches_change(patch, "1")
+    assert _matches_change("header\n@@ -1 +1 @@\n+\n", "+")
+    assert _matches_change("header\n@@ -1 +1 @@\n-  \n", "-  ")
+
+
+def test_missing_reference_stops_before_review(edition):
+    args, cfg, base, _ = edition
+    subprocess.run(["git", "update-index", "--force-remove", "src.cpp"], cwd=args.repo, check=True)
+    subprocess.run(["git", "-c", "user.name=T", "-c", "user.email=t@example.org",
+                    "commit", "-qm", "remove"], cwd=args.repo, check=True)
+    args.commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=args.repo).decode().strip()
+    for kind in ("source", "design"):
+        with pytest.raises(ValueError, match="근거 경로"):
+            check_delta(args, cfg, base, BOOK, None, references={"x.html": [kind + "/src.cpp"]})
 
 
 @pytest.mark.parametrize("mode_only", [False, True])
