@@ -220,7 +220,8 @@ def main():
         if read(args.origins / "edition.json") != identity:
             raise ValueError("설계 결정 검토 시 사용한 원고·집필 규칙·제외 경로·설정을 확인하세요.")
         origins = digest(args.origins / "origins.json")
-        ko, references = load_volume(args.origins, ko, args.commit, cfg.visuals.max_nodes)
+        options = {"by_section": True} if args.replan else {}
+        ko, references = load_volume(args.origins, ko, args.commit, cfg.visuals.max_nodes, **options)
     navigation, replan = args.navigation, None
     manuscript = digest(args.book / "book.md")
     if args.replan:

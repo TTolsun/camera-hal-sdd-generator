@@ -50,7 +50,7 @@ def references(plan, refs, cited):
             if section == "story":
                 items.extend("source/" + p for p in cited)
             else:
-                items.extend(refs.get(f"chapter-{int(section.split('.')[0]):02}.html", []))
+                items.extend(refs.get(section, []))
         result[row["path"]] = list(dict.fromkeys(items))
     return result
 
@@ -59,12 +59,17 @@ def _compose(root, cfg, review, problem, records, context, ask_at, revision):
     style = style_rules((cfg.style_dir / "README.md").read_text(encoding="utf-8"))
     limit = cfg.visuals.max_nodes
     feedback = dict(revision=revision)
-    for i in range(1, 7):
+    last_review = None
+    # Reserve three focused repairs for a case that repeatedly failed validation.
+    for i in range(1, 10):
         folder = root / f"draft-{i}"
         generate = ask_at(cfg.agent, folder / "generation")
+        candidate = None
 
         def ask(system, payload, schema):
-            return generate(system + "\n" + style, payload, schema)
+            nonlocal candidate
+            candidate = generate(system + "\n" + style, payload, schema)
+            return candidate
 
         try:
             draft = problem_story.write(problem, records, context, limit, ask, feedback)
@@ -74,12 +79,17 @@ def _compose(root, cfg, review, problem, records, context, ask_at, revision):
                 raise
             feedback = dict(revision=revision, error=str(exc)[:600],
                             instruction="인용은 실제 원문 한 줄의 일부를 짧게 복사하세요.")
+            if i >= 6 and candidate:
+                feedback.update(previous=candidate, last_review=last_review,
+                                instruction="직전 초안의 잘못된 인용은 원문 한 줄의 짧은 연속 구절로 바꾸세요. "
+                                "줄바꿈, 공백, 철자를 확인하고 이전 검토의 지적도 유지하세요.")
             continue
         judge = ask_at(review.agent, folder / "review")
         verdict = problem_story.review(problem, records, context, draft, text, judge)
         if not verdict["issues"]:
             return text, cited, i, draft
-        feedback = dict(revision=revision, issues=verdict["issues"], previous=draft)
+        last_review = verdict["issues"]
+        feedback = dict(revision=revision, issues=last_review, previous=draft)
     raise ValueError(f"신규 설계 사례 검토 실패. {folder}")
 
 

@@ -19,7 +19,7 @@ from .problems import _pin, discover, investigate
 
 def archived(agent, root, *, verify=False):
     """Reuse complete validated responses only with an identical prompt and pinned edition."""
-    def ask(system, payload, schema):
+    def invoke(system, payload, schema):
         request = dict(system=system, payload=payload, schema=schema)
         i = 1
         while (folder := root / f"call-{i}").exists():
@@ -42,6 +42,13 @@ def archived(agent, root, *, verify=False):
         validate_original(json.dumps(result), schema)
         save(folder / "accepted.json", result)
         return result
+
+    def ask(system, payload, schema):
+        try:
+            return invoke(system, payload, schema)
+        except ValueError as exc:
+            # A failed call has no replayable response. Only retry editorial errors.
+            raise RuntimeError(f"CLI 응답 또는 기록 검증 실패. {root}: {exc}") from exc
     return ask
 
 
@@ -119,7 +126,7 @@ def main():
     if args.origins:
         if read(args.origins / "edition.json") != base["edition"]:
             parser.error("설계 배경 검토판과 현재 설정이 다릅니다.")
-        ko, refs = load_volume(args.origins, ko, args.commit, cfg.visuals.max_nodes)
+        ko, refs = load_volume(args.origins, ko, args.commit, cfg.visuals.max_nodes, by_section=True)
     run(args, cfg, review, ko, refs, paths, verify=(args.out / "replan.json").exists()
         and args.phase == "write")
 
