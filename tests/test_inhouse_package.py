@@ -49,6 +49,9 @@ def kit_repo(tmp_path):
         "examples/libcamera/validation/run/model/repeat/response.md": "HISTORICAL RAW",
         "examples/libcamera/validation/run/result.json": "{}",
         "docs/libcamera/records/old/run.zip": "HISTORICAL ARCHIVE",
+        "examples/libcamera/runtime/host.log": "RUNTIME LOG",
+        "examples/libcamera/validation/run/evidence.tar.gz": "MODEL TRANSCRIPT",
+        "examples/libcamera/validation/run/reader.ZIP": "READER ARCHIVE",
         "docs/inhouse/records/old/log.txt": "HISTORICAL LOG",
         "docs/inhouse/history.md": "[log](records/old/log.txt) [archive](../libcamera/records/old/run.zip)",
     }
@@ -78,6 +81,7 @@ def test_package_is_committed_allowlisted_deterministic_and_relocatable(kit_repo
         names = archive.namelist()
         assert all(n.startswith(builder.PREFIX) for n in names)
         assert not any("/records/old/" in name for name in names)
+        assert not any(name.lower().endswith((".tar.gz", ".zip", ".log")) for name in names)
         history = archive.read(builder.PREFIX + "docs/inhouse/history.md").decode()
         for record in ("inhouse/records/old/log.txt", "libcamera/records/old/run.zip"):
             assert f"{builder.PUBLIC_REPO}/blob/{info['source_commit']}/docs/{record}" in history

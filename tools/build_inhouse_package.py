@@ -41,6 +41,9 @@ def selected(name):
         # Evidence archives can contain raw CLI transcripts and workstation paths.
         # Keep them in Git and let pin_excluded_links point at the original revision.
         return False
+    if name.startswith("examples/") and name.lower().endswith(
+            (".log", ".zip", ".tar", ".tgz", ".tar.gz", ".tar.xz", ".tar.bz2", ".7z")):
+        return False  # Shallow examples can also bundle raw execution traces.
     if name.startswith("examples/libcamera/validation/") and len(parts) > 5:
         return False  # historical raw model responses/prompts are not onboarding inputs
     return (name in ROOT_FILES or len(parts) > 1 and parts[0] in DIRECTORIES) and not any(
