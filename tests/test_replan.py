@@ -42,7 +42,7 @@ def test_new_reading_order_and_reference_sources():
         dict(path="chapter-02.html", sections=["2.1", "1.3"])])
     from sdd.design_study.origin_volume import section_links
     sources = section_links({"index.md": "", "chapter-01.md": "", "chapter-02.md": "## A\n## B"},
-                            {"chapter-02.html": ["history/old"]}, {"chapter-02": "B"})
+                            {"chapter-02.html": ["history/old"]}, {"chapter-02": " B "})
     refs = replanned_book.references(plan, sources, ["schema.yaml"])
     assert refs["chapter-02.html"] == []
     assert refs["chapter-03.html"] == ["history/old", "source/schema.yaml"]

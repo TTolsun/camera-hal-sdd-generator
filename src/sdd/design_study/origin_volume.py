@@ -78,9 +78,10 @@ def section_links(revised, refs, additions):
         if not (links := refs.get(stem + ".html")):
             continue
         headings = [line[3:] for line in revised[name].splitlines() if line.startswith("## ")]
-        if headings.count(additions[stem]) != 1:
+        heading = additions[stem].strip()
+        if headings.count(heading) != 1:
             raise ValueError("설계 배경의 근거를 연결할 절이 불분명합니다.")
-        result[f"{i}.{headings.index(additions[stem])+1}"] = links
+        result[f"{i}.{headings.index(heading)+1}"] = links
     return result
 
 
