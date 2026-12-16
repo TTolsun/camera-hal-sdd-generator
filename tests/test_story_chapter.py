@@ -49,3 +49,9 @@ def test_rewrite_index_keeps_structural_blocks():
 def test_rejects_incomplete_rewrite_or_structure_change(bad):
     with pytest.raises(ValueError):
         rewrite_chapter(PAGE, {}, lambda *_: dict(sections=[_section("1", "변경합니다.", "제출합니다."), bad]))
+
+
+def test_enforce_selected_reading_order():
+    response = [_section("1", "도입", "결론"), _section("2", "원인")]
+    with pytest.raises(ValueError, match="편집 순서"):
+        rewrite_chapter(PAGE, {"reading_order": {"order": [2, 1]}}, lambda *_: dict(sections=response))

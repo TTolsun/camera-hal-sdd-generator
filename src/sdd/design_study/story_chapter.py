@@ -5,7 +5,7 @@ import re
 from ..cli_schema import validate_original
 from .analysis import _record
 from .bridges import _plain
-from .camera_writing import CAMERA_WRITING
+from .camera_writing import CAMERA_WRITING, PREVIEW
 from .restructure import _sections
 
 
@@ -83,11 +83,22 @@ def rewrite_chapter(markdown: str, context: dict, ask) -> str:
     slot = dict(type="array", items=paragraph, minItems=1)
     section = _record(id=dict(type="string", enum=list(parts)), slots=dict(type="array", items=slot))
     schema = _record(sections=dict(type="array", items=section, minItems=len(parts), maxItems=len(parts)))
-    result = ask(_SYSTEM + "\n" + CAMERA_WRITING, dict(title=title, context=context, sections=parts), schema)
+    system = _SYSTEM + "\n" + CAMERA_WRITING
+    if "reading_order" in context:
+        system += ("\n전권 편집에서 정한 context.reading_order.order 번호 순서대로 절을 배치하세요. "
+                   "도입이 있으면 그 앞에 둡니다. reason을 참고해 앞뒤 문단의 흐름도 다시 쓰세요.")
+    if any(word in markdown for word in PREVIEW.alternatives):
+        system += ("\n원문의 미리보기·프리뷰가 카메라 실시간 영상이라면 첫 설명에 Preview를 명시하세요. "
+                   "쉬운 말로 풀어 쓰면서 이 이름을 생략하지 마세요. 해당 API 식별자는 그대로 두세요.")
+    result = ask(system, dict(title=title, context=context, sections=parts), schema)
     validate_original(json.dumps(result), schema)
     ids = [row["id"] for row in result["sections"]]
     if set(ids) != set(parts) or ("intro" in parts and ids[0] != "intro"):
         raise ValueError("도입부를 먼저 두고 모든 절을 한 번씩 배치하세요.")
+    if "reading_order" in context:
+        required = [str(n) for n in context["reading_order"]["order"]]
+        if [key for key in ids if key != "intro"] != required:
+            raise ValueError(f"전권 편집 순서를 지키세요. {required}")
     output = [title]
     for row in result["sections"]:
         part = parts[row["id"]]

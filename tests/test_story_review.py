@@ -59,3 +59,20 @@ def test_overview_includes_intro_diagram_and_table_section():
         return result
 
     assert review_chapter(page, page.replace("Intro", "Rewritten"), {}, ask) == []
+
+
+@pytest.mark.parametrize("term,live,accepted", [
+    ("Preview를 확인합니다.", True, True),
+    ("PreviewView를 확인합니다.", True, False),
+    ("화면에 표시할 영상입니다.", True, False),
+    ("문서 미리보기입니다.", False, True),
+])
+def test_camera_preference_depends_on_scope_and_preserves_identifier(term, live, accepted):
+    result = dict(verdict(), live_preview=live)
+
+    def ask(system, payload, schema):
+        assert "live_preview" in schema["required"]
+        return result
+
+    issues = review_chapter(ORIGINAL + "미리보기", REVISED + term, {}, ask)
+    assert (not issues) == accepted

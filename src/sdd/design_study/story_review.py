@@ -1,9 +1,10 @@
 """Review a rewritten chapter against its verified edition, including each illustration."""
 import json
+import re
 
 from ..cli_schema import validate_original
 from .analysis import _record
-from .camera_writing import CAMERA_WRITING
+from .camera_writing import CAMERA_WRITING, PREVIEW
 from .restructure import _sections
 
 
@@ -56,11 +57,21 @@ def review_chapter(original: str, rewritten: str, context: dict, ask) -> list[st
     schema = _record(sections=dict(type="array", items=section, minItems=len(headings), maxItems=len(headings)),
                      issues=dict(type="array", items=_TEXT), rationale=_TEXT)
     payload = dict(original=original, rewritten=rewritten, context=context, headings=headings)
-    verdict = ask(_SYSTEM + "\n" + CAMERA_WRITING, payload, schema)
+    system = _SYSTEM + "\n" + CAMERA_WRITING
+    check_preview = any(word in original or word in rewritten for word in PREVIEW.alternatives)
+    if check_preview:
+        schema = _record(**schema["properties"], live_preview=dict(type="boolean"))
+        system += ("\n원문의 미리보기·프리뷰가 실시간 카메라 영상을 가리키면 live_preview를 true로 쓰세요. "
+                   "문서·파일 미리보기만 있으면 false입니다. 각 문맥에서 선호 용어가 빠지거나 "
+                   "API 식별자가 바뀐 경우 issues에 적으세요.")
+    verdict = ask(system, payload, schema)
     validate_original(json.dumps(verdict), schema)
     if [row["heading"] for row in verdict["sections"]] != headings:
         raise ValueError("재집필한 절 순서와 검토 결과가 다릅니다.")
-    return verdict["issues"] + [
+    issues = list(verdict["issues"])
+    if check_preview and verdict["live_preview"] and not re.search(r"\bPreview(?![A-Za-z0-9_])", rewritten):
+        issues.append("실시간 카메라 영상을 설명하는 문장에 Preview를 명시하고 API 이름도 유지하세요.")
+    return issues + [
         f"{row['heading']} 그림 검토 필요. {row['reason']}"
         for row in verdict["sections"] if row["visual"] in ("missing", "uncertain")
     ]
