@@ -53,7 +53,7 @@ def _rank(name, text, terms, stems):
     return best
 
 
-def discover(repo, commit, paths, terms, exclude, budget):
+def discover(repo, commit, paths, terms, exclude, budget, *, survey=False):
     """Return exact snippets and half-open Unicode offsets into the pinned UTF-8 blobs."""
     if not re.fullmatch(r"[0-9a-f]{40}(?:[0-9a-f]{24})?", commit):
         raise ValueError("Expected a full commit hash")
@@ -90,7 +90,14 @@ def discover(repo, commit, paths, terms, exclude, budget):
                 skipped["binary_or_empty"].append(name)
                 continue
             report["examined"][name] = len(text)
-            score = _rank(name, text, keywords, stems)
+            if survey:
+                # Look for problems left out of the existing book. Do not require
+                # the old chapter's vocabulary to appear in an independent ADR.
+                signals = {m[0].casefold() for m in _REASONS.finditer(text)}
+                priority = 12 * bool(_DESIGN.search(name)) + len(signals)
+                score = (priority, 0) if priority else None
+            else:
+                score = _rank(name, text, keywords, stems)
             if score is None:
                 skipped["unrelated"].append(name)
                 continue
@@ -129,7 +136,7 @@ def discover(repo, commit, paths, terms, exclude, budget):
             skipped["budget"].append(name)
             continue
         text = git("cat-file", "blob", oid.decode("ascii")).decode("utf-8")
-        width = min(budget, len(text))
+        width = min(budget, len(text), 6000 if survey else len(text))
         start = max(0, min(center - width // 3, len(text) - width))
         end = start + width
         key = "design/" + name
