@@ -20,3 +20,13 @@ def test_standalone(tmp_path):
 def test_empty(tmp_path):
     with pytest.raises(ValueError):
         explore.inventory(tmp_path)
+
+def test_lookup(tmp_path):
+    (tmp_path / "a.cpp").write_text("// flush\nflush(); flush();\nflushExtra();")
+    (tmp_path / "b.cpp").write_bytes(b"\xff")
+    result = explore.locate(tmp_path, ["a.cpp", "b.cpp"], ["flush", "none"], 1)
+    assert result["matching_lines"] == {"flush": 2, "none": 0}
+    assert result["non_utf8"] == ["b.cpp"] and result["omitted"] == 1
+    assert result["hits"] == [dict(name="flush", file="a.cpp", line=1)]
+    with pytest.raises(ValueError):
+        explore.locate(tmp_path, [], ["a.*"], 1)
