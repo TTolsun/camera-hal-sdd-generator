@@ -1,0 +1,214 @@
+"""Read an existing LLM Wiki and named Git histories without changing their work trees."""
+import argparse
+from datetime import datetime, timezone
+import hashlib
+import json
+from pathlib import Path
+import re
+import subprocess
+import sys
+from types import SimpleNamespace
+import uuid
+
+import yaml
+
+from .automation import cron
+from .locking import locked
+from .state_io import save
+
+
+def git(root, *args, data=None):
+    result = subprocess.run(["git", "--no-replace-objects", *args], cwd=root,
+                            input=data, stdout=subprocess.PIPE, check=True)
+    return result.stdout.decode("utf8").rstrip("\n")
+
+
+def wiki_files(directory):
+    directory = directory.resolve(strict=True)
+    pages = {}
+    for path in sorted(directory.rglob("*.md")):
+        if path.is_symlink() or not path.resolve().is_relative_to(directory):
+            raise ValueError("Wiki 경로 밖의 문서는 읽을 수 없습니다.")
+        pages[path.relative_to(directory).as_posix()] = path.read_text(encoding="utf-8-sig")
+    if not pages:
+        raise ValueError("기존 LLM Wiki의 Markdown 디렉터리를 지정하세요.")
+    return pages
+
+
+def changes(base, config, previous):
+    pages = wiki_files(base / config["wiki"])
+    hashes = {k: hashlib.sha256(v.encode()).hexdigest() for k, v in pages.items()}
+    before = previous.get("wiki", {})
+    touched = sorted(k for k in hashes.keys() | before.keys() if hashes.get(k) != before.get(k))
+    pins, sources, logs = {}, {}, {}
+    repos = config["repositories"]
+    if not repos or previous and set(previous["pins"]) != set(repos):
+        raise ValueError("저장소 구성 변경 시 새 작업 경로를 지정하세요.")
+    for name, settings in sorted(repos.items()):
+        if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", name):
+            raise ValueError("저장소 이름이 올바르지 않습니다.")
+        path = (base / settings["path"]).resolve(strict=True)
+        ref = settings.get("ref", "refs/heads/develop")
+        if not ref.startswith(("refs/heads/", "refs/remotes/")):
+            raise ValueError("명시적인 브랜치 ref가 필요합니다.")
+        git(path, "check-ref-format", ref)
+        tip = git(path, "rev-parse", "--verify", ref + "^{commit}")
+        prior = previous.get("pins", {}).get(name)
+        if prior:
+            if not re.fullmatch("[0-9a-f]{40,64}", prior):
+                raise ValueError("기준 커밋이 유효하지 않습니다.")
+            git(path, "merge-base", "--is-ancestor", prior, tip)
+        interval = [prior + ".." + tip] if prior else ["--since-as-filter=7 days ago", tip]
+        logs[name] = dict(role=settings["role"], before=prior, after=tip,
+                          commits=git(path, "log", "--format=%H %s", *interval).splitlines(),
+                          paths=git(path, "log", "--format=", "--name-only", "-z", *interval).strip("\0").split("\0"))
+        logs[name]["paths"] = sorted(set(filter(None, logs[name]["paths"])))
+        pins[name], sources[name] = tip, path
+    return dict(pins=pins, wiki=hashes), pages, touched, sources, logs
+
+
+def snapshot(root, pins, sources):
+    """Compose a local bare tree with one subdirectory per immutable revision."""
+    root.mkdir()
+    git(root, "init", "--bare", "-q")
+    git(root, "config", "core.longpaths", "true")
+    entries = []
+    for name, tip in pins.items():
+        tree = git(sources[name], "rev-parse", tip + "^{tree}")
+        # Transfer only this tree. No checkout, remote helper or repository history.
+        import tempfile
+        with tempfile.TemporaryFile() as pack:
+            subprocess.run(["git", "--no-replace-objects", "pack-objects", "--revs", "--stdout"],
+                           cwd=sources[name], input=(tree + "\n").encode(), stdout=pack, check=True)
+            pack.seek(0)
+            subprocess.run(["git", "index-pack", "--stdin"], cwd=root, stdin=pack,
+                           stdout=subprocess.DEVNULL, check=True)
+        entries.append(f"040000 tree {tree}\t{name}\n")
+    tree = git(root, "mktree", data="".join(entries).encode())
+    return git(root, "-c", "user.name=Local SDD", "-c", "user.email=sdd@localhost",
+               "commit-tree", tree, "-m", json.dumps(pins, sort_keys=True))
+
+
+def context(pages, touched, logs, budget):
+    """Prefer recent changes and follow local wiki links. Record omissions."""
+    names = set(pages)
+    candidates = list(dict.fromkeys(["log.md", "index.md", *touched]))
+    subjects = []
+    for name, info in logs.items():
+        for commit in info["commits"]:
+            subjects.append(f"{name} {commit}")
+    for k, value in pages.items():
+        if any(c.split()[1][:10] in value for c in subjects):
+            candidates.append(k)
+    for k in list(candidates):
+        for link in re.findall(r"\[\[([^]|#]+)", pages.get(k, "")):
+            candidates.extend(p for p in sorted(names) if p == link + ".md" or Path(p).stem == link)
+    candidates.extend(sorted(names))
+    excerpts = {}
+    partial = []
+    available = budget // 2
+    for k in dict.fromkeys(candidates):
+        if k not in pages or available < 256:
+            continue
+        width = min(available, max(512, budget // 8))
+        text = pages[k]
+        excerpts[k] = text[-width:] if k.endswith("log.md") else text[:width]
+        if len(text) > width:
+            partial.append(k)
+        available -= len(excerpts[k]) + len(k)
+    payload = dict(wiki=excerpts, repositories={}, commits="\n".join(subjects)[:budget // 4])
+    for name, entry in logs.items():
+        payload["repositories"][name] = dict(role=entry["role"], paths=entry["paths"][:12])
+    return payload, dict(skipped=sorted(names - excerpts.keys()), partial=partial,
+                         deleted=sorted(set(touched) - names), commits=len(subjects),
+                         partial_history=len("\n".join(subjects)) > budget // 4)
+
+
+def verify_references(pages, repos, pins):
+    """Only explicit repo@sha citations are authoritative, never bare prose."""
+    references = {}
+    for path, text in pages.items():
+        for name, sha in re.findall(r"(?<![\w.-])([\w.-]+)@([0-9a-f]{7,64})\b", text):
+            if name not in repos:
+                continue
+            key = name + "@" + sha
+            if key not in references:
+                repo = repos[name]
+                full = git(repo, "rev-parse", "--verify", sha + "^{commit}")
+                git(repo, "merge-base", "--is-ancestor", full, pins[name])
+                references[key] = dict(commit=full, subject=git(repo, "show", "-s", "--format=%s", full),
+                                       paths=git(repo, "show", "--format=", "--name-only", full).splitlines(),
+                                       pages=[])
+            references[key]["pages"].append(path)
+    return references
+
+
+def update(path):
+    from .design_study.__main__ import run
+    from .config import load
+    config = yaml.safe_load(path.read_text(encoding="utf8"))
+    base = path.parent
+    root = base / config["output"]
+    for directory in [config["wiki"], *(item["path"] for item in config["repositories"].values())]:
+        if root.resolve().is_relative_to((base / directory).resolve()):
+            raise ValueError("출력은 소스와 Wiki 밖에 두세요.")
+    with locked(root / "weekly.lock"):
+        state = root / "current.json"
+        previous = json.loads(state.read_bytes()) if state.exists() else {}
+        current, pages, touched, repos, logs = changes(base, config, previous)
+        current["settings"] = hashlib.sha256(path.read_bytes()).hexdigest()
+        if previous and all(previous.get(k) == v for k, v in current.items()):
+            print("No Wiki or repository changes")
+            return 0
+        job = root / (datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ-") + uuid.uuid4().hex[:8])
+        job.mkdir()
+        print(job, flush=True)
+        save(job / "history.json", logs)
+        save(job / "inputs.json", current)
+        writer = base / config["writer"]
+        reviewer = base / config["reviewer"]
+        profile = load(writer, require_explicit_cli=True)
+        guide, coverage = context(pages, touched, logs, profile.agent.max_input_chars // 4)
+        refs = verify_references(pages, repos, current["pins"])
+        save(job / "wiki-references.json", refs)
+        guide["verified"] = {k: dict(subject=v["subject"][:160], paths=v["paths"][:4])
+                             for k, v in list(refs.items())[:12]}
+        save(job / "wiki-coverage.json", coverage)
+        repo = job / "sources.git"
+        commit = snapshot(repo, current["pins"], repos)
+        jobs = config.get("jobs", 2)
+        if type(jobs) is not int or not 1 <= jobs <= 4:
+            raise ValueError("jobs must be 1..4")
+        args = SimpleNamespace(config=writer, review_config=reviewer, repo=repo, commit=commit,
+                               mode="source", full=True, compact=True, discover=True, architecture=False,
+                               jobs=jobs, writers=jobs, out=job / "book", rounds=4, bilingual=True,
+                               wiki_guide=guide)
+        status = run(args)
+        if status:
+            return status
+        if not (args.out / "site-check.json").is_file():
+            raise ValueError("사이트 검증 기록이 없습니다.")
+        save(state, dict(current, job=job.name, snapshot=commit))
+        return 0
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("config", type=Path)
+    parser.add_argument("--print-cron", action="store_true")
+    args = parser.parse_args()
+    path = args.config.resolve()
+    if args.print_cron:
+        settings = yaml.safe_load(path.read_text(encoding="utf8"))["schedule"]
+        weekday = settings["weekday"]
+        if type(weekday) is not int or weekday not in range(7):
+            raise ValueError("weekday must be 0..6")
+        schedule = dict(settings, command=[sys.executable, "-m", "sdd.weekly", "{config}"])
+        cfg = SimpleNamespace(automation=SimpleNamespace(schedule=schedule))
+        print(cron(cfg, path).replace(" * * * ", f" * * {weekday} ", 1), end="")
+        return 0
+    return update(path)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

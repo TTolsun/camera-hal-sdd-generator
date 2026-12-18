@@ -1,0 +1,15 @@
+# Paths relative to this file. Point wiki at the compiled pages, not raw imports.
+wiki: ../../llm-wiki/wiki
+output: ../../private-weekly-runs
+writer: sdd.yaml
+reviewer: sdd.review.yaml
+repositories:
+  common: {path: ../../common, role: common}
+  ged: {path: ../../ged, role: vendor}
+  mcd: {path: ../../mcd, role: vendor}
+  aidl: {path: ../../aidl, role: interface}
+jobs: 2
+schedule:
+  weekday: 1
+  time: ""
+  timezone: ""
