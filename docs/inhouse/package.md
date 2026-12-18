@@ -1,6 +1,6 @@
 # 사내 반입 패키지 시작 안내
 
-**[12월 17일 사내 반입 릴리스](https://github.com/TTolsun/camera-hal-sdd-generator/releases/tag/inhouse-2026-12-17) 링크를 공유하세요.** 받은 ZIP을 풀고 무결성을 확인한 뒤 시작 프롬프트를 사내 에이전트에게 전달합니다. 설정과 계약은 에이전트가 실제 소스를 읽고 작성합니다. 이 패키지는 공개 테스트에서 검증한 생성기와 절차이며 사내 HAL 검증 완료를 뜻하지 않습니다.
+**[12월 19일 사내 반입 릴리스](https://github.com/TTolsun/camera-hal-sdd-generator/releases/tag/inhouse-2026-12-19) 링크를 공유하세요.** 받은 ZIP을 풀고 무결성을 확인한 뒤 시작 프롬프트를 사내 에이전트에게 전달합니다. 설정과 계약은 에이전트가 실제 소스를 읽고 작성합니다. 이 패키지는 공개 테스트에서 검증한 생성기와 절차이며 사내 HAL 검증 완료를 뜻하지 않습니다.
 
 | 지금 필요한 것 | 여기서 시작하세요 |
 |---|---|
@@ -12,7 +12,7 @@
 | 결과를 인수인계합니다. | [완료 기록](#완료-기록) |
 | 새 버전의 반입 파일을 만듭니다. | [패키지 재생성](#패키지-재생성) |
 
-[첫 실행](02-first-run.md)에서 연동 가이드의 질문과 발췌를 확인한 뒤 [이번 릴리스 노트](release-2026-12-17.md)에 따라 설계서 전체를 집필하고 설계 결정의 배경을 조사하세요. 공개 예제 시험과 실제 사내 HAL 검증을 구분합니다.
+먼저 [소스만으로 시작하기](release-2026-12-19.md)를 확인하세요. Windows에서 압축을 풀 때 파일 경로가 너무 길면 C:\hal 같은 짧은 새 폴더를 사용하세요. 무결성을 확인한 뒤 소스 조사까지는 Python 표준 라이브러리만 사용합니다. 정밀 분석은 [첫 실행](02-first-run.md)에서 제품 하나를 선택한 뒤 진행하세요.
 
 **사내 템플릿은 현재 페이지와 전체 문서의 PDF 다운로드를 기본으로 켭니다.** 동봉한 `requirements-inhouse.txt`로 PDF용 wheel을 준비하고, 아래 설치 절차에 따라 Chromium headless shell과 글꼴, 로컬 Mermaid를 빌드 환경에 갖추세요.
 
@@ -24,14 +24,14 @@
 
 ### GitHub에서 받기
 
-`inhouse-2026-12-17` 릴리스의 ZIP과 체크섬을 같은 폴더에 받으세요. 정확한 생성기 커밋은 ZIP의 `IMPORT-MANIFEST.json`과 같은 릴리스의 `release-validation.json`에서 대조합니다. GitHub에 접속할 수 없는 사내망에는 승인된 반입 경로로 전달합니다.
+`inhouse-2026-12-19` 릴리스의 ZIP과 체크섬을 같은 폴더에 받으세요. 정확한 생성기 커밋은 ZIP의 `IMPORT-MANIFEST.json`과 같은 릴리스의 `release-validation.json`에서 대조합니다. GitHub에 접속할 수 없는 사내망에는 승인된 반입 경로로 전달합니다.
 
 | 파일 | 용도 |
 |---|---|
-| [camera-hal-sdd-inhouse-2026-12-17.zip](https://github.com/TTolsun/camera-hal-sdd-generator/releases/download/inhouse-2026-12-17/camera-hal-sdd-inhouse-2026-12-17.zip) | 생성기·가이드·스킬·설정 템플릿 |
-| [START_PROMPT.txt](https://github.com/TTolsun/camera-hal-sdd-generator/releases/download/inhouse-2026-12-17/START_PROMPT.txt) | 사내 경로와 사용할 CLI, 허용 범위를 적는 공통 시작 프롬프트 |
-| [camera-hal-sdd-inhouse-2026-12-17.zip.sha256](https://github.com/TTolsun/camera-hal-sdd-generator/releases/download/inhouse-2026-12-17/camera-hal-sdd-inhouse-2026-12-17.zip.sha256) | 반입 ZIP의 SHA-256 |
-| [release-validation.json](https://github.com/TTolsun/camera-hal-sdd-generator/releases/download/inhouse-2026-12-17/release-validation.json) | 이번 반입본의 생성·무결성·실행 검증 기록 |
+| [camera-hal-sdd-inhouse-2026-12-19.zip](https://github.com/TTolsun/camera-hal-sdd-generator/releases/download/inhouse-2026-12-19/camera-hal-sdd-inhouse-2026-12-19.zip) | 생성기·가이드·스킬·설정 템플릿 |
+| [START_PROMPT.txt](https://github.com/TTolsun/camera-hal-sdd-generator/releases/download/inhouse-2026-12-19/START_PROMPT.txt) | 사내 경로와 사용할 CLI, 허용 범위를 적는 공통 시작 프롬프트 |
+| [camera-hal-sdd-inhouse-2026-12-19.zip.sha256](https://github.com/TTolsun/camera-hal-sdd-generator/releases/download/inhouse-2026-12-19/camera-hal-sdd-inhouse-2026-12-19.zip.sha256) | 반입 ZIP의 SHA-256 |
+| [release-validation.json](https://github.com/TTolsun/camera-hal-sdd-generator/releases/download/inhouse-2026-12-19/release-validation.json) | 이번 반입본의 생성·무결성·실행 검증 기록 |
 
 ZIP과 릴리스에는 이 문서의 [시작 프롬프트](#시작-프롬프트)에서 생성한 `START_PROMPT.txt`가 들어 있습니다. Hermes를 사용한다면 문서 생성·번역 CLI 입력란에 `hermes`를 적고 기존에 승인된 모델과 제공자 설정을 사용하세요. 릴리스 첨부 사본은 ZIP 안의 파일과 바이트가 같아야 합니다. `RELEASE_NOTES.md`와 전체 첨부 체크섬인 `SHA256SUMS.txt`도 함께 보관하세요. 이후 버전의 절차는 해당 버전의 안내를 기준으로 확인합니다. [최종 공개 평가 요약](records/deployed-reader-evaluation.md#최종-공개-배포본-재평가)은 GitHub에서도 바로 읽을 수 있습니다.
 
@@ -46,14 +46,14 @@ ZIP 안의 `camera-hal-sdd-generator/START_HERE.md`가 입구입니다. `IMPORT-
 Windows PowerShell에서는 다운로드 폴더에서 다음 명령으로 검사합니다. 불일치하면 압축을 풀지 말고 같은 릴리스의 파일을 다시 받습니다.
 
 ```powershell
-$zip = 'camera-hal-sdd-inhouse-2026-12-17.zip'
+$zip = 'camera-hal-sdd-inhouse-2026-12-19.zip'
 $expected = ((Get-Content "$zip.sha256" -Raw).Trim() -split '\s+')[0]
 if ((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant() -ne $expected.ToLowerInvariant()) {
     throw 'ZIP SHA-256 mismatch'
 }
 ```
 
-Linux에서는 `sha256sum -c camera-hal-sdd-inhouse-2026-12-17.zip.sha256`를 실행합니다. Windows 압축 해제는 짧은 경로와 긴 경로를 지원하는 도구를 사용하세요.
+Linux에서는 `sha256sum -c camera-hal-sdd-inhouse-2026-12-19.zip.sha256`를 실행합니다. Windows 압축 해제는 짧은 경로와 긴 경로를 지원하는 도구를 사용하세요.
 
 **의존성을 설치하거나 파일을 수정하기 전에** 압축을 푼 생성기 루트에서 실행합니다. Python 3.11 이상이 필요합니다.
 
@@ -137,12 +137,14 @@ CLI 기본 모델을 쓰려면 model: "", 추가 인자가 없으면 args: [], P
 별도 근거 검토는 승인된 설정으로 분리 실행하고 한 CLI가 다른 CLI를 호출하게 하지 마.
 CLI 누락·실패를 다른 CLI·직접 API·저장 응답·수동 원고로 대체해 성공이라고 보고하지 마.
 
+먼저 python src/sdd/explore.py <소스 경로> --find <관심 식별자>로 위치와 미확인 범위를 알려줘.
+위치만 확인할 때는 제품 빌드나 모델 호출을 시작하지 마.
 환경에서 소스·제품 빌드·compile DB·생성 헤더·기준 커밋을 조사하고,
 찾을 수 없는 필수 정보만 질문해줘. 나머지 독립적인 작업은 계속해줘.
 처음에는 제품·빌드 변형·캡처 요청 경로 하나에서 질문 하나의 통과 조건을 고정해줘.
 docs/inhouse/02-first-run.md와 스킬의 첫 실행·재개 절차를 따라 한도를 정한 뒤 generate --sections <ID> --plan-only로 계획을 확인해줘.
 생성과 별도 승인 프로필의 audit-consistency, 로컬 사이트 확인을 마친 뒤 범위를 넓혀줘.
-승인된 범위와 예산 안에서 docs/inhouse/release-2026-12-17.md와 docs/concepts/design-study.md를 따라 전권을 작성해줘.
+전권이 필요하다고 명시했을 때만 승인된 범위와 예산 안에서 docs/inhouse/release-2026-12-19.md와 docs/concepts/design-study.md를 따라 전권을 작성해줘.
 같은 제품 커밋으로 python -m sdd.design_study --architecture를 실행하고 검토한 목차를 --book에 넘겨 --edit로 집필해줘.
 전권 검토 후 python -m sdd.design_study.origins로 설계 문서와 변경 이력을 조사하고 당시 선택 이유와 현재 동작을 구분해줘.
 대상 제품의 초기 목차와 승인된 근거가 있으면 sdd.design_study.concept_volume으로 중요한 설계 문제를 추가 탐색하고 sdd.design_study.story_volume으로 개요와 기존 장 전체를 다시 써줘.
