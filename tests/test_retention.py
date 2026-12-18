@@ -45,3 +45,13 @@ def test_compiler_hints():
         dependencies(snap, dict(data, source_commit="b"))
     with pytest.raises(ValueError):
         dependencies(snap, dict(data, dependencies={"a.cc": ["bad.h"]}))
+
+def test_specs():
+    from sdd.design_study.decisions_book import specifications
+    ch = dict(title="t", task="?", picks=[dict(file=1, symbols=["a"])], prior=["one"])
+    plan = dict(title="t", premise="p", chapters=[ch])
+    snap = dict(files={"a.cc": dict(symbols=[], includes=[])}, source_commit="a")
+    spec = specifications(snap, {"one": dict(checks=["error?"])}, plan, {})["chapter-01"]
+    assert "error?" in spec["goal"]
+    assert spec["files"] == ["a.cc"]
+    assert spec["tasks"] == ["?"]

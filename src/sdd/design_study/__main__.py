@@ -33,6 +33,9 @@ def run(args):
         a.kind != "cli" for a in (cfg.agent, review.agent)
     ):
         raise ValueError("집필과 독립 검토에 사용할 CLI 설정 파일을 각각 지정하세요.")
+    if getattr(args, "decisions", False):
+        from .decisions_book import prepare_plan, produce
+        return produce(args, cfg, review, caller, save, study, prepare_plan(args, cfg, caller, save))
     if getattr(args, "book", None):
         from .book import compose
         return compose(args, cfg, review, caller, save, prepare, study)
@@ -297,7 +300,14 @@ def main():
     parser.add_argument("--full", action="store_true", help="Discover gaps and write every chapter")
     parser.add_argument("--samples", type=int, choices=range(1, 10), help="Write and review first N discovered chapters")
     parser.add_argument("--rounds", type=int, choices=range(1, 7))
+    parser.add_argument("--decisions", action="store_true", help="Plan by reader decision")
+    parser.add_argument("--prior", type=Path, help="Directory of previous chapter Markdown")
+    parser.add_argument("--dependencies", type=Path, help="Pinned compiler dependency JSON")
     args = parser.parse_args()
+    if args.decisions and not args.full:
+        parser.error("--decisions requires --full")
+    if (args.prior or args.dependencies) and not args.decisions:
+        parser.error("--prior and --dependencies require --decisions")
     if args.bilingual and not args.full:
         parser.error("--bilingual requires --full")
     if args.writers and not args.full:
