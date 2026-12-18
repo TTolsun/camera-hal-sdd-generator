@@ -6,7 +6,7 @@ import re
 from ..cli_schema import validate_original
 from ..prompting import style_rules
 from .analysis import _record
-from .concepts import discover
+from .concepts import discover, discover_batch
 from .explore import batches, read_windows, select
 from .inventory import inventory
 from .outline import VISUAL_REASON, markdown, plan
@@ -46,12 +46,16 @@ def _collect(args, cfg, caller, save):
     save(out / "selection.json", dict(selected=selected,
          deferred=[i for i in range(len(routes)) if i not in selected]))
 
-    def investigate(pair):
+    def sample(pair, size):
         index, route = pair
         folder = out / f"group-{index}"
         folder.mkdir()
-        windows, bounds = read_windows(args.repo, args.commit, route["files"], budget // 2)
+        windows, bounds = read_windows(args.repo, args.commit, route["files"], size)
         save(folder / "ranges.json", bounds)
+        return folder, route, windows, bounds
+
+    def investigate(pair):
+        folder, route, windows, bounds = sample(pair, budget // 2)
         ask = caller(cfg.agent, folder / "discovery")
 
         def focused(system, payload, schema):
@@ -62,8 +66,30 @@ def _collect(args, cfg, caller, save):
         save(folder / "concepts.json", concepts)
         return concepts, bounds
 
-    with ThreadPoolExecutor(max_workers=args.jobs) as pool:
-        groups = list(pool.map(investigate, enumerate((routes[i] for i in selected), 1)))
+    pairs = list(enumerate((routes[i] for i in selected), 1))
+    if getattr(args, "compact", False) and budget >= 32000:
+        # Reserve space for JSON escaping, schema and per-group routing instructions.
+        size = budget // (2 * len(pairs))
+        samples = [sample(pair, size) for pair in pairs]
+        payload = {f"group_{i}": dict(question=route["question"], windows=windows)
+                   for i, (_, route, windows, _) in enumerate(samples, 1)}
+        def investigate_batch(batch):
+            folder = out / f"discovery-{batch[0]}"
+            part = {key: payload[key] for key in batch}
+            return discover_batch(part, caller(cfg.agent, folder))
+
+        # Two groups share one author context. Run independent batches concurrently.
+        keys = list(payload)
+        chunks = [keys[i:i + 2] for i in range(0, len(keys), 2)]
+        with ThreadPoolExecutor(max_workers=args.jobs) as pool:
+            results = [row for batch in pool.map(investigate_batch, chunks) for row in batch]
+        groups = []
+        for (folder, _, _, bounds), concepts in zip(samples, results, strict=True):
+            save(folder / "concepts.json", concepts)
+            groups.append((concepts, bounds))
+    else:
+        with ThreadPoolExecutor(max_workers=args.jobs) as pool:
+            groups = list(pool.map(investigate, pairs))
     seen = {}
     concepts = []
     for i, (group, bounds) in enumerate(groups, 1):
@@ -98,6 +124,9 @@ def project(args, cfg, review, caller, save):
 
         def propose(system, payload, schema):
             request = {**payload, "revision_requests": issues}
+            if getattr(args, "compact", False):
+                system += ("\n서로 다른 구현이 직접 연결된다고 추측하지 마세요. 조건을 바꾼 독자 과제도 "
+                           "그 장의 근거 범위에서 판단할 수 있어야 합니다. 인접 장은 의문으로 연결하세요.")
             if architecture:
                 system += ("\n아키텍처에서 정리한 책임과 관계를 따라 장을 기획하세요. "
                            "추가 조사로 좁혀진 조건을 반영하고 미해결 질문을 사실로 단정하지 마세요.")

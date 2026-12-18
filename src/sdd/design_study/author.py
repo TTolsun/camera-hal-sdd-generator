@@ -97,6 +97,10 @@ class DraftError(ValueError):
 def write(knowledge, goal, ask, *, feedback=None, max_nodes=12, style=""):
     payload = dict(knowledge=knowledge, goal=goal, max_nodes=max_nodes, feedback=feedback)
     draft = ask(SYSTEM + "\n" + style, payload, SCHEMA)
+    return checked(draft, knowledge, max_nodes)
+
+
+def checked(draft, knowledge, max_nodes):
     try:
         markdown(draft, max_nodes=max_nodes)
     except ValueError as exc:
