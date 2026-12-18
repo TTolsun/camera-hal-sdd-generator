@@ -55,3 +55,13 @@ def test_continuity_requires_known_chapter_and_omits_diagram_syntax():
         return {"repairs": [{"chapter": "absent", "question": "Why?"}], "limitations": []}
     with pytest.raises(ValueError):
         audit({"one": "before\n```mermaid\nflowchart\n```\nafter"}, ask)
+
+
+def test_two_menus_have_the_same_targets_and_readers():
+    from sdd.design_study.full_edition import navigation
+    ko = {"index.md": "# 전체", "chapter-01.md": "# 내부", "chapter-02.md": "# 통합"}
+    en = dict(zip(ko, ["# Home", "# Internal", "# Integration"]))
+    nav = navigation(ko, en, lambda *args: {"chapter-01.md": "developer", "chapter-02.md": "vendor"})
+    assert [r[2] for r in nav["ko"]] == [r[2] for r in nav["en"]]
+    assert [r[0] for r in nav["ko"]] == ["시작하기", "ForVendor", "ForDeveloper"]
+    assert nav["en"][1][1] == "Integration"

@@ -64,7 +64,11 @@ def run(args):
         save(args.out / "samples.json", {key: bool(result) for key, result in chapters.items()})
         if all(results) and getattr(args, "full", False):
             from .continuity import finish
-            return finish(args, cfg, review, caller, save, study, chapters)
+            status = finish(args, cfg, review, caller, save, study, chapters)
+            if not status and args.bilingual:
+                from .full_edition import publish
+                publish(args, cfg, review, caller, save, chapters)
+            return status
         return int(not all(results))
     spec = json.loads(args.study.read_text(encoding="utf-8"))
     return 0 if study(args, cfg, review, spec) else 1
@@ -275,11 +279,14 @@ def main():
     parser.add_argument("--commit", required=True)
     parser.add_argument("--mode", default="source", choices=["source", "assisted"])
     parser.add_argument("--compact", action="store_true", help="Batch discovery and repair individual sections")
+    parser.add_argument("--bilingual", action="store_true", help="Translate, review and export both editions")
     parser.add_argument("--writers", type=int, choices=range(1, 5), help="Concurrent chapter writers")
     parser.add_argument("--full", action="store_true", help="Discover gaps and write every chapter")
     parser.add_argument("--samples", type=int, choices=range(1, 10), help="Write and review first N discovered chapters")
     parser.add_argument("--rounds", type=int, choices=range(1, 7))
     args = parser.parse_args()
+    if args.bilingual and not args.full:
+        parser.error("--bilingual requires --full")
     if args.writers and not args.full:
         parser.error("--writers requires --full")
     if args.full:
