@@ -82,3 +82,51 @@ def test_batched_discovery_validates_quotes_per_group():
     assert len(discover_batch(groups, lambda *_: {k: answer(k) for k in groups})) == 2
     with pytest.raises(ValueError):
         discover_batch(groups, lambda *_: {k: answer("a.cpp") for k in groups})
+
+
+def test_outline_patch_cannot_move_evidence_or_change_unrelated_fields():
+    from sdd.design_study.compact import revise_outline
+    plan = dict(title="책", chapters=[dict(title="장", task="과제", concepts=[1])])
+    def apply(*targets):
+        return revise_outline(dict(previous=plan), lambda *_: dict(
+            changes=[dict(target=t, text="교정") for t in targets]), "")
+    assert apply("1.task")["chapters"] == [dict(title="장", task="교정", concepts=[1])]
+    assert plan["chapters"][0]["task"] == "과제"
+    for keys in [("1.concepts",), ("0.task",), ("1.task", "1.task")]:
+        with pytest.raises(ValueError):
+            apply(*keys)
+
+
+@pytest.mark.parametrize("success", [True, False])
+def test_discover_samples_aggregates_all_results(tmp_path, monkeypatch, success):
+    from sdd.design_study import project
+    args = SimpleNamespace(config=tmp_path / "a", review_config=tmp_path / "b",
+                           out=tmp_path, discover=True, samples=2, jobs=2)
+    monkeypatch.setattr(study, "load", lambda *a, **k: SimpleNamespace(agent=SimpleNamespace(kind="cli")))
+    def discover(*_):
+        for i in range(1, 4):
+            study.save(tmp_path / f"chapter-{i:02}.json", dict(i=i))
+        return 0
+    monkeypatch.setattr(project, "project", discover)
+    def run(child, cfg, review, spec):
+        assert child.out.name == f"chapter-{spec['i']:02}"
+        return success or spec["i"] == 2
+    monkeypatch.setattr(study, "study", run)
+    assert study.run(args) == int(not success)
+    assert json.loads((tmp_path / "samples.json").read_bytes()) == {"chapter-01": success, "chapter-02": True}
+
+
+def test_outline_review_distinguishes_chapter_and_concept_ids():
+    from sdd.design_study.project import _review
+    row = dict(title="질문", goal="설명", task="판단", transition="다음", concepts=[2], requires=[])
+    outline = dict(title="책", premise="처음", deferred=[],
+                   chapters=[row, dict(row, title="다음", goal="이유", task="후속", concepts=[1], requires=[1])])
+
+    def judge(system, data, schema):
+        second = data["outline"]["chapters"][1]
+        assert second["requires"] == ["chapter-1"] and second["concepts"] == ["concept-1"]
+        assert data["concepts"]["concept-1"] == "첫째"
+        return dict(issues=[], rationale="확인")
+
+    assert not _review(outline, ["첫째", "둘째"], judge, compact=True)["issues"]
+    assert outline["chapters"][1]["requires"] == [1]
