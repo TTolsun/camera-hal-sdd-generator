@@ -53,14 +53,18 @@ def run(args):
             child = copy(args)
             child.out = args.out / path.stem
             spec = json.loads(path.read_bytes())
-            return bool(study(child, cfg, review, spec))
+            return study(child, cfg, review, spec)
 
         paths = sorted(args.out.glob("chapter-*.json"))[:count]
         if len(paths) != count:
             raise ValueError("요청한 표본 수보다 목차의 장 수가 적습니다.")
         with ThreadPoolExecutor(max_workers=args.jobs) as pool:
             results = list(pool.map(trial, paths))
-        save(args.out / "samples.json", {path.stem: ok for path, ok in zip(paths, results)})
+        chapters = {path.stem: result for path, result in zip(paths, results)}
+        save(args.out / "samples.json", {key: bool(result) for key, result in chapters.items()})
+        if all(results) and getattr(args, "full", False):
+            from .continuity import finish
+            return finish(args, cfg, review, caller, save, study, chapters)
         return int(not all(results))
     spec = json.loads(args.study.read_text(encoding="utf-8"))
     return 0 if study(args, cfg, review, spec) else 1
