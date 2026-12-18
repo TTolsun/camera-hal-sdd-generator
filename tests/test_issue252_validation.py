@@ -441,7 +441,8 @@ def test_refinement_preserves_concurrently_integrated_lifetime_figures(tmp_path)
     baseline=module.RUN.parent/'public/publication/issue214/config';baseline.mkdir(parents=True)
     shutil.copy2(config/'visuals.yaml',baseline/'visuals.yaml')
     def resources(p):
-        return [v for v in yaml.safe_load(p.read_bytes())['sections']['request-lifecycle']
+        plans = yaml.load(p.read_bytes(), Loader=getattr(yaml, 'CSafeLoader', yaml.SafeLoader))
+        return [v for v in plans['sections']['request-lifecycle']
                 if v.get('topic')=='resources']
     expected=resources(example/'visuals.yaml')
     assert {'completed-but-not-returned','completion-notification-order','completion-change-checks'} <= {v['id'] for v in expected}

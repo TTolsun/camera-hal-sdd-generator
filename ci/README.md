@@ -15,7 +15,7 @@
 
 ## GitHub 검증 경로
 
-전체 회귀 시험은 Windows에서 Python 버전마다 실행기 세 대, Ubuntu에서는 한 대를 사용합니다. 실행기마다 프로세스 네 개를 사용합니다. Windows는 시험 파일 이름의 SHA-256 값으로 세 묶음을 정하므로 같은 파일은 한 실행기에서만 회귀 시험을 수행합니다. 선행 통합 시험은 각 실행기에서 따로 수행합니다. 먼저 끝난 프로세스가 다른 프로세스의 대기열에서 시험을 나눠 맡습니다. 로그에는 가장 오래 걸린 단계 15개가 남습니다. 로컬에서 같은 방식으로 실행하려면 `uv sync --frozen --extra dev` 후 `uv run --no-sync pytest -q -n 4 --dist=worksteal --durations=15`를 사용합니다. Windows의 두 번째 묶음만 재현하려면 `uv run --no-sync python -m pytest -q -n 4 --dist=worksteal -p ci.shard --ci-part=2/3`을 실행합니다. 순서에 따라 달라지는 실패는 병렬 옵션을 빼고 재현해 봅니다.
+전체 회귀 시험은 Windows에서 Python 버전마다 실행기 세 대, Ubuntu에서는 한 대를 사용합니다. 실행기마다 프로세스 네 개를 사용합니다. Windows는 시험 파일 이름의 SHA-256 값으로 세 묶음을 정하고 각 실행기가 맡은 시험 모듈만 수집합니다. 실행 시간이 긴 발행 통합 시험과 평가 파이프라인 시험이 겹치지 않도록 `test_evaluate_pipeline.py`는 첫 번째 묶음에 배정합니다. 선행 통합 시험은 각 실행기에서 따로 수행합니다. 먼저 끝난 프로세스가 다른 프로세스의 대기열에서 시험을 나눠 맡습니다. 로그에는 가장 오래 걸린 단계 15개가 남습니다. 로컬에서 같은 방식으로 실행하려면 `uv sync --frozen --extra dev` 후 `uv run --no-sync pytest -q -n 4 --dist=worksteal --durations=15`를 사용합니다. Windows의 두 번째 묶음만 재현하려면 `uv run --no-sync python -m pytest -q -n 4 --dist=worksteal -p ci.shard --ci-part=2/3`을 실행합니다. 순서에 따라 달라지는 실패는 병렬 옵션을 빼고 재현해 봅니다.
 
 ```mermaid
 flowchart TD

@@ -37,17 +37,22 @@ def sample_model() -> KnowledgeModel:
     return m
 
 
-@pytest.fixture
-def tmp_cfg(tmp_path: Path):
-    """저장소의 config/prompts 를 그대로 쓰되 출력은 tmp 로 보내는 Config."""
-    import shutil
+@pytest.fixture(scope='session')
+def config_assets():
+    # Share only immutable inputs. Each test owns all its files, including edits.
+    return tuple((path.relative_to(ROOT), path.read_bytes())
+                 for name in ('config', 'prompts', 'templates', 'style')
+                 for path in (ROOT / name).rglob('*') if path.is_file())
 
+
+@pytest.fixture
+def tmp_cfg(tmp_path: Path, config_assets):
+    """저장소의 config/prompts 를 그대로 쓰되 출력은 tmp 로 보내는 Config."""
     root = tmp_path / "repo"
-    root.mkdir()
-    shutil.copytree(ROOT / "config", root / "config")
-    shutil.copytree(ROOT / "prompts", root / "prompts")
-    shutil.copytree(ROOT / "templates", root / "templates")
-    shutil.copytree(ROOT / "style", root / "style")
+    for directory in {path.parent for path, _ in config_assets}:
+        (root / directory).mkdir(parents=True, exist_ok=True)
+    for path, raw in config_assets:
+        (root / path).write_bytes(raw)
     (root / "sdd.yaml").write_text(
         "source:\n  root: ./hal\n  compile_commands: ./hal/compile_commands.json\n"
         "output:\n  facts_dir: build/facts\n  sdd_dir: sdd\n  diagrams_dir: sdd/diagrams\n"
