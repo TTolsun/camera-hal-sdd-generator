@@ -39,3 +39,11 @@ Windows Python 3.14.7, libclang 18.1.1에서 별도 프로세스로 `python tool
 | Optional | translation, site_pdf, publication, automation, watch는 추가 도구와 운영 상태가 필요하다. | 로컬 탐색과 분리한다. 배포하려면 사이트 검사와 승인 구분이 필요하다. |
 
 새 프로젝트에서 필수 입력은 탐색 경로 하나다. 정확한 호출 관계가 필요하면 doctor → compdb 또는 기존 DB → extract를 거친다. 제품 매크로·sysroot·생성 헤더와 시나리오는 별도 입력이다. Android.bp와 Android.mk가 함께 있어도 어느 구성이 활성인지 추측하지 않는다.
+
+## 경량 탐색 실험 E1
+
+`python -S src/sdd/explore.py <소스> --find flush --find queueRequest --find stop --limit 2`를 Windows에서 각 1회 실행했다. 프로세스 시작과 JSON 저장을 포함했다. mini-HAL은 13파일 0.45초, 순서대로 2·0·4행, libcamera 9b18b442는 938파일 1.53초, 39·205·282행이었다. 두 실행 모두 모델과 빌드를 호출하지 않았다. 520행을 생략한 공개 사례처럼 hits가 전체 일치 수는 아니다.
+
+mini-HAL의 device/CameraDevice.cpp 47행에서 flush가 requests_가 있을 때 drain을 부르는 것을 사람이 확인했다. 검색만으로 drain 이후 callback 여부를 확정할 수 없다. 주석과 비활성 분기까지 포함하므로 정밀 분석과 속도 배수를 비교하지 않는다. UTF-8로 읽을 수 없는 파일은 non_utf8에 남긴다.
+
+패턴 검색은 경로와 줄 번호를 찾는 가장 작은 대조군이다. 구문상 정의 구분이 필요할 때 Tree-sitter와 Ctags, 기존 제품 인덱스가 있을 때 clangd를 비교할 수 있다. 이번 실험에서는 이들의 정확도나 설치 비용을 측정하지 않았다. 제품 옵션에 따른 활성 코드와 타입·오버로드는 기존 Clang 경로에서 확인하며 비동기 완료 시점은 별도 관찰이 필요하다.

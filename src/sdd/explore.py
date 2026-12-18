@@ -4,6 +4,7 @@ from collections import Counter
 import json
 import os
 from pathlib import Path
+import re
 import stat
 import sys
 
@@ -41,12 +42,35 @@ def inventory(root):
     return sorted(paths), sorted(builds), sorted(skipped)
 
 
+def locate(root, paths, names, limit):
+    if limit < 1 or any(not re.fullmatch(r"[A-Za-z_]\w*", n) for n in names):
+        raise ValueError("식별자와 양수 표시 한도를 사용하세요.")
+    wanted = set(names)
+    counts = dict.fromkeys(names, 0)
+    hits, unreadable = [], []
+    for path in paths:
+        try:
+            text = (root / path).read_text(encoding="utf-8-sig")
+        except UnicodeDecodeError:
+            unreadable.append(path)
+            continue
+        for line, content in enumerate(text.splitlines(), 1):
+            for name in sorted(wanted.intersection(re.findall(r"\w+", content))):
+                counts[name] += 1
+                if counts[name] <= limit:
+                    hits.append(dict(name=name, file=path, line=line))
+    return dict(method="문자열·주석·비활성 분기도 포함한 식별자 검색",
+                matching_lines=counts, hits=hits, non_utf8=unreadable,
+                omitted=sum(counts.values()) - len(hits))
+
+
 def report(args):
     paths, builds, skipped = inventory(args.root)
     groups = Counter(p.partition("/")[0] if "/" in p else "." for p in paths)
+    search = locate(args.root, paths, args.find, args.limit) if args.find else {}
     return dict(scope="소스 탐색용 후보. 제품 빌드 포함 여부와 실행 순서는 미확인",
                 files=len(paths), directories=dict(groups), build_hints=builds,
-                excluded=skipped, model_calls=0)
+                excluded=skipped, model_calls=0, **search)
 
 
 def run(args):
@@ -60,6 +84,8 @@ def run(args):
 
 def configure(parser):
     parser.add_argument("root", type=Path, help="C/C++ 소스 디렉터리")
+    parser.add_argument("--find", action="append", help="찾을 식별자. 반복 지정 가능")
+    parser.add_argument("--limit", type=int, default=20, help="식별자별 표시할 위치 수")
     parser.set_defaults(fn=run)
 
 
