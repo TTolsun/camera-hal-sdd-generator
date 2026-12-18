@@ -124,6 +124,7 @@ def study(args, cfg, review, spec, *, brief=None, prepared=None):
         feedback = "\n".join(history)
         previous = args.previous
     compact = getattr(args, "compact", False)
+    evidence = {}
     researched = False
     for index in range(1, args.rounds + 1):
         folder = out / str(index)
@@ -134,6 +135,7 @@ def study(args, cfg, review, spec, *, brief=None, prepared=None):
         if compact and needs_analysis:
             from .compact import first_draft
             knowledge, draft = first_draft(inputs, question, generate, style, limit)
+            evidence = {}
         elif needs_analysis:
             def investigate(system, payload, schema):
                 if brief:
@@ -200,7 +202,7 @@ def study(args, cfg, review, spec, *, brief=None, prepared=None):
                 from .author import checked
                 from .compact import repair
                 if not needs_analysis:
-                    draft = repair(draft, knowledge, goal, feedback, generate, style, limit)
+                    draft = repair(draft, knowledge, goal, feedback, generate, style, limit, evidence=evidence)
                 checked(draft, knowledge, limit)
             else:
                 draft = write(knowledge, goal, compose_chapter, feedback=feedback, max_nodes=limit, style=style)
@@ -222,13 +224,21 @@ def study(args, cfg, review, spec, *, brief=None, prepared=None):
         result = evaluate(article, sources, tasks, judge, reference=reference)
         save(folder / "evaluation.json", result)
         feedback = result["feedback"]
-        if edited and feedback:
+        if (edited or compact) and feedback:
             history.append(feedback)
             feedback = "\n".join(history)
         needs_analysis = any(v["outcome"] == "analysis" for v in result["evaluations"].values())
         if result["passed"]:
             print(folder / "article.md")
             return folder, article, (sources, refs, bounds)
+        if compact and not needs_analysis:
+            evidence = {item["file"]: sources[item["file"]] for item in result["evaluations"].values()
+                        if item["outcome"] != "pass"}
+            # If the repair plus evidence risks exceeding the CLI budget, re-analyze
+            # the original windows without the previous draft instead of truncating.
+            size = len(json.dumps([draft, knowledge, evidence, feedback, goal], ensure_ascii=False))
+            capacity = cfg.agent.max_input_chars
+            needs_analysis = size + len(style) > capacity * 4 // 5
         previous = article
     if edited and history:
         args.retry = (previous, history, (sources, refs, bounds))
