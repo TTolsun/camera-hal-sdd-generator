@@ -25,6 +25,14 @@ def digest(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def write_manifest(root: Path, data: dict, paths):
+    """Hash an explicit set of site outputs, excluding the manifest itself."""
+    data.pop("build_id", None)
+    data["outputs"] = {name: digest(owned_path(root, name)) for name in sorted(paths)}
+    data["build_id"] = hashlib.sha256(json.dumps(data, sort_keys=True).encode()).hexdigest()
+    (root / MANIFEST).write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+
 class Page(HTMLParser):
     def __init__(self, path: Path):
         super().__init__()
