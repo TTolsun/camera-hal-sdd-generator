@@ -11,7 +11,7 @@ import hashlib
 import os
 import re
 from pathlib import Path
-from typing import Any, Iterator
+from typing import Any, Callable, Iterator
 
 from clang import cindex
 
@@ -96,7 +96,8 @@ def portable_names(data: Any, roots: tuple[str, ...]) -> Any:
 
 
 def collect(model: KnowledgeModel, cfg: Config, entries: list[dict[str, Any]],
-            only_files: set[str] | None = None) -> dict[str, int]:
+            only_files: set[str] | None = None, *,
+            on_unit: Callable[[cindex.TranslationUnit, SourceScope], None] | None = None) -> dict[str, int]:
     """entries 의 TU 를 파싱해서 model 에 주석과 위치를 채운다. 통계를 돌려준다."""
     index = cindex.Index.create()
     scope = SourceScope(cfg.source_root, cfg.exclude)
@@ -178,6 +179,9 @@ def collect(model: KnowledgeModel, cfg: Config, entries: list[dict[str, Any]],
                 fn.brief = fn.brief or _brief(cur)
                 model.functions[name] = fn
                 stats["functions"] += 1
+
+        if on_unit is not None and not diagnostics:
+            on_unit(tu, scope)
 
     model.meta["comments"] = stats
     if only_files is None:

@@ -59,8 +59,10 @@ def run(cfg: Config, skip_comments: bool = False, skip_clang_uml: bool = False,
         _copy_mermaid(diagrams_dir, cfg.diagrams_dir, _roots(cfg))
 
     # 주석과 선언/정의 위치는 항상 libclang 이 채운다. clang-uml 이 없을 때는 클래스 목록 자체도 여기서 나온다.
+    graph = callgraph.Graph() if backend == "libclang" else None
     if not skip_comments or backend == "libclang":
-        stats = comments.collect(model, cfg, entries)
+        visitor = None if graph is None else lambda tu, scope: callgraph.add_unit(graph, tu, scope)
+        stats = comments.collect(model, cfg, entries, on_unit=visitor)
         model.meta["comments"] = stats
         print(f"[comments] TU {stats['tus']} 개, 파싱 오류 {stats['errors']} 개, "
               f"클래스 {stats['classes']}, 메서드 {stats['methods']}, 함수 {stats['functions']}")
@@ -76,7 +78,7 @@ def run(cfg: Config, skip_comments: bool = False, skip_clang_uml: bool = False,
     model.meta["docblocks"] = doc
 
     if backend == "libclang":
-        stats = callgraph.collect(model, cfg, entries)
+        stats = callgraph.collect(model, cfg, entries, graph=graph)
         print(f"[callgraph] clang-uml 없이 libclang 으로 추적: 함수 정의 {stats['functions']} 개, "
               f"시나리오 {stats['scenarios']} 개, 진입점 못 찾음 {stats['missing_entries']} 개")
         if stats["missing_entries"]:

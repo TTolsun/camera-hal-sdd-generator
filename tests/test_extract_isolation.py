@@ -98,3 +98,27 @@ def test_docblocks_use_their_own_excludes(tmp_cfg):
         model = KnowledgeModel(classes={"Camera": ClassInfo(name="Camera")})
         docblocks.collect(model, cfg, entries)
         assert model.classes["Camera"].brief == expected
+
+def test_shared_tu_matches_independent_graph(source_cases):
+    for cfg, entries, _, _ in source_cases:
+        graph = callgraph.Graph()
+        stats = comments.collect(KnowledgeModel(), cfg, entries,
+                                 on_unit=lambda tu, scope: callgraph.add_unit(graph, tu, scope))
+        assert stats["errors"] == 0
+        assert callgraph.finish_graph(graph) == callgraph.build_graph(cfg, entries)
+
+def test_probe_selection_and_fallback(source_cases):
+    from sdd.probe import choose, preview
+    cfg, entries, _, _ = source_cases[0]
+    root = cfg.source_root
+    assert choose(root, entries, [], True) == ([], "changed")
+    for path in ["shared.h", "Android.bp", "deleted.cpp"]:
+        assert choose(root, entries, [path], True) == (entries, "fallback")
+        with pytest.raises(ValueError):
+            choose(root, entries, [path])
+    more = entries + [dict(entries[0], file=str(root / "else.cpp"), arguments=["clang++", "else.cpp"])]
+    (root / "else.cpp").write_text("void other() {}")
+    selected, mode = choose(root, more, ["unit.cpp"], True)
+    assert mode == "changed" and selected == entries
+    assert preview(cfg, selected, "active") == preview(cfg, more, "active")
+    assert preview(cfg, selected, "active")[0]["calls"][0]["callee_name"] == "helper"

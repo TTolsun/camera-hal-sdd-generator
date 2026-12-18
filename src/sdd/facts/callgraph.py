@@ -177,7 +177,6 @@ def _deferred_targets(node: cindex.Cursor, scope: SourceScope, callee_usr: str) 
 def build_graph(cfg: Config, entries: list[dict[str, Any]]) -> Graph:
     index = cindex.Index.create()
     scope = SourceScope(cfg.source_root, cfg.exclude)
-    root = scope.root
     g = Graph()
     for entry in entries:
         src, args = parse_args(entry)
@@ -185,46 +184,56 @@ def build_graph(cfg: Config, entries: list[dict[str, Any]]) -> Graph:
             tu = index.parse(str(src), args=args)
         except cindex.TranslationUnitLoadError:
             continue
-        for cur in _walk_all(tu.cursor, scope):
-            if cur.kind in CLASS_KINDS and cur.is_definition() and cur.spelling:
-                q = qualified_name(cur)
-                g.classes[cur.get_usr()] = (cur.spelling, q)
-                for child in cur.get_children():
-                    if child.kind == cindex.CursorKind.CXX_METHOD:
-                        g.methods[q][child.displayname] = child.get_usr()
-                    if child.kind == cindex.CursorKind.CXX_BASE_SPECIFIER:
-                        base = child.referenced
-                        if base is not None and scope.contains(base) and (q, qualified_name(base)) not in g.inherits:
-                            g.inherits.append((q, qualified_name(base)))
-                    elif child.kind == cindex.CursorKind.FIELD_DECL:
-                        decl = _type_decl(child.type, scope)
-                        if decl is not None and qualified_name(decl) != q:
-                            edge = (q, qualified_name(decl), child.spelling)
-                            if edge not in g.fields:
-                                g.fields.append(edge)
-                continue
+        add_unit(g, tu, scope)
+    return finish_graph(g)
 
-            if cur.kind not in (METHOD_KINDS | FUNCTION_KINDS) or not cur.is_definition():
-                continue
-            usr = cur.get_usr()
-            fd = FuncDef(usr=usr, qualified=qualified_name(cur), display=cur.displayname,
-                         owner=_owner_of(cur), loc=cursor_location(cur, root))
-            for node in _walk_all(cur, scope):
-                if node.kind != cindex.CursorKind.CALL_EXPR:
-                    continue
-                loc = (Location(file=relpath(node.location.file.name, root), line=node.location.line)
-                       if node.location.file else None)
-                ref = node.referenced
-                call = _classify_call(node, ref, loc, fd.owner, scope)
-                if call is not None:
-                    fd.calls.append(call)
-                # 인자로 넘어간 메서드는 이 자리에서 실행되지 않는다. 신호·큐 경계를 남긴다.
-                callee_usr = ref.get_usr() if ref is not None else ""
-                for target in _deferred_targets(node, scope, callee_usr):
-                    fd.calls.append(Call(target.get_usr(), target.spelling, _owner_of(target),
-                                         loc, kind="deferred"))
-            g.defs.setdefault(usr, fd)
 
+def add_unit(g: Graph, tu: cindex.TranslationUnit, scope: SourceScope) -> None:
+    """Retain graph data only, never a cursor or a translation unit."""
+    root = scope.root
+    for cur in _walk_all(tu.cursor, scope):
+        if cur.kind in CLASS_KINDS and cur.is_definition() and cur.spelling:
+            q = qualified_name(cur)
+            g.classes[cur.get_usr()] = (cur.spelling, q)
+            for child in cur.get_children():
+                if child.kind == cindex.CursorKind.CXX_METHOD:
+                    g.methods[q][child.displayname] = child.get_usr()
+                if child.kind == cindex.CursorKind.CXX_BASE_SPECIFIER:
+                    base = child.referenced
+                    if base is not None and scope.contains(base) and (q, qualified_name(base)) not in g.inherits:
+                        g.inherits.append((q, qualified_name(base)))
+                elif child.kind == cindex.CursorKind.FIELD_DECL:
+                    decl = _type_decl(child.type, scope)
+                    if decl is not None and qualified_name(decl) != q:
+                        edge = (q, qualified_name(decl), child.spelling)
+                        if edge not in g.fields:
+                            g.fields.append(edge)
+            continue
+
+        if cur.kind not in (METHOD_KINDS | FUNCTION_KINDS) or not cur.is_definition():
+            continue
+        usr = cur.get_usr()
+        fd = FuncDef(usr=usr, qualified=qualified_name(cur), display=cur.displayname,
+                     owner=_owner_of(cur), loc=cursor_location(cur, root))
+        for node in _walk_all(cur, scope):
+            if node.kind != cindex.CursorKind.CALL_EXPR:
+                continue
+            loc = (Location(file=relpath(node.location.file.name, root), line=node.location.line)
+                   if node.location.file else None)
+            ref = node.referenced
+            call = _classify_call(node, ref, loc, fd.owner, scope)
+            if call is not None:
+                fd.calls.append(call)
+            # 인자로 넘어간 메서드는 이 자리에서 실행되지 않는다. 신호·큐 경계를 남긴다.
+            callee_usr = ref.get_usr() if ref is not None else ""
+            for target in _deferred_targets(node, scope, callee_usr):
+                fd.calls.append(Call(target.get_usr(), target.spelling, _owner_of(target),
+                                     loc, kind="deferred"))
+        g.defs.setdefault(usr, fd)
+
+
+
+def finish_graph(g: Graph) -> Graph:
     # override: 파생 클래스에 같은 displayname 의 메서드가 있으면 기반 메서드의 후보로 등록한다.
     # (이 libclang 바인딩에는 get_overridden_cursors 가 없어서 이름으로 맞춘다. 상속 사슬을 따라 올라간다.)
     bases_of: dict[str, list[str]] = defaultdict(list)
@@ -367,8 +376,9 @@ def mermaid_class(model: KnowledgeModel) -> str:
     return "\n".join(parts)
 
 
-def collect(model: KnowledgeModel, cfg: Config, entries: list[dict[str, Any]]) -> dict[str, int]:
-    g = build_graph(cfg, entries)
+def collect(model: KnowledgeModel, cfg: Config, entries: list[dict[str, Any]],
+            *, graph: Graph | None = None) -> dict[str, int]:
+    g = build_graph(cfg, entries) if graph is None else finish_graph(graph)
     root = cfg.source_root.resolve()
 
     depth = max(1, cfg.package_depth)
