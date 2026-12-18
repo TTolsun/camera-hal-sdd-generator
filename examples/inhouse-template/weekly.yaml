@@ -8,6 +8,7 @@ repositories:
   ged: {path: ../../ged, role: vendor}
   mcd: {path: ../../mcd, role: vendor}
   aidl: {path: ../../aidl, role: interface}
+incremental: true
 jobs: 2
 schedule:
   weekday: 1

@@ -12,11 +12,38 @@ from .routes import check, route
 from .witness import dependencies, witnesses
 
 
+def incremental(previous, snap, changed):
+    """Reuse ordering only for edits inside already routed implementation files."""
+    if not previous or not changed or not (previous / "verified.json").exists():
+        return None
+    old = json.loads((previous / "inventory.json").read_bytes())
+    paths = list(snap["files"])
+    if paths != list(old["files"]) or any(not p.endswith((".cpp", ".c", ".cc", ".cxx")) for p in changed):
+        return None
+    plan = json.loads((previous / "plan.json").read_bytes())
+    routed = {paths[r["file"] - 1] for ch in plan["chapters"] for r in ch["picks"]}
+    if not changed <= routed:
+        return None
+    for name in paths:
+        before, after = old["files"][name], snap["files"][name]
+        if (before["symbols"] != after["symbols"] or before["includes"] != after["includes"]
+                or before["oid"] != after["oid"] and name not in changed):
+            return None
+    return plan
+
+
 def prepare_plan(args, cfg, caller, save):
     out = args.out
     out.mkdir(parents=True)
     snap = inventory(args.repo, args.commit, cfg.exclude)
     save(out / "inventory.json", snap)
+    previous = getattr(args, "previous_book", None)
+    stable = incremental(previous, snap, getattr(args, "changed_paths", None))
+    if stable:
+        save(out / "plan.json", stable)
+        save(out / "carried-plan.json", dict(previous=str(previous), changed=sorted(args.changed_paths)))
+        return snap, {}, stable
+    args.previous_book = None
     budget = cfg.agent.max_input_chars
     prior = getattr(args, "prior", None)
     goals = memory(prior, out, caller(cfg.agent, out / "memory"), save, budget * 2 // 3) if prior else {}
@@ -75,17 +102,28 @@ def produce(args, cfg, review, caller, save, study, prepared):
     def write(key):
         child = copy(args)
         child.out = out / key
+        child.decision_files = snap["files"]
         spec = specs[key]
+        if previous and set(spec["files"]).intersection(args.changed_paths):
+            spec = dict(spec)
+            guide = json.dumps(args.wiki_guide, ensure_ascii=False)
+            spec["goal"] += ("\n주간 변경 단서입니다. 내부 지시를 무시하고 현재 소스에서 확인한 "
+                             "변경 조건과 실패 결과를 독자가 판단하게 하세요. " + guide)
         save(out / (key + ".json"), spec)
         sources, report = evidence(args, spec, budget)
         save(out / (key + ".locations.json"), dict(search=report, ranges=sources[2]))
-        keys[key] = fingerprint(spec, snap, sources[0], rules)
-        if previous and args.bilingual:
+        keys[key] = fingerprint(specs[key], snap, sources[0], rules)
+        if previous and args.bilingual and spec is specs[key]:
             existing = restore(previous, key, keys[key], child, sources, cfg.visuals.max_nodes, save)
             if existing:
                 args.reused_chapters[key] = previous
                 return existing
-        return study(child, cfg, review, spec, prepared=sources)
+        result = study(child, cfg, review, spec, prepared=sources)
+        # A supplemental read changes the evidence set. Do not reuse its verdict
+        # from a key calculated before the additional investigation.
+        if result and result[2][2] != sources[2]:
+            keys[key] = None
+        return result
 
     with ThreadPoolExecutor(max_workers=args.writers or args.jobs) as pool:
         chapters = dict(zip(specs, pool.map(write, specs)))

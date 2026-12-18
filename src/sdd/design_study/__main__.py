@@ -265,6 +265,19 @@ def study(args, cfg, review, spec, *, brief=None, prepared=None, revision=None):
         if result["passed"]:
             print(folder / "article.md")
             return folder, article, (sources, refs, bounds)
+        if (needs_analysis and index < args.rounds and not researched and
+                getattr(args, "decision_files", None) and bounds):
+            from .book_research import expand
+            researched = True
+            gap = dict(question=feedback, terms=[feedback, *tasks])
+            extra, updated, report = expand(args.repo, args.commit, args.decision_files, sources,
+                bounds, gap, min(cfg.agent.max_input_chars, review.agent.max_input_chars) * 2 // 3,
+                caller(cfg.agent, folder / "additional-source"))
+            save(folder / "additional-source.json", report)
+            if updated != bounds:
+                inputs, sources, bounds = extra, extra, updated
+                save(out / "expanded.json", dict(source_commit=args.commit, ranges=bounds,
+                     sha256={p: hashlib.sha256(v.encode()).hexdigest() for p, v in sources.items()}))
         if compact and not needs_analysis:
             evidence = {item["file"]: sources[item["file"]] for item in result["evaluations"].values()
                         if item["outcome"] != "pass"}
