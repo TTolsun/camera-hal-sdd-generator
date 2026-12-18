@@ -33,6 +33,13 @@ def publish(args, cfg, review, caller, save, chapters):
     opening = (out / "outline.md").read_text(encoding="utf8").split("\n## ", 1)[0]
     ko = {"index.md": opening, **{key + ".md": v[1] for key, v in chapters.items()}}
     def english(key):
+        name = key[:-3]
+        previous = getattr(args, "reused_chapters", {}).get(name)
+        if previous:
+            from .reuse import translation
+            verified = translation(previous, name, ko[key], out / "translation" / name, save)
+            if verified:
+                return verified
         return translate(ko[key], cfg, review, out / "translation" / key[:-3], caller, save)
     with ThreadPoolExecutor(max_workers=args.writers or args.jobs) as pool:
         en = dict(zip(ko, pool.map(english, ko)))

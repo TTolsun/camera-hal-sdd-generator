@@ -55,3 +55,15 @@ def test_specs():
     assert "error?" in spec["goal"]
     assert spec["files"] == ["a.cc"]
     assert spec["tasks"] == ["?"]
+
+def test_transitive_invalidation():
+    from sdd.design_study.reuse import fingerprint
+    snap = dict(files={"a": dict(includes=["b"], oid="1"), "b": dict(includes=["a"], oid="2")})
+    spec = dict(files=["a"], source_commit="a")
+    key = fingerprint(spec, snap, {"a": "x"}, "rules")
+    spec["source_commit"] = "b"
+    assert key == fingerprint(spec, snap, {"a": "x"}, "rules")
+    assert key != fingerprint(spec, snap, {"a": "y"}, "rules")
+    assert key != fingerprint(spec, snap, {"a": "x"}, "changed")
+    snap["files"]["b"]["oid"] = "3"
+    assert key != fingerprint(spec, snap, {"a": "x"}, "rules")
