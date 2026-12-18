@@ -497,7 +497,10 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--config", help="설정 파일 경로. 이름은 sdd.yaml 이 아니어도 된다 "
                    "(기본: 현재 디렉터리에서 위로 sdd.yaml 탐색). 로컬 덮어쓰기는 같은 이름의 .local.yaml")
     sub = p.add_subparsers(dest="cmd", required=True)
-    from . import explore, probe
+    from . import explore, probe, usage
+    s = sub.add_parser("usage", help="보관된 CLI 호출별 입력 중복과 토큰을 집계한다")
+    s.add_argument("archive", type=Path)
+    s.set_defaults(fn=usage.run)
     s = sub.add_parser("probe", help="기존 DB에서 일부 구현의 호출 후보만 조사한다")
     group = s.add_mutually_exclusive_group(required=True)
     group.add_argument("--unit", action="append", help="소스 루트 기준 구현 파일. 반복 지정 가능")
