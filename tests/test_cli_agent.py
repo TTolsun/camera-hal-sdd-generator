@@ -333,3 +333,17 @@ def test_journal_accepts_explicit_attempt_metadata_without_a_bound_method(tmp_cf
     execution = Execution(tmp_cfg, Transport())
     assert execution.chat('system', 'user') == 'answer'
     assert execution.report['calls'][0]['receipt'] == 'actual-attempt.json'
+
+@pytest.mark.parametrize('name', ['sdd.yaml', 'sdd.review.example.yaml'])
+def test_inhouse_wrapper_uses_only_opencode_defaults(name, tmp_path, monkeypatch):
+    from sdd.cli_agent import arguments, command
+
+    template = Path(__file__).resolve().parents[1] / 'examples/inhouse-template'
+    path = tmp_path / 'sdd.yaml'
+    path.write_bytes((template / name).read_bytes())
+    agent = load(path, require_explicit_cli=True).agent
+    assert agent.runner == 'opencode' and agent.command == ['opencode-perm']
+    assert arguments(agent) == ['run', '--format', 'json']
+    monkeypatch.setenv('PATH', str(tmp_path))
+    with pytest.raises(RuntimeError, match='opencode'):
+        command(agent)
