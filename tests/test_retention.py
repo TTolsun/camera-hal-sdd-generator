@@ -22,3 +22,13 @@ def test_routes():
     for goals, paths in [({}, ["one"]), ({"a": {}, "b": {}}, ["one"]), ({"a": {}}, [])]:
         with pytest.raises(ValueError):
             check(plan, goals, paths)
+
+def test_definition_and_budget():
+    from sdd.design_study.locate import windows
+    text = ("// issue()\n" * 300) + "int Driver::issue() { return -1; }"
+    parts, bounds, report = windows({"a": text, "b": "test"},
+                                    {"a": ["issue", "unknown"], "b": ["test"]}, 1300)
+    assert "return -1" in parts["a"]
+    assert report["a"]["missing"] == ["unknown"]
+    assert 650 < sum(map(len, parts.values())) <= 1300
+    assert bounds["b"] == [[0, 4]]
