@@ -497,7 +497,13 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--config", help="설정 파일 경로. 이름은 sdd.yaml 이 아니어도 된다 "
                    "(기본: 현재 디렉터리에서 위로 sdd.yaml 탐색). 로컬 덮어쓰기는 같은 이름의 .local.yaml")
     sub = p.add_subparsers(dest="cmd", required=True)
-    from . import explore
+    from . import explore, probe
+    s = sub.add_parser("probe", help="기존 DB에서 일부 구현의 호출 후보만 조사한다")
+    group = s.add_mutually_exclusive_group(required=True)
+    group.add_argument("--unit", action="append", help="소스 루트 기준 구현 파일. 반복 지정 가능")
+    group.add_argument("--since", help="기준 커밋부터 변경된 구현 파일만 조사한다")
+    s.add_argument("--find", required=True, help="비한정 함수 이름")
+    s.set_defaults(fn=lambda args: probe.run(_cfg(args), args))
     explore.configure(sub.add_parser("explore", help="빌드나 모델 호출 없이 소스 범위를 조사한다"))
 
     s = sub.add_parser("doctor", help="모델을 호출하지 않고 로컬 입력과 실행 프로필을 점검한다")
