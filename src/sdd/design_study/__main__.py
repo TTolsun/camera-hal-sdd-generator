@@ -58,7 +58,7 @@ def run(args):
         paths = sorted(args.out.glob("chapter-*.json"))[:count]
         if len(paths) != count:
             raise ValueError("요청한 표본 수보다 목차의 장 수가 적습니다.")
-        with ThreadPoolExecutor(max_workers=args.jobs) as pool:
+        with ThreadPoolExecutor(max_workers=getattr(args, "writers", None) or args.jobs) as pool:
             results = list(pool.map(trial, paths))
         chapters = {path.stem: result for path, result in zip(paths, results)}
         save(args.out / "samples.json", {key: bool(result) for key, result in chapters.items()})
@@ -275,10 +275,13 @@ def main():
     parser.add_argument("--commit", required=True)
     parser.add_argument("--mode", default="source", choices=["source", "assisted"])
     parser.add_argument("--compact", action="store_true", help="Batch discovery and repair individual sections")
+    parser.add_argument("--writers", type=int, choices=range(1, 5), help="Concurrent chapter writers")
     parser.add_argument("--full", action="store_true", help="Discover gaps and write every chapter")
     parser.add_argument("--samples", type=int, choices=range(1, 10), help="Write and review first N discovered chapters")
     parser.add_argument("--rounds", type=int, choices=range(1, 7))
     args = parser.parse_args()
+    if args.writers and not args.full:
+        parser.error("--writers requires --full")
     if args.full:
         if not args.discover or args.samples:
             parser.error("--full requires --discover without --samples")

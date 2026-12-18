@@ -188,6 +188,9 @@ def project(args, cfg, review, caller, save):
         from .relations import expand
         from .analysis import corpus
         links = json.loads((out / "relations.json").read_bytes())["links"]
+        from functools import lru_cache
+
+        @lru_cache(maxsize=48)
         def read_peer(path):
             return corpus(args.repo, args.commit, [path], "source")[path]
     for chapter in outline["chapters"]:
@@ -209,7 +212,15 @@ def project(args, cfg, review, caller, save):
         budget = min(cfg.agent.max_input_chars, review.agent.max_input_chars) // 2
         if getattr(args, "full", False):
             anchors = expand(anchors, links, read_peer, max(0, min(2, budget // 3000 - len(anchors))))
-        read_windows(args.repo, args.commit, anchors, budget, exact=True, positions=positions)
+        if not getattr(args, "full", False):
+            read_windows(args.repo, args.commit, anchors, budget, exact=True, positions=positions)
+        else:
+            # Validate every anchor before dispatch, without re-reading shared blobs per chapter.
+            from .explore import quoted_spans
+            if budget // len(anchors) < 512:
+                raise ValueError("장별 근거를 보존할 입력 한도가 부족합니다.")
+            for path, quotes in anchors.items():
+                quoted_spans(read_peer(path), quotes, budget // len(anchors))
         chapters.append(dict(source_commit=args.commit, goal=chapter["title"] + " " + chapter["goal"],
                              tasks=[chapter["task"]], files=list(anchors), anchors=anchors))
         if architecture:
