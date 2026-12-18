@@ -56,3 +56,14 @@
 이번 변경은 통합한 main 대비 생성기 런타임·집필 규칙·프롬프트·공개 원고 입력을 바꾸지 않습니다. 공식 libcamera HEAD와 공개 `upstream/master`는 모두 `be7e83e91348250c015aad6d6f59f1468555bae8`였습니다. 기존 [공개 고정 표본](https://ttolsun.github.io/libcamera-sdd/validation/publication-preflight/camera-requests.html)은 `verify-publication`으로 manifest와 88개 산출물 해시가 일치함을 재확인했습니다. build ID는 `bae7adb7ba99cb951db2f6ad675dcd922f7c74cdccf411f9110c71becafa5d26`이며 CI·안내 변경 때문에 새 공개 배포 커밋을 만들 필요는 없습니다. 병행 PR의 독자 경로 코드 변경과 공개 반영은 그 PR의 범위이며, 이 고정 표본 확인을 최신 전체 책이나 사내 HAL 검증 완료로 확대하지 않습니다.
 
 GitHub 실행과 실행별 scope·JUnit 산출물을 삭제하거나 덮어쓰지 않았습니다. 기존 저장소 보존 정책을 유지했습니다. 로컬 `build/ci-routing/`에도 raw run/job/artifact 메타데이터, 내려받은 산출물, 검증 로그와 세 독립 검토의 요청·응답·receipt를 보존했습니다. 독립 검토 원본 24개를 묶은 로컬 archive SHA-256은 `062623c442bf6da7cda2221bdb94096b2df2a0e2e61c3e4f89e38a46e0cd4eef`입니다. 실행 수·경로·단계 결과는 GitHub 기록으로 대조하고, 작은 정적 비교는 표로 제시했습니다.
+
+## PR 검사 결과를 재사용하는 조건
+
+[PR #405의 네 환경](https://github.com/TTolsun/camera-hal-sdd-generator/actions/runs/50336423963)은 트리 `7c589ecf3a5c976d2074871dfbc16bc12f086a56`에서 전체 회귀를 통과했습니다. 그 사이 다른 PR 다섯 건이 병합되어 실제 main 트리는 달라졌습니다.
+
+| 판정에 사용한 트리 | 실행 위치 | 결과 |
+| --- | --- | --- |
+| PR에서 검사한 `7c589ecf` | GitHub의 실제 실행 기록과 PR 트리를 입력한 로컬 비교 시험 | `reuse` |
+| 병합 후 `ce85ca1c` | [main push](https://github.com/TTolsun/camera-hal-sdd-generator/actions/runs/50337911770) | `full`, 네 환경에서 다시 검사 |
+
+같은 트리를 병합했는지는 main 실행의 `ci-scope` 산출물에서 확인합니다. `scope`가 `reuse`라면 `run_id`와 `attempt`가 가리키는 PR 실행에서 검사 결과를 찾습니다. 이 경우 main의 테스트 작업은 건너뛰며, 새로 시험을 통과한 것으로 집계하지 않습니다.
