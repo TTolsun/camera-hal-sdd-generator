@@ -7,7 +7,7 @@ import yaml
 from sdd import evidence, idle_review, update
 from sdd.facts.model import KnowledgeModel
 from sdd.impact import ImpactReport
-from test_automation import git, init, pipeline
+from test_automation import git, init, pipeline, seed
 
 
 @pytest.fixture

@@ -14,15 +14,20 @@ def git(repo, *args):
     return subprocess.check_output(["git", *args], cwd=repo, encoding="utf-8").strip()
 
 
-@pytest.fixture(scope="module")
-def seed(tmp_path_factory):
-    repo = tmp_path_factory.mktemp("seed")
+def init(repo):
+    repo.mkdir(exist_ok=True)
     git(repo, "init", "-q", "-b", "main")
     git(repo, "config", "user.name", "Test")
     git(repo, "config", "user.email", "test@example.com")
     (repo / "README.md").write_text("seed")
     git(repo, "add", ".")
     git(repo, "commit", "-qm", "seed")
+
+
+@pytest.fixture(scope="module")
+def seed(tmp_path_factory):
+    repo = tmp_path_factory.mktemp("seed")
+    init(repo)
     return repo
 
 
