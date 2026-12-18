@@ -66,6 +66,12 @@ def produce(args, cfg, review, caller, save, study, prepared):
     (out / "outline.md").write_text(opening, encoding="utf8")
     budget = min(36000, cfg.agent.max_input_chars // 2, review.agent.max_input_chars // 2)
 
+    from .reuse import fingerprint, policy, restore, seal
+    previous = getattr(args, "previous_book", None)
+    rules = policy(args, cfg) if args.bilingual else None
+    keys = {}
+    args.reused_chapters = {}
+
     def write(key):
         child = copy(args)
         child.out = out / key
@@ -73,6 +79,12 @@ def produce(args, cfg, review, caller, save, study, prepared):
         save(out / (key + ".json"), spec)
         sources, report = evidence(args, spec, budget)
         save(out / (key + ".locations.json"), dict(search=report, ranges=sources[2]))
+        keys[key] = fingerprint(spec, snap, sources[0], rules)
+        if previous and args.bilingual:
+            existing = restore(previous, key, keys[key], child, sources, cfg.visuals.max_nodes, save)
+            if existing:
+                args.reused_chapters[key] = previous
+                return existing
         return study(child, cfg, review, spec, prepared=sources)
 
     with ThreadPoolExecutor(max_workers=args.writers or args.jobs) as pool:
@@ -84,4 +96,5 @@ def produce(args, cfg, review, caller, save, study, prepared):
     if not status and args.bilingual:
         from .full_edition import publish
         publish(args, cfg, review, caller, save, chapters)
+        seal(out, chapters, keys, save)
     return status
