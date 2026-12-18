@@ -50,7 +50,7 @@ requires는 이전 장을 가리킵니다. concepts와 구분하세요.
     return verdict
 
 
-def _collect(args, cfg, caller, save):
+def _collect(args, cfg, review, caller, save):
     out = args.out
     depth = getattr(args, "full", False)
     if depth:
@@ -137,7 +137,7 @@ def project(args, cfg, review, caller, save):
     save(out / "inputs.json", dict(source_commit=args.commit, exclude=cfg.exclude,
          generator=cfg.agent.label, reviewer=review.agent.label, visual_reason=VISUAL_REASON))
     style = style_rules((cfg.style_dir / "README.md").read_text(encoding="utf-8"))
-    snapshot, concepts, seen, groups = _collect(args, cfg, caller, save)
+    snapshot, concepts, seen, groups = _collect(args, cfg, review, caller, save)
     architecture = None
     if getattr(args, "architecture", False):
         from .integration import integrate
