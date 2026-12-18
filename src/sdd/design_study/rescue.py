@@ -87,4 +87,20 @@ def retry(child, cfg, review, spec, files, caller, save, study):
     child.decision_files = None
     goal = spec["goal"] + "\n지난 검토 의견도 새 원문으로 검증하세요. " + feedback
     updated = dict(spec, goal=goal, files=list(sources))
-    return study(child, cfg, review, updated, prepared=(sources, {}, bounds))
+    prepared = sources, {}, bounds
+    result = study(child, cfg, review, updated, prepared=prepared)
+    if result:
+        return result
+    folder = child.out / str(child.rounds)
+    if not (folder / "evaluation.json").exists():
+        return None
+    report = json.loads((folder / "evaluation.json").read_bytes())
+    if any(row["outcome"] == "analysis" for row in report["evaluations"].values()):
+        return None
+    # A remaining drawing or wording error can be repaired without another search.
+    draft, knowledge = (json.loads((folder / name).read_bytes())
+                        for name in ("draft.json", "knowledge.json"))
+    child.out = child.out.parent / "correction"
+    child.rounds = 2
+    return study(child, cfg, review, updated, prepared=prepared,
+                 revision=(draft, knowledge, report["feedback"]))

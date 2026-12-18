@@ -10,9 +10,9 @@
 
 여러 저장소의 develop과 기존 LLM Wiki를 함께 읽으려면 [주간 분석](docs/inhouse/weekly.md)을 참고하세요.
 
-사내에 전달하려면 [12월 19일 릴리스](https://github.com/TTolsun/camera-hal-sdd-generator/releases/tag/inhouse-2026-12-19.3) 링크를 공유하세요. 메일에 ZIP을 첨부할 필요 없이 반입 파일·시작 프롬프트·체크섬·검증 기록을 각각 받을 수 있습니다. [시작 안내](docs/inhouse/package.md)에 실행 순서, 품질 합격 기준과 복구 절차를 모았습니다.
+사내에 전달하려면 [12월 19일 릴리스](https://github.com/TTolsun/camera-hal-sdd-generator/releases/tag/inhouse-2026-12-19.4) 링크를 공유하세요. 메일에 ZIP을 첨부할 필요 없이 반입 파일·시작 프롬프트·체크섬·검증 기록을 각각 받을 수 있습니다. [시작 안내](docs/inhouse/package.md)에 실행 순서, 품질 합격 기준과 복구 절차를 모았습니다.
 
-[12월 19일 릴리스 노트](docs/inhouse/release-2026-12-19.md)에서 설계 문제의 추가 탐색과 전권 재집필 방법을 확인하세요. ZIP에 동봉한 `START_PROMPT.txt`에서 Hermes, OpenCode, Claude Code, Codex 중 사용할 CLI를 고르며, 설치·업그레이드는 [스킬 안내](skills/README.md)를 따릅니다.
+[설계 지식 유지와 증분 갱신](docs/inhouse/weekly.md)에서 기존 원고, 컴파일 의존성과 주간 Wiki를 사용하는 방법을 확인하세요. ZIP에 동봉한 `START_PROMPT.txt`에서 Hermes, OpenCode, Claude Code, Codex 중 사용할 CLI를 고르며, 설치·업그레이드는 [스킬 안내](skills/README.md)를 따릅니다.
 
 **사내 Camera HAL에 처음 적용한다면 [1단계: 준비물](docs/inhouse/01-prepare.md)을 여세요.** 전체 문서 지도는 [docs/README.md](docs/README.md)에 있습니다.
 

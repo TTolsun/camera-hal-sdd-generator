@@ -106,3 +106,30 @@ def test_reader_isolation():
     with pytest.raises(ValueError):
         grade({"1": "article"}, {"Q": "why"},
               lambda *args: {"Q": dict(grade="full", chapters=[], reason="unverified")})
+
+def test_correct_only_after_evidence_review(tmp_path, monkeypatch):
+    import json
+    from types import SimpleNamespace as NS
+    from sdd.design_study import rescue
+    from sdd.design_study.__main__ import save
+    args = NS(out=tmp_path, repo=tmp_path, commit="a")
+    cfg = NS(agent=NS(max_input_chars=96000))
+    (tmp_path / "1").mkdir()
+    save(tmp_path / "1/evaluation.json", dict(feedback="find definition"))
+    monkeypatch.setattr(rescue, "corpus", lambda *args: {"a.cc": "int a;"})
+    calls = []
+    def study(child, cfg, review, spec, **kw):
+        calls.append(kw)
+        if "revision" in kw:
+            return True
+        folder = child.out / "3"
+        folder.mkdir(parents=True)
+        for name in ("draft.json", "knowledge.json"):
+            (folder / name).write_text(json.dumps({}))
+        save(folder / "evaluation.json", dict(feedback="fix arrow",
+             evaluations={"task": dict(outcome="visual")}))
+    assert rescue.retry(args, cfg, cfg, dict(files=["a.cc"], tasks=["why"], goal="a"),
+                        {"a.cc": dict(includes=[], symbols=[])},
+                        lambda *a: lambda *args: dict(blocks=[1]), save, study)
+    assert calls[1]["revision"][-1] == "fix arrow"
+    assert calls[0]["prepared"] == calls[1]["prepared"]
