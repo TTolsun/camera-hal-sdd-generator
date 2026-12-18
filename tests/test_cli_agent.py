@@ -347,3 +347,14 @@ def test_inhouse_wrapper_uses_only_opencode_defaults(name, tmp_path, monkeypatch
     monkeypatch.setenv('PATH', str(tmp_path))
     with pytest.raises(RuntimeError, match='opencode'):
         command(agent)
+
+def test_opencode_print_wrapper_preserves_stdin_and_requires_json(tmp_path):
+    schema = {'type': 'object', 'properties': {'ok': {'type': 'boolean'}}, 'required': ['ok']}
+    cfg = AgentConfig(runner='opencode', model='', command=fake_cli(tmp_path, '{"ok": true}') + ['-p'])
+    response = Agent(cfg, tmp_path / 'good').chat('system', 'prompt', 'study', response_schema=schema)
+    assert json.loads(response) == {'ok': True}
+    observed = json.loads((tmp_path / 'input.json').read_bytes())
+    assert observed['argv'] == ['-p'] and 'prompt' in observed['prompt']
+    cfg.command = fake_cli(tmp_path, 'invalid') + ['-p']
+    with pytest.raises(AgentError):
+        Agent(cfg, tmp_path / 'bad').chat('system', 'prompt', 'study', response_schema=schema)
