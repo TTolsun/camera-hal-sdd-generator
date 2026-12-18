@@ -92,6 +92,11 @@ def prepare(args, cfg, review, spec):
                        for path, quotes in anchors.items())):
             raise ValueError("목차의 소스 목록과 근거가 다릅니다.")
         budget = min(cfg.agent.max_input_chars, review.agent.max_input_chars) // 2
+        if "window_budget" in spec:
+            value = spec["window_budget"]
+            if type(value) is not int or not 512 <= value <= budget:
+                raise ValueError("목차의 근거 예산을 확인하세요.")
+            budget = value
         if "architecture" in spec and not spec.get("positions"):
             raise ValueError("조사한 장별 근거의 위치가 필요합니다.")
         sources, bounds = read_windows(args.repo, args.commit, anchors, budget, exact=True,
@@ -106,7 +111,7 @@ def prepare(args, cfg, review, spec):
     return sources, refs, bounds
 
 
-def study(args, cfg, review, spec, *, brief=None, prepared=None):
+def study(args, cfg, review, spec, *, brief=None, prepared=None, revision=None):
     goal, tasks = spec["goal"], spec["tasks"]
     sources, refs, bounds = prepared or prepare(args, cfg, review, spec)
     inputs = sources if args.mode == "source" else {**sources, **refs}
@@ -137,6 +142,11 @@ def study(args, cfg, review, spec, *, brief=None, prepared=None):
         previous = args.previous
     compact = getattr(args, "compact", False)
     evidence = {}
+    if compact and revision:
+        draft, knowledge, feedback = revision
+        history.append(feedback)
+        evidence = sources
+        needs_analysis = False
     researched = False
     for index in range(1, args.rounds + 1):
         folder = out / str(index)
@@ -151,7 +161,10 @@ def study(args, cfg, review, spec, *, brief=None, prepared=None):
                              "어떤 책임이 언제 넘어가는지, 조건 하나를 바꾸면 무엇이 달라지는지 설명하세요. "
                              "같은 이름만으로 호출을 연결하지 마세요. 근거가 있으면 순서나 소유권 규칙을 "
                              "어겼을 때의 결과도 보여 주세요. 그림은 그 갈림길과 후속 동작을 드러내세요. "
-                             "관찰한 동작과 의도에 대한 추론을 구분하고 자료 탐색 지시로 끝내지 마세요.")
+                             "관찰한 동작과 의도에 대한 추론을 구분하고 자료 탐색 지시로 끝내지 마세요. "
+                             "그림과 본문의 분기를 나란히 점검하세요. 각 화살표의 실제 호출을 확인하고 "
+                             "실패 시 조기 반환, 한도와 검사 순서, 자원 반환 주체를 빠뜨리지 마세요. "
+                             "독립 구현은 별개 시작점으로 그리고 선언과 구현을 분리하세요.")
             knowledge, draft = first_draft(inputs, question, generate, style, limit)
             evidence = {}
         elif needs_analysis:
@@ -303,8 +316,8 @@ def main():
     if args.book_passes and not args.book:
         parser.error("--book-passes requires --book")
     args.book_passes = args.book_passes or 2
-    if args.rounds > 4 and not args.book:
-        parser.error("more than four rounds requires --book")
+    if args.rounds > 4 and not (args.book or args.full):
+        parser.error("more than four rounds requires --book or --full")
     if args.rounds > 2 and not (args.architecture or args.book or args.compact):
         parser.error("more than two rounds requires --compact, --architecture or --book")
     if not args.study and args.mode != "source":

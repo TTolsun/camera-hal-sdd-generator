@@ -38,6 +38,11 @@ def _diagram_text(value):
     return re.sub(r"#(\d+);", lambda m: chr(int(m[1])), value.replace("<br/>", ""))
 
 
+def _plain_syntax(value):
+    # A C++ member operator between identifiers cannot introduce a tag or blockquote.
+    return re.sub(r"(?<=\w)->(?=[A-Za-z_])", ".", value)
+
+
 def _slots(text, limit):
     """Offsets refer to the immutable Korean text. The model never writes syntax."""
     fields, spans = {}, []
@@ -80,7 +85,7 @@ def _slots(text, limit):
                 add(0, link[1].split(" →")[0], "navigation")
             add(link.start(2), link[2], "link")
         elif line and not _ANCHOR.fullmatch(line):
-            if any(mark in line for mark in ("<", ">", "[", "]", "`")):
+            if any(mark in _plain_syntax(line) for mark in ("<", ">", "[", "]", "`")):
                 raise ValueError("지원하지 않는 원고 형식입니다.")
             heading = re.match(r"^#{1,6} ", line)
             start = heading.end() if heading else 0
@@ -95,7 +100,7 @@ def _assemble(text, spans, translated):
     parts, cursor = [], 0
     for start, size, key, kind in spans:
         value = translated[key].strip()
-        if (_HANGUL.search(value) or re.search(r"[\x00-\x1f\x7f-\x9f\u2028\u2029<>\[\]`]", value)
+        if (_HANGUL.search(value) or re.search(r"[\x00-\x1f\x7f-\x9f\u2028\u2029<>\[\]`]", _plain_syntax(value))
                 or html.unescape(value) != value):
             raise ValueError(f"{key} must be a single line of plain English without markup or entities.")
         if kind in ("node", "edge"):

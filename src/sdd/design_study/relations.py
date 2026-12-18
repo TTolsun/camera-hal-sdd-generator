@@ -107,9 +107,11 @@ def expand(anchors, links, read, limit=2):
         names = candidates[path]
         return -len(words & names), -len(names), path
     added = {}
-    for peer in sorted(candidates, key=score)[:limit]:
+    for peer in sorted(candidates, key=score):
+        if len(added) >= limit:
+            break
         names = candidates[peer]
-        if not words & names and len(names) < 2:
+        if not words & names:
             continue
         lines = read(peer).splitlines()
         hits = []
@@ -118,7 +120,10 @@ def expand(anchors, links, read, limit=2):
             if not code or len(code) > 200 or code.startswith(("//", "*", "/*")):
                 continue
             matched = set(re.findall(r"\b(\w+)\s*\(", code)) & names
-            if matched:
+            qualifiers = set(re.findall(r"\b(\w+)::", code))
+            if qualifiers and qualifiers.isdisjoint(words):
+                continue
+            if matched & words:
                 hits.append((not bool(words & matched), "::" not in code, code))
         if hits:
             added[peer] = list(dict.fromkeys(row[-1] for row in sorted(hits)))[:2]
