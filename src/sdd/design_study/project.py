@@ -184,6 +184,12 @@ def project(args, cfg, review, caller, save):
     if issues:
         return 1
     chapters = []
+    if getattr(args, "full", False):
+        from .relations import expand
+        from .analysis import corpus
+        links = json.loads((out / "relations.json").read_bytes())["links"]
+        def read_peer(path):
+            return corpus(args.repo, args.commit, [path], "source")[path]
     for chapter in outline["chapters"]:
         anchors = {}
         positions = {} if architecture else None
@@ -201,6 +207,8 @@ def project(args, cfg, review, caller, save):
                     continue
                 quotes.append(quote)
         budget = min(cfg.agent.max_input_chars, review.agent.max_input_chars) // 2
+        if getattr(args, "full", False):
+            anchors = expand(anchors, links, read_peer, max(0, min(2, budget // 3000 - len(anchors))))
         read_windows(args.repo, args.commit, anchors, budget, exact=True, positions=positions)
         chapters.append(dict(source_commit=args.commit, goal=chapter["title"] + " " + chapter["goal"],
                              tasks=[chapter["task"]], files=list(anchors), anchors=anchors))
