@@ -497,6 +497,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--config", help="설정 파일 경로. 이름은 sdd.yaml 이 아니어도 된다 "
                    "(기본: 현재 디렉터리에서 위로 sdd.yaml 탐색). 로컬 덮어쓰기는 같은 이름의 .local.yaml")
     sub = p.add_subparsers(dest="cmd", required=True)
+    from . import explore
+    explore.configure(sub.add_parser("explore", help="빌드나 모델 호출 없이 소스 범위를 조사한다"))
 
     s = sub.add_parser("doctor", help="모델을 호출하지 않고 로컬 입력과 실행 프로필을 점검한다")
     s.add_argument('--header', action='append', default=[], help='확인할 생성 헤더 경로. 반복 지정 가능')

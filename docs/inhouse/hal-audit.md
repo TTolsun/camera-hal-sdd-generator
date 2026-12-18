@@ -22,3 +22,20 @@ Windows Python 3.14.7, libclang 18.1.1에서 별도 프로세스로 `python tool
 5. 구조 분석에서 얻은 호출과 런타임 순서를 혼동하기 쉽다. 함수 포인터, 큐, 버퍼 반환은 관찰 근거와 미확인 조건이 필요하다.
 
 검증할 대안은 소스 탐색 → 필요한 빌드만 연결 → 기존 facts와 근거 검증 → 선택한 원고 → 로컬 열람이다. 같은 질문에 대한 답과 실패 조건을 비교한 후 채택한다. 사내 제품의 준비 시간, SoC별 변형, 실제 장애 해결 시간은 미측정이다.
+
+## 기능별 유지와 분리 판단
+
+기준판 src/sdd 아래 Python 파일은 하위 폴더 포함 220개다. CLI의 22개 명령을 모두 익힐 필요가 없도록 입구를 분리했다. Python 3.11 이상에서 `python src/sdd/explore.py examples/mini-hal/src`로 시작한다. 설치 환경은 `sdd explore <경로>`를 쓴다. 전자는 외부 패키지, 설정, Git 없이 동작한다. 빌드 파일은 실행하지 않는다. .repo, .git, out, build, .venv, node_modules 및 링크는 제외 목록에 표시한다. 이름이 같은 실제 소스 폴더는 직접 루트로 지정한다.
+
+| 구분 | 책임과 비용 | 결정과 제거 위험 |
+|---|---|---|
+| Core | config, compdb, extract, facts, evidence, impact가 제품 구성을 근거와 연결한다. 헤더 준비가 비싸다. | 정밀 경로에 유지한다. 제거하면 비활성 코드 구분이 깨진다. |
+| Optional | cli_agent, generation, grounding, review는 작성·검토 호출과 재시도를 담당한다. | 원고를 쓸 때만 필요하다. 발행 검증은 유지한다. |
+| Domain-specific | first_run, scenario, runtime_evidence는 요청·버퍼·중지 질문과 관찰을 연결한다. | 질문은 선택하며 다른 제품의 계약을 이식하지 않는다. |
+| Project-specific | examples/libcamera의 Meson, 클래스, 경로, GitHub 링크 | 예제에 격리한다. 다른 제품은 DB, 진입점, 링크를 재설정한다. |
+| Experimental | evaluate_reader, design_trials, replay는 비교 실행을 관리한다. | 초기 조사에서 제외한다. 제거하면 이전 평가 재현이 어렵다. |
+| Legacy | design_compat의 과거 HTTP 정책 해시 | 기존 기록 판독에 한정한다. 새 CLI 성공 근거로 쓰지 않는다. |
+| Redundant | 같은 TU의 이중 parse, 여러 실행 모드의 중복 옵션 | 파싱을 통합하고 모드별 별도 설정 체계는 도입하지 않는다. |
+| Optional | translation, site_pdf, publication, automation, watch는 추가 도구와 운영 상태가 필요하다. | 로컬 탐색과 분리한다. 배포하려면 사이트 검사와 승인 구분이 필요하다. |
+
+새 프로젝트에서 필수 입력은 탐색 경로 하나다. 정확한 호출 관계가 필요하면 doctor → compdb 또는 기존 DB → extract를 거친다. 제품 매크로·sysroot·생성 헤더와 시나리오는 별도 입력이다. Android.bp와 Android.mk가 함께 있어도 어느 구성이 활성인지 추측하지 않는다.
