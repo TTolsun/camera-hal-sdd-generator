@@ -44,7 +44,9 @@ SCHEMA = _object(plan=_TEXT, title=_TEXT, sections=_array(_SECTION))
 
 
 def _plain(value):
-    if not value.strip() or re.search(r'[\x00-\x1f<>\[\]`]|(?:\.\w+[:#]L?|\bL)\d+|^\s*(?:#|~~~)', value):
+    # Ignore C++ member access only for the markup check; render the original.
+    probe = re.sub(r"(?<=[\w)])->(?=[A-Za-z_])", ".", value)
+    if not value.strip() or re.search(r'[\x00-\x1f<>\[\]`]|(?:\.\w+[:#]L?|\bL)\d+|^\s*(?:#|~~~)', probe):
         raise ValueError("각 항목은 줄 번호와 마크업 없는 한 줄의 평문이어야 합니다.")
     return value.strip()
 
@@ -77,14 +79,17 @@ def markdown(draft, *, max_nodes=12):
         raise ValueError("설계 글의 형식과 집필 계획을 확인하세요.")
     blocks = ["# " + _plain(draft["title"])]
     illustrated = False
-    for section in draft["sections"]:
-        if not section["visual_reason"].strip():
-            raise ValueError("그림을 선택하거나 생략한 이유가 필요합니다.")
-        blocks.extend(["## " + _plain(section["heading"]), _plain(section["lead"])])
-        if figure := _figure(section, max_nodes):
-            blocks.append(figure)
-            illustrated = True
-        blocks.append(_plain(section["explanation"]))
+    for number, section in enumerate(draft["sections"], 1):
+        try:
+            if not section["visual_reason"].strip():
+                raise ValueError("그림을 선택하거나 생략한 이유가 필요합니다.")
+            blocks.extend(["## " + _plain(section["heading"]), _plain(section["lead"])])
+            if figure := _figure(section, max_nodes):
+                blocks.append(figure)
+                illustrated = True
+            blocks.append(_plain(section["explanation"]))
+        except ValueError as exc:
+            raise ValueError(f"{number}절을 확인하세요. {exc}") from exc
     if not illustrated:
         raise ValueError("핵심 설계 원리를 보여 주는 그림이 필요합니다.")
     return "\n\n".join(blocks) + "\n"

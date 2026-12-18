@@ -42,3 +42,18 @@ def test_render_preserves_lower_configured_limit(draft):
     assert "반환" in markdown(draft)
     with pytest.raises(ValueError, match="2개 이하"):
         markdown(draft, max_nodes=2)
+
+
+def test_cpp_member_access_is_literal_in_body_and_escaped_in_diagram(draft):
+    draft["sections"][0].update(lead="camera3Device()->common 주소를 전달합니다.",
+                                nodes=["입력", "request->status"])
+    result = markdown(draft)
+    assert "camera3Device()->common" in result
+    assert "request-#62;status" in result
+
+
+@pytest.mark.parametrize("bad", ["<b>n->id</b>", "n->id > x", "> quote", "x-><script>", "n->id\n# next"])
+def test_repair_identifies_exact_section_without_allowing_markup(draft, bad):
+    draft["sections"].append(dict(draft["sections"][0], explanation=bad))
+    with pytest.raises(ValueError, match="2절"):
+        markdown(draft)
