@@ -8,6 +8,7 @@ from .validation_stage import parse_yaml
 
 
 GENERATION_METHODS = {
+    "case-note": ("코드 발췌를 읽고 LLM이 작성한 설명", "한 답변에서 확인 순서와 본문을 구성합니다. 실행 관찰과 사람 승인은 별도입니다."),
     "source-question": ("질문과 소스 원문 보기", "동작 설명을 생성하지 않습니다. 질문과 소스 위치를 표시하며 그림 초안의 작성자와 검사 범위는 그림 아래에 따로 기록합니다."),
     "source-bound-contract": ("소스 발췌에 연결한 설계 설명",
                               "설정에 작성된 설명을 발췌 해시와 대조합니다. 해시 일치는 설명의 의미를 승인하지 않습니다."),
@@ -23,6 +24,7 @@ GENERATION_METHODS = {
 
 # 사이트 상단 배지에 쓰는 짧은 표현이다. 원고에 기록되는 위 문구는 바꾸지 않는다(원고 해시와 승인이 바뀐다).
 READER_LABELS = {
+    "case-note": "코드 발췌와 모델 설명",
     "source-question": "질문과 소스 원문",
     "source-bound-contract": "코드 발췌와 대조한 설명",
     "extracted-structure": "코드에서 추출한 구조",
