@@ -41,13 +41,13 @@ tools:
   clang_uml: none
 
 agent:
-  # 사용자 지정 기본은 Codex CLI/Terra High이며 인증은 해당 CLI에서 설정한다.
+  # 기본 실행기는 opencode-perm이며 인증은 해당 CLI에서 설정한다.
   # doctor와 generate --plan-only는 이 CLI로 문서를 생성하지 않는다.
   kind: cli
-  runner: codex
-  command: []
-  model: gpt-6.1-terra
-  args: [-c, 'model_reasoning_effort="high"']
+  runner: opencode
+  command: [opencode-perm]
+  model: ""
+  args: []
   max_input_chars: 30000
   max_output_tokens: 6000
   timeout_sec: 300
