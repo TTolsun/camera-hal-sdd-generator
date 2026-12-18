@@ -37,6 +37,9 @@ def prepare_plan(args, cfg, caller, save):
     out.mkdir(parents=True)
     snap = inventory(args.repo, args.commit, cfg.exclude)
     save(out / "inventory.json", snap)
+    save(out / "inputs.json", dict(source_commit=args.commit, generator=cfg.agent.label,
+                                  prior=bool(getattr(args, "prior", None)),
+                                  compiler=bool(getattr(args, "dependencies", None))))
     previous = getattr(args, "previous_book", None)
     stable = incremental(previous, snap, getattr(args, "changed_paths", None))
     if stable:

@@ -23,7 +23,11 @@ weekly.yaml의 wiki는 기존 LLM Wiki의 편집된 Markdown 디렉터리를 가
 python -m sdd.weekly /absolute/path/weekly.yaml
 ```
 
-첫 실행은 최근 7일의 로그와 네 브랜치의 현재 트리를 사용합니다. 이후 각 저장소의 마지막 성공 커밋 이후를 읽습니다. 이전 커밋이 현재 브랜치의 조상이 아니거나 누락되면 중단합니다. 완전한 이력이 있는 복제본을 사용하세요. 한 저장소라도 바뀌거나 Wiki가 바뀌면 네 트리를 저장소 이름별로 묶어 임시 로컬 Git 커밋을 만듭니다. Wiki와 변경 이력은 조사 질문을 정하는 단서입니다. 원고는 실제 소스 구간으로 대조합니다. 변경 시 전권을 새로 검토하므로 일부 장만 바뀐 주에도 비용이 들 수 있습니다.
+첫 실행은 최근 7일의 로그와 네 브랜치의 현재 트리를 사용합니다. 이후 각 저장소의 마지막 성공 커밋 이후를 읽습니다. 이전 커밋이 현재 브랜치의 조상이 아니거나 누락되면 중단합니다. 완전한 이력이 있는 복제본을 사용하세요. 한 저장소라도 바뀌거나 Wiki가 바뀌면 네 트리를 저장소 이름별로 묶어 임시 로컬 Git 커밋을 만듭니다. Wiki와 변경 이력은 조사 질문을 정하는 단서입니다. 원고는 실제 소스 구간으로 대조합니다. 템플릿의 `incremental: true`는 처음에는 전체를 생성합니다. 이후 기존 목차에서 이미 조사한 C/C++ 구현 파일만 바뀌고, 색인의 파일 목록과 심볼·포함 관계가 같고, 변경된 Wiki 페이지에 해당 기간의 커밋 인용이 있을 때 장별 재사용을 시도합니다. 그 밖의 경우 목차부터 다시 조사합니다. 이 옵션을 생략하면 기존 전권 발굴 방식을 사용합니다.
+
+소스 창, 파일과 포함 헤더의 Git 객체, 설정·생성기·집필 규칙, 장별 과제를 대조합니다. 추가 조사로 근거가 바뀐 장은 다시 집필합니다. 변경 후보와 검증 실패를 혼동하지 마세요. 이전 검토 파일이 손상되면 중단합니다. 재사용한 장의 `reuse.json`과 이전 작업을 보관하세요. 번역도 한국어 원문과 이전 영어판 해시를 대조합니다. 전권 통합 검토, 분류, 다운로드 생성과 사이트 검사는 매번 진행합니다. 입력에 변화가 없으면 생성기를 호출하지 않습니다.
+
+포함 관계와 심볼 탐색은 정적 단서입니다. 별도 프로세스의 런타임 동작이나 제품별 라우팅 변경을 모두 감지하지 못합니다. 전면 재조사가 필요하면 새 output 경로로 실행하세요.
 
 history.json과 wiki-references.json에서 변경 범위를, wiki-coverage.json에서 읽지 못한 범위를 확인합니다. 출력에는 사내 소스와 로그가 들어 있으므로 외부로 보내지 마세요. 실패한 작업은 보존하고 current.json은 양국어 사이트 검증에 성공할 때만 교체합니다. 사람 승인과 사내 게시 절차는 별개입니다. 활성 제품 옵션이나 생성 코드가 필요한 경우 해당 커밋의 승인된 빌드 자료를 추가로 대조하세요. 이 명령은 Wiki에 적힌 빌드 명령을 실행하지 않습니다.
 
@@ -40,3 +44,31 @@ python -m sdd.weekly /absolute/path/weekly.yaml --print-cron
 ```sh
 python -m sdd.design_study --repo "$SOURCE" --commit "$SHA" --config writer.yaml --review-config reviewer.yaml --discover --full --bilingual --jobs 3 --writers 4 --out run
 ```
+
+## 이전에 설명하던 조건을 유지하려면
+
+`--decisions`를 추가하면 독자가 판단할 질문을 중심으로 설계서를 만듭니다. 소스만으로 시작할 수 있습니다. 기존 설계서가 있으면 `--prior`에 장별 Markdown 파일을 모은 디렉터리를 전달하세요. 디렉터리 바로 아래의 md 파일을 각각 한 장으로 봅니다. 한 언어만 사용하고 색인과 전권 합본은 빼세요.
+
+```sh
+python -m sdd.design_study --repo "$SOURCE" --commit "$SHA" --config writer.yaml --review-config reviewer.yaml --discover --full --decisions --prior previous --bilingual --jobs 3 --writers 4 --out edition
+```
+
+기존 원고에서 추출한 질문은 questions.json에, 배정 결과는 plan.json에 남습니다. 모든 이전 장이 한 번씩 배정되는지 검사합니다. 각 장의 locations.json에서 원문 위치와 찾지 못한 검색어를 확인하세요. 원문을 더 읽으면 expanded.json이나 reinvestigation.json에 근거 범위를 기록합니다. 검토를 통과해도 이전 질문이 모두 해결됐다는 뜻은 아닙니다.
+
+컴파일러가 읽은 헤더를 알면 `--dependencies edges.json`을 추가할 수 있습니다. 동일 소스의 신뢰할 수 있는 빌드 환경에서 depfile 등으로 만든 파일을 사용하세요. source_commit은 전체 SHA이고 dependencies의 경로는 모두 저장소 루트 기준입니다. 시스템 헤더와 색인 밖의 생성 파일은 제외하세요.
+
+```json
+{"source_commit":"<full SHA>","dependencies":{"src/session.cpp":["include/session.h"]}}
+```
+
+이 입력은 관련 소스를 추가로 찾는 데만 씁니다. 파일 이름이나 컴파일 의존성만으로 동적 호출을 확정하지 않습니다. 제품별 매크로, 실행 중 활성 경로와 타이밍은 해당 빌드의 별도 대조가 필요합니다. 문서 생성기는 임의의 빌드 명령을 실행하지 않습니다.
+
+## 별도 독자 시험
+
+생성 전에 정한 문항을 `{"Q01":"첫 요청이 실패할 때 어떤 상태가 유지되는가?"}` 형식으로 보관하세요. 검토가 끝난 원고만 전달하고, 채점 파일은 이전 원고 디렉터리와 분리하세요.
+
+```sh
+python -m sdd.design_study.regression --book edition --questions frozen.json --review-config reviewer.yaml --out audit
+```
+
+scores.json과 grade-*.json에서 완전·일부·미해결을 확인합니다. 입력 한도를 넘으면 원문을 조용히 자르지 않고 중단합니다. 전권이 들어가는 승인된 검토 프로필과 빈 출력 경로를 사용하세요.
