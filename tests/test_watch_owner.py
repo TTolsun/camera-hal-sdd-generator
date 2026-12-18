@@ -50,7 +50,7 @@ def test_lock_uses_absolute_activity_across_worktrees(tmp_path, monkeypatch):
         assert next_key == key
 
 
-@pytest.mark.parametrize('pid', [0, -1, 2**32, os.getpid()])
+@pytest.mark.parametrize('pid', [0, -1, 2**32, pytest.param(os.getpid(), id='self')])
 def test_reject_invalid_owner(pid):
     with pytest.raises(ValueError):
         ProcessObserver(pid)
