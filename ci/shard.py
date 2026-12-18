@@ -10,9 +10,12 @@ def pytest_addoption(parser):
 
 def assigned_part(filename, total):
     # Keep module fixtures together and ignore runner-specific directory prefixes.
-    # Separate pipeline evaluation from publication (part 2) and design (part 1).
-    if total == 3 and filename == 'test_evaluate_pipeline.py':
-        return 3
+    # Keep the two evaluation-heavy modules apart and off the publication runner.
+    if total == 3:
+        if filename == 'test_evaluate_pipeline.py':
+            return 3
+        if filename == 'test_pipeline_cli.py':
+            return 1
     return 1 + int(hashlib.sha256(filename.encode()).hexdigest(), 16) % total
 
 
