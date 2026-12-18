@@ -1,6 +1,6 @@
 # 문서 생성 CLI 선택
 
-**사내에서 승인하고 사용자가 선택한 CLI를 `agent.runner`로 지정하세요.** Hermes, OpenCode, Claude Code, Codex를 같은 설정 방식으로 선택합니다. 생성기는 해당 CLI를 독립적으로 실행하며 다른 CLI나 모델 API로 자동 전환하지 않습니다. 공개 프로필과 사내 템플릿에 적힌 Codex/Terra High는 저장소의 기본 예시이며 사내 필수 의존성이 아닙니다. 기존 사내 선택을 유지하고 신규 적용에서 선택이 없으면 모델 호출 전에 확인합니다.
+**사내에서 승인하고 사용자가 선택한 CLI를 `agent.runner`로 지정하세요.** Hermes, OpenCode, Claude Code, Codex를 같은 설정 방식으로 선택합니다. 생성기는 해당 CLI를 독립적으로 실행하며 다른 CLI나 모델 API로 자동 전환하지 않습니다. 공개 프로필은 Codex/Terra High, 사내 생성·검토 템플릿은 [opencode-perm](weekly.md)을 사용합니다. 기존 사내 선택을 유지하고 신규 적용에서 선택이 없으면 모델 호출 전에 확인합니다.
 
 | 사용할 CLI | `agent.runner` | 모델·제공자·추론 설정 |
 |---|---|---|
