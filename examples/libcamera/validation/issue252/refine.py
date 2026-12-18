@@ -10,6 +10,10 @@ HERE = Path(__file__).resolve().parent
 RUN = ROOT/'build/issue252/run'
 
 
+def load_plan(raw):
+    return yaml.load(raw, Loader=getattr(yaml, 'CSafeLoader', yaml.SafeLoader))
+
+
 class NoAliases(yaml.SafeDumper):
     def ignore_aliases(self,data):
         return True
@@ -29,7 +33,7 @@ def main():
     review = json.loads((RUN/'audits/accuracy-01/review.json').read_bytes())
     assert review['status']=='needs-work'
     config = RUN/'config/sections.yaml'
-    data = yaml.safe_load(config.read_bytes())
+    data = load_plan(config.read_bytes())
     section = next(s for s in data['sections'] if s['id']=='request-lifecycle')
     amendments = {t['id']:deepcopy(t) for t in yaml.safe_load((HERE/'topics.yaml').read_bytes())['topics']
                   if t['id'] in ['callback-depth','callback-order','preparation-depth','uvc-depth','stop-depth']}
@@ -95,6 +99,7 @@ def main():
     for topic in amendments.values():
         text=replace_topic(text,topic)
     main.write_text(text,encoding='utf-8',newline='\n')
+    baseline = load_plan((RUN.parent/'public/publication/issue214/config/visuals.yaml').read_bytes())
     for path in [RUN/'config/visuals.yaml',ROOT/'examples/libcamera/config/visuals.yaml']:
         text = path.read_text(encoding='utf-8')
         text = text.replace('(구현 미검토, 측정 결과 아님)','(선택한 UVC 구현은 별도 정적 분석, 측정 결과 아님)')
@@ -102,7 +107,7 @@ def main():
                             '(selected UVC implementation statically analysed separately; not a measured result)')
         text = re.sub(r'implementation\s+not reviewed, not a measured result',
                       'selected UVC implementation statically analysed separately; not a measured result',text)
-        visuals = yaml.safe_load(text)
+        visuals = load_plan(text)
         callback = next(v for v in visuals['sections']['request-lifecycle'] if v['id']=='callback-order-flow')
         callback.update(question='상태 검사를 통과하는 정상 완료에서 PipelineHandler::completeBuffer 진입, bufferCompleted 신호, Request::Private::completeBuffer와 pending 제거, 명시적 요청 완료와 선두 검사 뒤 통지 순서를 구분하세요.',
             prompt='호출 중인 PipelineHandler::completeBuffer와 나중에 호출하는 Request::Private::completeBuffer를 별도 노드로 그리고 레이블에 한정된 이름을 표시하세요. 두 노드의 소스 심볼은 completeBuffer로 같아도 되며 고유 id를 사용하세요. Request 상태 갱신 뒤 선두를 검사하고 Pending이면 멈추며, 그렇지 않을 때에만 pop_front 후 camera에 알립니다. 연결 해제 시 무조건 완료 가능하다는 레이블은 넣지 마세요. 이 그림은 Camera::requestComplete 상태 검사를 통과한 선택 UVC 경로입니다. Private completeBuffer에서 요청 완료로 병렬 분기하지 마세요. PH completeBuffer 진입→bufferCompleted→Private completeBuffer→pending 제거·연결 해제→PH completeBuffer 반환→UVC 명시적 completeRequest→complete→선두 상태 검사→pop→통지 순서입니다. completeBuffer 반환 노드도 별도로 그리고 pending 제거 뒤에만 연결하세요.',
@@ -150,7 +155,6 @@ def main():
         visuals['sections']['request-lifecycle'].extend(deepcopy(visual) for visual in changes['additions'] if visual['id'] not in existing)
         # Persist only the new automatic plan block in the main example.
         # No unrelated unpublished request-diagnosis diagrams are introduced.
-        baseline = yaml.safe_load((RUN.parent/'public/publication/issue214/config/visuals.yaml').read_bytes())
         if path.parent==RUN/'config':
             if not (RUN/'public-base-integration.json').exists():
                 visuals['sections']['request-diagnosis'] = baseline['sections']['request-diagnosis']

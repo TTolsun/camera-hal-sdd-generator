@@ -50,8 +50,9 @@ def test_heading_navigation_does_not_invent_table_or_code_only_leads():
 
 def test_combined_questions_preserve_all_unique_argument_and_completion_contracts():
     cfg = load(Path(__file__).parents[1] / 'examples/libcamera/sdd.yaml')
+    sections = cfg.sections()
     def parts(section, topic):
-        sec = next(s for s in cfg.sections() if s['id'] == section)
+        sec = next(s for s in sections if s['id'] == section)
         return next(t for t in sec['design_topics'] if t['id'] == topic)['parts']
     request_parts = parts('ipu3-lsc-flow', 'request')
     arguments = next(p for p in request_parts if p['id'] == 'delegate')
@@ -64,7 +65,7 @@ def test_combined_questions_preserve_all_unique_argument_and_completion_contract
     assert {p['id'] for p in request_parts} == {'default', 'delegate'}
     constructors = parts('ipa', 'execution')
     interface = next(p for p in constructors if p['id'] == 'constructor-interface')
-    ipa = next(section for section in cfg.sections() if section['id'] == 'ipa')
+    ipa = next(section for section in sections if section['id'] == 'ipa')
     execution = next(topic for topic in ipa['design_topics'] if topic['id'] == 'execution')
     constructor = next(source for source in execution['sources'] if source['id'] == 'threaded')
     # The complete Threaded source window includes the load guard, pointer

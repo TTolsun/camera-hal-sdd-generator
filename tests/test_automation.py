@@ -24,17 +24,22 @@ def init(repo):
     git(repo, "commit", "-qm", "seed")
 
 
+@pytest.fixture(scope="module")
+def seed(tmp_path_factory):
+    repo = tmp_path_factory.mktemp("seed")
+    init(repo)
+    return repo
+
+
 @pytest.fixture
-def pipeline(tmp_cfg, tmp_path, monkeypatch):
-    init(tmp_cfg.source_root)
-    seed = tmp_path / "seed"
-    init(seed)
+def pipeline(tmp_cfg, tmp_path, monkeypatch, seed):
+    # Only the seed is shared. Each test commits and pushes to its own clones.
+    identity = ("-c", "user.name=Test", "-c", "user.email=test@example.com")
+    git(tmp_path, "clone", *identity, str(seed), str(tmp_cfg.source_root))
     remote = tmp_path / "remote.git"
     git(tmp_path, "clone", "--bare", str(seed), str(remote))
     repo = tmp_path / "docs"
-    git(tmp_path, "clone", str(remote), str(repo))
-    git(repo, "config", "user.name", "Test")
-    git(repo, "config", "user.email", "test@example.com")
+    git(tmp_path, "clone", *identity, str(remote), str(repo))
     tmp_cfg.raw["automation"] = {
         "to": "main", "fetch": False,
         "publish": {"repo": str(repo), "directory": "docs", "remote": "origin", "branch": "main",

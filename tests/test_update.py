@@ -1,6 +1,7 @@
 """증분 자동 갱신: 순서 보장, 실패 후 재개, 사람 리뷰 관문."""
 
 import subprocess
+import shutil
 import json
 from pathlib import Path
 
@@ -15,9 +16,9 @@ def _git(repo, *args):
     subprocess.run(["git", *args], cwd=repo, check=True, capture_output=True)
 
 
-@pytest.fixture
-def source_repo(tmp_cfg):
-    repo = tmp_cfg.source_root
+@pytest.fixture(scope="module")
+def source_history(tmp_path_factory):
+    repo = tmp_path_factory.mktemp("source-history")
     _git(repo, "init", "-q")
     _git(repo, "config", "user.email", "t@example.com")
     _git(repo, "config", "user.name", "테스트")
@@ -27,7 +28,15 @@ def source_repo(tmp_cfg):
         _git(repo, "add", "a.txt")
         _git(repo, "commit", "-q", "-m", f"c{i}")
         shas.append(resolve_commit(repo, "HEAD"))
-    return shas
+    return repo, tuple(shas)
+
+
+@pytest.fixture
+def source_repo(tmp_cfg, source_history):
+    repo, shas = source_history
+    # Keep a private working tree, index, refs and object store for each update.
+    shutil.copytree(repo, tmp_cfg.source_root, dirs_exist_ok=True)
+    return list(shas)
 
 
 def _steps(order: list[str]):

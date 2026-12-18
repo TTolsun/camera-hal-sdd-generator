@@ -1,5 +1,6 @@
 import hashlib
 import json
+import shutil
 
 import pytest
 import yaml
@@ -7,19 +8,26 @@ import yaml
 from sdd import evidence, idle_review, update
 from sdd.facts.model import KnowledgeModel
 from sdd.impact import ImpactReport
-from test_automation import git, init, pipeline
+from test_automation import git, init, pipeline, seed
+
+
+@pytest.fixture(scope='module')
+def idle_history(tmp_path_factory):
+    repo = tmp_path_factory.mktemp('idle-history')
+    init(repo)
+    text = "// BEGIN existing contract END\n// CANCEL_BEGIN pending requests are cancelled CANCEL_END\n"
+    text += "class Camera { public: void cancel() {} void stop() { cancel(); } };\n"
+    (repo / "api.cpp").write_text(text)
+    git(repo, "add", ".")
+    git(repo, "commit", "-qm", "contracts")
+    return repo, git(repo, "rev-parse", "HEAD")
 
 
 @pytest.fixture
-def idle_case(tmp_cfg):
+def idle_case(tmp_cfg, idle_history):
     cfg = tmp_cfg
-    init(cfg.source_root)
-    text = "// BEGIN existing contract END\n// CANCEL_BEGIN pending requests are cancelled CANCEL_END\n"
-    text += "class Camera { public: void cancel() {} void stop() { cancel(); } };\n"
-    (cfg.source_root / "api.cpp").write_text(text)
-    git(cfg.source_root, "add", ".")
-    git(cfg.source_root, "commit", "-qm", "contracts")
-    target = git(cfg.source_root, "rev-parse", "HEAD")
+    repo, target = idle_history
+    shutil.copytree(repo, cfg.source_root, dirs_exist_ok=True)
     section = {"id": "api", "kind": "prose", "title": "API 계약", "watch": ["api.cpp"],
         "next": {"title": "API 계약", "link": "api.md"},
         "design_requirements": [{"id": "existing", "question": "기존 계약은 무엇입니까?"}],
