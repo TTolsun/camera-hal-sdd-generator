@@ -47,7 +47,10 @@ def prepare_plan(args, cfg, caller, save):
     budget = cfg.agent.max_input_chars
     prior = getattr(args, "prior", None)
     goals = memory(prior, out, caller(cfg.agent, out / "memory"), save, budget * 2 // 3) if prior else {}
-    plan = route(list(snap["files"]), goals, getattr(args, "wiki_guide", None),
+    guide = getattr(args, "wiki_guide", None)
+    if snap["files"] and sum(row["size"] for row in snap["files"].values()) <= min(24000, budget // 4):
+        guide = dict(guide or {}, sources=corpus(args.repo, args.commit, list(snap["files"]), "source"))
+    plan = route(list(snap["files"]), goals, guide,
                  caller(cfg.agent, out / "route"), budget)
     save(out / "plan.json", plan)
     return snap, goals, plan
@@ -119,6 +122,9 @@ def produce(args, cfg, review, caller, save, study, prepared):
                 args.reused_chapters[key] = previous
                 return existing
         result = study(child, cfg, review, spec, prepared=sources)
+        if not result:
+            from .rescue import retry
+            result = retry(child, cfg, review, spec, snap["files"], caller, save, study)
         # A supplemental read changes the evidence set. Do not reuse its verdict
         # from a key calculated before the additional investigation.
         if result and result[2][2] != sources[2]:

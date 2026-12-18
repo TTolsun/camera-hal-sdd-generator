@@ -82,3 +82,17 @@ def test_weekly_fallback(tmp_path):
     assert not incremental(tmp_path, old, set())
     old["files"]["x.cc"]["symbols"].append("B")
     assert not incremental(tmp_path, old, {"x.cc"})
+
+def test_block_rescue():
+    from sdd.design_study.rescue import blocks, select
+    text = "\n".join("int T::f%d() { return %d; }" % (i, i) for i in range(400))
+    spans = list(blocks(text))
+    assert "".join(text[a:b] for a, b in spans) == text
+    assert max(b-a for a, b in spans) <= 3000
+    parts, bounds, skipped = select({"a": text}, {"goal": "why"}, "focus",
+        lambda *args: {"blocks": [2, 1, 2]}, 6400, 96000)
+    assert not skipped and parts["a"] == text[:spans[1][1]]
+    assert bounds == {"a": [[0, spans[1][1]]]}
+    with pytest.raises(ValueError):
+        select({"a": text}, {"goal": "why"}, "focus",
+               lambda *args: {"blocks": [999]}, 6400, 96000)
