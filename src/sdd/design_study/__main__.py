@@ -138,6 +138,12 @@ def study(args, cfg, review, spec, *, brief=None, prepared=None):
         question = goal if not feedback else goal + "\n다음 지적을 원문과 다시 대조하세요.\n" + feedback
         if compact and needs_analysis:
             from .compact import first_draft
+            if getattr(args, "full", False):
+                question += ("\n개발자가 결과를 잘못 예상할 실제 상황에서 출발하세요. 호출자와 구현을 따라 "
+                             "어떤 책임이 언제 넘어가는지, 조건 하나를 바꾸면 무엇이 달라지는지 설명하세요. "
+                             "같은 이름만으로 호출을 연결하지 마세요. 근거가 있으면 순서나 소유권 규칙을 "
+                             "어겼을 때의 결과도 보여 주세요. 그림은 그 갈림길과 후속 동작을 드러내세요. "
+                             "관찰한 동작과 의도에 대한 추론을 구분하고 자료 탐색 지시로 끝내지 마세요.")
             knowledge, draft = first_draft(inputs, question, generate, style, limit)
             evidence = {}
         elif needs_analysis:

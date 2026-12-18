@@ -93,3 +93,33 @@ def gap_routes(index, routes, ask, budget):
             extra.append(dict(question=group["question"], files=picks))
             seen.add(group["question"])
     return extra
+
+
+def expand(anchors, links, read, limit=2):
+    """Follow one hop. Keep original quotations, add reproducible source lines."""
+    candidates = defaultdict(set)
+    for path, quotes in anchors.items():
+        for peer, names in links.get(path, {}).items():
+            if peer not in anchors:
+                candidates[peer].update(names)
+    words = set(re.findall(r"\w+", " ".join(q for quotes in anchors.values() for q in quotes)))
+    def score(path):
+        names = candidates[path]
+        return -len(words & names), -len(names), path
+    added = {}
+    for peer in sorted(candidates, key=score)[:limit]:
+        names = candidates[peer]
+        if not words & names and len(names) < 2:
+            continue
+        lines = read(peer).splitlines()
+        hits = []
+        for line in lines:
+            code = line.strip()
+            if not code or len(code) > 200 or code.startswith(("//", "*", "/*")):
+                continue
+            matched = set(re.findall(r"\b(\w+)\s*\(", code)) & names
+            if matched:
+                hits.append((not bool(words & matched), "::" not in code, code))
+        if hits:
+            added[peer] = list(dict.fromkeys(row[-1] for row in sorted(hits)))[:2]
+    return {**anchors, **added}

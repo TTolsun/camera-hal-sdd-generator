@@ -34,3 +34,12 @@ def test_gap_review_cannot_inject_files():
     with pytest.raises(ValueError, match="후보"):
         gap_routes(index, [], ask, 96000)
     assert gap_routes(index, [], lambda *args: {"groups": []}, 96000) == []
+
+
+def test_expansion_preserves_quotes_and_limits_unrelated_edges():
+    from sdd.design_study.relations import expand
+    anchors = {"device.cc": ["sink->complete(id);"]}
+    links = {"device.cc": {"sink.cc": ["complete"], "noise.cc": ["create"]}}
+    added = expand(anchors, links, {"sink.cc": "// complete(id);\nvoid Sink::complete(int id) {"}.__getitem__)
+    assert added == {**anchors, "sink.cc": ["void Sink::complete(int id) {"]}
+    assert list(anchors) == ["device.cc"]
