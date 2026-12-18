@@ -13,3 +13,12 @@ def test_prior_prose(tmp_path):
     assert memory(tmp_path, tmp_path, ask, lambda *a: None, 512)["a.md"]["checks"] == ["A?"]
     with pytest.raises(ValueError):
         memory(tmp_path, tmp_path, ask, lambda *a: None, 50)
+
+def test_routes():
+    from sdd.design_study.routes import check
+    ch = dict(title="t", task="?", picks=[dict(file=1, symbols=["a"])], prior=["a"])
+    plan = dict(title="t", premise="p", chapters=[ch])
+    check(plan, {"a": {}}, ["one"])
+    for goals, paths in [({}, ["one"]), ({"a": {}, "b": {}}, ["one"]), ({"a": {}}, [])]:
+        with pytest.raises(ValueError):
+            check(plan, goals, paths)
