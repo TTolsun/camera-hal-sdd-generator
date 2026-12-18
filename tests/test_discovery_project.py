@@ -73,9 +73,9 @@ def test_discover_then_write(tmp_path, monkeypatch, sources, rounds, architectur
                     return dict(issues=[issue] if rejected else [], rationale="검토함")
                 if "answers" in data:
                     assert data["sources"] == sources
-                    return dict(task_1=dict(outcome="pass", file=selected, reason="선언", revision=""))
+                    return dict(task_1=dict(resolved=True, outcome="pass", file=selected, reason="선언", revision=""))
                 assert set(data) == {"article", "task"} and data["task"] == task
-                return dict(role="개발자", answer="값", basis="선언")
+                return dict(solved=True, role="개발자", answer="값", basis="선언")
             assert agent.label == "writer"
             if "previous" not in data:
                 assert task not in str(data)

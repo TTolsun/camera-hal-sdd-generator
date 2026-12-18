@@ -11,8 +11,8 @@ def _object(**fields):
 
 
 _TEXT = {"type": "string"}
-_ANSWER = _object(role=_TEXT, answer=_TEXT, basis=_TEXT)
-_VERDICT = _object(outcome={"type": "string", "enum": [
+_ANSWER = _object(solved={"type": "boolean"}, role=_TEXT, answer=_TEXT, basis=_TEXT)
+_VERDICT = _object(resolved={"type": "boolean"}, outcome={"type": "string", "enum": [
     "pass", "analysis", "explanation", "sequence", "visual"]},
     file=_TEXT, reason=_TEXT, revision=_TEXT)
 _COMPARISON = _object(recovered=_TEXT, missing=_TEXT, differences=_TEXT)
@@ -44,15 +44,18 @@ def evaluate(article: str, sources: dict[str, str], tasks: list[str], ask, *,
     for i, task in enumerate(tasks, 1):
         reader = _call(ask, """과제에서 지정하거나 과제에 어울리는 독자 역할을 맡으세요.
 원고만 읽고 과제에 답하세요. 어떤 대목에서 어떻게 판단했는지, 어디서 막혔는지 basis에 쓰세요.
-원고만으로 알 수 없는 부분은 추측하지 마세요.""",
+원고만으로 알 수 없는 부분은 추측하지 마세요. 핵심 질문에 구체적으로 답했을 때만 solved를 true로
+표시하세요. 한계 자체를 묻는 과제 외에는 정보 부족을 지적하는 것만으로 해결되지 않습니다.""",
                        {"article": article, "task": task}, _ANSWER)
-        if any(not value.strip() for value in reader.values()):
+        if any(not value.strip() for name, value in reader.items() if name != "solved"):
             raise ValueError("독자 역할, 답변과 판단 근거를 모두 기록하세요.")
         answers[f"task_{i}"] = {"task": task, **reader}
 
     evaluations = _call(ask, """독자 답변과 원고 전체의 기술적 주장을 소스와 직접 대조하세요.
 과제마다 독자가 원고에서 조건과 예외를 이해하고 판단을 내릴 수 있고 원고와 그림에
-오류나 근거 없는 단정이 없을 때만 pass로 판정하세요. 확인할 수 없는 범위를 정확히 짚은 답도 인정하세요.
+오류나 근거 없는 단정이 없을 때만 pass로 판정하세요. 소스에서 확인 가능한 핵심 조건을 독자가 답했는지
+resolved에 따로 기록하세요. 원고의 누락을 정확히 지적해도 과제의 답이 빠지면 explanation,
+소스에 판단 근거가 부족하면 analysis로 판정하세요. 부수적인 조사 한계는 허용합니다.
 막힌 원인을 분석 오류(analysis), 설명 누락(explanation), 전개 순서(sequence), 그림(visual) 중에서 고르세요.
 file에는 대조한 소스 경로 하나를 그대로 쓰세요. reason에는 해당 구현과 독자의 판단을 연결하세요.
 revision에는 실패한 경우에만 다음 원고에서 바로잡을 구체적인 내용을 쓰세요.""",
@@ -62,6 +65,9 @@ revision에는 실패한 경우에만 다음 원고에서 바로잡을 구체적
     for key, item in evaluations.items():
         if item["file"] not in sources or not item["reason"].strip():
             raise ValueError("판정에 사용한 소스와 이유를 확인하세요.")
+        if item["outcome"] == "pass" and not (answers[key]["solved"] and item["resolved"]):
+            item["outcome"] = "explanation"
+            item["revision"] = "독자가 핵심 조건과 결과를 원고에서 직접 찾아 과제에 답할 수 있도록 보완하세요."
         if item["outcome"] != "pass":
             if not item["revision"].strip():
                 raise ValueError("실패한 과제의 개선 방법이 없습니다.")

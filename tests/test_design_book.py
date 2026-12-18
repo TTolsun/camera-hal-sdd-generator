@@ -132,12 +132,12 @@ def test_book(tmp_path, monkeypatch, case):
                             rationale="검토", coverage=[dict(chapter=i, finding="확인") for i in (1, 2, 3)])
             if "task" in data:
                 assert data["task"] == chapters[chapter-1]["task"]
-                return dict(role="독자", answer="동작", basis="입력")
+                return dict(solved=True, role="독자", answer="동작", basis="입력")
             if edited:
                 assert data["sources"] == (expanded if chapter == 2 else {"a.cpp": "void run();"})
             fail = chapter == 2 and (case == "local" or (case == "regression" and revision)
                                      or (case == "retry" and not revision))
-            return dict(task_1=dict(outcome="analysis" if fail else "pass", file="a.cpp",
+            return dict(task_1=dict(resolved=True, outcome="analysis" if fail else "pass", file="a.cpp",
                                     reason="근거", revision="재검토" if fail else ""))
         return ask
 
