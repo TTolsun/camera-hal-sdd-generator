@@ -265,6 +265,10 @@ def study(args, cfg, review, spec, *, brief=None, prepared=None, revision=None):
         if result["passed"]:
             print(folder / "article.md")
             return folder, article, (sources, refs, bounds)
+        if needs_analysis and researched and getattr(args, "decision_files", None):
+            # The reviewer still needs evidence. Switch to block selection instead
+            # of paying for more drafts on the same insufficient excerpts.
+            return None
         if (needs_analysis and index < args.rounds and not researched and
                 getattr(args, "decision_files", None) and bounds):
             from .book_research import expand

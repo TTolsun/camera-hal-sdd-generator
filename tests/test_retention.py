@@ -96,3 +96,13 @@ def test_block_rescue():
     with pytest.raises(ValueError):
         select({"a": text}, {"goal": "why"}, "focus",
                lambda *args: {"blocks": [999]}, 6400, 96000)
+
+def test_reader_isolation():
+    from sdd.design_study.regression import grade
+    def ask(system, payload, schema):
+        assert set(payload) == {"chapters", "questions"}
+        return {"Q": dict(grade="partial", chapters=["1"], reason="one condition missing")}
+    assert grade({"1": "article"}, {"Q": "why"}, ask)["Q"]["grade"] == "partial"
+    with pytest.raises(ValueError):
+        grade({"1": "article"}, {"Q": "why"},
+              lambda *args: {"Q": dict(grade="full", chapters=[], reason="unverified")})
