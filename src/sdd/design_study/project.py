@@ -167,6 +167,10 @@ def project(args, cfg, review, caller, save):
 
         def propose(system, payload, schema):
             request = {**payload, "revision_requests": issues}
+            if getattr(args, "full", False):
+                system += ("\n하나의 판단에 필요한 원인과 결과, 공통 규칙과 예외는 가능한 한 두 개념씩 한 장에 묶으세요. "
+                           "독립적인 판단은 분리하되 개념마다 기계적으로 장을 만들지 마세요. "
+                           "goal에는 판단에 필요한 두세 가지 경계 조건을 넣고 정답을 쓰지 마세요.")
             if compact:
                 system += ("\n서로 다른 구현이 직접 연결된다고 추측하지 마세요. 조건을 바꾼 독자 과제도 "
                            "그 장의 근거 범위에서 판단할 수 있어야 합니다. 인접 장은 의문으로 연결하세요. "
@@ -222,7 +226,8 @@ def project(args, cfg, review, caller, save):
                 quotes.append(quote)
         budget = min(cfg.agent.max_input_chars, review.agent.max_input_chars) // 2
         if getattr(args, "full", False):
-            anchors = expand(anchors, links, read_peer, max(0, min(2, budget // 3000 - len(anchors))))
+            budget = min(budget, 32000)
+            anchors = expand(anchors, links, read_peer, max(0, min(1, budget // 3000 - len(anchors))))
         if not getattr(args, "full", False):
             read_windows(args.repo, args.commit, anchors, budget, exact=True, positions=positions)
         else:
@@ -234,6 +239,8 @@ def project(args, cfg, review, caller, save):
                 quoted_spans(read_peer(path), quotes, budget // len(anchors))
         chapters.append(dict(source_commit=args.commit, goal=chapter["title"] + " " + chapter["goal"],
                              tasks=[chapter["task"]], files=list(anchors), anchors=anchors))
+        if getattr(args, "full", False):
+            chapters[-1]["window_budget"] = budget
         if architecture:
             from .architecture_view import context
             chapters[-1]["positions"] = positions
