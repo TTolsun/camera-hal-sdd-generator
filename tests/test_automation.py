@@ -14,27 +14,27 @@ def git(repo, *args):
     return subprocess.check_output(["git", *args], cwd=repo, encoding="utf-8").strip()
 
 
-def init(repo):
-    repo.mkdir(exist_ok=True)
+@pytest.fixture(scope="module")
+def seed(tmp_path_factory):
+    repo = tmp_path_factory.mktemp("seed")
     git(repo, "init", "-q", "-b", "main")
     git(repo, "config", "user.name", "Test")
     git(repo, "config", "user.email", "test@example.com")
     (repo / "README.md").write_text("seed")
     git(repo, "add", ".")
     git(repo, "commit", "-qm", "seed")
+    return repo
 
 
 @pytest.fixture
-def pipeline(tmp_cfg, tmp_path, monkeypatch):
-    init(tmp_cfg.source_root)
-    seed = tmp_path / "seed"
-    init(seed)
+def pipeline(tmp_cfg, tmp_path, monkeypatch, seed):
+    # Only the seed is shared. Each test commits and pushes to its own clones.
+    identity = ("-c", "user.name=Test", "-c", "user.email=test@example.com")
+    git(tmp_path, "clone", *identity, str(seed), str(tmp_cfg.source_root))
     remote = tmp_path / "remote.git"
     git(tmp_path, "clone", "--bare", str(seed), str(remote))
     repo = tmp_path / "docs"
-    git(tmp_path, "clone", str(remote), str(repo))
-    git(repo, "config", "user.name", "Test")
-    git(repo, "config", "user.email", "test@example.com")
+    git(tmp_path, "clone", *identity, str(remote), str(repo))
     tmp_cfg.raw["automation"] = {
         "to": "main", "fetch": False,
         "publish": {"repo": str(repo), "directory": "docs", "remote": "origin", "branch": "main",

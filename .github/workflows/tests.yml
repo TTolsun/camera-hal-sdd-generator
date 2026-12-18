@@ -65,7 +65,7 @@ jobs:
           python -c "import os;
           ok = os.environ['ROUTING_RESULT'] == 'success' and os.environ['CI_SCOPE'] in ('full', 'docs');
           raise SystemExit(0 if ok else 'CI routing did not complete successfully')"
-      - run: python -m pip install --disable-pip-version-check uv==0.12.17
+      - run: python -m pip install --disable-pip-version-check --no-deps --only-binary=:all: uv==0.12.17
       - run: uv sync --frozen --extra dev --python ${{ matrix.python }}
       - name: Publication pre-merge integration
         if: needs.scope.outputs.scope == 'full'

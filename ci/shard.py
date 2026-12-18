@@ -10,9 +10,9 @@ def pytest_addoption(parser):
 
 def assigned_part(filename, total):
     # Keep module fixtures together and ignore runner-specific directory prefixes.
-    # Run 50343255362 put the two most expensive integration modules together.
+    # Separate pipeline evaluation from publication (part 2) and design (part 1).
     if total == 3 and filename == 'test_evaluate_pipeline.py':
-        return 1
+        return 3
     return 1 + int(hashlib.sha256(filename.encode()).hexdigest(), 16) % total
 
 
