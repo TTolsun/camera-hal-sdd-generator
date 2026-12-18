@@ -88,9 +88,58 @@ def route(root, event_name, event, checkout):
                   '--no-ext-diff', '--no-textconv', report['base'], report['head'], '--')
         report['changes'] = entries(raw)
         report['scope'], report['reason'] = classify(report['changes'])
+        report['tree'] = git(root, 'rev-parse', 'HEAD^{tree}').decode().strip()
     except (KeyError, TypeError, ValueError, UnicodeError, OSError, subprocess.CalledProcessError):
         report.update(scope='full', reason='unavailable-or-unverified-history')
     return report
+
+
+def api(path):
+    if not os.environ.get('GH_TOKEN'):
+        raise ValueError('Missing GitHub token')
+    return json.loads(subprocess.check_output(
+        ['gh', 'api', f"repos/{os.environ['GITHUB_REPOSITORY']}/{path}"], timeout=15))
+
+
+def verified_jobs(jobs, marker, validation):
+    expected = {f'test ({system}-latest, {version})'
+                for system in ('ubuntu', 'windows') for version in ('3.11', '3.14')}
+    passed = {job['name'] for job in jobs if job['conclusion'] == 'success'
+              and {marker, validation} <= {step['name'] for step in job['steps']
+                                          if step['conclusion'] == 'success'}}
+    return passed == expected
+
+
+def reuse_main(report, request=api):
+    """Only a merged PR with successful checks for this exact tree can skip main."""
+    required = report['scope']
+    report.update(scope='full', reason='no-verified-pr')
+    if not report.get('tree') or not report['changes']:
+        return
+    try:
+        prs = request(f"commits/{report['head']}/pulls")
+        merged = [pr for pr in prs if pr['merged_at'] and pr['base']['ref'] == 'main'
+                  and pr['merge_commit_sha'] == report['head']]
+        if len(merged) != 1:
+            return
+        pr = merged[0]
+        head = pr['head']['sha']
+        if not SHA.fullmatch(head):
+            return
+        marker = f"Verified PR {pr['number']} tree {report['tree']}"
+        runs = request(f'actions/workflows/tests.yml/runs?event=pull_request&head_sha={head}')
+        run = next((r for r in runs['workflow_runs'] if r['head_sha'] == head
+                    and r['event'] == 'pull_request' and r['path'] == '.github/workflows/tests.yml'), None)
+        if not run or run['status'] != 'completed' or run['conclusion'] != 'success':
+            return
+        attempt = f"actions/runs/{run['id']}/attempts/{run['run_attempt']}"
+        jobs = request(attempt + '/jobs')['jobs']
+        validation = 'Full regression suite' if required == 'full' else 'Documentation validation'
+        if verified_jobs(jobs, marker, validation):
+            report.update(scope='reuse', reason='verified-pr-tree', validation=required,
+                          pr=pr['number'], run_id=run['id'], attempt=run['run_attempt'])
+    except (KeyError, TypeError, ValueError, OSError, subprocess.SubprocessError):
+        report['reason'] = 'pr-evidence-unavailable'
 
 
 def main():
@@ -99,15 +148,22 @@ def main():
     args = parser.parse_args()
     event = json.loads(Path(os.environ['GITHUB_EVENT_PATH']).read_text(encoding='utf-8'))
     result = route(Path.cwd(), os.environ['GITHUB_EVENT_NAME'], event, os.environ['GITHUB_SHA'])
+    if result['event'] == 'push' and event.get('ref') == 'refs/heads/main':
+        reuse_main(result)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(result, ensure_ascii=True, indent=2)+'\n', encoding='utf-8')
     if output := os.environ.get('GITHUB_OUTPUT'):
         with open(output, 'a', encoding='utf-8') as stream:
             stream.write('scope='+result['scope']+'\n')
+            if result['event'] == 'pull_request' and result.get('tree'):
+                stream.write('tree='+result['tree']+'\n')
     if summary := os.environ.get('GITHUB_STEP_SUMMARY'):
         with open(summary, 'a', encoding='utf-8') as stream:
             stream.write(f"CI scope: **{result['scope']}**; reason: `{result['reason']}`; "
                          f"changed entries: {len(result['changes'])}.\n")
+            if result['scope'] == 'reuse':
+                stream.write(f"Reused PR #{result['pr']} run {result['run_id']} "
+                             f"attempt {result['attempt']} for tree `{result['tree']}`.\n")
     print(json.dumps(result, ensure_ascii=True))
 
 

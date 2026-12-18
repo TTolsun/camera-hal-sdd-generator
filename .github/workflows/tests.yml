@@ -13,8 +13,13 @@ concurrency:
 jobs:
   scope:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
     outputs:
       scope: ${{ steps.classify.outputs.scope }}
+      tree: ${{ steps.classify.outputs.tree }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -24,6 +29,8 @@ jobs:
           python-version: '3.11'
       - name: Classify complete Git changes
         id: classify
+        env:
+          GH_TOKEN: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && github.token || '' }}
         run: python ci/scope.py
       - name: Preserve routing evidence
         if: always()
@@ -34,7 +41,7 @@ jobs:
           if-no-files-found: error
   test:
     needs: scope
-    if: ${{ !cancelled() }}
+    if: ${{ !cancelled() && (needs.scope.result != 'success' || github.event_name != 'push' || github.ref != 'refs/heads/main' || needs.scope.outputs.scope != 'reuse') }}
     strategy:
       fail-fast: false
       matrix:
@@ -74,6 +81,12 @@ jobs:
           tests/test_ci_scope.py tests/test_docs_links.py tests/test_skill_messages.py
           tests/test_inhouse_package.py tests/test_reader_study.py
           --junitxml=build/ci/results.xml
+      - name: Verified PR ${{ github.event.number }} tree ${{ needs.scope.outputs.tree }}
+        if: github.event_name == 'pull_request' && needs.scope.outputs.tree != ''
+        shell: bash
+        env:
+          EXPECTED_TREE: ${{ needs.scope.outputs.tree }}
+        run: test "$(git rev-parse 'HEAD^{tree}')" = "$EXPECTED_TREE"
       - name: Preserve validation evidence
         if: always()
         uses: actions/upload-artifact@v7
