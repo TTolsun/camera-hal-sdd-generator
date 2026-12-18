@@ -32,17 +32,23 @@ def finish(args, cfg, review, caller, save, study, results):
         save(out / f"continuity-{turn}.json", report)
         if not report["repairs"] or turn == 2:
             break
-        for key in dict.fromkeys(row["chapter"] for row in report["repairs"]):
+        from concurrent.futures import ThreadPoolExecutor
+
+        def revise(key):
             child = copy(args)
             child.out = out / "revisions" / key
             spec = json.loads((out / (key + ".json")).read_bytes())
             questions = [row["question"] for row in report["repairs"] if row["chapter"] == key]
             spec["goal"] += " 원문으로 확인 가능한 조건만 보완하세요. " + " ".join(questions)
-            updated = study(child, cfg, review, spec)
-            if not updated:
-                save(out / "failed-revision.json", dict(chapter=key, questions=questions))
-                return 1
-            results[key] = updated
+            return study(child, cfg, review, spec)
+
+        keys = list(dict.fromkeys(row["chapter"] for row in report["repairs"]))
+        with ThreadPoolExecutor(max_workers=args.writers or args.jobs) as workers:
+            for key, updated in zip(keys, workers.map(revise, keys)):
+                if not updated:
+                    save(out / "failed-revision.json", dict(chapter=key))
+                    return 1
+                results[key] = updated
     final = {k: v[0].relative_to(out).as_posix() for k, v in results.items()}
     save(out / "accepted.json", final)
     return int(bool(report["repairs"]))
