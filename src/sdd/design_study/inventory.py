@@ -13,7 +13,7 @@ from .analysis import _LIMIT, _code
 
 _INCLUDE = re.compile(r'^[ \t]*#[ \t]*include[ \t]*(?:"([^"\n]+)"|<([^>\n]+)>)', re.M)
 _SYMBOL = re.compile(
-    r"^[ \t]*(?:class|struct|enum(?:[ \t]+class)?)[ \t]+(\w+)"
+    r"^[ \t]*(?:class|struct|interface|parcelable|enum(?:[ \t]+class)?)[ \t]+(\w+)"
     r"|^[ \t]*(?:[\w:<>,*&]+[ \t]+)*(\w+::~?\w+)[ \t]*\(", re.M)
 _COMMENT = re.compile(r'//[^\n]*|/\*.*?\*/', re.S)
 

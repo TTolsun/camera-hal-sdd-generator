@@ -216,6 +216,10 @@ def arguments(cfg, schema=None):
         if schema is not None:
             argv += ['--output-schema', 'response-schema.json']
     elif cfg.runner == 'opencode':
+        if cfg.command and cfg.command[-1] == '-p':
+            if cfg.model or cfg.args:
+                raise ValueError('OpenCode print wrapper requires CLI defaults and no extra args')
+            return []
         argv = ['run', '--format', 'json']
     else:
         raise ValueError(f'Unsupported agent.runner: {cfg.runner}')
@@ -320,7 +324,12 @@ def chat(cfg, system, user, schema, dump_dir):
             failure.category = f'cli-{status}' if status in ('authentication', 'network') else status
             raise failure
         try:
-            response, provider = decode_response(cfg.runner, result.stdout)
+            if cfg.runner == 'opencode' and cfg.command and cfg.command[-1] == '-p':
+                response = result.stdout.strip()
+                validate_original(response, schema)
+                provider = {'protocol': 'stdin-print'}
+            else:
+                response, provider = decode_response(cfg.runner, result.stdout)
             if cfg.runner == 'codex':
                 validate_original(response, schema)
         except (KeyError, TypeError, ValueError) as exc:

@@ -65,3 +65,27 @@ def test_two_menus_have_the_same_targets_and_readers():
     assert [r[2] for r in nav["ko"]] == [r[2] for r in nav["en"]]
     assert [r[0] for r in nav["ko"]] == ["시작하기", "ForVendor", "ForDeveloper"]
     assert nav["en"][1][1] == "Integration"
+
+
+def test_full_collection_routes_after_indexing(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    from sdd.design_study import project
+
+    def inventory(*args, relations):
+        relations.add("a.cc", "void A::stop() {}")
+        return {"files": {"a.cc": {"symbols": ["A::stop"], "includes": []}}}
+    monkeypatch.setattr(project, "inventory", inventory)
+    args = SimpleNamespace(out=tmp_path, repo=tmp_path, commit="0" * 40, full=True, compact=True, jobs=1)
+    cfg = SimpleNamespace(agent=SimpleNamespace(max_input_chars=96000), exclude=[])
+    review = SimpleNamespace(agent=SimpleNamespace(max_input_chars=96000))
+    def caller(agent, path):
+        def ask(system, payload, schema):
+            if "index" in payload:
+                return {"groups": [{"question": "종료?", "picks": [{"id": 1, "anchors": ["stop"]}]}]}
+            assert agent is review.agent and payload["leads"][0][1] == "a.cc"
+            return {"groups": []}
+        return ask
+    monkeypatch.setattr(project, "read_windows", lambda *args: ({"a.cc": "stop"}, {"a.cc": [[0, 4]]}))
+    monkeypatch.setattr(project, "discover_batch", lambda *args: [[{"name": "one"}]])
+    _, concepts, seen, _ = project._collect(args, cfg, review, caller, lambda *args: None)
+    assert seen and concepts[0]["group"] == 1

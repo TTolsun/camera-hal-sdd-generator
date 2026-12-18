@@ -7,7 +7,7 @@ import subprocess
 from ..cli_schema import validate_original
 
 
-_CODE = {".c", ".cc", ".cpp", ".cxx", ".h", ".hh", ".hpp", ".hxx", ".inl", ".ipp"}
+_CODE = {".c", ".cc", ".cpp", ".cxx", ".h", ".hh", ".hpp", ".hxx", ".inl", ".ipp", ".aidl"}
 _DOCS = {".md", ".rst", ".txt", ".adoc"}
 _DOC_DIRS = {"doc", "docs", "documentation", "doxygen"}
 _LIMIT = 150_000
