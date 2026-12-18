@@ -88,9 +88,9 @@ def test_bounded_revisions_and_reference_isolation(args, monkeypatch, mode, issu
                 return dict(recovered="BENCHMARK_RESULT", missing="없음", differences="없음")
             assert "HELD_OUT" not in str(data)
             if "answers" in data:
-                return dict(task_1=dict(outcome=issue if first else "pass", file="a.cpp",
+                return dict(task_1=dict(resolved=True, outcome=issue if first else "pass", file="a.cpp",
                                         reason="선언", revision="보완" if first else ""))
-            return dict(role="개발자", answer="정수", basis="변수")
+            return dict(solved=True, role="개발자", answer="정수", basis="변수")
         return ask
 
     monkeypatch.setattr(study, "caller", caller)

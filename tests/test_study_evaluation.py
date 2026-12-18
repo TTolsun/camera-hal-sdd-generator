@@ -4,8 +4,8 @@ from sdd.design_study.evaluation import evaluate
 
 
 SOURCES = {"pipe.cpp": "if (ready) send();"}
-ANSWER = {"role": "개발자", "answer": "준비가 끝나면 전송합니다.", "basis": "전송 조건 절"}
-PASS = {"outcome": "pass", "file": "pipe.cpp", "reason": "ready 검사와 일치", "revision": ""}
+ANSWER = {"solved": True, "role": "개발자", "answer": "준비가 끝나면 전송합니다.", "basis": "전송 조건 절"}
+PASS = {"resolved": True, "outcome": "pass", "file": "pipe.cpp", "reason": "ready 검사와 일치", "revision": ""}
 
 
 def test_readers_see_only_their_task_and_comparison_cannot_steer_rewrite():
@@ -63,3 +63,13 @@ def test_malformed_or_unsupported_judgment_fails_closed(verdict):
     replies = iter([ANSWER, verdict])
     with pytest.raises(ValueError):
         evaluate("원고", SOURCES, ["전송"], lambda *_: next(replies))
+
+
+@pytest.mark.parametrize("solved,resolved", [(False, True), (True, False), (False, False)])
+def test_correct_abstention_does_not_solve_a_source_answerable_task(solved, resolved):
+    replies = iter([dict(ANSWER, solved=solved, answer="원고로는 알 수 없습니다."),
+                    {"task_1": dict(PASS, resolved=resolved)}])
+    result = evaluate("전송 가능", SOURCES, ["전송 조건"], lambda *_: next(replies))
+    assert not result["passed"]
+    assert result["evaluations"]["task_1"]["outcome"] == "explanation"
+    assert result["feedback"]
