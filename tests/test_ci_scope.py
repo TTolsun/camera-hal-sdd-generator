@@ -189,17 +189,19 @@ def test_workflow_keeps_required_contexts_and_full_validation_with_fail_closed_r
 
 @pytest.mark.parametrize('case', ['full', 'docs', 'different-tree', 'direct', 'wrong-pr',
                                   'missing-job', 'cancelled', 'skipped', 'docs-for-code',
-                                  'timeout', 'wrong-head', 'malformed'])
+                                  'timeout', 'wrong-head', 'malformed', 'skipped-integration'])
 def test_main_requires_matching_successful_pr_matrix(case):
     report = dict(head='a'*40, tree='b'*40, changes=[{}], scope='docs' if case == 'docs' else 'full')
     pr = dict(number=42, merged_at='today', base=dict(ref='main'), head=dict(sha='c'*40),
               merge_commit_sha=report['head'])
     run = dict(id=123, run_attempt=2, head_sha=pr['head']['sha'], event='pull_request',
                path='.github/workflows/tests.yml', status='completed', conclusion='success')
-    validation = 'Documentation validation' if case in ('docs', 'docs-for-code') else 'Full regression suite'
+    validations = ('Full regression suite', 'Publication pre-merge integration')
+    if case in ('docs', 'docs-for-code'):
+        validations = ('Documentation validation',)
     marker = f"Verified PR 42 tree {report['tree']}"
     jobs = [dict(name=f'test ({system}-latest, {version})', conclusion='success',
-                 steps=[dict(name=name, conclusion='success') for name in (marker, validation)])
+                 steps=[dict(name=name, conclusion='success') for name in (marker, *validations)])
             for system in ('ubuntu', 'windows') for version in ('3.11', '3.14')]
     if case == 'different-tree':
         report['tree'] = 'd'*40
@@ -211,6 +213,8 @@ def test_main_requires_matching_successful_pr_matrix(case):
         run['conclusion'] = 'cancelled'
     if case == 'skipped':
         jobs[0]['steps'][1]['conclusion'] = 'skipped'
+    if case == 'skipped-integration':
+        jobs[-1]['steps'][2]['conclusion'] = 'skipped'
     if case == 'wrong-head':
         run['head_sha'] = 'e'*40
 
