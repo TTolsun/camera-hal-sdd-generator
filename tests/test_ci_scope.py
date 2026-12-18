@@ -57,6 +57,7 @@ def test_real_merge_uses_entire_pr_instead_of_latest_commit(repo):
     event = dict(pull_request=dict(base=dict(sha=base), head=dict(sha=head)))
     report = scope.route(repo, 'pull_request', event, checkout)
     assert report['scope'] == 'full'
+    assert report['tree'] == git(repo, 'rev-parse', 'HEAD^{tree}')
     assert {x['path'] for x in report['changes']} == {'docs/guide.md', 'src/runtime.py'}
     # A head checkout, or a different base in the webhook, is never docs-only.
     assert scope.route(repo, 'pull_request', event, head)['scope'] == 'full'
@@ -152,14 +153,14 @@ def test_cli_persists_selected_commits_paths_and_safe_output(repo):
     event = repo / 'event.json'
     event.write_text(json.dumps(dict(ref='refs/heads/main', before=base, after=head)), encoding='utf-8')
     output, summary, record = [repo / name for name in ['output', 'summary', 'record.json']]
-    env = dict(os.environ, GITHUB_EVENT_PATH=str(event), GITHUB_EVENT_NAME='push',
+    env = dict(os.environ, GH_TOKEN='', GITHUB_EVENT_PATH=str(event), GITHUB_EVENT_NAME='push',
                GITHUB_SHA=head, GITHUB_OUTPUT=str(output), GITHUB_STEP_SUMMARY=str(summary))
     subprocess.run([sys.executable, str(ROOT / 'ci/scope.py'), '--out', str(record)],
                    cwd=repo, env=env, check=True, capture_output=True)
     result = json.loads(record.read_text(encoding='utf-8'))
-    assert (result['base'], result['head'], result['scope']) == (base, head, 'docs')
+    assert (result['base'], result['head'], result['scope']) == (base, head, 'full')
     assert result['changes'][0]['path'] == 'docs/한글 guide.md'
-    assert output.read_text(encoding='utf-8') == 'scope=docs\n'
+    assert output.read_text(encoding='utf-8') == 'scope=full\n'
     assert '한글' not in summary.read_text(encoding='utf-8')
 
 
@@ -171,7 +172,10 @@ def test_workflow_keeps_required_contexts_and_full_validation_with_fail_closed_r
     assert workflow['concurrency']['cancel-in-progress'] == "${{ github.event_name == 'pull_request' }}"
     assert 'github.run_id' in workflow['concurrency']['group']
     test = workflow['jobs']['test']
-    assert test['needs'] == 'scope' and test['if'] == '${{ !cancelled() }}'
+    assert test['needs'] == 'scope' and '!cancelled()' in test['if']
+    for guard in ("needs.scope.result != 'success'", "github.event_name != 'push'",
+                  "github.ref != 'refs/heads/main'", "needs.scope.outputs.scope != 'reuse'"):
+        assert guard in test['if']
     assert test['strategy']['matrix'] == dict(os=['ubuntu-latest', 'windows-latest'], python=['3.11', '3.14'])
     steps = {x.get('name'): x for x in test['steps'] if x.get('name')}
     assert "== 'success'" in steps['Require successful routing']['run']
@@ -181,3 +185,47 @@ def test_workflow_keeps_required_contexts_and_full_validation_with_fail_closed_r
     assert 'test_first_merge_pipeline' in steps['Publication pre-merge integration']['run']
     assert 'test_docs_links.py' in steps['Documentation validation']['run']
     assert steps['Preserve validation evidence']['if'] == 'always()'
+
+
+@pytest.mark.parametrize('case', ['full', 'docs', 'different-tree', 'direct', 'wrong-pr',
+                                  'missing-job', 'cancelled', 'skipped', 'docs-for-code',
+                                  'timeout', 'wrong-head', 'malformed'])
+def test_main_requires_matching_successful_pr_matrix(case):
+    report = dict(head='a'*40, tree='b'*40, changes=[{}], scope='docs' if case == 'docs' else 'full')
+    pr = dict(number=42, merged_at='today', base=dict(ref='main'), head=dict(sha='c'*40),
+              merge_commit_sha=report['head'])
+    run = dict(id=123, run_attempt=2, head_sha=pr['head']['sha'], event='pull_request',
+               path='.github/workflows/tests.yml', status='completed', conclusion='success')
+    validation = 'Documentation validation' if case in ('docs', 'docs-for-code') else 'Full regression suite'
+    marker = f"Verified PR 42 tree {report['tree']}"
+    jobs = [dict(name=f'test ({system}-latest, {version})', conclusion='success',
+                 steps=[dict(name=name, conclusion='success') for name in (marker, validation)])
+            for system in ('ubuntu', 'windows') for version in ('3.11', '3.14')]
+    if case == 'different-tree':
+        report['tree'] = 'd'*40
+    if case == 'wrong-pr':
+        pr['number'] = 43
+    if case == 'missing-job':
+        jobs.pop()
+    if case == 'cancelled':
+        run['conclusion'] = 'cancelled'
+    if case == 'skipped':
+        jobs[0]['steps'][1]['conclusion'] = 'skipped'
+    if case == 'wrong-head':
+        run['head_sha'] = 'e'*40
+
+    def request(path):
+        if case == 'timeout':
+            raise subprocess.TimeoutExpired('gh', 15)
+        if case == 'malformed':
+            return None
+        return {f"commits/{report['head']}/pulls": [] if case == 'direct' else [pr],
+                f"actions/workflows/tests.yml/runs?event=pull_request&head_sha={pr['head']['sha']}":
+                    dict(workflow_runs=[run]),
+                'actions/runs/123/attempts/2/jobs': dict(jobs=jobs)}[path]
+
+    scope.reuse_main(report, request)
+    if case in ('full', 'docs'):
+        assert (report['scope'], report['run_id'], report['validation']) == ('reuse', 123, case)
+    else:
+        assert report['scope'] == 'full'
