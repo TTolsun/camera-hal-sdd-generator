@@ -175,7 +175,9 @@ def test_workflow_keeps_required_contexts_and_full_validation_with_fail_closed_r
     assert test['strategy']['matrix'] == dict(os=['ubuntu-latest', 'windows-latest'], python=['3.11', '3.14'])
     steps = {x.get('name'): x for x in test['steps'] if x.get('name')}
     assert "== 'success'" in steps['Require successful routing']['run']
-    assert '--no-sync pytest -q --junitxml' in steps['Full regression suite']['run']
+    regression = steps['Full regression suite']['run']
+    assert '--no-sync pytest -q -n 4 --dist=worksteal' in regression
+    assert '--junitxml=build/ci/results.xml' in regression
     assert 'test_first_merge_pipeline' in steps['Publication pre-merge integration']['run']
     assert 'test_docs_links.py' in steps['Documentation validation']['run']
     assert steps['Preserve validation evidence']['if'] == 'always()'

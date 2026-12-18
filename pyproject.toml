@@ -16,7 +16,10 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8.0"]
+dev = [
+    "pytest>=8.0",
+    "pytest-xdist>=3.6,<4",
+]
 docs = ["mkdocs-material>=9.5"]
 pdf = [
     "pikepdf>=9,<12",

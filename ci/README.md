@@ -15,6 +15,8 @@
 
 ## GitHub 검증 경로
 
+전체 회귀 시험은 각 OS·Python 환경에서 프로세스 네 개로 실행합니다. 먼저 끝난 프로세스가 다른 프로세스의 대기열에서 시험을 나눠 맡습니다. 로그에는 가장 오래 걸린 단계 15개가 남습니다. 로컬에서 같은 방식으로 실행하려면 `uv sync --frozen --extra dev` 후 `uv run --no-sync pytest -q -n 4 --dist=worksteal --durations=15`를 사용합니다. 순서에 따라 달라지는 실패는 병렬 옵션을 빼고 재현해 봅니다.
+
 ```mermaid
 flowchart TD
     E["PR 또는 main push"] --> H{"전체 Git 이력과 시험할 커밋 확인"}
