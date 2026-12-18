@@ -43,3 +43,15 @@ def test_expansion_preserves_quotes_and_limits_unrelated_edges():
     added = expand(anchors, links, {"sink.cc": "// complete(id);\nvoid Sink::complete(int id) {"}.__getitem__)
     assert added == {**anchors, "sink.cc": ["void Sink::complete(int id) {"]}
     assert list(anchors) == ["device.cc"]
+
+
+def test_continuity_requires_known_chapter_and_omits_diagram_syntax():
+    import pytest
+    from sdd.design_study.continuity import audit
+
+    def ask(system, payload, schema):
+        assert "flowchart" not in payload["one"]
+        assert "after" in payload["one"]
+        return {"repairs": [{"chapter": "absent", "question": "Why?"}], "limitations": []}
+    with pytest.raises(ValueError):
+        audit({"one": "before\n```mermaid\nflowchart\n```\nafter"}, ask)
