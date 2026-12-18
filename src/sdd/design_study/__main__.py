@@ -40,6 +40,10 @@ def run(args):
         from .project import project
         status = project(args, cfg, review, caller, save)
         count = getattr(args, "samples", None)
+        if not status and getattr(args, "full", False):
+            count = len(list(args.out.glob("chapter-*.json")))
+            if not count:
+                raise ValueError("전권 집필에 필요한 장이 없습니다.")
         if status or not count:
             return status
         from copy import copy
@@ -261,9 +265,14 @@ def main():
     parser.add_argument("--commit", required=True)
     parser.add_argument("--mode", default="source", choices=["source", "assisted"])
     parser.add_argument("--compact", action="store_true", help="Batch discovery and repair individual sections")
+    parser.add_argument("--full", action="store_true", help="Discover gaps and write every chapter")
     parser.add_argument("--samples", type=int, choices=range(1, 10), help="Write and review first N discovered chapters")
     parser.add_argument("--rounds", type=int, choices=range(1, 7))
     args = parser.parse_args()
+    if args.full:
+        if not args.discover or args.samples:
+            parser.error("--full requires --discover without --samples")
+        args.compact = True
     if args.samples and not args.discover:
         parser.error("--samples requires --discover")
     if args.compact and (args.book or args.architecture or args.mode != "source"):

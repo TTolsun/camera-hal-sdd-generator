@@ -52,7 +52,14 @@ requires는 이전 장을 가리킵니다. concepts와 구분하세요.
 
 def _collect(args, cfg, caller, save):
     out = args.out
-    snapshot = inventory(args.repo, args.commit, cfg.exclude)
+    depth = getattr(args, "full", False)
+    if depth:
+        from .relations import Relations, gap_routes
+        index = Relations()
+        snapshot = inventory(args.repo, args.commit, cfg.exclude, relations=index)
+        save(out / "relations.json", dict(links=index.links(), areas=index.areas))
+    else:
+        snapshot = inventory(args.repo, args.commit, cfg.exclude)
     save(out / "inventory.json", snapshot)
     routes = []
     budget = cfg.agent.max_input_chars
@@ -61,6 +68,12 @@ def _collect(args, cfg, caller, save):
         routes.extend(select(rows, ask))
     save(out / "routes.json", routes)
     selected = prioritize(routes, caller(cfg.agent, out / "priority"), budget)
+    if depth:
+        extra = gap_routes(index, [routes[i] for i in selected],
+                           caller(review.agent, out / "gap-review"), min(budget, review.agent.max_input_chars))
+        selected = [*selected, *range(len(routes), len(routes) + len(extra))]
+        routes.extend(extra)
+        save(out / "routes.json", routes)
     save(out / "selection.json", dict(selected=selected,
          deferred=[i for i in range(len(routes)) if i not in selected]))
 
@@ -87,7 +100,7 @@ def _collect(args, cfg, caller, save):
     pairs = list(enumerate((routes[i] for i in selected), 1))
     if getattr(args, "compact", False) and budget >= 32000:
         # Reserve space for JSON escaping, schema and per-group routing instructions.
-        size = budget // (2 * len(pairs))
+        size = budget // (2 * (min(3, len(pairs)) if depth else len(pairs)))
         samples = [sample(pair, size) for pair in pairs]
         payload = {f"group_{i}": dict(question=route["question"], windows=windows)
                    for i, (_, route, windows, _) in enumerate(samples, 1)}
