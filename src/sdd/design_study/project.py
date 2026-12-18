@@ -63,8 +63,8 @@ def _collect(args, cfg, review, caller, save):
     save(out / "inventory.json", snapshot)
     routes = []
     budget = cfg.agent.max_input_chars
-    for index, rows in enumerate(batches(snapshot["files"], budget), 1):
-        ask = caller(cfg.agent, out / f"index-{index}")
+    for batch_no, rows in enumerate(batches(snapshot["files"], budget), 1):
+        ask = caller(cfg.agent, out / f"index-{batch_no}")
         routes.extend(select(rows, ask))
     save(out / "routes.json", routes)
     selected = prioritize(routes, caller(cfg.agent, out / "priority"), budget)
