@@ -38,7 +38,26 @@ def run(args):
         return compose(args, cfg, review, caller, save, prepare, study)
     if getattr(args, "discover", False) or getattr(args, "architecture", False):
         from .project import project
-        return project(args, cfg, review, caller, save)
+        status = project(args, cfg, review, caller, save)
+        count = getattr(args, "samples", None)
+        if status or not count:
+            return status
+        from copy import copy
+        from concurrent.futures import ThreadPoolExecutor
+
+        def trial(path):
+            child = copy(args)
+            child.out = args.out / path.stem
+            spec = json.loads(path.read_bytes())
+            return bool(study(child, cfg, review, spec))
+
+        paths = sorted(args.out.glob("chapter-*.json"))[:count]
+        if len(paths) != count:
+            raise ValueError("요청한 표본 수보다 목차의 장 수가 적습니다.")
+        with ThreadPoolExecutor(max_workers=args.jobs) as pool:
+            results = list(pool.map(trial, paths))
+        save(args.out / "samples.json", {path.stem: ok for path, ok in zip(paths, results)})
+        return int(not all(results))
     spec = json.loads(args.study.read_text(encoding="utf-8"))
     return 0 if study(args, cfg, review, spec) else 1
 
@@ -104,14 +123,18 @@ def study(args, cfg, review, spec, *, brief=None, prepared=None):
     if history:
         feedback = "\n".join(history)
         previous = args.previous
+    compact = getattr(args, "compact", False)
     researched = False
     for index in range(1, args.rounds + 1):
         folder = out / str(index)
         folder.mkdir()
         generate = caller(cfg.agent, folder / "generation")
         judge = caller(review.agent, folder / "review")
-        if needs_analysis:
-            question = goal if not feedback else goal + "\n다음 지적을 원문과 다시 대조하세요.\n" + feedback
+        question = goal if not feedback else goal + "\n다음 지적을 원문과 다시 대조하세요.\n" + feedback
+        if compact and needs_analysis:
+            from .compact import first_draft
+            knowledge, draft = first_draft(inputs, question, generate, style, limit)
+        elif needs_analysis:
             def investigate(system, payload, schema):
                 if brief:
                     system += ("\nbook.assigned의 원리와 적용 한계를 소스에서 검증하세요. 이 장의 주제와 "
@@ -173,15 +196,24 @@ def study(args, cfg, review, spec, *, brief=None, prepared=None):
             return generate(system, payload, schema)
 
         try:
-            draft = write(knowledge, goal, compose_chapter, feedback=feedback, max_nodes=limit, style=style)
+            if compact:
+                from .author import checked
+                from .compact import repair
+                if not needs_analysis:
+                    draft = repair(draft, knowledge, goal, feedback, generate, style, limit)
+                checked(draft, knowledge, limit)
+            else:
+                draft = write(knowledge, goal, compose_chapter, feedback=feedback, max_nodes=limit, style=style)
         except DraftError as exc:
-            if not brief:
+            if not brief and not compact:
                 raise
+            if compact:
+                save(folder / "rejected.json", draft)
             save(folder / "draft-error.json", dict(reason=str(exc)))
             feedback = "\n".join(filter(None, (feedback, str(exc))))
             if edited:
                 history.append(str(exc))
-            needs_analysis = False
+            needs_analysis = compact and (not draft["sections"] or not draft["plan"].strip())
             continue
         save(folder / "draft.json", draft)
         article = markdown(draft, max_nodes=limit)
@@ -218,8 +250,15 @@ def main():
     parser.add_argument("--jobs", type=int, choices=range(1, 5), default=1)
     parser.add_argument("--commit", required=True)
     parser.add_argument("--mode", default="source", choices=["source", "assisted"])
-    parser.add_argument("--rounds", type=int, choices=range(1, 7), default=1)
+    parser.add_argument("--compact", action="store_true", help="Batch discovery and repair individual sections")
+    parser.add_argument("--samples", type=int, choices=range(1, 10), help="Write and review first N discovered chapters")
+    parser.add_argument("--rounds", type=int, choices=range(1, 7))
     args = parser.parse_args()
+    if args.samples and not args.discover:
+        parser.error("--samples requires --discover")
+    if args.compact and (args.book or args.architecture or args.mode != "source"):
+        parser.error("--compact requires source-only --study or --discover")
+    args.rounds = args.rounds or (4 if args.compact else 1)
     if args.edit and not args.book:
         parser.error("--edit requires --book")
     if args.book_passes and not args.book:
@@ -227,8 +266,8 @@ def main():
     args.book_passes = args.book_passes or 2
     if args.rounds > 4 and not args.book:
         parser.error("more than four rounds requires --book")
-    if args.rounds > 2 and not (args.architecture or args.book):
-        parser.error("more than two rounds requires --architecture or --book")
+    if args.rounds > 2 and not (args.architecture or args.book or args.compact):
+        parser.error("more than two rounds requires --compact, --architecture or --book")
     if not args.study and args.mode != "source":
         parser.error("project discovery requires source mode")
     if args.gap_passes and not args.architecture:
