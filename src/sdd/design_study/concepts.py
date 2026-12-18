@@ -34,7 +34,7 @@ def _original(window, quote):
     raise ValueError("인용한 구절을 연속된 소스 발췌에서 찾지 못했습니다.")
 
 
-def discover(windows: dict[str, str], ask) -> list[dict]:
+def _schema(windows):
     if not windows or any(not isinstance(value, str) or not value.strip()
                           for pair in windows.items() for value in pair):
         raise ValueError("설계 개념을 찾을 파일 경로와 소스 발췌가 필요합니다.")
@@ -42,8 +42,27 @@ def discover(windows: dict[str, str], ask) -> list[dict]:
     evidence = _record(file={"type": "string", "enum": list(windows)}, quote=text)
     concept = _record(name=text, principle=text, example=text, limit=text,
                       evidence={"type": "array", "minItems": 1, "items": evidence})
-    schema = _record(concepts={"type": "array", "minItems": 2, "maxItems": 5, "items": concept})
+    return _record(concepts={"type": "array", "minItems": 2, "maxItems": 5, "items": concept})
+
+
+def discover(windows: dict[str, str], ask) -> list[dict]:
+    schema = _schema(windows)
     result = ask(_SYSTEM, {"windows": windows}, schema)
+    return _checked(windows, result, schema)
+
+
+def discover_batch(groups, ask):
+    """Keep questions and allowed evidence paths separate even in a shared call."""
+    schemas = {key: _schema(group["windows"]) for key, group in groups.items()}
+    schema = _record(**schemas)
+    response = ask(_SYSTEM + "\n각 묶음마다 해당 묶음 안의 근거만 써서 서로 다른 개념 2개씩을 찾으세요. "
+                   "짧고 정확한 코드 한 줄을 인용하세요. 조사 질문은 출발점이며 결론이 아닙니다.",
+                   groups, schema)
+    validate_original(json.dumps(response), schema)
+    return [_checked(group["windows"], response[key], schemas[key]) for key, group in groups.items()]
+
+
+def _checked(windows, result, schema):
     validate_original(json.dumps(result), schema)
     concepts = []
     names = set()

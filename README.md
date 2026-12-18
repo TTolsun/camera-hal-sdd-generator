@@ -8,7 +8,7 @@
 
 `--book`에 위 결과 디렉터리를 지정하면 [설계서 전체를 집필하고 검토](docs/concepts/design-study.md#설계서-전체를-집필하고-검토하기)합니다. 여러 장에서 같은 조건을 다르게 설명하거나 중요한 설명을 빠뜨리면 해당 장을 고치고 전권을 다시 읽습니다.
 
-사내에 전달하려면 [12월 19일 릴리스](https://github.com/TTolsun/camera-hal-sdd-generator/releases/tag/inhouse-2026-12-19) 링크를 공유하세요. 메일에 ZIP을 첨부할 필요 없이 반입 파일·시작 프롬프트·체크섬·검증 기록을 각각 받을 수 있습니다. [시작 안내](docs/inhouse/package.md)에 실행 순서, 품질 합격 기준과 복구 절차를 모았습니다.
+사내에 전달하려면 [12월 19일 릴리스](https://github.com/TTolsun/camera-hal-sdd-generator/releases/tag/inhouse-2026-12-19.2) 링크를 공유하세요. 메일에 ZIP을 첨부할 필요 없이 반입 파일·시작 프롬프트·체크섬·검증 기록을 각각 받을 수 있습니다. [시작 안내](docs/inhouse/package.md)에 실행 순서, 품질 합격 기준과 복구 절차를 모았습니다.
 
 [12월 19일 릴리스 노트](docs/inhouse/release-2026-12-19.md)에서 설계 문제의 추가 탐색과 전권 재집필 방법을 확인하세요. ZIP에 동봉한 `START_PROMPT.txt`에서 Hermes, OpenCode, Claude Code, Codex 중 사용할 CLI를 고르며, 설치·업그레이드는 [스킬 안내](skills/README.md)를 따릅니다.
 
