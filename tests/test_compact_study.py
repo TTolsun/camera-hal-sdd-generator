@@ -17,7 +17,7 @@ def section(title):
 @pytest.mark.parametrize("error", ["isolated", "markup", "visual", "limit"])
 def test_round_trip_with_one_analysis_and_blind_review(tmp_path, monkeypatch, error):
     (tmp_path / "README.md").write_text("1. 쉽게", encoding="utf8")
-    cfg = SimpleNamespace(agent=SimpleNamespace(label="writer"), style_dir=tmp_path, visuals=SimpleNamespace(max_nodes=3))
+    cfg = SimpleNamespace(agent=SimpleNamespace(label="writer", max_input_chars=96000), style_dir=tmp_path, visuals=SimpleNamespace(max_nodes=3))
     review = SimpleNamespace(agent=SimpleNamespace(label="judge"))
     args = SimpleNamespace(commit="abc", out=tmp_path / "trial", mode="source", compact=True, rounds=2)
     draft = dict(title="흐름", plan="설계", sections=[section("입력"), section("처리")])
@@ -36,6 +36,10 @@ def test_round_trip_with_one_analysis_and_blind_review(tmp_path, monkeypatch, er
                 assert "SECRET" not in str(data)
                 if "previous" in data:
                     assert data["feedback"] and data["previous"] == draft
+                    if error == "visual":
+                        assert data["evidence"] == {"a.cpp": "int n;"}
+                    else:
+                        assert "evidence" not in data
                     return dict(title="흐름", changes=[dict(number=2, section=section("수정"))])
                 return dict(draft=draft, knowledge=dict(problem="문제", unknowns=[],
                             concepts=[dict(name="저장", role="기록", files=["a.cpp"])],

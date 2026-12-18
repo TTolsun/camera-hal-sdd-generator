@@ -56,6 +56,8 @@ def evaluate(article: str, sources: dict[str, str], tasks: list[str], ask, *,
 오류나 근거 없는 단정이 없을 때만 pass로 판정하세요. 소스에서 확인 가능한 핵심 조건을 독자가 답했는지
 resolved에 따로 기록하세요. 원고의 누락을 정확히 지적해도 과제의 답이 빠지면 explanation,
 소스에 판단 근거가 부족하면 analysis로 판정하세요. 부수적인 조사 한계는 허용합니다.
+한 번의 대조에서 본문과 그림 전체의 누락과 오류를 함께 찾아 revision에 모으세요.
+판단에 필요한 조건과 예외, 실제로 틀린 주장을 우선하고 과제와 무관한 세부 확장은 요구하지 마세요.
 막힌 원인을 분석 오류(analysis), 설명 누락(explanation), 전개 순서(sequence), 그림(visual) 중에서 고르세요.
 file에는 대조한 소스 경로 하나를 그대로 쓰세요. reason에는 해당 구현과 독자의 판단을 연결하세요.
 revision에는 실패한 경우에만 다음 원고에서 바로잡을 구체적인 내용을 쓰세요.""",
