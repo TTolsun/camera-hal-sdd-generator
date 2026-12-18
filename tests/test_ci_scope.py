@@ -160,7 +160,9 @@ def test_cli_persists_selected_commits_paths_and_safe_output(repo):
     result = json.loads(record.read_text(encoding='utf-8'))
     assert (result['base'], result['head'], result['scope']) == (base, head, 'full')
     assert result['changes'][0]['path'] == 'docs/한글 guide.md'
-    assert output.read_text(encoding='utf-8') == 'scope=full\n'
+    lines = output.read_text(encoding='utf-8').splitlines()
+    assert lines[0] == 'scope=full'
+    assert json.loads(lines[1].removeprefix('matrix=')) == {'include': scope.test_matrix('full')}
     assert '한글' not in summary.read_text(encoding='utf-8')
 
 
@@ -176,19 +178,35 @@ def test_workflow_keeps_required_contexts_and_full_validation_with_fail_closed_r
     for guard in ("needs.scope.result != 'success'", "github.event_name != 'push'",
                   "github.ref != 'refs/heads/main'", "needs.scope.outputs.scope != 'reuse'"):
         assert guard in test['if']
-    assert test['strategy']['matrix'] == dict(os=['ubuntu-latest', 'windows-latest'], python=['3.11', '3.14'])
+    assert 'fromJSON(needs.scope.outputs.matrix' in test['strategy']['matrix']
+    assert 'matrix.name' in test['name']
     steps = {x.get('name'): x for x in test['steps'] if x.get('name')}
     assert "== 'success'" in steps['Require successful routing']['run']
     regression = steps['Full regression suite']['run']
-    assert '--no-sync pytest -q -n 4 --dist=worksteal' in regression
+    assert '--no-sync python -m pytest -q -n 4 --dist=worksteal' in regression
+    assert '-p ci.shard --ci-part=${{ matrix.part }}' in regression
     assert '--junitxml=build/ci/results.xml' in regression
     assert 'test_first_merge_pipeline' in steps['Publication pre-merge integration']['run']
     assert 'test_docs_links.py' in steps['Documentation validation']['run']
     assert steps['Preserve validation evidence']['if'] == 'always()'
+    assert 'matrix.suffix' in steps['Preserve validation evidence']['with']['name']
+
+
+@pytest.mark.parametrize('mode', ['full', 'docs'])
+def test_each_environment_covers_every_part_once(mode):
+    rows = scope.test_matrix(mode)
+    assert len({row['name'] for row in rows}) == len(rows) == (8 if mode == 'full' else 4)
+    for system in ('windows-latest', 'ubuntu-latest'):
+        for version in ('3.11', '3.14'):
+            group = [r for r in rows if (r['os'], r['python']) == (system, version)]
+            parts = ['1/3', '2/3', '3/3'] if mode == 'full' and system == 'windows-latest' else ['1/1']
+            assert sorted(r['part'] for r in group) == parts
+            assert len({r['suffix'] for r in group}) == len(parts)
+            assert group[0]['name'] == f'test ({system}, {version})'
 
 
 @pytest.mark.parametrize('case', ['full', 'docs', 'different-tree', 'direct', 'wrong-pr',
-                                  'missing-job', 'cancelled', 'skipped', 'docs-for-code',
+                                  'missing-job', 'missing-part', 'cancelled', 'skipped', 'docs-for-code',
                                   'timeout', 'wrong-head', 'malformed', 'skipped-integration'])
 def test_main_requires_matching_successful_pr_matrix(case):
     report = dict(head='a'*40, tree='b'*40, changes=[{}], scope='docs' if case == 'docs' else 'full')
@@ -200,9 +218,11 @@ def test_main_requires_matching_successful_pr_matrix(case):
     if case in ('docs', 'docs-for-code'):
         validations = ('Documentation validation',)
     marker = f"Verified PR 42 tree {report['tree']}"
-    jobs = [dict(name=f'test ({system}-latest, {version})', conclusion='success',
+    jobs = [dict(name=row['name'], conclusion='success',
                  steps=[dict(name=name, conclusion='success') for name in (marker, *validations)])
-            for system in ('ubuntu', 'windows') for version in ('3.11', '3.14')]
+            for row in scope.test_matrix(report['scope'])]
+    if case == 'missing-part':
+        jobs = [job for job in jobs if job['name'] != 'test (windows-latest, 3.11)-part-2']
     if case == 'different-tree':
         report['tree'] = 'd'*40
     if case == 'wrong-pr':

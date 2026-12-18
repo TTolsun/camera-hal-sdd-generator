@@ -101,9 +101,21 @@ def api(path):
         ['gh', 'api', f"repos/{os.environ['GITHUB_REPOSITORY']}/{path}"], timeout=15))
 
 
+def test_matrix(scope):
+    rows = []
+    for system in ('windows-latest', 'ubuntu-latest'):
+        count = 3 if scope == 'full' and system == 'windows-latest' else 1
+        for shard in range(1, count + 1):
+            for version in ('3.11', '3.14'):
+                suffix = f'-part-{shard}' if shard > 1 else ''
+                rows.append(dict(os=system, python=version, suffix=suffix,
+                                 part=f'{shard}/{count}',
+                                 name=f'test ({system}, {version}){suffix}'))
+    return rows
+
+
 def verified_jobs(jobs, marker, scope):
-    expected = {f'test ({system}-latest, {version})'
-                for system in ('ubuntu', 'windows') for version in ('3.11', '3.14')}
+    expected = {row['name'] for row in test_matrix(scope)}
     required = {marker, 'Publication pre-merge integration', 'Full regression suite'}
     if scope == 'docs':
         required = {marker, 'Documentation validation'}
@@ -157,6 +169,7 @@ def main():
     if output := os.environ.get('GITHUB_OUTPUT'):
         with open(output, 'a', encoding='utf-8') as stream:
             stream.write('scope='+result['scope']+'\n')
+            stream.write('matrix='+json.dumps({'include': test_matrix(result['scope'])})+'\n')
             if result['event'] == 'pull_request' and result.get('tree'):
                 stream.write('tree='+result['tree']+'\n')
     if summary := os.environ.get('GITHUB_STEP_SUMMARY'):

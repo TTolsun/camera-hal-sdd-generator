@@ -20,6 +20,7 @@ jobs:
     outputs:
       scope: ${{ steps.classify.outputs.scope }}
       tree: ${{ steps.classify.outputs.tree }}
+      matrix: ${{ steps.classify.outputs.matrix }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -40,13 +41,13 @@ jobs:
           path: build/ci/scope.json
           if-no-files-found: error
   test:
+    name: ${{ matrix.name || format('test ({0}, {1})', matrix.os, matrix.python) }}
     needs: scope
     if: ${{ !cancelled() && (needs.scope.result != 'success' || github.event_name != 'push' || github.ref != 'refs/heads/main' || needs.scope.outputs.scope != 'reuse') }}
     strategy:
       fail-fast: false
-      matrix:
-        os: [ubuntu-latest, windows-latest]
-        python: ['3.11', '3.14']
+      matrix: >-
+        ${{ fromJSON(needs.scope.outputs.matrix || '{"os":["ubuntu-latest","windows-latest"],"python":["3.11","3.14"]}') }}
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
@@ -73,7 +74,10 @@ jobs:
           --junitxml=build/ci/preflight.xml
       - name: Full regression suite
         if: needs.scope.outputs.scope == 'full'
-        run: uv run --no-sync pytest -q -n 4 --dist=worksteal --durations=15 --junitxml=build/ci/results.xml
+        run: >-
+          uv run --no-sync python -m pytest -q -n 4 --dist=worksteal
+          -p ci.shard --ci-part=${{ matrix.part }}
+          --durations=15 --junitxml=build/ci/results.xml
       - name: Documentation validation
         if: needs.scope.outputs.scope == 'docs'
         run: >-
@@ -91,6 +95,6 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: ci-tests-${{ matrix.os }}-${{ matrix.python }}-${{ github.run_id }}-${{ github.run_attempt }}
+          name: ci-tests-${{ matrix.os }}-${{ matrix.python }}${{ matrix.suffix }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: build/ci/*.xml
           if-no-files-found: warn
