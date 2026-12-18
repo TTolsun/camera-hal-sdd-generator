@@ -39,7 +39,7 @@ def _includes(files):
         meta["includes"] = sorted(set(targets))
 
 
-def inventory(root: Path, commit: str, exclude: list[str]) -> dict:
+def inventory(root: Path, commit: str, exclude: list[str], *, relations=None) -> dict:
     """Count each tracked entry exactly once, including every skipped input."""
     if not isinstance(commit, str) or not re.fullmatch(r"[a-f0-9]{40}(?:[a-f0-9]{24})?", commit):
         raise ValueError("분석할 커밋의 전체 해시를 지정하세요.")
@@ -79,6 +79,8 @@ def inventory(root: Path, commit: str, exclude: list[str]) -> dict:
                     skipped_paths["empty"].append(name)
                 else:
                     code = _COMMENT.sub(" ", text)
+                    if relations is not None:
+                        relations.add(name, code)
                     symbols = dict.fromkeys(a or b for a, b in _SYMBOL.findall(code))
                     files[name] = dict(size=size, oid=oid.decode("ascii"), symbols=list(symbols)[:24],
                                        includes=_INCLUDE.findall(code))
