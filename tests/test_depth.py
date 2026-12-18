@@ -21,3 +21,16 @@ def test_common_names_do_not_explode_graph():
     for n in range(10):
         index.add(f'impl{n}.cpp', f'void Driver{n}::run() {{}}')
     assert index.links() == {}
+
+
+def test_gap_review_cannot_inject_files():
+    import pytest
+    from sdd.design_study.relations import gap_routes
+
+    index = Relations()
+    index.add("service.cc", "stop();")
+    def ask(*args):
+        return {"groups": [{"question": "종료?", "picks": [{"id": 1, "anchors": ["stop"]}]}]}
+    with pytest.raises(ValueError, match="후보"):
+        gap_routes(index, [], ask, 96000)
+    assert gap_routes(index, [], lambda *args: {"groups": []}, 96000) == []
