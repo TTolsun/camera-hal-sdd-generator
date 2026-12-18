@@ -7,8 +7,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from . import export_site as site
-from .design_study.publish_book import manifest
-from .site_build import verify_site
+from .site_build import verify_site, write_manifest
 from .source_links import source_link_template
 
 
@@ -81,8 +80,8 @@ def render(cfg, answer, evidence, commit, target, mermaid):
         site._write_search(stage, pages, search, [])
         inputs = {k: hashlib.sha256(json.dumps(v, sort_keys=True).encode()).hexdigest()
                   for k, v in dict(answer=answer, evidence=evidence).items()}
-        manifest(stage, dict(schema=1, source_commit=commit, inputs=inputs, human_review="pending"),
-                 [p.relative_to(stage).as_posix() for p in stage.rglob("*") if p.is_file()])
+        write_manifest(stage, dict(schema=1, source_commit=commit, inputs=inputs, human_review="pending"),
+                       [p.relative_to(stage).as_posix() for p in stage.rglob("*") if p.is_file()])
         result = verify_site(stage)
         stage.rename(target)
         return result

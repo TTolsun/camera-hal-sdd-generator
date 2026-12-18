@@ -1,7 +1,6 @@
 """Mount a separately reviewed volume in a bilingual reader site."""
 import argparse
 from dataclasses import replace
-from hashlib import sha256
 from html import escape
 import json
 from pathlib import Path
@@ -14,7 +13,7 @@ import yaml
 
 from .. import reader_edition
 from ..config import load
-from ..site_build import MANIFEST, digest, verify_site
+from ..site_build import MANIFEST, digest, verify_site, write_manifest as manifest
 from ..site_paths import owned_path
 from .__main__ import caller, save
 from .book_downloads import build_downloads
@@ -65,13 +64,6 @@ def mount(stage, edition, pages, legacy, lang):
                 raise ValueError("시작 페이지에서 설계서 링크를 확인하세요.")
         path.write_text(doc, encoding="utf-8", newline="\n")
     return rows
-
-
-def manifest(root, data, paths):
-    data.pop("build_id", None)
-    data["outputs"] = {name: digest(owned_path(root, name)) for name in sorted(paths)}
-    data["build_id"] = sha256(json.dumps(data, sort_keys=True).encode()).hexdigest()
-    save(root / MANIFEST, data)
 
 
 def primary_menu(edition, spec, chapters, commit):
