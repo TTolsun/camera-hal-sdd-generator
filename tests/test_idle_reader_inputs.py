@@ -6,7 +6,7 @@ import pytest
 import yaml
 
 from test_generated_design import generated
-from test_idle_review import idle_case
+from test_idle_review import idle_case, idle_history
 from sdd import idle_review
 from sdd.generate import Generator
 
