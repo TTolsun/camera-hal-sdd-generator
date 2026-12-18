@@ -101,12 +101,15 @@ def api(path):
         ['gh', 'api', f"repos/{os.environ['GITHUB_REPOSITORY']}/{path}"], timeout=15))
 
 
-def verified_jobs(jobs, marker, validation):
+def verified_jobs(jobs, marker, scope):
     expected = {f'test ({system}-latest, {version})'
                 for system in ('ubuntu', 'windows') for version in ('3.11', '3.14')}
+    required = {marker, 'Publication pre-merge integration', 'Full regression suite'}
+    if scope == 'docs':
+        required = {marker, 'Documentation validation'}
     passed = {job['name'] for job in jobs if job['conclusion'] == 'success'
-              and {marker, validation} <= {step['name'] for step in job['steps']
-                                          if step['conclusion'] == 'success'}}
+              and required <= {step['name'] for step in job['steps']
+                               if step['conclusion'] == 'success'}}
     return passed == expected
 
 
@@ -134,8 +137,7 @@ def reuse_main(report, request=api):
             return
         attempt = f"actions/runs/{run['id']}/attempts/{run['run_attempt']}"
         jobs = request(attempt + '/jobs')['jobs']
-        validation = 'Full regression suite' if required == 'full' else 'Documentation validation'
-        if verified_jobs(jobs, marker, validation):
+        if verified_jobs(jobs, marker, required):
             report.update(scope='reuse', reason='verified-pr-tree', validation=required,
                           pr=pr['number'], run_id=run['id'], attempt=run['run_attempt'])
     except (KeyError, TypeError, ValueError, OSError, subprocess.SubprocessError):
