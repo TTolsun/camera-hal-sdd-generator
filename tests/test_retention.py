@@ -67,3 +67,18 @@ def test_transitive_invalidation():
     assert key != fingerprint(spec, snap, {"a": "x"}, "changed")
     snap["files"]["b"]["oid"] = "3"
     assert key != fingerprint(spec, snap, {"a": "x"}, "rules")
+
+def test_weekly_fallback(tmp_path):
+    import json
+    from sdd.design_study.decisions_book import incremental
+    old = dict(files={"x.cc": dict(oid="1", symbols=["A"], includes=[])})
+    (tmp_path / "inventory.json").write_text(json.dumps(old))
+    (tmp_path / "verified.json").write_text("{}")
+    plan = dict(chapters=[dict(picks=[dict(file=1)])])
+    (tmp_path / "plan.json").write_text(json.dumps(plan))
+    old["files"]["x.cc"]["oid"] = "2"
+    assert incremental(tmp_path, old, {"x.cc"}) == plan
+    assert not incremental(tmp_path, old, {"a.h"})
+    assert not incremental(tmp_path, old, set())
+    old["files"]["x.cc"]["symbols"].append("B")
+    assert not incremental(tmp_path, old, {"x.cc"})

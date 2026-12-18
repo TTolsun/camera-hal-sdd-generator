@@ -157,6 +157,13 @@ def update(path):
         previous = json.loads(state.read_bytes()) if state.exists() else {}
         current, pages, touched, repos, logs = changes(base, config, previous)
         current["settings"] = hashlib.sha256(path.read_bytes()).hexdigest()
+        incremental = config.get("incremental", False)
+        if type(incremental) is not bool:
+            raise ValueError("incremental에는 true 또는 false가 필요합니다.")
+        if incremental:
+            from .design_study.reuse import policy
+            profiles = SimpleNamespace(config=base / config["writer"], review_config=base / config["reviewer"])
+            current["policy"] = policy(profiles, load(profiles.config, require_explicit_cli=True))
         if previous and all(previous.get(k) == v for k, v in current.items()):
             print("No Wiki or repository changes")
             return 0
@@ -183,6 +190,19 @@ def update(path):
                                mode="source", full=True, compact=True, discover=True, architecture=False,
                                jobs=jobs, writers=jobs, out=job / "book", rounds=4, bilingual=True,
                                wiki_guide=guide)
+        if incremental:
+            args.decisions = True
+            args.changed_paths = {name + "/" + p for name, info in logs.items() for p in info["paths"]}
+            linked = {p for key, ref in refs.items()
+                      if any(c.split()[0] == ref["commit"] for c in logs[key.split("@")[0]]["commits"])
+                      for p in ref["pages"]}
+            if (previous and previous.get("policy") == current["policy"]
+                    and previous.get("settings") == current["settings"]
+                    and set(touched) <= linked and not coverage["partial_history"]):
+                prior = (root / previous["job"] / "book").resolve()
+                if not prior.is_relative_to(root.resolve()):
+                    raise ValueError("지난 작업 경로가 올바르지 않습니다.")
+                args.previous_book = prior
         status = run(args)
         if status:
             return status
