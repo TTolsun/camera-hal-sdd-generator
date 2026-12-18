@@ -32,3 +32,16 @@ def test_definition_and_budget():
     assert report["a"]["missing"] == ["unknown"]
     assert 650 < sum(map(len, parts.values())) <= 1300
     assert bounds["b"] == [[0, 4]]
+
+def test_compiler_hints():
+    from sdd.design_study.witness import dependencies, witnesses
+    files = {p: dict(includes=["a.h"], symbols=[]) for p in ["a.h", "a.cc", "tests/a.cc"]}
+    snap = dict(files=files, source_commit="a")
+    data = dict(dependencies={"a.cc": ["a.h"]}, source_commit="a")
+    edges = dependencies(snap, data)
+    assert witnesses(files, {"a.h": ["start"]}, edges)[1] == {
+        "tests/a.cc": "test", "a.cc": "compiler"}
+    with pytest.raises(ValueError):
+        dependencies(snap, dict(data, source_commit="b"))
+    with pytest.raises(ValueError):
+        dependencies(snap, dict(data, dependencies={"a.cc": ["bad.h"]}))
