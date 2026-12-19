@@ -78,7 +78,7 @@ def verify_cli_receipt(request: dict, response: str, receipt: dict, calls: Path,
             or not (request['response_schema'] is None or isinstance(request['response_schema'], dict))
             or not isinstance(response, str) or not response.strip()):
         raise ValueError('Invalid CLI request or response archive')
-    arguments_verified = bool(expected.command or expected.args)
+    arguments_verified = bool(expected.command or expected.args or getattr(expected, 'claude_schema', 'native') == 'local')
     if arguments_verified:
         recorded = metadata.get('arguments')
         native = invocation_arguments(expected, request['response_schema'])
@@ -108,6 +108,8 @@ def verify_cli_receipt(request: dict, response: str, receipt: dict, calls: Path,
             or _digest(decoded) != receipt.get('response_sha256')
             or provider != metadata.get('provider')):
         raise ValueError('CLI decoded response or provider metadata mismatch')
+    if expected.runner == 'claude' and getattr(expected, 'claude_schema', 'native') == 'local':
+        validate_original(decoded, request['response_schema'])
     if expected.runner == 'codex':
         if metadata.get('native_schema_sha256') != schema_hash(request['response_schema']):
             raise ValueError('Codex native schema hash mismatch')

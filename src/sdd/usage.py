@@ -38,6 +38,14 @@ def summarize(records):
             group["measured"] += 1
             group["input_tokens"] += usage["input"]
             group["output_tokens"] += usage["output"]
+            if provider.get("runner") == "claude":
+                counters = native["usage"]
+                for field in ("cache_read_input_tokens", "cache_creation_input_tokens"):
+                    group[field] += counters[field]
+                details = counters.get("output_tokens_details")
+                thinking = details.get("thinking_tokens") if isinstance(details, dict) else None
+                if type(thinking) is int and 0 <= thinking <= usage["output"]:
+                    group["thinking_tokens"] += thinking
     total = Counter()
     for counts in by_tag.values():
         total.update(counts)

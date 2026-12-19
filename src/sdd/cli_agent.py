@@ -18,15 +18,27 @@ from .config import RUNNERS
 
 def execution_profile(agent):
     return dict(kind=agent.kind, runner=agent.runner, model=agent.model, args=agent.args,
+                **({'claude_schema': 'local'} if getattr(agent, 'claude_schema', 'native') == 'local' else {}),
                 command=agent.identity_command, executable=(agent.command or [agent.runner])[0]
                 if agent.kind == 'cli' else None, timeout_sec=agent.timeout_sec,
                 max_input_chars=agent.max_input_chars,
                 token_measurement='native-events-if-reported' if agent.kind == 'cli'
-                and agent.runner == 'codex' else 'unmeasured-in-journal')
+                and agent.runner in ('codex', 'claude') else 'unmeasured-in-journal')
 
 
 def token_usage(runner, stdout):
     """Use a single native total. Cached input and reasoning are subsets."""
+    if runner == 'claude':
+        try:
+            event = json.loads(stdout)
+        except ValueError:
+            return None
+        usage = event.get('usage') if isinstance(event, dict) else None
+        fields = ('input_tokens', 'cache_creation_input_tokens', 'cache_read_input_tokens', 'output_tokens')
+        if not isinstance(usage, dict) or any(type(usage.get(k)) is not int or usage[k] < 0 for k in fields):
+            return None
+        # Claude reports uncached, write and read as separate input counters.
+        return dict(input=sum(usage[k] for k in fields[:3]), output=usage['output_tokens'])
     if runner != 'codex':
         return None
     events = []
@@ -48,7 +60,7 @@ def token_usage(runner, stdout):
 
 def failed_status(output):
     for status, pattern in (
-        ('usage-limit', r'usage.?limit|rate.?limit|quota|사용량'),
+        ('usage-limit', r'usage.?limit|session.?limit|rate.?limit|quota|사용량'),
         ('authentication', r'not logged in|authentication failed|failed to authenticate|oauth session expired|unauthorized|invalid.api.key|\b401\b|\b403\b'),
         ('network', r'connection (refused|reset)|network (error|unreachable)|failed to connect|dns error'),
     ):
@@ -204,7 +216,12 @@ def arguments(cfg, schema=None):
     elif cfg.runner == 'claude':
         argv = ['--print', '--output-format', 'json', '--tools', '',
                 '--strict-mcp-config', '--mcp-config', '{"mcpServers":{}}', '--no-session-persistence']
-        if schema is not None:
+        # The stdin prompt already carries the complete schema. In local mode
+        # validate that one JSON result directly, without a second output channel.
+        if getattr(cfg, 'claude_schema', 'native') == 'local':
+            if any(a.split('=', 1)[0] == '--json-schema' for a in [*cfg.command, *cfg.args]):
+                raise ValueError('claude_schema=local conflicts with --json-schema')
+        elif schema is not None:
             argv += ['--json-schema', json.dumps(schema, ensure_ascii=False)]
     elif cfg.runner == 'codex':
         argv = ['exec', '--ignore-user-config', '--ignore-rules', '--ephemeral',
@@ -330,7 +347,7 @@ def chat(cfg, system, user, schema, dump_dir):
                 provider = {'protocol': 'stdin-print'}
             else:
                 response, provider = decode_response(cfg.runner, result.stdout)
-            if cfg.runner == 'codex':
+            if cfg.runner == 'codex' or (cfg.runner == 'claude' and getattr(cfg, 'claude_schema', 'native') == 'local'):
                 validate_original(response, schema)
         except (KeyError, TypeError, ValueError) as exc:
             failure = RuntimeError(f'{cfg.runner} CLI 응답 형식 또는 완료 상태를 확인할 수 없습니다.')

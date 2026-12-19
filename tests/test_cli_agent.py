@@ -131,6 +131,30 @@ def test_cli_default_model_is_not_overridden(tmp_path):
     assert '--model' not in captured['argv']
 
 
+def test_claude_local_schema_uses_one_channel_and_checks_output(tmp_path):
+    from sdd.call_records import load_record
+    from sdd.cli_provenance import verify_cli_receipt
+    output = dict(subtype='success', is_error=False, result='{"status":"ok"}')
+    cfg = AgentConfig(runner='claude', model='fixture-model', args=['--effort', 'medium'],
+                      claude_schema='local', command=fake_cli(tmp_path, json.dumps(output)))
+    schema = dict(type='object', required=['status'], properties=dict(status=dict(type='string')))
+    dump = tmp_path / 'prompts'
+    agent = Agent(cfg, dump)
+    assert json.loads(agent.chat('system', 'user', response_schema=schema)) == {'status': 'ok'}
+    captured = json.loads((tmp_path/'input.json').read_text(encoding='utf-8'))
+    assert '--json-schema' not in captured['argv']
+    assert captured['argv'][-2:] == ['--effort', 'medium']
+    record = load_record(agent.last_receipt, root=dump/'calls')
+    verify_cli_receipt(record.request, record.raw, record.receipt, dump/'calls', cfg)
+    cfg.claude_schema = 'native'
+    with pytest.raises(ValueError, match='arguments'):
+        verify_cli_receipt(record.request, record.raw, record.receipt, dump/'calls', cfg)
+    cfg.claude_schema = 'local'
+    cfg.command = fake_cli(tmp_path, json.dumps(dict(output, result='{"status":42}')))
+    with pytest.raises(AgentError):
+        Agent(cfg, tmp_path/'bad').chat('system', 'user', response_schema=schema)
+
+
 def test_claude_native_schema_output_and_receipt_bind_actual_arguments(tmp_path):
     from sdd.call_records import load_record
     from sdd.cli_provenance import verify_cli_receipt
