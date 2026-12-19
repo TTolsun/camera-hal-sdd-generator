@@ -175,8 +175,11 @@ def test_entry_topics_precede_unnumbered_chapters_in_both_languages(tmp_path, cf
     for lang, folder, contents in (("ko", root, "목차"), ("en", root / "en", "Contents")):
         home = (folder / "index.html").read_text(encoding="utf8")
         detail = (folder / "chapter-01.html").read_text(encoding="utf8")
+        for page in (home, detail):
+            sidebar = page.split('<aside id="sidebar">')[1].split('</aside>')[0]
+            assert sidebar.count('href="index.html"') == 1
+            assert 'href="index.html#' not in sidebar and 'href="#section-' not in sidebar
         for i, title in enumerate(topics[lang], 1):
-            assert f'href="index.html#section-{i}">{title}</a>' in detail
+            assert f'href="#section-{i}">{title}</a>' in home
             assert home.index(f'id="section-{i}"') < home.index(contents + "</h2>")
-        assert detail.index(topics[lang][-1]) < detail.index('aria-current="page">Queue')
         assert "<ol" not in home.split("<article", 1)[1].split("</article>", 1)[0]

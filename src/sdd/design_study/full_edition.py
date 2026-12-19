@@ -94,7 +94,7 @@ def review_sections(args, cfg, review, caller, save, before, pages, menu, plan):
 
 def edit(args, cfg, review, caller, save, ko):
     groups = classify(ko, caller(cfg.agent, args.out / "classification"))
-    pages = [dict(path="index.html", group="start", ko="설계 개요", en="Design overview")]
+    pages = [dict(path="index.html", group="start", ko="처음 읽는 분께", en="Reader guide")]
     for group in LABELS["ko"]:
         for name in ko:
             if name != "index.md" and groups[name] == group:

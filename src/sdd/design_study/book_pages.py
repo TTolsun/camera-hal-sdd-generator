@@ -50,7 +50,7 @@ def _english(value):
     return value.replace(key, _UI[key])
 
 
-def _navigation(rows, current, lang, groups, *, utility=False, topics=()):
+def _navigation(rows, current, lang, groups, *, utility=False):
     # Express every target relative to the enclosing site for the shared reader menu.
     base = "book/en" if lang == "en" else "book"
     menu = SimpleNamespace(groups={}, pages=[])
@@ -62,9 +62,6 @@ def _navigation(rows, current, lang, groups, *, utility=False, topics=()):
         key = ids.get(group, group)
         menu.groups[key] = {lang: group}
         menu.pages.append({"group": key, lang: name, "path": target.removesuffix(".html") + ".md"})
-        if href == "index.html":
-            for i, topic in enumerate(topics, 1):
-                menu.pages.append(dict(menu.pages[-1], **{lang: topic}, fragment=f"section-{i}"))
     if not utility and sum(href == current for _, _, href in rows) != 1:
         raise ValueError(f"Expected one navigation link for {current}")
     return reader_edition._navigation(menu, "", lang, base + "/" + current)
@@ -126,7 +123,6 @@ def _language(root, lang, pages, rows, commit, asset_version, mermaid, directory
     out = root / "en" if english else root
     (out / "assets").mkdir(parents=True, exist_ok=True)
     entries, rendered, search = [], {}, []
-    topics = re.findall(r"^## (.+)$", pages["index.md"], re.M) if guided else []
     for rel, source in pages.items():
         if english and KOREAN.search(source):
             raise ValueError("Untranslated English design page")
@@ -177,7 +173,7 @@ def _language(root, lang, pages, rows, commit, asset_version, mermaid, directory
             doc = "".join(parser.output).replace('<html lang="ko">', '<html lang="en">', 1)
             doc = doc.replace('href="./assets/', 'href="../assets/').replace('src="./assets/', 'src="../assets/')
         doc = re.sub(r'(<aside id="sidebar">.*?<nav [^>]*>).*?</nav>',
-                     lambda m: m[1] + _navigation(rows, current, lang, groups, utility=utility, topics=topics) + "</nav>",
+                     lambda m: m[1] + _navigation(rows, current, lang, groups, utility=utility) + "</nav>",
                      doc, count=1, flags=re.S)
         evidence = ("Source revision", "Automated checks only. Human review pending.") if english else (
             "분석 기준 커밋", "자동 검토를 거쳤으며 사람 검토 전입니다.")
