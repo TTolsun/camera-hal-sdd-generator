@@ -102,7 +102,8 @@ def load_plan(directory: Path, commit: str, cfg) -> tuple[dict, dict, list[dict]
                 or checked["findings"] != data["findings"]
                 or checked["article"] != render(model, cfg.visuals.max_nodes)
                 or planned != dict(outline=book, concepts=concepts, architecture=model)
-                or outline.markdown(book) != (directory / "outline.md").read_text(encoding="utf-8")):
+                or (directory / "outline.md").read_text(encoding="utf-8") not in (
+                    outline.markdown(book), outline._render(book, archived_numbers=True))):
             raise ValueError("검토한 목차와 아키텍처가 현재 입력과 다릅니다.")
         origins = _origins(directory, data)
         paths = [directory / f"chapter-{i:02}.json" for i in range(1, len(book["chapters"]) + 1)]

@@ -11,6 +11,7 @@ from .book_pages import build_pages
 from .book_translation import translate
 from .concept_titles import check_article, concept
 from .concept_volume import edit_volume
+from .entry_guide import generate
 
 
 LABELS = {
@@ -102,6 +103,7 @@ def edit(args, cfg, review, caller, save, ko):
 
     revised, menu, record = edit_volume(args, cfg, review, ordered, dict(pages=pages), [], caller)
     revised = review_sections(args, cfg, review, caller, save, ordered, revised, menu, record["plan"])
+    revised["index.md"], record["entry_guide"] = generate(args, cfg, review, revised, caller, save)
     nav = navigation(revised, menu)
     folder = args.out / "edited"
     folder.mkdir()
@@ -140,7 +142,7 @@ def publish(args, cfg, review, caller, save, chapters):
     root.mkdir()
     build_pages(root, cfg, ko, en, args.commit, nav)
     build_downloads(root, cfg, ko, en, args.commit)
-    inputs = {k: digest(out / "edited" / (k + ".md")) for k in chapters}
+    inputs = {k: digest(out / "edited" / (k + ".md")) for k in ("index", *chapters)}
     data = dict(schema=1, source_commit=args.commit, inputs=inputs, human_review="pending")
     write_manifest(root, data, [p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file()])
     save(out / "site-check.json", verify_site(root))

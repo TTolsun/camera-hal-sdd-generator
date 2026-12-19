@@ -69,7 +69,9 @@ def articles(base: Path, commit: str, limit: int) -> dict[str, str]:
             raise ValueError(f"{i}장 원고와 소스 대조 기록이 다릅니다.")
         body[i] = article
     if (review["articles"] != [dict(chapter=i, body=body[i]) for i in numbers]
-            or render(outline, model, body, limit).encode() != (base / "book.md").read_bytes()):
+            or (base / "book.md").read_bytes() not in (
+                render(outline, model, body, limit).encode(),
+                render(outline, model, body, limit, archived_numbers=True).encode())):
         raise ValueError("검토한 장과 발행할 장이 다릅니다.")
     intro = "# " + outline["title"] + "\n\n" + outline["premise"] + "\n\n" + overview(model, limit).split("\n\n", 1)[1]
     return {"index.md": intro, **{f"chapter-{i:02}.md": text for i, text in body.items()}}

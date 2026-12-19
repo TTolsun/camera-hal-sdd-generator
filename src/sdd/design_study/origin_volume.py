@@ -63,11 +63,12 @@ def _assemble(base, ko, paths, limit):
     return revised, refs, chapters, dict(articles=revised, additions=additions)
 
 
-def _book(pages, limit):
+def _book(pages, limit, *, archived_numbers=False):
     parts = [pages["index.md"].rstrip()]
     for i in range(1, len(pages)):
         title, body = _section(pages[f"chapter-{i:02}.md"], limit)
-        parts.append(f"## {i}. {title}\n\n{body.rstrip()}")
+        prefix = f"{i}. " if archived_numbers else ""
+        parts.append(f"## {prefix}{title}\n\n{body.rstrip()}")
     return ("\n\n".join(parts) + "\n").encode()
 
 
@@ -102,7 +103,8 @@ def load_volume(base, ko, commit, limit, *, by_section=False):
     verdict = read(folder / "review.json")
     _check(verdict, sorted(paths))
     if (verdict["issues"] or checked(folder, 1, verdict) != payload or chapters != manifest["chapters"]
-            or _book(revised, limit) != (base / "book.md").read_bytes()
+            or (base / "book.md").read_bytes() not in (
+                _book(revised, limit), _book(revised, limit, archived_numbers=True))
             or digest(base / "book.md") != manifest["sha256"]):
         raise ValueError("전권 검토와 발행할 설계 결정이 다릅니다.")
     if by_section:

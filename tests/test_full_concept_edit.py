@@ -8,6 +8,7 @@ from sdd.design_study import full_edition as edition
 from sdd.design_study.__main__ import save
 from sdd.design_study.concept_titles import check_article, concept
 from sdd.design_study.regression import read_book
+from sdd.design_study.entry_guide import TOPICS
 
 
 @pytest.mark.parametrize("value", [
@@ -48,10 +49,20 @@ def test_full_edition_replans_and_grades_the_edited_copy(tmp_path, monkeypatch, 
                "버퍼 소유권": "Buffer ownership", "버퍼 등록": "Registration", "버퍼 반환": "Return",
                "먼저 등록합니다.": "Registration comes first.", "버퍼가 반환됩니다.": "The buffer returns."}
     calls = []
+    english.update(zip(TOPICS.values(), ["Project benefits", "System architecture", "Request lifecycle",
+                                         "Customer evaluation", "Developer onboarding"]))
+    english.update({"등록합니다.": "Register a buffer.", "반환합니다.": "Return a buffer.",
+                    "등록": "Register", "반환": "Return", "완료": "Complete"})
 
     def caller(agent, path):
         def ask(system, data, schema):
             calls.append(path.name)
+            if "entry-guide" in path.parts:
+                if path.name == "writing":
+                    assert agent == "writer" and "weekly" not in data
+                    return guide_draft()
+                assert agent == "reader" and data["article"].count("flowchart TB") == 2
+                return dict(issues=[], rationale="근거 확인")
             if path.name == "classification":
                 return {"chapter-01.md": "vendor"}
             if path.name == "planning":
@@ -78,6 +89,9 @@ def test_full_edition_replans_and_grades_the_edited_copy(tmp_path, monkeypatch, 
         return ask
 
     def build(root, cfg, ko, en, sha, nav):
+        assert "## 전체 아키텍처" in ko["index.md"]
+        assert "## System architecture" in en["index.md"]
+        assert en["index.md"].count("[Buffer ownership](chapter-01.md)") == 2
         assert nav["ko"][1][1] == "소유권" and nav["en"][1][1] == "Ownership"
         assert en["chapter-01.md"].startswith("# Buffer ownership")
         assert ko["chapter-01.md"].index("등록") < ko["chapter-01.md"].index("반환")
@@ -117,3 +131,36 @@ def test_incremental_translation_is_bound_to_the_edited_korean(tmp_path):
 
 def test_time_clause_in_english_noun_phrase_is_not_a_question():
     concept("Default matrix when metering modes are missing", set(), english=True)
+
+
+def guide_draft():
+    draft = {key: dict(lead="등록합니다.", detail="반환합니다.", chapter="chapter-01.md") for key in TOPICS}
+    draft["developer"]["lead"] = "먼저 등록합니다."
+    draft["architecture"].update(nodes=["API", "Queue"], edges=[dict(start=1, end=2, label="등록")])
+    draft["flow"].update(nodes=["등록", "반환"], edges=[dict(start=1, end=2, label="완료")])
+    return draft
+
+
+def test_weekly_hints_are_not_review_evidence(tmp_path):
+    from sdd.design_study.entry_guide import generate
+    args = NS(out=tmp_path, wiki_guide={"wiki": {"Claim.md": "무제한 처리"}})
+    pages = {"index.md": "# 큐 설계\n\n큐를 사용합니다.", "chapter-01.md": "# 버퍼 소유권\n\n버퍼를 반환합니다."}
+    cfg = NS(agent="writer", visuals=NS(max_nodes=3))
+    calls = []
+
+    def caller(agent, path):
+        def ask(system, data, schema):
+            calls.append(agent)
+            if agent == "writer":
+                assert data["weekly"] == args.wiki_guide
+                draft = guide_draft()
+                if path.parent.name == "1":
+                    draft["developer"]["chapter"] = "chapter-99.md"
+                return draft
+            assert "무제한" not in str(data) and "weekly" not in data
+            return dict(issues=["근거 없는 성능 보장"], rationale="출처 없음")
+        return ask
+
+    with pytest.raises(ValueError, match="근거 없는 성능"):
+        generate(args, cfg, NS(agent="reviewer"), pages, caller, save)
+    assert calls == ["writer", "writer", "reviewer", "writer", "reviewer"]

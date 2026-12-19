@@ -126,8 +126,8 @@ def finish(args, cfg, review, pages, revised, refs, nav, orders=None):
         texts = pool.map(lambda name: polish(args, cfg, review, name, revised[name]), revised)
         edited = dict(zip(revised, texts, strict=True))
     changed = [name for name in revised if revised[name] != edited[name]]
-    data = markdown(edited, cfg.visuals.max_nodes)
     output = root / "book.md"
+    data = markdown(edited, cfg.visuals.max_nodes, archive=output.read_bytes() if args.verify else None)
     if not args.verify and not output.exists():
         output.write_bytes(data)
     if output.read_bytes() != data:

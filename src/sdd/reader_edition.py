@@ -418,8 +418,9 @@ def _navigation(edition, prefix, language, current):
         for page in edition.pages:
             if page['group'] == group:
                 target = prefix + _html_path(page['path'])
-                active = ' aria-current="page"' if current == target else ''
-                links.append(f'<a href="{_link(current, target)}"{active}>{html.escape(page[language])}</a>')
+                fragment = page.get("fragment", "")
+                active = ' aria-current="page"' if current == target and not fragment else ''
+                links.append(f'<a href="{_link(current, target, fragment)}"{active}>{html.escape(page[language])}</a>')
         groups.append(f'<details class="nav-group" data-nav-id="group-{key}" open>'
                       f'<summary>{html.escape(labels[language])}</summary>{"".join(links)}</details>')
     return ''.join(groups)

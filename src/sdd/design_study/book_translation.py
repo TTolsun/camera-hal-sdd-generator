@@ -30,7 +30,7 @@ _HANGUL = re.compile(r"[\u1100-\u11ff\u3130-\u318f\ua960-\ua97f\uac00-\ud7ff\uff
 _NODE = re.compile(r'  v\d+\["([^"]+)"\]')
 _EDGE = re.compile(r'  v\d+ -->\|"([^"]+)"\| v\d+')
 _ANCHOR = re.compile(r'<a id="[a-zA-Z0-9_-]+"></a>')
-_LINK = re.compile(r'(?:(- |다음 장으로 → ))?\[([^\[\]]+)\]\(#[a-zA-Z0-9_-]+\)')
+_LINK = re.compile(r'(?:(- |다음 장으로 → ))?\[([^\[\]]+)\]\((?:#[a-zA-Z0-9_-]+|chapter-\d+\.md)\)')
 
 
 def _diagram_text(value):

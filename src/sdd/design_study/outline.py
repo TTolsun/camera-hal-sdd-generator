@@ -72,10 +72,11 @@ def plan(concepts: list[dict], ask) -> dict:
     return outline
 
 
-def _render(outline):
+def _render(outline, *, archived_numbers=False):
     blocks = ["# " + _plain(outline["title"]), _plain(outline["premise"])]
     for i, chapter in enumerate(outline["chapters"], 1):
-        blocks.extend([f"## {i}장. " + _plain(chapter["title"]), _plain(chapter["goal"])])
+        prefix = f"## {i}장. " if archived_numbers else "## "
+        blocks.extend([prefix + _plain(chapter["title"]), _plain(chapter["goal"])])
     article = "\n\n".join(blocks) + "\n"
     visible = _key(article)
     if any(_key(c["task"]) in visible for c in outline["chapters"]):

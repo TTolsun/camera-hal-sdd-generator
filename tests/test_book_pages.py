@@ -158,3 +158,25 @@ def test_unsafe_markup(tmp_path, cfg, markup):
     bad["index.md"] += "\n\n" + markup
     with pytest.raises(ValueError, match="Unsupported"):
         build_pages(tmp_path / "book", cfg, bad, EN, COMMIT)
+
+
+def test_entry_topics_precede_unnumbered_chapters_in_both_languages(tmp_path, cfg):
+    from sdd.design_study.entry_guide import TOPICS
+
+    root = tmp_path / "guide"
+    topics = {"ko": list(TOPICS.values()), "en": ["Benefits", "Architecture", "Flow", "Customers", "Developers"]}
+    nav = {lang: [("Start", "Home", "index.html"), ("Core", "Queue", "chapter-01.html")] for lang in topics}
+
+    def pages(lang, original):
+        headings = "\n\n".join("## " + title + "\n\nText" for title in topics[lang])
+        return {**original, "index.md": "# Queue\n\nStart\n\n" + headings}
+
+    build_pages(root, cfg, pages("ko", KO), pages("en", EN), COMMIT, nav)
+    for lang, folder, contents in (("ko", root, "목차"), ("en", root / "en", "Contents")):
+        home = (folder / "index.html").read_text(encoding="utf8")
+        detail = (folder / "chapter-01.html").read_text(encoding="utf8")
+        for i, title in enumerate(topics[lang], 1):
+            assert f'href="index.html#section-{i}">{title}</a>' in detail
+            assert home.index(f'id="section-{i}"') < home.index(contents + "</h2>")
+        assert detail.index(topics[lang][-1]) < detail.index('aria-current="page">Queue')
+        assert "<ol" not in home.split("<article", 1)[1].split("</article>", 1)[0]
