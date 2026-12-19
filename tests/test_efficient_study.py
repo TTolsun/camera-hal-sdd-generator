@@ -38,6 +38,66 @@ def test_reject_bad_finding_numbers_or_unreviewed_dependents(number):
         reanalyze({"a.cpp": "a"}, "goal", lambda *a: correction(number), "", 3, draft, knowledge)
 
 
+@pytest.mark.parametrize("mode", ["missing", "wrong", "repeat", "unchanged"])
+def test_bounded_source_corrections(tmp_path, monkeypatch, mode):
+    (tmp_path / "README.md").write_text("1. 쉽게", encoding="utf8")
+    cfg = NS(agent=NS(label="writer", max_input_chars=96000), style_dir=tmp_path, visuals=NS(max_nodes=3))
+    sources = {"a.cpp": "int a;", "b.cpp": "int b;"}
+    args = NS(commit="abc", out=tmp_path / "trial", mode="source", compact=True, rounds=3)
+    order = []
+    knowledge, draft = sample()
+
+    def caller(profile, folder):
+        def ask(system, data, schema):
+            if profile.label == "writer":
+                if "required" in data:
+                    order.append("dependent")
+                    assert data["required"] == [1] and data["evidence"] == sources
+                    assert data["previous"]["sections"][1]["explanation"] == "검사 후 전송"
+                    assert data["knowledge"]["findings"][0]["claim"] == "검사"
+                    return dict(title="큐", changes=[dict(number=2 if mode == "wrong" else 1,
+                                section=dict(draft["sections"][0], explanation="수정된 경계"))])
+                assert data["sources"] == sources
+                if "prior" not in data:
+                    order.append("draft")
+                    return dict(draft=draft, knowledge=knowledge)
+                assert data["dependents"] == {"1": [1], "2": [2]}
+                order.append("delta")
+                if mode in ("wrong", "missing"):
+                    return correction(1)
+                change = correction()
+                if mode == "repeat" and order.count("delta") == 2:
+                    assert data["prior"]["findings"][1]["claim"] == "검사"
+                    change["changes"][0]["section"]["explanation"] = "수정된 경계"
+                if mode == "unchanged":
+                    change["changes"][0]["section"] = dict(draft["sections"][1], visual_reason="다른 메모")
+                return change
+            if "answers" not in data:
+                order.append("reader")
+                assert set(data) == {"article", "task"}
+                assert data["article"].count("flowchart TB") == 2
+                return dict(solved=True, answer="전송", basis="조건", role="개발자")
+            order.append("grade")
+            assert data["sources"] == sources
+            ok = "수정된 경계" in data["article"]
+            return dict(task_1=dict(outcome="pass" if ok else "analysis", file="a.cpp", resolved=ok,
+                                    reason="검사", revision="" if ok else "보완"))
+        return ask
+
+    monkeypatch.setattr(study, "caller", caller)
+    result = study.study(args, cfg, NS(agent=NS(label="judge")), dict(goal="값", tasks=["조건"]),
+                         prepared=(sources, {}, None))
+    expected = ["draft", "reader", "grade", "delta"]
+    if mode == "repeat":
+        assert result and order == expected + ["reader", "grade", "delta", "reader", "grade"]
+    elif mode == "missing":
+        assert result and order == expected + ["dependent", "reader", "grade"]
+        assert not (args.out / "2/article.md").exists()
+    else:
+        assert not result and order == expected + ["dependent" if mode == "wrong" else "delta"]
+        assert not (args.out / "3/evaluation.json").exists()
+
+
 def test_changed_analysis_gets_two_fresh_checks_and_full_sources(tmp_path, monkeypatch):
     (tmp_path / "README.md").write_text("1. 쉽게", encoding="utf8")
     cfg = NS(agent=NS(label="writer", max_input_chars=96000), style_dir=tmp_path, visuals=NS(max_nodes=3))

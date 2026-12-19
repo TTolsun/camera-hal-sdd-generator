@@ -14,6 +14,9 @@ _RULES = """
 대괄호, 비교 부등호, 줄바꿈을 쓰지 마세요. 포인터의 멤버 접근 표기는 유지할 수 있습니다.
 함수 호출에서 인자 형식 변환과 반환값의 전달 및 변경을 확인하세요. 호출자가 검사하지 않는
 성공 여부나 값의 범위를 가정하지 마세요. 핵심 절차와 직접 관계없는 예외를 덧붙이지 마세요.
+구현을 비교할 때 공통 처리 직전에 각 구현이 검사하고 변환하고 생략하는 값을 대조하세요.
+같은 결론과 반례를 여러 근거로 중복 작성하지 마세요. 각 finding에는 claim, kind, files,
+counterexample 네 필드만 쓰세요. 주의사항은 별도 필드를 만들지 말고 counterexample에 쓰세요.
 """
 
 
@@ -23,7 +26,8 @@ def first_draft(inputs, goal, generate, style, limit):
         nonlocal draft
         result = generate(system + "\n분석을 knowledge에, 그 근거에 따른 원고를 draft에 쓰세요.\n"
                           + author.SYSTEM + "\n" + style + _RULES,
-                          dict(payload, max_nodes=limit), _record(knowledge=schema, draft=author.SCHEMA))
+                          dict(sources=inputs, goal=payload["goal"], max_nodes=limit),
+                          _record(knowledge=schema, draft=author.SCHEMA))
         draft = result["draft"]
         return result["knowledge"]
 
@@ -32,10 +36,22 @@ def first_draft(inputs, goal, generate, style, limit):
     return knowledge, draft
 
 
+class MissingSections(author.DraftError):
+    """Unapproved candidate. All omitted dependents must be returned before review."""
+
+    def __init__(self, knowledge, draft, numbers):
+        super().__init__(f"근거가 변경된 절을 다시 검토하세요. 누락 절 번호 {numbers}")
+        self.knowledge, self.draft, self.numbers = knowledge, draft, numbers
+
+
 def reanalyze(inputs, goal, generate, style, limit, previous, knowledge):
     """Recheck the complete evidence, returning only changed manuscript sections."""
     change = _record(number={"type": "integer"}, section=author._SECTION)
     edits = None
+    dependents = {}
+    for number, section in enumerate(previous["sections"], 1):
+        for ref in section["findings"]:
+            dependents.setdefault(str(ref), []).append(number)
 
     def compose(system, payload, schema):
         nonlocal edits
@@ -48,9 +64,11 @@ def reanalyze(inputs, goal, generate, style, limit, previous, knowledge):
             "knowledge의 findings만 변경분을 씁니다. 기존 번호(1부터)를 유지하고 바뀐 항목만 "
             "number와 finding으로 반환하세요. 새 근거는 끝에 연속 번호로 추가하세요. "
             "problem, concepts, unknowns는 수정 후 전체를 반환하세요. "
-            "분석 수정에 영향받는 모든 절과 그림을 고치세요. changes에는 변경할 절만 "
+            "dependents는 기존 근거 번호별 참조 절 번호입니다. 수정한 모든 근거의 참조 절을 "
+            "빠짐없이 다시 확인하고 그림과 함께 changes에 넣으세요. 각 절은 한 번만 "
             "기존 번호(1부터)와 교체할 완전한 section으로 반환하세요. 제목은 title에 쓰세요.",
-            dict(payload, max_nodes=limit, previous=previous, prior=knowledge),
+            dict(sources=inputs, goal=payload["goal"], max_nodes=limit, previous=previous,
+                 prior=knowledge, dependents=dependents),
             _record(knowledge=delta, title=author._TEXT, changes=author._array(change)))
         edits = result
         findings = list(knowledge["findings"])
@@ -66,14 +84,15 @@ def reanalyze(inputs, goal, generate, style, limit, previous, knowledge):
     revised = analyze(inputs, goal, compose)
     updated = _apply(previous, edits)
     reviewed = {row["number"] for row in edits["changes"]}
-    for number, before in enumerate(previous["sections"], 1):
-        if number not in reviewed and any(
-                knowledge["findings"][i - 1] != revised["findings"][i - 1] for i in before["findings"]):
-            raise author.DraftError("근거가 변경된 절을 다시 검토하세요.")
+    missing = sorted({number for ref, numbers in dependents.items()
+                      if knowledge["findings"][int(ref) - 1] != revised["findings"][int(ref) - 1]
+                      for number in numbers if number not in reviewed})
+    if missing:
+        raise MissingSections(revised, updated, missing)
     return revised, updated
 
 
-def repair(previous, knowledge, goal, feedback, generate, style, limit, *, evidence=None):
+def repair(previous, knowledge, goal, feedback, generate, style, limit, *, evidence=None, required=()):
     """Replace only selected sections. Validate the complete draft again at the caller."""
     change = _record(number={"type": "integer"}, section=author._SECTION)
     system = (author.WRITING_RULES + "\n" + style + _RULES +
@@ -86,8 +105,14 @@ def repair(previous, knowledge, goal, feedback, generate, style, limit, *, evide
                    "요약에 생략된 조건은 같은 파일의 근거 번호에 연결하고 원문에 따라 바로잡으세요. "
                    "선언만으로 연결을 단정하거나 요약에 없는 내용을 원문에도 없다고 판단하지 마세요.")
         payload["evidence"] = evidence
+    if required:
+        system += ("\n이전 수정에서 변경된 근거를 참조하는 절이 빠졌습니다. required의 모든 절을 "
+                   "원문과 재대조하고 그림을 포함한 완전한 절로 반환하세요. 이미 고친 절은 보존하세요.")
+        payload["required"] = required
     result = generate(system, payload,
                       _record(title=author._TEXT, changes=author._array(change)))
+    if required and set(required) != {row["number"] for row in result["changes"]}:
+        raise author.DraftError(f"다시 검토할 절 번호가 일치하지 않습니다. {required}")
     return _apply(previous, result)
 
 

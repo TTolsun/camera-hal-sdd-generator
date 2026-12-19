@@ -138,7 +138,10 @@ def study(args, cfg, review, spec, *, brief=None, prepared=None, revision=None):
         needs_analysis = False
     researched = False
     patch_analysis = False
-    patched_analysis = False
+    required = ()
+    rejected_articles = set()
+    if compact and revision:
+        rejected_articles.add(markdown(draft, max_nodes=limit))
     for index in range(1, args.rounds + 1):
         folder = out / str(index)
         folder.mkdir()
@@ -157,13 +160,20 @@ def study(args, cfg, review, spec, *, brief=None, prepared=None, revision=None):
                              "실패 시 조기 반환, 한도와 검사 순서, 자원 반환 주체를 빠뜨리지 마세요. "
                              "독립 구현은 별개 시작점으로 그리고 선언과 구현을 분리하세요.")
             if patch_analysis:
-                from .compact import reanalyze
-                patch_analysis = False
-                patched_analysis = True
+                from .compact import MissingSections, reanalyze
                 try:
                     knowledge, draft = reanalyze(inputs, question, generate, style, limit, draft, knowledge)
+                except MissingSections as exc:
+                    # Keep the candidate private until every dependent has been
+                    # rechecked. The next writer call still consumes one round.
+                    save(folder / "draft-error.json", dict(reason=str(exc), required=exc.numbers))
+                    knowledge, draft, required = exc.knowledge, exc.draft, exc.numbers
+                    evidence = inputs
+                    needs_analysis = patch_analysis = False
+                    continue
                 except DraftError as exc:
                     save(folder / "draft-error.json", dict(reason=str(exc)))
+                    feedback = "\n".join(filter(None, (feedback, str(exc))))
                     continue
             else:
                 knowledge, draft = first_draft(inputs, question, generate, style, limit)
@@ -234,7 +244,9 @@ def study(args, cfg, review, spec, *, brief=None, prepared=None, revision=None):
                 from .author import checked
                 from .compact import repair
                 if not needs_analysis:
-                    draft = repair(draft, knowledge, goal, feedback, generate, style, limit, evidence=evidence)
+                    draft = repair(draft, knowledge, goal, feedback, generate, style, limit,
+                                   evidence=evidence, required=required)
+                    required = ()
                 checked(draft, knowledge, limit)
             else:
                 draft = write(knowledge, goal, compose_chapter, feedback=feedback, max_nodes=limit, style=style)
@@ -248,9 +260,16 @@ def study(args, cfg, review, spec, *, brief=None, prepared=None, revision=None):
             if edited:
                 history.append(str(exc))
             needs_analysis = compact and (not draft["sections"] or not draft["plan"].strip())
+            if needs_analysis:
+                patch_analysis = False
+            continue
+        article = markdown(draft, max_nodes=limit)
+        if compact and article in rejected_articles:
+            reason = "이미 반려된 본문과 그림입니다. 지적된 부분을 실제 원고에서 고치세요."
+            save(folder / "draft-error.json", dict(reason=reason))
+            feedback = "\n".join(filter(None, (feedback, reason)))
             continue
         save(folder / "draft.json", draft)
-        article = markdown(draft, max_nodes=limit)
         (folder / "article.md").write_text(article, encoding="utf-8", newline="\n")
         reference = json.dumps(refs, ensure_ascii=False) if refs else ""
         result = evaluate(article, sources, tasks, judge, reference=reference)
@@ -280,8 +299,12 @@ def study(args, cfg, review, spec, *, brief=None, prepared=None, revision=None):
                 inputs, sources, bounds = extra, extra, updated
                 save(out / "expanded.json", dict(source_commit=args.commit, ranges=bounds,
                      sha256={p: hashlib.sha256(v.encode()).hexdigest() for p, v in sources.items()}))
-        if compact and needs_analysis and not researched and not patched_analysis and index + 1 < args.rounds:
-            # Leave a full rewrite available if the repair fails. Never truncate evidence.
+        if compact:
+            rejected_articles.add(article)
+            patch_analysis = False
+        if compact and needs_analysis and not researched:
+            # Keep the last draft across successive source corrections, even
+            # on the last round. Never truncate evidence to make a patch fit.
             size = len(json.dumps([inputs, knowledge, draft, goal, feedback], ensure_ascii=False))
             patch_analysis = size + len(style) + 8000 <= cfg.agent.max_input_chars
         if compact and not needs_analysis:
