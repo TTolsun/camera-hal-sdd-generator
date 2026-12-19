@@ -42,7 +42,7 @@ _VAGUE = {
     "다음확인", "다음단계", "다음으로확인할것", "확인할것", "확인사항", "overview", "summary", "nextsteps",
 }
 _QUESTION = re.compile(
-    r"[?？]|\b(?:왜|어떻게|언제|무엇을|어떤|how|why|what|when|where)\b"
+    r"[?？]|\b(?:왜|어떻게|언제|무엇을|어떤)\b|^(?:how|why|what|when|where)\b"
     r"|(?:까요|나요|는가|(?<=\S)인가|할까|될까|습니까|입니다|니다|된다|한다)[.!]?$", re.I)
 
 
@@ -52,6 +52,37 @@ def _title(value, seen, english=False):
             or not re.search(r"[가-힣a-zA-Z]", value) or english and re.search("[가-힣]", value)):
         raise ValueError(f"중복 없이 구체적인 설계 개념을 제목과 메뉴에 쓰세요. {value}")
     seen.add(key)
+
+
+_NUMBERED = re.compile(r"^(?:(?:제\s*)?\d+\s*(?:[.、):]|[장절]|\s)|(?:chapter|section)\s+\d+)", re.I)
+_SENTENCE = re.compile(
+    r"^(?:who|which|whose|can|could|should|would|will|does|do|did|is|are|has|have)\s"
+    r"|(?:일까|을까|는지|인지|하나|하는가|었나|될까|해야 하나|해요|이에요|예요|했다|된다|한다|있다|없다)[.!]?$", re.I)
+
+
+def concept(value, seen, *, english=False):
+    if (_NUMBERED.search(value) or _SENTENCE.search(value)
+            or value.endswith((".", "!", "。", "！"))):
+        raise ValueError(f"번호와 문장 없이 개념을 나타내는 명사구가 필요합니다. {value}")
+    _title(value, seen, english)
+
+
+def check_article(article, *, english=False, titles=None):
+    """Validate the actual headings, including translations, without parsing diagram syntax as prose."""
+    lines = article.splitlines()
+    if not lines or not lines[0].startswith("# "):
+        raise ValueError("장 제목이 필요합니다.")
+    concept(lines[0][2:], set() if titles is None else titles, english=english)
+    seen = set()
+    fenced = False
+    for line in lines[1:]:
+        if line.startswith(("```", "~~~")):
+            fenced = not fenced
+        elif not fenced:
+            if match := re.match(r"^#{2,6} (.+)", line):
+                concept(match[1], seen, english=english)
+            elif line.startswith("# ") or re.search(r"[?？](?:\s|$)", line):
+                raise ValueError(f"조사 질문과 추가 장 제목은 원고에서 제외하세요. {line[:80]}")
 
 
 def _leads(parts):

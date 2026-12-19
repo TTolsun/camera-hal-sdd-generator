@@ -49,7 +49,7 @@ def token_usage(runner, stdout):
 def failed_status(output):
     for status, pattern in (
         ('usage-limit', r'usage.?limit|rate.?limit|quota|사용량'),
-        ('authentication', r'not logged in|authentication failed|unauthorized|invalid.api.key|\b401\b|\b403\b'),
+        ('authentication', r'not logged in|authentication failed|failed to authenticate|oauth session expired|unauthorized|invalid.api.key|\b401\b|\b403\b'),
         ('network', r'connection (refused|reset)|network (error|unreachable)|failed to connect|dns error'),
     ):
         if re.search(pattern, output, re.I):

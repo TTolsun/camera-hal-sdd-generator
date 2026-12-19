@@ -104,21 +104,51 @@ def run(args, cfg, review):
     return finish(args, cfg, review, ko, nav, refs, ledger, cases, ask_at)
 
 
-def finish(args, cfg, review, ko, nav, refs, ledger, cases, ask_at):
+def edit_volume(args, cfg, review, ko, nav, cases, ask_at, *, legacy=False, archived_rules=False):
+    """Apply the same editorial and independent review cycle to both book formats."""
     from .concept_polish import polish
     from .concept_titles import arrange
     from .volume_judge import judge
+
+    def editorial(agent, folder):
+        ask = ask_at(agent, folder)
+
+        if archived_rules:
+            return ask
+
+        def ask_strict(system, payload, schema):
+            system = system.replace("문제와 질문은 본문 도입에 남기세요.", "문제는 본문 도입에 남기세요.")
+            return ask(system + "\n질문은 내부 조사에만 사용합니다. 장·절과 한영 메뉴는 구체적인 명사구, "
+                       "본문은 사례와 조건을 담은 평서문으로 쓰세요. 문제, 대안 비교, 선택과 검증을 이어 배치하세요. "
+                       "짧은 항목에서 그림을 생략할 때는 "
+                       "표 또는 인접 그림으로 충분한지 검토하고 복잡한 조건과 예외를 보존하세요.",
+                       payload, schema)
+        return ask_strict
+
+    def validate(pages, menu):
+        if archived_rules:
+            return
+        from .concept_titles import check_article, concept
+        titles = set()
+        for name, text in pages.items():
+            if name != "index.md":
+                check_article(text, titles=titles)
+        for lang in ("ko", "en"):
+            seen = set()
+            for row in menu["pages"][1:]:
+                concept(row[lang], seen, english=lang == "en")
+
     feedback = None
-    legacy = args.verify and "repairs" not in read(args.out / "volume.json")
     for i in range(1, 7):
         folder = args.out / f"edit-{i}"
         try:
-            pages, menu, plan = arrange(ko, nav, ask_at(cfg.agent, folder / "planning"), feedback)
+            pages, menu, plan = arrange(ko, nav, editorial(cfg.agent, folder / "planning"), feedback)
+            validate(pages, menu)
         except ValueError as exc:
             feedback = dict(error=str(exc)[:500], instruction="필요한 수정만 하고 기존 문단을 최대한 유지하세요.")
             continue
         menu["source_commit"] = args.commit
-        verdict = judge(ko, pages, menu, cases, ask_at(review.agent, folder / "review"))
+        verdict = judge(ko, pages, menu, cases, editorial(review.agent, folder / "review"))
         repairs = []
         if not legacy and verdict["issues"] and feedback and feedback.get("issues"):
             # Replanning headings cannot remove duplicate passages or illustrations.
@@ -126,7 +156,8 @@ def finish(args, cfg, review, ko, nav, refs, ledger, cases, ask_at):
             for turn in range(1, 4):
                 try:
                     corrected, revision, changes = polish(
-                        pages, plan, issues, ask_at(cfg.agent, folder / f"polish-{turn}"), boundaries=True)
+                        pages, plan, issues, editorial(cfg.agent, folder / f"polish-{turn}"), boundaries=True)
+                    validate(corrected, menu)
                     retained = {r["covered_by"] for repair in repairs for r in repair["changes"]["replacements"]}
                     if any(r["id"] in retained for r in changes["replacements"] + changes["boundaries"]):
                         raise ValueError("앞선 교정에서 상세 설명을 남기기로 한 절은 유지하세요.")
@@ -139,7 +170,7 @@ def finish(args, cfg, review, ko, nav, refs, ledger, cases, ask_at):
                 repairs.append(dict(turn=turn, changes=changes, issues=issues))
                 notes = dict(repairs=repairs, headings={s["id"]: s["heading"] for c in plan["chapters"]
                                                          for s in c["sections"]})
-                verdict = judge(ko, pages, menu, cases, ask_at(review.agent, folder / f"check-{turn}"),
+                verdict = judge(ko, pages, menu, cases, editorial(review.agent, folder / f"check-{turn}"),
                                 corrections=notes)
                 if not verdict["issues"]:
                     break
@@ -147,22 +178,33 @@ def finish(args, cfg, review, ko, nav, refs, ledger, cases, ask_at):
         if verdict["issues"]:
             feedback = dict(issues=verdict["issues"], previous=plan)
             continue
-        data = markdown(pages, cfg.visuals.max_nodes)
-        output = args.out / "book.md"
-        if not args.verify and not output.exists():
-            output.write_bytes(data)
-        if output.read_bytes() != data:
-            raise ValueError("전권 원고가 심사본과 다릅니다.")
-        _pin(args, args.out / "navigation.json", menu)
-        _pin(args, args.out / "pages.json", pages)
-        manifest = dict(source_commit=args.commit, baseline=read(args.out / "baseline.json"),
-                        delta=digest(args.out / "delta.json"), references=refs, ledger=ledger, plan=plan,
-                        repairs=repairs, verdict=verdict, passes=i, sha256=sha256(data).hexdigest())
-        if legacy:
-            del manifest["repairs"]
-        _pin(args, args.out / "volume.json", manifest)
-        return pages, refs
+        return pages, menu, dict(plan=plan, repairs=repairs, verdict=verdict, passes=i)
     raise ValueError(f"전권 편집 검토 실패. {str(feedback)[:700]}")
+
+
+def finish(args, cfg, review, ko, nav, refs, ledger, cases, ask_at):
+    previous = read(args.out / "volume.json") if args.verify else {}
+    legacy = args.verify and "repairs" not in previous
+    archived_rules = args.verify and "concept_policy" not in previous
+    pages, menu, record = edit_volume(args, cfg, review, ko, nav, cases, ask_at,
+                                      legacy=legacy, archived_rules=archived_rules)
+    if not archived_rules:
+        record["concept_policy"] = 1
+    data = markdown(pages, cfg.visuals.max_nodes)
+    output = args.out / "book.md"
+    if not args.verify and not output.exists():
+        output.write_bytes(data)
+    if output.read_bytes() != data:
+        raise ValueError("전권 원고가 심사본과 다릅니다.")
+    _pin(args, args.out / "navigation.json", menu)
+    _pin(args, args.out / "pages.json", pages)
+    manifest = dict(source_commit=args.commit, baseline=read(args.out / "baseline.json"),
+                    delta=digest(args.out / "delta.json"), references=refs, ledger=ledger, **record,
+                    sha256=sha256(data).hexdigest())
+    if legacy:
+        del manifest["repairs"]
+    _pin(args, args.out / "volume.json", manifest)
+    return pages, refs
 
 
 def _evidence_lines(record):

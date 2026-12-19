@@ -358,3 +358,9 @@ def test_opencode_print_wrapper_preserves_stdin_and_requires_json(tmp_path):
     cfg.command = fake_cli(tmp_path, 'invalid') + ['-p']
     with pytest.raises(AgentError):
         Agent(cfg, tmp_path / 'bad').chat('system', 'prompt', 'study', response_schema=schema)
+
+
+def test_expired_cli_authentication_is_actionable():
+    from sdd.cli_agent import failed_status
+
+    assert failed_status("Failed to authenticate: OAuth session expired and could not be refreshed") == "authentication"

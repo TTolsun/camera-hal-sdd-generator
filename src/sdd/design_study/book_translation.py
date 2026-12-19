@@ -118,7 +118,7 @@ def _assemble(text, spans, translated):
     return result
 
 
-def translate(text: str, cfg, review, directory: Path, caller, save, rounds=3) -> str:
+def translate(text: str, cfg, review, directory: Path, caller, save, rounds=3, *, concepts=False) -> str:
     """Require an independent pass and keep each failed attempt for diagnosis."""
     if type(rounds) is not int or rounds < 1:
         raise ValueError("번역 시도 횟수를 확인하세요.")
@@ -126,19 +126,26 @@ def translate(text: str, cfg, review, directory: Path, caller, save, rounds=3) -
     schema = _record(**dict.fromkeys(fields, _TEXT))
     directory.mkdir(parents=True, exist_ok=False)
     request = dict(article=text, fields=fields)
+    system, criteria = _SYSTEM, _REVIEW
+    if concepts:
+        system += "\nUse short, distinct concept noun phrases for all headings. No questions or numbered titles."
+        criteria += "\n장·절 제목이 본문의 개념을 담은 명사구인지, 질문형 문구가 노출되지 않는지 확인하세요."
     for i in range(1, rounds + 1):
         folder = directory / str(i)
         folder.mkdir()
-        translated = caller(cfg.agent, folder / "translation")(_SYSTEM, request, schema)
+        translated = caller(cfg.agent, folder / "translation")(system, request, schema)
         save(folder / "translations.json", translated)
         try:
             validate_original(json.dumps(translated), schema)
             english = _assemble(text, spans, translated)
+            if concepts:
+                from .concept_titles import check_article
+                check_article(english, english=True)
         except ValueError as exc:
             verdict = dict(issues=[str(exc)], rationale="형식 검사 실패")
         else:
             judge = caller(review.agent, folder / "review")
-            verdict = judge(_REVIEW + review_hint(text + "\n" + english),
+            verdict = judge(criteria + review_hint(text + "\n" + english),
                             dict(original=text, translation=english), _VERDICT)
             validate_original(json.dumps(verdict), _VERDICT)
         save(folder / "review.json", verdict)

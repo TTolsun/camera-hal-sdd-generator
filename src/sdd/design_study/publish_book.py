@@ -15,7 +15,7 @@ from .. import reader_edition
 from ..config import load
 from ..site_build import MANIFEST, digest, verify_site, write_manifest as manifest
 from ..site_paths import owned_path
-from .__main__ import caller, save
+from .study_io import caller, save
 from .book_downloads import build_downloads
 from .book_pages import build_pages
 from .book_publication import articles, read, translate_pages
@@ -203,7 +203,8 @@ def publish_concepts(args, cfg, review):
         ko, refs = run(SimpleNamespace(**vars(args), verify=True), cfg, review)
     else:
         ko, refs = publication(args, cfg, review)
-    en = translate_pages(ko, cfg, review, args.translations, caller, save, args.jobs, args.commit)
+    en = translate_pages(ko, cfg, review, args.translations, caller, save, args.jobs, args.commit,
+                         concepts=True)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=args.out.parent) as temp:
         stage = Path(temp) / "site"

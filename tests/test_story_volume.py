@@ -106,7 +106,11 @@ def test_publish_replays_story_before_translation_and_pins_both_editions(tmp_pat
 
     monkeypatch.setattr(sv, "run", replay)
     monkeypatch.setattr(pub, "assemble", assemble)
-    monkeypatch.setattr(pub, "translate_pages", lambda ko, *a: ko)
+    def translate(ko, *args, concepts):
+        assert concepts is True
+        return ko
+
+    monkeypatch.setattr(pub, "translate_pages", translate)
     monkeypatch.setattr(pub, "verify_site", lambda stage: {})
     if tamper:
         with pytest.raises(ValueError, match="변경"):

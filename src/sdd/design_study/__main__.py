@@ -5,25 +5,11 @@ import json
 from pathlib import Path
 
 from ..config import load
-from ..llm import Agent
 from ..prompting import style_rules
 from .analysis import analyze, corpus
 from .author import DraftError, markdown, write
 from .evaluation import evaluate, validate_tasks
-
-
-def save(path, data):
-    path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-
-
-def caller(profile, directory):
-    agent = Agent(profile, directory)
-
-    def ask(system, payload, schema):
-        user = json.dumps(payload, ensure_ascii=False)
-        return json.loads(agent.chat(system, user, "study", response_schema=schema))
-
-    return ask
+from .study_io import caller, save
 
 
 def run(args):
@@ -68,7 +54,7 @@ def run(args):
         if all(results) and getattr(args, "full", False):
             from .continuity import finish
             status = finish(args, cfg, review, caller, save, study, chapters)
-            if not status and args.bilingual:
+            if not status:
                 from .full_edition import publish
                 publish(args, cfg, review, caller, save, chapters)
             return status
@@ -226,7 +212,7 @@ def study(args, cfg, review, spec, *, brief=None, prepared=None, revision=None):
                                "knowledge.design의 제약과 선택이 독자의 판단에 미치는 영향을 사례로 보여 주세요. "
                                "inferred는 조건부 해석이고 가상의 대안은 실제 개발 이력이 아닙니다. 확인되지 않은 "
                                "동기를 단정하지 마세요. 조사 한계는 결론을 바꿀 때만 간결히 밝히세요. "
-                               "소제목은 평서형, 명사형과 질문을 섞고, 모든 절을 같은 형식으로 시작하지 마세요. "
+                               "소제목은 구체적인 설계 개념을 담은 명사구로 쓰고 도입의 전개를 달리하세요. "
                                "두 책임을 하나로 묶으면 같은 상투적인 표현을 반복하지 마세요. 그림에서 조건이 "
                                "서로 반대인 경로를 분리하고 단순한 설명에는 생략 사유를 남기세요.")
             return generate(system, payload, schema)
