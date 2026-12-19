@@ -114,6 +114,27 @@
   });
   syncWidth();
 
+  // The renderer knows the page, but only the browser knows the fragment.
+  const pageLink = sidebar.querySelector('a[aria-current="page"]');
+  if (pageLink) {
+    const page = new URL(pageLink.href);
+    const sections = [...sidebar.querySelectorAll('a[href*="#"]')].filter(link =>
+      link.hash && (link.getAttribute('href').startsWith('#') ||
+        (link.origin === page.origin && link.pathname === page.pathname)));
+    let selected = pageLink;
+    function syncSidebarLocation() {
+      const next = sections.find(link => link.hash === location.hash) || pageLink;
+      if (selected !== next) {
+        selected.removeAttribute('aria-current');
+        next.setAttribute('aria-current', next === pageLink ? 'page' : 'location');
+        selected = next;
+      }
+    }
+    syncSidebarLocation();
+    window.addEventListener('hashchange', syncSidebarLocation);
+    window.addEventListener('pageshow', syncSidebarLocation);
+  }
+
   // Keep navigation context within this tab, including language switches and history.
   const foldsKey = `sdd.sidebar.folds:${storageRoot.pathname}`;
   const folds = [...sidebar.querySelectorAll('details[data-nav-id]')];
