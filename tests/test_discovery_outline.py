@@ -30,7 +30,7 @@ def test_editorial_notes_and_evidence_stay_private(outline):
     assert len(calls) == 1
     assert [c["name"] for c in calls[0]["concepts"]] == ["접수", "완료", "성능"]
     assert article.startswith("# 한 요청의 여정\n\n알림이 왔는데")
-    assert article.index("1장. 접수") < article.index("2장. 알림")
+    assert article.index("## 접수") < article.index("## 알림")
     for chapter in outline["chapters"]:
         assert chapter["goal"] in article
         assert chapter["task"] not in article and chapter["transition"] not in article

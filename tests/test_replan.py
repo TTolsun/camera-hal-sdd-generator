@@ -48,7 +48,8 @@ def test_new_reading_order_and_reference_sources():
     assert refs["chapter-03.html"] == ["history/old", "source/schema.yaml"]
     data = replanned_book.markdown({"index.md": "# Title", "chapter-03.md": "# Before\n\nA",
                                     "chapter-02.md": "# After\n\nB"}, 5)
-    assert data.index(b"1. Before") < data.index(b"2. After")
+    assert data.index(b"## Before") < data.index(b"## After")
+    assert b"1. Before" not in data
 
 
 @pytest.mark.parametrize("failures", [0, 6])

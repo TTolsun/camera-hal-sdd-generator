@@ -190,8 +190,8 @@ def finish(args, cfg, review, ko, nav, refs, ledger, cases, ask_at):
                                       legacy=legacy, archived_rules=archived_rules)
     if not archived_rules:
         record["concept_policy"] = 1
-    data = markdown(pages, cfg.visuals.max_nodes)
     output = args.out / "book.md"
+    data = markdown(pages, cfg.visuals.max_nodes, archive=output.read_bytes() if args.verify else None)
     if not args.verify and not output.exists():
         output.write_bytes(data)
     if output.read_bytes() != data:

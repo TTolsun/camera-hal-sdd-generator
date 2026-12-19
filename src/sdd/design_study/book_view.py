@@ -39,7 +39,7 @@ def _section(article, max_nodes):
     return title, "\n".join(lines)
 
 
-def render(outline, model, articles: dict[int, str], max_nodes: int) -> str:
+def render(outline, model, articles: dict[int, str], max_nodes: int, *, archived_numbers=False) -> str:
     """Build one complete book. Only reviewed headings supply chapter transitions."""
     _validate(outline)
     chapters = outline["chapters"]
@@ -52,7 +52,7 @@ def render(outline, model, articles: dict[int, str], max_nodes: int) -> str:
     sections = [("architecture", *_section(overview, max_nodes))]
     for n in numbers:
         title, body = _section(articles[n], max_nodes)
-        sections.append((f"chapter-{n:02}", f"{n}장. {title}", body))
+        sections.append((f"chapter-{n:02}", f"{n}장. {title}" if archived_numbers else title, body))
 
     links = [f"[{title}](#{anchor})" for anchor, title, _ in sections]
     blocks = ["# " + _plain(outline["title"]), _plain(outline["premise"]),

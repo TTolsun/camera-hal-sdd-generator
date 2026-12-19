@@ -31,7 +31,7 @@ def test_complete_book_links_and_reviewed_text(inputs):
     assert re.findall(r'\]\(#([^)]+)\)', book) == [
         "architecture", "chapter-01", "chapter-02", "chapter-01", "chapter-02", "contents"]
     assert "### 각 구성 요소가 맡은 일" in book and "입력 → 출력" in book
-    assert book.index("## 1장. 어떻게 맡길까요?") < book.index("## 2장. 결과를 언제 받을까요?")
+    assert book.index("## 어떻게 맡길까요?") < book.index("## 결과를 언제 받을까요?")
     assert "### 처리 완료\n\n결과를 반환합니다." in book
     assert "### 접수" in book and inputs[2][1].split("## 접수")[1] in book
     assert book.count("```mermaid") == 2

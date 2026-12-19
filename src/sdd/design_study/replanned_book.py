@@ -24,11 +24,15 @@ _VERDICT = _record(coverage=dict(type="array", items=_TEXT, uniqueItems=True),
                    issues=dict(type="array", items=_TEXT, maxItems=8), rationale=_TEXT)
 
 
-def markdown(pages, limit):
+def markdown(pages, limit, *, archive=None):
     parts = [pages["index.md"].rstrip()]
-    for i, text in enumerate(list(pages.values())[1:], 1):
+    for text in list(pages.values())[1:]:
         title, body = _section(text, limit)
-        parts.append(f"## {i}. {title}\n\n{body.rstrip()}")
+        parts.append(f"## {title}\n\n{body.rstrip()}")
+    if archive is not None:
+        numbered = [parts[0], *(f"## {i}. {part[3:]}" for i, part in enumerate(parts[1:], 1))]
+        if archive == ("\n\n".join(numbered) + "\n").encode():
+            return archive
     return ("\n\n".join(parts) + "\n").encode()
 
 
@@ -129,8 +133,8 @@ def edit(root, cfg, review, ko, navigation, refs, problem, records, ask_at, *, v
         if verdict["issues"]:
             feedback = dict(previous=plan, issues=verdict["issues"])
             continue
-        data = markdown(pages, cfg.visuals.max_nodes)
         output = root / "book.md"
+        data = markdown(pages, cfg.visuals.max_nodes, archive=output.read_bytes() if verify else None)
         if not verify and not output.exists():
             output.write_bytes(data)
         if output.read_bytes() != data:
