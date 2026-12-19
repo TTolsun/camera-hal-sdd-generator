@@ -92,6 +92,7 @@ def test_raw_configuration_access_stays_at_documented_boundaries():
     receipt_text = {'design_replay': {'loaded'}, 'provenance': {'record'},
                     'reader_loop': {'record'}, 'repair_reader': {'record'},
                     'cli_checkpoint': {'row', 'record'}, 'design_checkpoint': {'record'},
+                    'design_study/review_checkpoint': {'record'},
                     'translation_provenance': {'record'}}  # CallRecord.raw, not configuration.
     for path in root.rglob('*.py'):
         module = path.relative_to(root).with_suffix('').as_posix()

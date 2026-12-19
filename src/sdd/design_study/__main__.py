@@ -137,6 +137,8 @@ def study(args, cfg, review, spec, *, brief=None, prepared=None, revision=None):
         evidence = sources
         needs_analysis = False
     researched = False
+    patch_analysis = False
+    patched_analysis = False
     for index in range(1, args.rounds + 1):
         folder = out / str(index)
         folder.mkdir()
@@ -154,7 +156,17 @@ def study(args, cfg, review, spec, *, brief=None, prepared=None, revision=None):
                              "그림과 본문의 분기를 나란히 점검하세요. 각 화살표의 실제 호출을 확인하고 "
                              "실패 시 조기 반환, 한도와 검사 순서, 자원 반환 주체를 빠뜨리지 마세요. "
                              "독립 구현은 별개 시작점으로 그리고 선언과 구현을 분리하세요.")
-            knowledge, draft = first_draft(inputs, question, generate, style, limit)
+            if patch_analysis:
+                from .compact import reanalyze
+                patch_analysis = False
+                patched_analysis = True
+                try:
+                    knowledge, draft = reanalyze(inputs, question, generate, style, limit, draft, knowledge)
+                except DraftError as exc:
+                    save(folder / "draft-error.json", dict(reason=str(exc)))
+                    continue
+            else:
+                knowledge, draft = first_draft(inputs, question, generate, style, limit)
             evidence = {}
         elif needs_analysis:
             def investigate(system, payload, schema):
@@ -268,6 +280,10 @@ def study(args, cfg, review, spec, *, brief=None, prepared=None, revision=None):
                 inputs, sources, bounds = extra, extra, updated
                 save(out / "expanded.json", dict(source_commit=args.commit, ranges=bounds,
                      sha256={p: hashlib.sha256(v.encode()).hexdigest() for p, v in sources.items()}))
+        if compact and needs_analysis and not researched and not patched_analysis and index + 1 < args.rounds:
+            # Leave a full rewrite available if the repair fails. Never truncate evidence.
+            size = len(json.dumps([inputs, knowledge, draft, goal, feedback], ensure_ascii=False))
+            patch_analysis = size + len(style) + 8000 <= cfg.agent.max_input_chars
         if compact and not needs_analysis:
             evidence = {item["file"]: sources[item["file"]] for item in result["evaluations"].values()
                         if item["outcome"] != "pass"}

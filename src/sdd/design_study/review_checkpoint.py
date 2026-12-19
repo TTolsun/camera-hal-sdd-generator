@@ -1,0 +1,63 @@
+"""Audit completed source-only chapter reviews before resuming an interrupted book.
+
+No runner is invoked. A historical verdict is never promoted to a fresh review.
+"""
+import json
+from pathlib import Path
+
+from ..call_records import iter_records
+from ..cli_agent import arguments
+from ..cli_provenance import verify_cli_receipt
+from ..cli_schema import validate_original
+from ..trial_workspace import reject_symlinks
+from .author import checked, markdown
+from .evaluation import evaluate
+from .reuse import digest
+
+
+def verified_chapter(root, checkpoint, name, spec, prepared, commit, reviewer, limit):
+    """Return the original folder, article and evidence in the shape expected by finish()."""
+    sources, references, _ = prepared
+    if (references or not sources or checkpoint["source"] != commit or
+            spec["source_commit"] != commit or name not in checkpoint["verified"]):
+        raise ValueError("검토한 소스 커밋과 장을 확인하세요.")
+    row = checkpoint["verified"][name]
+    rel = Path(row["folder"])
+    if rel.is_absolute() or rel.drive or ".." in rel.parts or rel.parent.name != name:
+        raise ValueError("검토한 장의 경로가 다릅니다.")
+    folder = root / rel
+    reject_symlinks(folder, recursive=True)
+    if not folder.resolve().is_relative_to(root.resolve()):
+        raise ValueError("검토 폴더가 작업 경로를 벗어났습니다.")
+    inputs = json.loads(reject_symlinks(folder.parent / "inputs.json").read_bytes())
+    if (inputs["source_commit"] != commit or inputs["mode"] != "source" or inputs["study"] != spec
+            or inputs["sha256"] != {k: digest(v.encode()) for k, v in sources.items()}):
+        raise ValueError("장별 입력이나 소스 발췌가 변경되었습니다.")
+    raw = (folder / "article.md").read_bytes()
+    draft = json.loads((folder / "draft.json").read_bytes())
+    knowledge = json.loads((folder / "knowledge.json").read_bytes())
+    checked(draft, knowledge, limit)
+    article = markdown(draft, max_nodes=limit)
+    if digest(raw) != row["sha256"] or raw != article.encode():
+        raise ValueError("검토한 원고가 변경되었습니다.")
+    review = folder / "review"
+    records = iter(iter_records(review))
+
+    def audit(system, payload, schema):
+        record = next(records, None)
+        if not record or record.request != dict(system=system, user=json.dumps(payload, ensure_ascii=False),
+                                                 response_schema=schema):
+            raise ValueError("검토 조건이나 실제 요청이 변경되었습니다.")
+        verify_cli_receipt(record.request, record.raw, record.receipt, review / "calls", reviewer)
+        if record.receipt["provider"]["arguments"] != reviewer.command[1:] + arguments(reviewer, schema):
+            raise ValueError("검토 실행 설정이 변경되었습니다.")
+        validate_original(record.raw, schema)
+        return json.loads(record.raw)
+
+    # Compare the entire historical decision, including the blind answer and
+    # the independent source check, without writing a new evaluation or receipt.
+    decision = evaluate(article, sources, spec["tasks"], audit)
+    if (not decision["passed"] or next(records, None) is not None
+            or decision != json.loads((folder / "evaluation.json").read_bytes())):
+        raise ValueError("원고와 검토 통과 기록이 일치하지 않습니다.")
+    return folder, article, prepared

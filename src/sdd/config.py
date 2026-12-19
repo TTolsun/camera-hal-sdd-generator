@@ -251,6 +251,7 @@ class AgentConfig:
     response_dir: str = ""
     # 인증 토큰을 읽을 환경 변수. 설정 파일로 바꿀 수 없고, 다른 엔드포인트로 갈 때만 코드가 바꾼다.
     api_key_env: str = "SDD_AGENT_API_KEY"
+    claude_schema: str = "native"
 
     @property
     def identity_command(self):
@@ -535,6 +536,10 @@ def load(path: Path | None = None, *, manuscript_profile: bool = False,
     if kind not in ('cli', 'dry-run', 'response-bundle', 'ollama', 'openai-compatible'):
         raise ValueError('agent.kind는 cli, dry-run, response-bundle, ollama, openai-compatible 중 하나여야 합니다.')
     runner = str(agent_raw.get('runner', 'hermes'))
+    claude_schema = agent_raw.get('claude_schema', 'native')
+    if claude_schema not in ('native', 'local') or (
+            claude_schema == 'local' and (kind != 'cli' or runner != 'claude')):
+        raise ValueError('agent.claude_schema는 native 또는 Claude CLI 전용 local을 사용하세요.')
     if kind == 'cli' and runner not in RUNNERS:
         raise ValueError(f"agent.runner는 {', '.join(RUNNERS)} 중 하나여야 합니다.")
     if 'allow_direct_api' in agent_raw and not isinstance(agent_raw['allow_direct_api'], bool):
@@ -549,6 +554,7 @@ def load(path: Path | None = None, *, manuscript_profile: bool = False,
 
     agent = AgentConfig(
         kind=kind,
+        claude_schema=claude_schema,
         model=str(agent_raw.get("model", "" if kind == 'cli' else "qwen3.5:4b")),
         runner=runner,
         command=list(agent_raw.get('command', [])),

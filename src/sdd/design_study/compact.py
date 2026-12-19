@@ -32,10 +32,51 @@ def first_draft(inputs, goal, generate, style, limit):
     return knowledge, draft
 
 
+def reanalyze(inputs, goal, generate, style, limit, previous, knowledge):
+    """Recheck the complete evidence, returning only changed manuscript sections."""
+    change = _record(number={"type": "integer"}, section=author._SECTION)
+    edits = None
+
+    def compose(system, payload, schema):
+        nonlocal edits
+        finding = schema["properties"]["findings"]["items"]
+        delta = _record(**{**schema["properties"], "findings": author._array(
+            _record(number={"type": "integer"}, finding=finding))})
+        result = generate(
+            system + "\n" + author.WRITING_RULES + "\n" + style + _RULES +
+            "\n원문 전체를 다시 분석하세요. 이전 분석과 원고는 근거가 아닙니다. "
+            "knowledge의 findings만 변경분을 씁니다. 기존 번호(1부터)를 유지하고 바뀐 항목만 "
+            "number와 finding으로 반환하세요. 새 근거는 끝에 연속 번호로 추가하세요. "
+            "problem, concepts, unknowns는 수정 후 전체를 반환하세요. "
+            "분석 수정에 영향받는 모든 절과 그림을 고치세요. changes에는 변경할 절만 "
+            "기존 번호(1부터)와 교체할 완전한 section으로 반환하세요. 제목은 title에 쓰세요.",
+            dict(payload, max_nodes=limit, previous=previous, prior=knowledge),
+            _record(knowledge=delta, title=author._TEXT, changes=author._array(change)))
+        edits = result
+        findings = list(knowledge["findings"])
+        seen = set()
+        for row in result["knowledge"]["findings"]:
+            i = row["number"]
+            if type(i) is not int or not 1 <= i <= len(findings) + 1 or i in seen:
+                raise author.DraftError("수정 근거 번호가 잘못됐거나 중복됩니다.")
+            seen.add(i)
+            findings[i - 1:i] = [row["finding"]]
+        return dict(result["knowledge"], findings=findings)
+
+    revised = analyze(inputs, goal, compose)
+    updated = _apply(previous, edits)
+    reviewed = {row["number"] for row in edits["changes"]}
+    for number, before in enumerate(previous["sections"], 1):
+        if number not in reviewed and any(
+                knowledge["findings"][i - 1] != revised["findings"][i - 1] for i in before["findings"]):
+            raise author.DraftError("근거가 변경된 절을 다시 검토하세요.")
+    return revised, updated
+
+
 def repair(previous, knowledge, goal, feedback, generate, style, limit, *, evidence=None):
     """Replace only selected sections. Validate the complete draft again at the caller."""
     change = _record(number={"type": "integer"}, section=author._SECTION)
-    system = (author.SYSTEM + "\n" + style + _RULES +
+    system = (author.WRITING_RULES + "\n" + style + _RULES +
               "\n수정할 절만 changes에 반환하세요. number는 기존 절 번호로 1부터 시작합니다. "
               "각 section은 그 절을 완전히 대체합니다. 제목 형식도 확인하세요. "
               "검토 의견은 근거가 아닙니다. 수정한 내용이 다른 절의 설명과 모순되지 않게 하세요.")
@@ -47,6 +88,10 @@ def repair(previous, knowledge, goal, feedback, generate, style, limit, *, evide
         payload["evidence"] = evidence
     result = generate(system, payload,
                       _record(title=author._TEXT, changes=author._array(change)))
+    return _apply(previous, result)
+
+
+def _apply(previous, result):
     updated = deepcopy(previous)
     updated["title"] = result["title"]
     seen = set()
