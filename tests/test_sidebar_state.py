@@ -28,6 +28,33 @@ class Events {
   addEventListener(name, fn) { (this.events[name] ||= []).push(fn); }
   fire(name) { for (const fn of this.events[name] || []) fn({type: name}); }
 }
+const fragmentBlock = source.slice(source.indexOf('  // The renderer knows the page'),
+  source.indexOf('  // Keep navigation context'));
+for (const base of ['file:///book/', 'https://example.org/en/']) {
+  const window = new Events();
+  const location = new URL('index.html#section-2', base);
+  function link(href) {
+    return Object.assign(new URL(href, base + 'index.html'), {
+      getAttribute() { return href; },
+      setAttribute(key, value) { this[key] = value; },
+      removeAttribute(key) { delete this[key]; }
+    });
+  }
+  const home = link('index.html');
+  home['aria-current'] = 'page';
+  const links = [home, link('architecture.html#section-2'), link('#section-1'), link('index.html#section-2')];
+  const sidebar = {querySelector: () => home, querySelectorAll: () => links.slice(1)};
+  vm.runInNewContext(fragmentBlock, {sidebar, window, location, URL});
+  function check(expected) {
+    assert.deepEqual(links.map(l => l['aria-current']), links.map((_, i) =>
+      i === expected ? (i === 0 ? 'page' : 'location') : undefined));
+  }
+  check(3);
+  location.hash = '#section-1'; window.fire('hashchange'); check(2);
+  location.hash = '#other'; window.fire('hashchange'); check(0);
+  location.hash = '#section-2'; window.fire('pageshow'); check(3);
+  location.hash = ''; window.fire('hashchange'); check(0);
+}
 const values = new Map();
 let blocked = false;
 const storage = {
