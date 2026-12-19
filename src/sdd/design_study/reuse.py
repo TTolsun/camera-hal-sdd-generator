@@ -41,6 +41,7 @@ def seal(out, chapters, keys, save):
         en = out / "translation" / name / "article.md"
         rows[name] = dict(key=keys[name], path=folder.relative_to(out).as_posix(),
                           hashes=files, english=digest(en.read_bytes()),
+                          published=digest((out / "edited" / (name + ".md")).read_bytes()),
                           korean=digest(article.encode()))
     save(out / "verified.json", rows)
 
@@ -73,7 +74,7 @@ def restore(previous, name, key, child, prepared, limit, save):
 
 def translation(previous, name, article, destination, save):
     row = json.loads((previous / "verified.json").read_bytes())[name]
-    if digest(article.encode()) != row["korean"]:
+    if digest(article.encode()) != row.get("published", row["korean"]):
         return None
     data = (previous / "translation" / name / "article.md").read_bytes()
     if digest(data) != row["english"]:

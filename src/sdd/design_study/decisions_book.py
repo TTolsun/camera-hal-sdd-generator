@@ -140,8 +140,9 @@ def produce(args, cfg, review, caller, save, study, prepared):
     if not all(chapters.values()):
         return 1
     status = finish(args, cfg, review, caller, save, study, chapters)
-    if not status and args.bilingual:
+    if not status:
         from .full_edition import publish
         publish(args, cfg, review, caller, save, chapters)
-        seal(out, chapters, keys, save)
+        if args.bilingual:
+            seal(out, chapters, keys, save)
     return status

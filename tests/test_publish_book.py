@@ -97,7 +97,8 @@ def test_publish_origins(tmp_path, monkeypatch, mode):
         assert (path.resolve(), ko, revision, limit) == (folder, base, commit, 7)
         return edited, references
 
-    def translate(ko, *_):
+    def translate(ko, *_, concepts=False):
+        assert concepts == (mode == "concepts")
         assert ko == (base if mode == "legacy" else edited)
         if mode == "changed":
             record.write_text("replaced")

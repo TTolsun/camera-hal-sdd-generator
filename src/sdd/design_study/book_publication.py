@@ -75,11 +75,13 @@ def articles(base: Path, commit: str, limit: int) -> dict[str, str]:
     return {"index.md": intro, **{f"chapter-{i:02}.md": text for i, text in body.items()}}
 
 
-def translate_pages(ko, cfg, review, out, caller, save, jobs, commit):
+def translate_pages(ko, cfg, review, out, caller, save, jobs, commit, *, concepts=False):
     """Reuse only reviewed translations of unchanged pages within this publication."""
     if not re.fullmatch(r"[a-f0-9]{40}(?:[a-f0-9]{24})?", commit):
         raise ValueError("번역할 소스의 전체 커밋 해시가 필요합니다.")
     profiles = [vars(cfg.agent), vars(review.agent)]
+    if concepts:
+        profiles.append("concept-headings-v1")
 
     def page(name):
         text = ko[name]
@@ -93,7 +95,7 @@ def translate_pages(ko, cfg, review, out, caller, save, jobs, commit):
             attempt += 1
             path = root / f"{key}-{attempt}"
         if not path.exists():
-            return translate(text, cfg, review, path, caller, save, rounds=5)
+            return translate(text, cfg, review, path, caller, save, rounds=5, concepts=concepts)
         folder = max((p for p in path.iterdir() if p.is_dir() and p.name.isdecimal()),
                      key=lambda p: int(p.name))
         verdict = read(folder / "review.json")
@@ -105,4 +107,10 @@ def translate_pages(ko, cfg, review, out, caller, save, jobs, commit):
         return english
 
     with ThreadPoolExecutor(max_workers=jobs) as pool:
-        return dict(zip(ko, pool.map(page, ko), strict=True))
+        pages = dict(zip(ko, pool.map(page, ko), strict=True))
+    if concepts:
+        from .concept_titles import check_article
+        titles = set()
+        for text in pages.values():
+            check_article(text, english=True, titles=titles)
+    return pages

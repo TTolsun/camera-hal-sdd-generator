@@ -8,7 +8,7 @@ import json
 from ..cli_schema import validate_original
 from ..config import load
 from ..matching import match_any
-from .__main__ import caller, save
+from .study_io import caller, save
 from .analysis import corpus, _record
 from .book_publication import articles, read
 

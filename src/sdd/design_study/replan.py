@@ -10,7 +10,7 @@ import yaml
 from ..cli_schema import validate_original
 from ..config import load
 from ..site_build import digest
-from .__main__ import caller, save
+from .study_io import caller, save
 from .book_publication import articles, read
 from .origin_volume import edition_identity, load_volume
 from .origins import chapter_input, pin_data

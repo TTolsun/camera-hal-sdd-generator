@@ -221,10 +221,13 @@ def build_pages(root: Path, cfg, ko: dict[str, str], en: dict[str, str], commit:
     if len(ko) < 2 or set(ko) != set(expected) or set(ko) != set(en):
         raise ValueError("한영 설계서의 목차와 장 번호를 확인하세요.")
     record_links = _record_links(primary, [_html_path(p) for p in expected[1:]], commit)
-    if primary:
+    if primary or nav:
         expected = reading_order(ko, en)
         paths = [_html_path(name) for name in expected]
-        if not nav or any([href for _, _, href in nav.get(lang, [])] != paths for lang in ("ko", "en")):
+        def local_pages(lang):
+            return [href for _, _, href in nav.get(lang, []) if primary or not href.startswith("../")]
+
+        if not nav or any(local_pages(lang) != paths for lang in ("ko", "en")):
             raise ValueError("한영 메뉴와 본문의 장 순서가 다릅니다.")
     if root.exists() and any(root.iterdir()):
         raise ValueError("설계서는 빈 출력 경로에 생성하세요.")
