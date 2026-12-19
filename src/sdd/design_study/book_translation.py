@@ -118,12 +118,15 @@ def _assemble(text, spans, translated):
     return result
 
 
-def translate(text: str, cfg, review, directory: Path, caller, save, rounds=3, *, concepts=False) -> str:
+def translate(text: str, cfg, review, directory: Path, caller, save, rounds=3, *, concepts=False,
+              memory=None) -> str:
     """Require an independent pass and keep each failed attempt for diagnosis."""
     if type(rounds) is not int or rounds < 1:
         raise ValueError("번역 시도 횟수를 확인하세요.")
     fields, spans = _slots(text, cfg.visuals.max_nodes)
     schema = _record(**dict.fromkeys(fields, _TEXT))
+    kept = {k: memory[k][1] for k, value in fields.items()
+            if memory and k in memory and memory[k][0] == value}
     directory.mkdir(parents=True, exist_ok=False)
     request = dict(article=text, fields=fields)
     system, criteria = _SYSTEM, _REVIEW
@@ -133,7 +136,18 @@ def translate(text: str, cfg, review, directory: Path, caller, save, rounds=3, *
     for i in range(1, rounds + 1):
         folder = directory / str(i)
         folder.mkdir()
-        translated = caller(cfg.agent, folder / "translation")(system, request, schema)
+        if i == 1 and kept:
+            remaining = {k: v for k, v in fields.items() if k not in kept}
+            save(folder / "carried-fields.json", sorted(kept))
+            delta = {}
+            if remaining:
+                partial = _record(**dict.fromkeys(remaining, _TEXT))
+                delta = caller(cfg.agent, folder / "translation")(
+                    system, dict(article=text, fields=remaining), partial)
+                validate_original(json.dumps(delta), partial)
+            translated = {**kept, **delta}
+        else:
+            translated = caller(cfg.agent, folder / "translation")(system, request, schema)
         save(folder / "translations.json", translated)
         try:
             validate_original(json.dumps(translated), schema)
@@ -150,6 +164,7 @@ def translate(text: str, cfg, review, directory: Path, caller, save, rounds=3, *
             validate_original(json.dumps(verdict), _VERDICT)
         save(folder / "review.json", verdict)
         if not verdict["issues"]:
+            save(directory / "fields.json", {k: [v, translated[k]] for k, v in fields.items()})
             (directory / "article.md").write_text(english, encoding="utf-8", newline="\n")
             return english
         request = dict(article=text, fields=fields, previous=translated, issues=verdict["issues"])

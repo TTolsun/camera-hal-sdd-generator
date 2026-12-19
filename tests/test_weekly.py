@@ -17,6 +17,52 @@ def commit(path):
                "commit.gpgsign=false", "commit", "-qm", "change")
 
 
+def test_scoped_wiki_preserves_roles_and_falls_back_on_uncertain_history(tmp_path, monkeypatch):
+    from sdd.design_study.decisions_book import chapter_guide
+    repos = {}
+    for name in ["common", "ged", "mcd", "aidl"]:
+        root = tmp_path / name
+        root.mkdir()
+        weekly.git(root, "init", "-q", "-b", "develop")
+        (root / "port.cpp").write_text("int stop() { return 0; }")
+        commit(root)
+        repos[name] = dict(path=name, role="vendor" if name in ("ged", "mcd") else name)
+    wiki = tmp_path / "wiki"
+    wiki.mkdir()
+    (wiki / "index.md").write_text("[[ged]] [[mcd]]")
+    config = tmp_path / "job.yaml"
+    config.write_text(yaml.safe_dump(dict(repositories=repos, incremental=True, writer="a", reviewer="b",
+                                          output="output", wiki="wiki")))
+    monkeypatch.setattr("sdd.config.load", lambda *a, **kw: SimpleNamespace(agent=SimpleNamespace(max_input_chars=96000)))
+    monkeypatch.setattr("sdd.design_study.reuse.policy", lambda *a: "same")
+    jobs = []
+
+    def stop_before_llm(args):
+        jobs.append(args)
+        args.out.mkdir()
+        (args.out / "site-check.json").write_text("{}")
+        return 0
+
+    monkeypatch.setattr("sdd.design_study.__main__.run", stop_before_llm)
+    assert weekly.update(config) == 0
+    for name in ("ged", "mcd"):
+        root = tmp_path / name
+        (root / "port.cpp").write_text("int stop() { return 1; }")
+        commit(root)
+        (wiki / (name + ".md")).write_text(name + "@" + weekly.git(root, "rev-parse", "HEAD"))
+    assert weekly.update(config) == weekly.update(config) == 0
+    assert len(jobs) == 2
+    job = jobs[-1]
+    assert job.previous_book == jobs[0].out
+    assert job.changed_paths == {"ged/port.cpp", "mcd/port.cpp"}
+    guide = chapter_guide(job.wiki_guide, job.wiki_links, {"ged/port.cpp"})
+    assert set(guide["wiki"]) == {"index.md", "ged.md"}
+    assert guide["repositories"]["mcd"]["role"] == "vendor"
+    assert chapter_guide(job.wiki_guide, job.wiki_links, {"common/port.cpp"}) == job.wiki_guide
+    (wiki / "ged.md").write_text("No commit reference")
+    assert weekly.update(config) == 0 and not hasattr(jobs[-1], "previous_book")
+
+
 def test_real_repositories_and_wiki(tmp_path, monkeypatch):
     repos = {}
     for key in ("common", "ged", "mcd", "aidl"):

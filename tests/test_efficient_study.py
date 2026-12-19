@@ -24,6 +24,85 @@ def sample():
     return knowledge, draft
 
 
+def test_tuple_findings_keep_the_complete_contract():
+    from sdd.design_study.compact import first_draft
+    knowledge, draft = sample()
+    rows = [[v["claim"], v["kind"], v["files"], v["counterexample"]] for v in knowledge["findings"]]
+
+    def writer(system, data, schema):
+        return dict(knowledge=dict(knowledge, findings=rows), draft=draft)
+
+    def run():
+        return first_draft({"a.cpp": "void a();"}, "goal", writer, "", 3, positional=True)
+    assert run() == (knowledge, draft)
+    rows[0].append("unexpected")
+    with pytest.raises(ValueError):
+        run()
+
+
+def test_changed_knowledge_is_only_a_seed_and_requires_current_sources(tmp_path, monkeypatch):
+    from sdd.design_study.reuse import prior_draft, reviewed_story, seal, translation_memory
+    knowledge, draft = sample()
+    key = "chapter-01"
+    spec = dict(source_commit="old", files=["a.cpp"], searches={}, prior=[], witnesses={},
+                tasks=["조건"], goal="값")
+    folder = tmp_path / key / "1"
+    folder.mkdir(parents=True)
+    article = markdown(draft)
+    save(tmp_path / (key + ".json"), spec)
+    save(folder / "knowledge.json", knowledge)
+    save(folder / "draft.json", draft)
+    save(folder / "evaluation.json", dict(passed=True))
+    (folder / "article.md").write_bytes(article.encode())
+    en = tmp_path / "translation" / key
+    en.mkdir(parents=True)
+    (en / "article.md").write_bytes(b"# Test")
+    save(en / "fields.json", {})
+    (tmp_path / "edited").mkdir()
+    (tmp_path / "edited" / (key + ".md")).write_bytes(article.encode())
+    save(tmp_path / "story-inputs.json", {key: "same"})
+    seal(tmp_path, {key: (folder, article, None)}, {key: "valid"}, save)
+    assert reviewed_story(tmp_path, key, "same") == article
+    assert reviewed_story(tmp_path, key, "changed") is None
+    (tmp_path / "edited" / (key + ".md")).write_bytes(b"changed")
+    with pytest.raises(ValueError):
+        reviewed_story(tmp_path, key, "same")
+    spec["source_commit"] = "new"
+    assert prior_draft(tmp_path, key, spec, {"other.cpp"}, 3) is None
+    old, prior, affected = prior_draft(tmp_path, key, spec, {"a.cpp"}, 3)
+    assert affected == {"a.cpp": {"1": [1], "2": [2]}}
+    (tmp_path / "README.md").write_text("1. 쉽게", encoding="utf8")
+    cfg = NS(agent=NS(label="writer", max_input_chars=96000), style_dir=tmp_path, visuals=NS(max_nodes=3))
+    args = NS(commit="new", out=tmp_path / "new", mode="source", compact=True, rounds=1,
+              source_revision=True)
+    sources = {"a.cpp": "int current;"}
+    calls = []
+
+    def caller(profile, target):
+        def ask(system, payload, schema):
+            calls.append(profile.label)
+            if profile.label == "writer":
+                assert payload["prior"] == prior and payload["sources"] == sources
+                return correction()
+            if "answers" not in payload:
+                assert set(payload) == {"task", "article"}
+                return dict(solved=True, answer="전송", basis="조건", role="개발자")
+            assert payload["sources"] == sources
+            return dict(task_1=dict(outcome="pass", file="a.cpp", resolved=True, reason="검사", revision=""))
+        return ask
+
+    monkeypatch.setattr(study, "caller", caller)
+    assert study.study(args, cfg, NS(agent=NS(label="judge")), spec,
+                       prepared=(sources, {}, None), revision=(old, prior, "새 입력"))
+    assert calls == ["writer", "judge", "judge"]
+    save(en / "fields.json", {"x": "bad"})
+    with pytest.raises(ValueError):
+        translation_memory(tmp_path, key)
+    save(folder / "knowledge.json", {})
+    with pytest.raises(ValueError):
+        prior_draft(tmp_path, key, spec, {"a.cpp"}, 3)
+
+
 def correction(number=2):
     knowledge, draft = sample()
     change = dict(number=number, finding=dict(knowledge["findings"][1], claim="검사"))

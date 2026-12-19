@@ -63,6 +63,10 @@ def changes(base, config, previous):
                           commits=git(path, "log", "--format=%H %s", *interval).splitlines(),
                           paths=git(path, "log", "--format=", "--name-only", "-z", *interval).strip("\0").split("\0"))
         logs[name]["paths"] = sorted(set(filter(None, logs[name]["paths"])))
+        if prior:
+            # Include both sides of renames and merge-resolution-only edits.
+            diff = git(path, "diff", "--no-renames", "--name-only", "-z", prior, tip)
+            logs[name]["paths"] = sorted(set(logs[name]["paths"]).union(filter(None, diff.split("\0"))))
         pins[name], sources[name] = tip, path
     return dict(pins=pins, wiki=hashes), pages, touched, sources, logs
 
@@ -137,7 +141,8 @@ def verify_references(pages, repos, pins):
                 full = git(repo, "rev-parse", "--verify", sha + "^{commit}")
                 git(repo, "merge-base", "--is-ancestor", full, pins[name])
                 references[key] = dict(commit=full, subject=git(repo, "show", "-s", "--format=%s", full),
-                                       paths=git(repo, "show", "--format=", "--name-only", full).splitlines(),
+                                       paths=git(repo, "show", "--format=", "--no-renames",
+                                                 "--name-only", full).splitlines(),
                                        pages=[])
             references[key]["pages"].append(path)
     return references
@@ -198,11 +203,13 @@ def update(path):
                       for p in ref["pages"]}
             if (previous and previous.get("policy") == current["policy"]
                     and previous.get("settings") == current["settings"]
-                    and set(touched) <= linked and not coverage["partial_history"]):
+                    and set(touched) <= linked and not coverage["partial_history"]
+                    and not set(touched).intersection(coverage["partial"] + coverage["skipped"])):
                 prior = (root / previous["job"] / "book").resolve()
                 if not prior.is_relative_to(root.resolve()):
                     raise ValueError("지난 작업 경로가 올바르지 않습니다.")
                 args.previous_book = prior
+                args.wiki_links = refs
         status = run(args)
         if status:
             return status

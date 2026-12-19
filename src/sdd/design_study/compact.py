@@ -20,14 +20,37 @@ counterexample 네 필드만 쓰세요. 주의사항은 별도 필드를 만들�
 """
 
 
-def first_draft(inputs, goal, generate, style, limit):
+def positional_schema(prompt, original):
+    wire = deepcopy(original)
+    rows = wire["properties"]["knowledge"]["properties"]["findings"]
+    props = rows["items"]["properties"]
+    rows["items"] = dict(type="array", prefixItems=list(props.values()),
+                         minItems=len(props), maxItems=len(props), items=False)
+    prompt += ("\nknowledge.findings의 각 항목은 객체 대신 고정 순서 JSON 배열입니다. "
+               "순서는 [" + ", ".join(props) + "]입니다. draft의 findings는 근거 번호 배열입니다.")
+    return prompt, wire, props
+
+
+def first_draft(inputs, goal, generate, style, limit, *, positional=False):
     """One author call, two independently validated structures. No reader tasks."""
     def compose(system, payload, schema):
         nonlocal draft
-        result = generate(system + "\n분석을 knowledge에, 그 근거에 따른 원고를 draft에 쓰세요.\n"
-                          + author.SYSTEM + "\n" + style + _RULES,
-                          dict(sources=inputs, goal=payload["goal"], max_nodes=limit),
-                          _record(knowledge=schema, draft=author.SCHEMA))
+        prompt = (system + "\n분석을 knowledge에, 그 근거에 따른 원고를 draft에 쓰세요.\n"
+                  + author.SYSTEM + "\n" + style + _RULES)
+        original = _record(knowledge=schema, draft=author.SCHEMA)
+        wire = original
+        if positional:
+            # A fixed tuple cannot acquire speculative extra keys. Keep the
+            # archived wire response intact and validate both representations.
+            prompt, wire, props = positional_schema(prompt, original)
+        result = generate(prompt, dict(sources=inputs, goal=payload["goal"], max_nodes=limit), wire)
+        if positional:
+            import json
+            from ..cli_schema import validate_original
+            validate_original(json.dumps(result), wire)
+            findings = [dict(zip(props, row, strict=True)) for row in result["knowledge"]["findings"]]
+            result = dict(result, knowledge=dict(result["knowledge"], findings=findings))
+            validate_original(json.dumps(result), original)
         draft = result["draft"]
         return result["knowledge"]
 
@@ -44,7 +67,7 @@ class MissingSections(author.DraftError):
         self.knowledge, self.draft, self.numbers = knowledge, draft, numbers
 
 
-def reanalyze(inputs, goal, generate, style, limit, previous, knowledge):
+def reanalyze(inputs, goal, generate, style, limit, previous, knowledge, *, allow_unchanged=False):
     """Recheck the complete evidence, returning only changed manuscript sections."""
     change = _record(number={"type": "integer"}, section=author._SECTION)
     edits = None
@@ -82,7 +105,7 @@ def reanalyze(inputs, goal, generate, style, limit, previous, knowledge):
         return dict(result["knowledge"], findings=findings)
 
     revised = analyze(inputs, goal, compose)
-    updated = _apply(previous, edits)
+    updated = _apply(previous, edits, allow_unchanged=allow_unchanged)
     reviewed = {row["number"] for row in edits["changes"]}
     missing = sorted({number for ref, numbers in dependents.items()
                       if knowledge["findings"][int(ref) - 1] != revised["findings"][int(ref) - 1]
@@ -113,10 +136,10 @@ def repair(previous, knowledge, goal, feedback, generate, style, limit, *, evide
                       _record(title=author._TEXT, changes=author._array(change)))
     if required and set(required) != {row["number"] for row in result["changes"]}:
         raise author.DraftError(f"다시 검토할 절 번호가 일치하지 않습니다. {required}")
-    return _apply(previous, result)
+    return _apply(previous, result, allow_unchanged=bool(required))
 
 
-def _apply(previous, result):
+def _apply(previous, result, *, allow_unchanged=False):
     updated = deepcopy(previous)
     updated["title"] = result["title"]
     seen = set()
@@ -126,7 +149,7 @@ def _apply(previous, result):
             raise author.DraftError("기존 절 번호를 중복 없이 지정하세요.")
         seen.add(number)
         updated["sections"][number - 1] = row["section"]
-    if updated == previous:
+    if updated == previous and not allow_unchanged:
         raise author.DraftError("수정 요청을 반영한 절이나 제목이 없습니다.")
     return updated
 
