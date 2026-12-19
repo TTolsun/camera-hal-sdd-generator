@@ -96,3 +96,24 @@ def test_full_edition_replans_and_grades_the_edited_copy(tmp_path, monkeypatch, 
     (tmp_path / "edited/chapter-01.md").write_text("changed")
     with pytest.raises(ValueError, match="변경"):
         read_book(tmp_path)
+
+
+def test_incremental_translation_is_bound_to_the_edited_korean(tmp_path):
+    from sdd.design_study.reuse import digest, translation
+
+    name = "chapter-01"
+    folder = tmp_path / "translation" / name
+    folder.mkdir(parents=True)
+    en = b"# Ownership"
+    (folder / "article.md").write_bytes(en)
+    edited = "# 소유권"
+    save(tmp_path / "verified.json", {name: dict(
+        key="source", korean=digest(b"# Who owns it?"),
+        published=digest(edited.encode()), english=digest(en))})
+    dest = tmp_path / "new"
+    assert translation(tmp_path, name, "# Who owns it?", dest, save) is None
+    assert translation(tmp_path, name, edited, dest, save) == en.decode()
+
+
+def test_time_clause_in_english_noun_phrase_is_not_a_question():
+    concept("Default matrix when metering modes are missing", set(), english=True)
