@@ -36,6 +36,30 @@ EN = {"처리 흐름": "Processing", "전달": "Delivery", "값을 보냅니다.
       "다음 장으로": "Next chapter", "장치": "Device"}
 
 
+def test_changed_slot_review_checks_full_context_and_can_reject_memory(tmp_path):
+    from sdd.design_study.book_translation import _slots
+    fields, _ = _slots(TEXT, 5)
+    memory = {k: [v, EN[v]] for k, v in fields.items()}
+    memory["heading_1"][1] = "Incorrect"
+    new = TEXT.replace("값을 보냅니다.", "값을 반환합니다.")
+    calls = []
+
+    def caller(profile, directory):
+        def ask(system, payload, schema):
+            if profile is CFG.agent:
+                assert payload["article"] == new
+                calls.append(len(payload["fields"]))
+                return {k: EN.get(v, "Return a value.") for k, v in payload["fields"].items()}
+            assert payload["original"] == new and "Return a value." in payload["translation"]
+            calls.append("review")
+            return dict(issues=["Fix"] if "Incorrect" in payload["translation"] else [], rationale="확인")
+        return ask
+
+    result = translate(new, CFG, REVIEW, tmp_path / "en", caller, save, memory=memory)
+    assert calls == [1, "review", len(fields), "review"]
+    assert result.startswith("# Processing")
+
+
 def test_review_repair_keeps_structure_and_independent_call_history(tmp_path):
     out = tmp_path / "translated"
     calls = []

@@ -55,12 +55,14 @@ def review_sections(args, cfg, review, caller, save, before, pages, menu, plan):
     from .volume_judge import judge
 
     from .restructure import _catalog
+    from .reuse import digest as hash_bytes, reviewed_story
 
     # Compare the reviewed text under its new headings, even after sections move.
     _, parts = _catalog(before, menu)
     rows = {row["path"][:-5] + ".md": row for row in plan["chapters"]}
     root = args.out / "story"
     options = SimpleNamespace(stories=root, verify=False)
+    inputs, carried = {}, {}
     outline = {name: [s for s in text.splitlines() if s.startswith(("# ", "## "))]
                for name, text in pages.items()}
 
@@ -75,6 +77,14 @@ def review_sections(args, cfg, review, caller, save, before, pages, menu, plan):
             blocks.append("## " + section["heading"] + "\n" + body)
         original = "\n\n".join(blocks) + "\n"
         context = dict(page=name, outline=outline)
+        key = name.removesuffix(".md")
+        inputs[key] = hash_bytes(json.dumps([original, article, context, row], ensure_ascii=False).encode())
+        prior = getattr(args, "reused_chapters", {}).get(key)
+        if prior:
+            existing = reviewed_story(prior, key, inputs[key])
+            if existing is not None:
+                carried[key] = inputs[key]
+                return existing
         issues = review_chapter(original, article, context, caller(review.agent, root / name / "inspect"))
         if issues:
             context.update(corrections=issues, previous=article,
@@ -84,6 +94,8 @@ def review_sections(args, cfg, review, caller, save, before, pages, menu, plan):
 
     with ThreadPoolExecutor(max_workers=args.writers or args.jobs) as pool:
         final = dict(zip(pages, pool.map(examine, pages), strict=True))
+    save(args.out / "story-inputs.json", dict(sorted(inputs.items())))
+    save(args.out / "carried-stories.json", dict(sorted(carried.items())))
     if final != pages:
         verdict = judge(pages, final, menu, [], caller(review.agent, root / "final"))
         save(args.out / "final-review.json", verdict)
@@ -132,7 +144,13 @@ def publish(args, cfg, review, caller, save, chapters):
             verified = translation(previous, name, ko[key], out / "translation" / name, save)
             if verified:
                 return verified
-        return translate(ko[key], cfg, review, out / "translation" / key[:-3], caller, save, concepts=True)
+        options = {}
+        prior = getattr(args, "previous_book", None)
+        if prior and name != "index":
+            from .reuse import translation_memory
+            options["memory"] = translation_memory(prior, name)
+        return translate(ko[key], cfg, review, out / "translation" / name, caller, save,
+                         concepts=True, **options)
     with ThreadPoolExecutor(max_workers=args.writers or args.jobs) as pool:
         en = dict(zip(ko, pool.map(english, ko)))
     titles = set()

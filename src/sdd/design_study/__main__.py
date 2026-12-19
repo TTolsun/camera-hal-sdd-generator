@@ -140,7 +140,9 @@ def study(args, cfg, review, spec, *, brief=None, prepared=None, revision=None):
     patch_analysis = False
     required = ()
     rejected_articles = set()
-    if compact and revision:
+    if compact and revision and getattr(args, "source_revision", False):
+        needs_analysis = patch_analysis = True
+    elif compact and revision:
         rejected_articles.add(markdown(draft, max_nodes=limit))
     for index in range(1, args.rounds + 1):
         folder = out / str(index)
@@ -162,7 +164,9 @@ def study(args, cfg, review, spec, *, brief=None, prepared=None, revision=None):
             if patch_analysis:
                 from .compact import MissingSections, reanalyze
                 try:
-                    knowledge, draft = reanalyze(inputs, question, generate, style, limit, draft, knowledge)
+                    knowledge, draft = reanalyze(
+                        inputs, question, generate, style, limit, draft, knowledge,
+                        allow_unchanged=getattr(args, "source_revision", False) and not rejected_articles)
                 except MissingSections as exc:
                     # Keep the candidate private until every dependent has been
                     # rechecked. The next writer call still consumes one round.
@@ -176,7 +180,9 @@ def study(args, cfg, review, spec, *, brief=None, prepared=None, revision=None):
                     feedback = "\n".join(filter(None, (feedback, str(exc))))
                     continue
             else:
-                knowledge, draft = first_draft(inputs, question, generate, style, limit)
+                positional = (getattr(cfg.agent, "runner", None) == "claude" and
+                              getattr(cfg.agent, "claude_schema", None) == "local")
+                knowledge, draft = first_draft(inputs, question, generate, style, limit, positional=positional)
             evidence = {}
         elif needs_analysis:
             def investigate(system, payload, schema):

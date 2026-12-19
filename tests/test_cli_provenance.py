@@ -37,7 +37,7 @@ def archive(tmp_path, monkeypatch):
     monkeypatch.setattr(Agent, '_post', lambda *a: pytest.fail('CLI must not call HTTP'))
     monkeypatch.setattr(Agent, '_get', lambda *a: pytest.fail('CLI must not probe HTTP'))
 
-    def create(runner='hermes', model='chosen/model'):
+    def create(runner='hermes', model='chosen/model', user='공개 소스 질문'):
         answer = '{"statements": [{"text": "공개 소스의 응답입니다."}]}'
         if runner == 'claude':
             output = json.dumps({'type': 'result', 'subtype': 'success', 'is_error': False,
@@ -63,7 +63,7 @@ def archive(tmp_path, monkeypatch):
         expected = AgentConfig(runner=runner, command=[sys.executable, str(script)], model=model,
                                timeout_sec=10, max_input_chars=10000)
         dump = tmp_path / 'prompts'
-        response = Agent(expected, dump).chat('공개 소스 규칙', '공개 소스 질문',
+        response = Agent(expected, dump).chat('공개 소스 규칙', user,
                     response_schema={'type': 'object'}, tag='public-test')
         receipt_path = next(dump.glob('calls/*/*.receipt.json'))
         prefix = receipt_path.with_name(receipt_path.name.removesuffix('.receipt.json'))
@@ -80,6 +80,24 @@ def archive(tmp_path, monkeypatch):
                     expected=expected, build_prompt=build_prompt, decode_stdout=cli_agent.decode_response)
 
     return create
+
+
+def test_source_packet_keeps_every_byte_and_binds_the_version(archive):
+    raw = '  log("경계");\n' * 190
+    sources = {'vendor/port.cpp': raw}
+    user = json.dumps(dict(article='글', answers={}, sources=sources), ensure_ascii=False)
+    args = archive(user=user)
+    actual = args.pop('build_prompt')('공개 소스 규칙', user, {'type': 'object'})
+    assert actual.count(raw) == 1
+    assert args['receipt']['provider']['prompt_format'] == 'evidence-v1'
+    verify_cli_receipt(**args)
+    args['receipt']['provider'].pop('prompt_format')
+    with pytest.raises(ValueError, match='prompt hash'):
+        verify_cli_receipt(**args)
+    other = json.dumps(dict(goal='목표', max_nodes=12, evidence=sources), ensure_ascii=False)
+    writer = cli_agent.evidence_prompt('집필', other, {'type': 'object'})
+    assert writer.partition('<<<SDD:END>>>')[0] == actual.partition('<<<SDD:END>>>')[0]
+    assert cli_agent.evidence_prompt('s', user.replace('log', '<<<SDD:END>>>'), {'type': 'object'}) is None
 
 
 @pytest.mark.parametrize('runner', ['hermes', 'opencode', 'claude', 'codex'])

@@ -90,7 +90,13 @@ def verify_cli_receipt(request: dict, response: str, receipt: dict, calls: Path,
     if (receipt.get('request_sha256') != request_hash
             or receipt.get('response_sha256') != _digest(response)):
         raise ValueError('CLI request or response hash mismatch')
-    prompt = build_prompt(request['system'], request['user'], request['response_schema'])
+    if 'prompt_format' in metadata:
+        from .cli_agent import evidence_prompt
+        if metadata['prompt_format'] != 'evidence-v1':
+            raise ValueError('Unknown CLI prompt format')
+        prompt = evidence_prompt(request['system'], request['user'], request['response_schema'])
+    else:
+        prompt = build_prompt(request['system'], request['user'], request['response_schema'])
     if not isinstance(prompt, str) or metadata.get('prompt_sha256') != _digest(prompt):
         raise ValueError('CLI prompt hash mismatch')
     path = _stdout_file(calls, metadata.get('stdout_path'))
