@@ -36,6 +36,8 @@ def prepare_plan(args, cfg, caller, save):
     out = args.out
     out.mkdir(parents=True)
     snap = inventory(args.repo, args.commit, cfg.exclude)
+    if getattr(args, "dependencies", None):
+        dependencies(snap, json.loads(args.dependencies.read_bytes()))
     save(out / "inventory.json", snap)
     save(out / "inputs.json", dict(source_commit=args.commit, generator=cfg.agent.label,
                                   prior=bool(getattr(args, "prior", None)),

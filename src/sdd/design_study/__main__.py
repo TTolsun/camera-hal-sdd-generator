@@ -12,12 +12,39 @@ from .evaluation import evaluate, validate_tasks
 from .study_io import caller, save
 
 
+def _profiles(args, cfg, review):
+    """Optional role overrides for a clean decision book, never for weekly reuse."""
+    for role in ("reader", "translator", "final"):
+        path = getattr(args, role + "_config", None)
+        if path is not None:
+            profile = load(path, require_explicit_cli=True)
+            if role == "translator":
+                validate_profiles(path, getattr(args, "reader_config", None) or args.review_config,
+                                  profile, getattr(args, "reader_profile", review))
+            else:
+                validate_profiles(args.config, path, cfg, profile)
+            setattr(args, role + "_profile", profile)
+
+
+def _judge(args, review, folder):
+    technical = caller(review.agent, folder / "review")
+    if not hasattr(args, "reader_profile"):
+        return technical
+    reader = caller(args.reader_profile.agent, folder / "reader")
+
+    def judge(system, payload, schema):
+        ask = reader if set(payload) == {"article", "task"} else technical
+        return ask(system, payload, schema)
+    return judge
+
+
 def run(args):
     cfg = load(args.config, require_explicit_cli=True)
     review = load(args.review_config, require_explicit_cli=True)
     validate_profiles(args.config, args.review_config, cfg, review)
     if getattr(args, "decisions", False):
         from .decisions_book import prepare_plan, produce
+        _profiles(args, cfg, review)
         return produce(args, cfg, review, caller, save, study, prepare_plan(args, cfg, caller, save))
     if getattr(args, "book", None):
         from .book import compose
@@ -249,7 +276,7 @@ def study(args, cfg, review, spec, *, brief=None, prepared=None, revision=None):
         folder = out / str(index)
         folder.mkdir()
         generate = caller(cfg.agent, folder / "generation")
-        judge = caller(review.agent, folder / "review")
+        judge = _judge(args, review, folder)
         question = goal if not feedback else goal + "\n다음 지적을 원문과 다시 대조하세요.\n" + feedback
         if compact and action in ("analyze", "patch"):
             from .compact import first_draft
@@ -392,7 +419,13 @@ def main():
     parser.add_argument("--work-plan", type=Path, help="Review retained drafts first, edit targeted sections")
     parser.add_argument("--checkpoint", type=Path, help="Offline inventory for --compact --study")
     parser.add_argument("--dependencies", type=Path, help="Pinned compiler dependency JSON")
+    for role in ("reader", "translator", "final"):
+        parser.add_argument("--" + role + "-config", type=Path, help="Separate full-book CLI profile")
     args = parser.parse_args()
+    if (args.reader_config or args.final_config or args.translator_config) and not args.decisions:
+        parser.error("role profiles require --decisions")
+    if args.translator_config and not args.bilingual:
+        parser.error("--translator-config requires --bilingual")
     if args.decisions and not args.full:
         parser.error("--decisions requires --full")
     if (args.prior or args.dependencies) and not args.decisions:

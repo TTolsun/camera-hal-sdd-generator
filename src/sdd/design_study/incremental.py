@@ -203,7 +203,7 @@ paragraphs에는 조건이 달라지면 결과가 왜 달라지는지와 고객�
 
 
 
-def assess(args, folder, article, sources, tasks, *, original=None, draft=None):
+def assess(args, folder, article, sources, tasks, *, original=None, draft=None, compare_prose=False):
     from . import revision_checks as checks
 
     draft = draft or read(folder / "draft.json")
@@ -214,6 +214,11 @@ def assess(args, folder, article, sources, tasks, *, original=None, draft=None):
         targets = _object(section=_NUMBER, change_graph={"type": "boolean"}, reason=_TEXT)
         extended = _object(verdict=schema, repairs=_array(targets), suggestions=_array(_TEXT),
                            **checks.schema(conditions, draft))
+        if compare_prose:
+            data = dict(data, previous_prose=[dict(lead=s["lead"], explanation=s["explanation"])
+                                               for s in original["sections"]])
+            system += ("\nprevious_prose는 누락 대조용이며 근거가 아닙니다. 각 절의 설계 이유·제약·반례와 "
+                       "예외가 새 글에 남았는지 소스로 대조하세요. 판단에 필요한 지식 누락은 repairs에 기록하세요.")
         result = invoke(args.technical, folder, "technical")(
             system + """
 모든 과제 판정은 verdict에 씁니다. 실패한 경우 해당 오류를 수정해야 할 절만 1부터 번호를 매겨

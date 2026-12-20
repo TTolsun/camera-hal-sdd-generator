@@ -29,7 +29,7 @@ def finish(args, cfg, review, caller, save, study, results):
     out = args.out
     for turn in (1, 2):
         articles = {k: v[1] for k, v in results.items()}
-        report = audit(articles, caller(review.agent, out / f"continuity-{turn}"))
+        report = audit(articles, caller(getattr(args, "final_profile", review).agent, out / f"continuity-{turn}"))
         save(out / f"continuity-{turn}.json", report)
         if not report["repairs"] or turn == 2:
             break
