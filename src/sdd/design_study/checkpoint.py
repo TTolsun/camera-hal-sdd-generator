@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 
 from .reuse import digest, section_index
+from .reader_edit import READER_TASKS, reader_probe
 
 
 def inventory(root, state):
@@ -44,9 +45,10 @@ def inventory(root, state):
                 raise ValueError(f"{key}: invalid pending evaluation")
             feedback = json.loads(raw)["feedback"]
         rows[key] = dict(feedback=feedback, spec=digest((root / (key + ".json")).read_bytes()), folder=folder.relative_to(root).as_posix(), hashes=hashes,
+                         probes={str(i): reader_probe(s["lead"]) for i, s in enumerate(draft["sections"], 1)},
                          sections=len(draft["sections"]), evidence=section_index(draft, knowledge),
                          pending=bool(check and not revised))
-    return dict(source=state["source"], base=state["base"], count=len(rows),
+    return dict(reader_tasks=READER_TASKS, source=state["source"], base=state["base"], count=len(rows),
                 sections=sum(r["sections"] for r in rows.values()),
                 pending=[k for k, v in rows.items() if v["pending"]], chapters=rows)
 

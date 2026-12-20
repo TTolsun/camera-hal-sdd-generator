@@ -96,3 +96,13 @@ def test_stage_classification():
     assert stage(dict(previous={}, feedback="")) == "repair"
     assert stage(dict(sources={}, previous={})) == "reanalysis"
     assert stage(dict(sources={})) == "draft"
+
+
+
+def test_role_probe_keeps_conditions_and_masks_repeated_identifiers():
+    from sdd.design_study.reader_edit import reader_probe
+    lead = "Port::start()가 실패하면 streamCount를 확인하고 Port::start()를 다시 호출합니다."
+    result = reader_probe(lead)
+    assert result["identifiers"] == ["Port::start()", "streamCount"]
+    assert result["masked"] == "〈1〉가 실패하면 〈2〉를 확인하고 〈1〉를 다시 호출합니다."
+    assert reader_probe("지원 범위는 3대입니다.")["identifiers"] == []
