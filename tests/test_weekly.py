@@ -144,3 +144,23 @@ def test_uncertain_wiki_scope():
     assert weekly.wiki_impact(["index.md"], refs, {}, coverage) is None
     for key in coverage:
         assert weekly.wiki_impact(["design.md"], refs, {}, dict(coverage, **{key: ["design.md"]})) is None
+
+
+
+def test_wiki_lineage_uses_pinned_blobs_and_repository_names(tmp_path):
+    roots, tips, pages = {}, {}, {}
+    for name in ("a", "b"):
+        root = tmp_path / name
+        root.mkdir()
+        weekly.git(root, "init", "-q", "-b", "develop")
+        (root / "port [1].cc").write_text("initial")
+        commit(root)
+        cited = weekly.git(root, "rev-parse", "HEAD")
+        pages[name + ".md"] = name + "@" + cited
+        (root / ("port [1].cc" if name == "a" else "other.cc")).write_text("updated")
+        commit(root)
+        roots[name], tips[name] = root, weekly.git(root, "rev-parse", "HEAD")
+        (root / "port [1].cc").write_text("not committed")
+    refs = weekly.verify_references(pages, roots, tips)
+    assert refs[pages["a.md"]]["changed_since"] == ["port [1].cc"]
+    assert refs[pages["b.md"]]["changed_since"] == []
