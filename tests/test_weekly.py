@@ -45,6 +45,8 @@ def test_scoped_wiki_preserves_roles_and_falls_back_on_uncertain_history(tmp_pat
 
     monkeypatch.setattr("sdd.design_study.__main__.run", stop_before_llm)
     assert weekly.update(config) == 0
+    config.write_text(config.read_text() + "schedule: {time: '05:00'}\njobs: 3\n")
+    assert weekly.update(config) == 0 and len(jobs) == 1
     for name in ("ged", "mcd"):
         root = tmp_path / name
         (root / "port.cpp").write_text("int stop() { return 1; }")

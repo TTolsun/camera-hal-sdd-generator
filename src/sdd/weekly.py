@@ -197,7 +197,9 @@ def _settings(path):
     jobs = config.get("jobs", 2)
     if type(jobs) is not int or not 1 <= jobs <= 4:
         raise ValueError("jobs must be 1..4")
-    return config, root, hashlib.sha256(raw).hexdigest()
+    # Scheduling and worker count do not change the publication inputs.
+    inputs = {k: v for k, v in config.items() if k not in ("schedule", "jobs")}
+    return config, root, hashlib.sha256(yaml.safe_dump(inputs, sort_keys=True).encode()).hexdigest()
 
 
 def update(path, *, check=False):
