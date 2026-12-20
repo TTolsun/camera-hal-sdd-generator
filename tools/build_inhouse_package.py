@@ -35,6 +35,23 @@ def start_prompt(guide):
     return prompt.encode()
 
 
+RUNTIME_TOOLS = {"tools/run_sdd.py", "tools/verify_import.py", "tools/evaluate_visuals.py"}
+RUNTIME_DIRS = {"src", "config", "prompts", "skills", "style", "templates"}
+
+
+def runtime_input(name):
+    """Only operational code, local guides, a template and the small smoke project."""
+    if name in ROOT_FILES - {"README.md", "mkdocs.yml"} or name in RUNTIME_TOOLS:
+        return True
+    if name.split("/", 1)[0] in RUNTIME_DIRS:
+        return True
+    if name.startswith(("examples/inhouse-template/", "examples/mini-hal/")):
+        return True
+    path = PurePosixPath(name)
+    return (str(path.parent) in {"docs/inhouse", "docs/concepts", "docs/reference"}
+            and path.suffix == ".md" and not path.name.startswith("release-"))
+
+
 def selected(name):
     parts = PurePosixPath(name).parts
     if name.startswith(("docs/libcamera/records/", "docs/inhouse/records/")):
@@ -85,11 +102,11 @@ def pin_excluded_links(name, text, packaged, archived, revision, public_repo=PUB
     return LINK.sub(replace, text), count
 
 
-def requirements(lock):
+def requirements(lock, *, developer=True):
     packages = {p["name"]: p for p in tomllib.loads(lock.decode())["package"]}
     root = packages["camera-hal-sdd-generator"]
     extras = root.get("optional-dependencies", {})
-    todo = [d["name"] for d in root["dependencies"] + extras.get("dev", []) + extras.get("pdf", [])]
+    todo = [d["name"] for d in root["dependencies"] + (extras.get("dev", []) if developer else []) + extras.get("pdf", [])]
     seen = set()
     while todo:
         name = todo.pop()
@@ -99,20 +116,32 @@ def requirements(lock):
         todo.extend(d["name"] for d in packages[name].get("dependencies", []))
     # Include conditional dependencies on all targets; pip still checks
     # wheel compatibility. Do not bundle host-specific virtual environments.
-    return ("# Runtime, PDF and test dependencies pinned from the included uv.lock.\n" +
+    label = "Runtime, PDF and test" if developer else "Runtime and PDF"
+    return (f"# {label} dependencies pinned from the included uv.lock.\n" +
             "\n".join(f"{n}=={packages[n]['version']}" for n in sorted(seen)) + "\n").encode()
 
 
-def build(repo, output, ref="HEAD", public_repo=PUBLIC_REPO):
+def build(repo, output, ref="HEAD", public_repo=PUBLIC_REPO, *, profile="developer"):
+    if profile not in {"runtime", "developer"}:
+        raise ValueError(f"Unknown import profile: {profile}")
+    runtime = profile == "runtime"
     repo, output = Path(repo).resolve(), Path(output).resolve()
     revision = subprocess.check_output(["git", "-C", str(repo), "rev-parse", f"{ref}^{{commit}}"], text=True).strip()
-    archive = subprocess.check_output(["git", "-C", str(repo), "archive", "--format=zip", revision])
     files, archived = {}, set()
+    paths = []
+    if runtime:
+        # Keep link targets for the manifest without compressing old validation logs.
+        listing = subprocess.check_output(["git", "-C", str(repo), "ls-tree", "-rz", "--name-only", revision])
+        archived.update(listing.decode().split("\0")[:-1])
+        paths = sorted({n.split("/")[0] if n.split("/")[0] in RUNTIME_DIRS else n
+                        for n in archived if selected(n) and runtime_input(n)})
+    archive = subprocess.check_output(["git", "-C", str(repo), "--literal-pathspecs", "archive",
+                                       "--format=zip", revision, "--", *paths])
     with zipfile.ZipFile(io.BytesIO(archive)) as source:
         for entry in source.infolist():
             if not entry.is_dir():
                 archived.add(entry.filename)
-            if not entry.is_dir() and selected(entry.filename):
+            if not entry.is_dir() and selected(entry.filename) and (not runtime or runtime_input(entry.filename)):
                 if (entry.external_attr >> 16) & 0o170000 == 0o120000:
                     raise ValueError(f"Symlinks are not import payloads: {entry.filename}")
                 files[entry.filename] = source.read(entry)
@@ -121,6 +150,10 @@ def build(repo, output, ref="HEAD", public_repo=PUBLIC_REPO):
                 "src/sdd/generated_visuals.py", "tools/evaluate_visuals.py",
                 "src/sdd/evaluate_pipeline.py", "src/sdd/provenance.py", "src/sdd/design_replay.py",
                 "src/sdd/cli.py", "tools/verify_import.py", "tools/run_sdd.py", "uv.lock"}
+    if runtime:
+        required.update({"src/sdd/weekly.py", "docs/inhouse/weekly.md", "examples/inhouse-template/weekly.yaml",
+                         "examples/mini-hal/config/reader-sections.yaml", "pyproject.toml", "LICENSE",
+                         "style/README.md", "src/sdd/design_study/revise.py"})
     rewritten = {}
     # The kit's root AGENTS.md is the import-agent replacement, so links to it stay local.
     packaged = set(files) | {"AGENTS.md"}
@@ -136,8 +169,13 @@ def build(repo, output, ref="HEAD", public_repo=PUBLIC_REPO):
         "**[시작 안내](docs/inhouse/package.md)를 여세요.** 시작 프롬프트, 실행 순서, 합격 기준, 복구 절차가 한 곳에 있습니다.\n\n"
         "먼저 `python tools/verify_import.py`로 반입 파일을 검증하세요. 의존성과 제품 툴체인은 별도 준비합니다.\n\n"
         "검증 후 `START_PROMPT.txt`에 사내 경로와 사용할 CLI, 승인된 설정을 적어 에이전트에게 전달하세요.\n").encode()
-    files["requirements-inhouse.txt"] = requirements(files["uv.lock"])
-    manifest = {"schema": 1, "source_commit": revision, "entry": "START_HERE.md",
+    files["requirements-inhouse.txt"] = requirements(files["uv.lock"], developer=not runtime)
+    if runtime:
+        files["START_HERE.md"] += (
+            "\n## 운영용 구성\n\n[소형 HAL 예제](examples/mini-hal/)와 [사내 템플릿](examples/inhouse-template/)을 동봉했습니다. "
+            "[주간 갱신 준비](docs/inhouse/weekly.md)에서 저장소와 Wiki를 먼저 확인하세요. "
+            "개발 테스트와 공개 프로젝트 검증 기록은 제외했습니다.\n").encode()
+    manifest = {"schema": 1, "profile": profile, "source_commit": revision, "entry": "START_HERE.md",
                 "scope": "Public generator source, guides, skill and templates; no internal inputs or execution outputs.",
                 "excluded": ["Git history/remotes", "local configuration", "generated documents/facts/logs", "historical raw model responses/prompts", "docs/libcamera/records", "docs/inhouse/records", "public deployment agent instructions", "Python wheels", "product toolchain", "Mermaid distribution"],
                 "generated": {"AGENTS.md": "docs/inhouse/import-agent.md", "START_HERE.md": "tools/build_inhouse_package.py",
@@ -145,6 +183,9 @@ def build(repo, output, ref="HEAD", public_repo=PUBLIC_REPO):
                               "requirements-inhouse.txt": "uv.lock runtime/dev/pdf dependency closure"},
                 "pinned_public_links": {"base": f"{public_repo}/blob/{revision}/", "files": rewritten},
                 "files": {name: hashlib.sha256(data).hexdigest() for name, data in sorted(files.items())}}
+    if runtime:
+        manifest["excluded"].extend(["tests", "ci", "public project examples", "development tools"])
+        manifest["generated"]["requirements-inhouse.txt"] = "uv.lock runtime/pdf dependency closure"
     files["IMPORT-MANIFEST.json"] = (json.dumps(manifest, ensure_ascii=False, indent=2) + "\n").encode()
     output.parent.mkdir(parents=True, exist_ok=True)
     if output.exists() or output.with_suffix(output.suffix + ".sha256").exists():
@@ -165,9 +206,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repo", type=Path, default=Path(__file__).resolve().parents[1])
     parser.add_argument("--ref", default="HEAD", help="Committed revision only; working tree changes are not packaged")
+    parser.add_argument("--profile", choices=("runtime", "developer"), default="runtime",
+                        help="runtime for internal operation, developer for the previous full kit")
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
-    print(json.dumps(build(args.repo, args.out, args.ref), ensure_ascii=False))
+    print(json.dumps(build(args.repo, args.out, args.ref, profile=args.profile), ensure_ascii=False))
 
 
 if __name__ == "__main__":
