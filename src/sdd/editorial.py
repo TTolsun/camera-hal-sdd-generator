@@ -44,12 +44,18 @@ def guidance(stage: str) -> str:
     return "\n" + "\n".join(_sections()[stage])
 
 
+def with_guidance(system: str, *stages: str) -> str:
+    """Keep field/schema instructions local and add each editorial rule once."""
+    for stage in stages:
+        for rule in _sections()[stage]:
+            if rule not in system:
+                system += "\n" + rule
+    return system
+
+
+_REVISION = {"plan": ("기획", "조사"), "write": ("집필",), "graph-check": ("기술",),
+             "scope": ("기술",), "design": ("설계",)}
+
+
 def revision_prompt(role: str, system: str) -> str:
-    stage = {"plan": "기획", "write": "집필", "graph-check": "기술",
-             "scope": "기술", "design": "설계"}.get(role)
-    if not stage:
-        return system
-    rules = guidance(stage)
-    if role == "plan":
-        rules += guidance("조사")
-    return system if rules in system else system + rules
+    return with_guidance(system, *_REVISION.get(role, ()))

@@ -5,6 +5,7 @@ import re
 from ..cli_schema import validate_original
 from .analysis import _record
 from .bridges import _plain
+from ..editorial import guidance
 from .camera_writing import CAMERA_WRITING, PREVIEW
 from .restructure import _sections
 
@@ -83,7 +84,7 @@ def rewrite_chapter(markdown: str, context: dict, ask) -> str:
     slot = dict(type="array", items=paragraph, minItems=1)
     section = _record(id=dict(type="string", enum=list(parts)), slots=dict(type="array", items=slot))
     schema = _record(sections=dict(type="array", items=section, minItems=len(parts), maxItems=len(parts)))
-    system = _SYSTEM + "\n" + CAMERA_WRITING
+    system = _SYSTEM + "\n" + CAMERA_WRITING + guidance("집필")
     if "reading_order" in context:
         system += ("\n전권 편집에서 정한 context.reading_order.order 번호 순서대로 절을 배치하세요. "
                    "도입이 있으면 그 앞에 둡니다. reason을 참고해 앞뒤 문단의 흐름도 다시 쓰세요.")

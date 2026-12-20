@@ -104,3 +104,17 @@ def test_korean_and_reader_guidance_preserve_contracts_without_chat_rules():
     assert "서술어" not in editorial.guidance("번역")
     assert len(editorial.guidance("집필")) <= 596
     assert len(editorial.guidance("단문")) <= 68
+
+
+def test_partial_overlap_is_not_injected_twice():
+    first = editorial._sections()["집필"][0]
+    prompt = editorial.with_guidance("schema\n" + first, "집필", "집필")
+    for rule in editorial._sections()["집필"]:
+        assert prompt.count(rule) == 1
+    assert editorial.revision_prompt("reader-1", "blind") == "blind"
+
+
+def test_author_limits_focus_to_the_document_type():
+    assert all(term in author.SYSTEM for term in ("아키텍처", "계약", "전제와 보장", "획득·반환"))
+    assert "의외의 상황" not in author.SYSTEM
+    assert "PreviewView" not in author.SYSTEM
