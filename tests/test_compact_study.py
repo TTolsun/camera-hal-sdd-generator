@@ -134,3 +134,15 @@ def test_outline_review_distinguishes_chapter_and_concept_ids():
 
     assert not _review(outline, ["첫째", "둘째"], judge, compact=True)["issues"]
     assert outline["chapters"][1]["requires"] == [1]
+
+
+def test_repair_budget_never_truncates_or_reuses_researched_windows():
+    from sdd.design_study.__main__ import _next_action
+    windows = {"driver": "source" * 100}
+    args = ({"task": dict(outcome="fail", file="driver")}, windows, windows,
+            {}, {}, "goal", "feedback", "style")
+    assert _next_action("repair", False, *args, 10000) == ("repair", windows)
+    assert _next_action("repair", False, *args, 100) == ("analyze", {})
+    assert _next_action("analyze", False, *args, 10000) == ("patch", {})
+    assert _next_action("analyze", True, *args, 10000) == ("analyze", {})
+    assert _next_action("analyze", False, *args, 8100) == ("analyze", {})

@@ -133,31 +133,30 @@ def run(args):
     elif read(out / "seed.json") != state:
         raise ValueError("다른 입력은 새 출력 경로가 필요합니다.")
     save(out / "inputs.json", inputs)
-    review(article, sources, inputs["study"]["tasks"], args, out)
-    if args.incremental:
+    tasks = inputs["study"]["tasks"]
+    review(article, sources, tasks, args, out)
+    unchanged = previous["passed"] and read(out / "evaluation.json")["passed"]
+    if not args.incremental and (unchanged or not args.lock_figures):
+        path = args.prior / "paragraphs.json"
+        return resume(args, out, inputs, sources, draft, knowledge, previous,
+                      read(path) if path.exists() else None)
+    if unchanged:
+        passed = final_review(args, out, article, tasks)["passed"]
+        target = args.prior
+    else:
         from .incremental import revise
-        if previous["passed"] and read(out / "evaluation.json")["passed"]:
-            passed = final_review(args, out, article, inputs["study"]["tasks"])["passed"]
-            target = args.prior
-        else:
-            target = revise(args, inputs, sources, draft, knowledge, previous)
-            passed = read(target / "status.json")["passed"]
+        from .locked_figures import revise_locked
+        revise_chapter = revise if args.incremental else revise_locked
+        target = revise_chapter(args, inputs, sources, draft, knowledge, previous)
+        passed = read(target / "status.json")["passed"]
+    if args.incremental:
         save(out / "selection.json", dict(unchanged=target == args.prior,
                                            passed=passed, folder=str(target)))
         if passed and getattr(args, "translator", None):
             from .incremental import translate_delta
             return translate_delta((target / "article.md").read_text("utf8"),
                                    out / "en", args.translator, translation_reviewer or args.technical)
-        return passed
-    path = args.prior / "paragraphs.json"
-    paragraphs = read(path) if path.exists() else None
-    if args.lock_figures:
-        from .locked_figures import revise_locked
-        if previous["passed"] and read(out / "evaluation.json")["passed"]:
-            return resume(args, out, inputs, sources, draft, knowledge, previous, paragraphs)
-        target = revise_locked(args, inputs, sources, draft, knowledge, previous)
-        return read(target / "status.json")["passed"]
-    return resume(args, out, inputs, sources, draft, knowledge, previous, paragraphs)
+    return passed
 
 
 def main():
