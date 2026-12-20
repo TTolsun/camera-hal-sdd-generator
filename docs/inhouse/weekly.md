@@ -114,3 +114,20 @@ scores.json과 grade-*.json에서 완전·일부·미해결을 확인합니다. 
 ### Wiki만 변경된 주의 영향 범위
 
 증분 모드에서는 변경 페이지가 인용한 저장소별 커밋을 현재 브랜치의 조상인지 확인하고, 변경 파일을 합쳐 조사 후보에 넣습니다. 같은 페이지가 여러 Vendor를 인용하면 모두 포함합니다. 인용이 사라졌거나, 페이지 삭제·일부 발췌·목차 변경으로 범위가 불분명하면 목차를 다시 조사합니다. 각 실행의 `impact-plan.json`은 후보와 증분 허용 여부를 기록합니다. 실제 재사용은 파일 목록·심볼·의존 관계와 원고 지문 검사 이후에 결정합니다. 변경이 없으면 새 작업을 만들지 않습니다.
+
+
+
+### 이전 원고와 비용을 오프라인에서 확인하기
+
+중단 기록에 source, base, verified, cross_checks가 있으면 아래 명령으로 원고별 해시와 근거 위치, 대기 중인 검토 의견을 수집합니다. 원고와 기록은 사내 작업 경로에만 보관하세요.
+
+```sh
+python -m sdd.design_study.checkpoint BOOK STATE.json > inventory.json
+python -m sdd.design_study.replay_cost RUN_A RUN_B > cost.json
+```
+
+첫 명령은 완료된 원고를 우선 선택합니다. 교차 검토에서 반려된 원고는 반려 의견을 다음 작업에 전달합니다. 나중에 모델 실행이 승인되면 같은 커밋의 장별 조사 명세로 `--compact --study BOOK/chapter-01.json --checkpoint inventory.json`을 기존 design_study 명령에 추가합니다. 새 출력 경로를 사용하세요. 기존 원고는 수정의 출발점이며 소스 대조와 독자 검토를 다시 받습니다.
+
+두 번째 명령은 Claude 실행 기록 디렉터리를 입력받습니다. 실제 토큰과 CLI 표시 비용은 저장된 출력 기준입니다. duration_sum_ms는 병렬 호출 시간을 합친 값입니다. archive_bytes는 기록 당시, phase0_bytes는 기존 근거 전송 방식, phase6_bytes는 새 전송 방식으로 조립한 입력의 UTF-8 크기입니다. 요청과 출력을 연결할 수 없는 기록은 unpaired로 세고 입력 비교에서 제외합니다. 이 비교는 동일 요청에 대한 전송 형식만 검사합니다. 새 모델의 답변, 소요 시간, 토큰 사용량을 예측하지 않습니다.
+
+기존 독자 과제와 비교할 때는 design_study.regression에 기존 questions와 results가 담긴 JSON을 `--baseline`으로 전달합니다. 이 검사는 독립 CLI를 호출하므로 위 오프라인 검사와 구분합니다. 기존 오답은 원고만 읽은 결과로 해소하지 않고 source_review에 남깁니다.

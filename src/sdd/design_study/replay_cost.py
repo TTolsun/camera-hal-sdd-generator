@@ -1,0 +1,61 @@
+"""Measure archived Claude usage and replay stdin assembly without running an agent."""
+import argparse
+from collections import Counter
+import hashlib
+import json
+from pathlib import Path
+
+from ..call_records import load_record
+from ..cli_agent import build_prompt, evidence_prompt, select_prompt
+
+
+def audit(roots):
+    counts = Counter()
+    outputs, receipts, matched = set(), set(), set()
+    for root in roots:
+        for path in root.rglob("*.stdout.txt"):
+            if path.resolve() in outputs:
+                continue
+            outputs.add(path.resolve())
+            raw = json.loads(path.read_bytes())
+            for key in ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens", "output_tokens"):
+                counts[key] += raw["usage"][key]
+                counts["tokens"] += raw["usage"][key]
+            counts["calls"] += 1
+            counts["duration_sum_ms"] += raw["duration_ms"]
+            counts["list_usd"] += raw["total_cost_usd"]
+        for path in root.rglob("*.receipt.json"):
+            if path.resolve() in receipts:
+                continue
+            receipts.add(path.resolve())
+            record = load_record(path)
+            meta = record.receipt["provider"]
+            stdout = (path.parents[2] / meta["stdout_path"]).resolve()
+            if stdout in matched or stdout not in outputs or hashlib.sha256(stdout.read_bytes()).hexdigest() != meta["stdout_sha256"]:
+                raise ValueError("Unmatched output")
+            matched.add(stdout)
+            req = record.request
+            args = req["system"], req["user"], req["response_schema"]
+            old = build_prompt(*args)
+            packet = evidence_prompt(*args)
+            v1 = packet if packet and len(packet) <= len(old) else old
+            original = {None: old, "evidence-v1": packet,
+                        "evidence-v2": evidence_prompt(*args, compact=True)}[meta.get("prompt_format")]
+            if not original or hashlib.sha256(original.encode()).hexdigest() != meta["prompt_sha256"]:
+                raise ValueError("Prompt mismatch")
+            new, version = select_prompt(*args)
+            counts["replayed"] += 1
+            counts[version or "plain"] += 1
+            for label, text in (("archive", original), ("phase0", v1), ("phase6", new)):
+                counts[label + "_bytes"] += len(text.encode())
+                counts[label + "_chars"] += len(text)
+    if not receipts:
+        raise ValueError("No receipts")
+    counts['unpaired'] = len(outputs - matched)
+    return dict(counts)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("roots", nargs="+", type=Path)
+    print(json.dumps(audit(parser.parse_args().roots), indent=2))
