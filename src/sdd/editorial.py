@@ -202,18 +202,8 @@ def repair_prompt(role, system, data):
     return system
 
 
-def fit_example(system, payload, schema, profile, *, full=False):
-    """Drop only a known optional suffix, before receipt checks and CLI dispatch."""
-    limit = getattr(profile, "max_input_chars", None)
-    base, sep, last = system.rpartition("\n")
-    if limit and sep and " → " in last and last in (_example(k) for k in _load()[1]):
-        import json
-        from .cli_agent import build_prompt, select_prompt
-        user = json.dumps(payload, ensure_ascii=False)
-        wire = build_prompt(system, user, schema) if full else select_prompt(system, user, schema)[0]
-        if len(wire) > limit:
-            return base
-    return system
+def is_example(line):
+    return " → " in line and any(line == _example(key) for key in _load()[1])
 
 
 def guidance(stage: str) -> str:

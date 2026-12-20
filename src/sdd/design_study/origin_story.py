@@ -5,7 +5,8 @@ import re
 from ..state_io import json_digest
 from ..cli_agent import build_prompt
 from ..cli_schema import validate_original
-from ..editorial import fit_example, guidance, policy_inputs, writing_prompt
+from ..editorial import guidance, policy_inputs, writing_prompt
+from .study_io import fit_example
 from ..prompting import style_rules
 from .analysis import _record
 from .author import _figure, _plain, _EDGE

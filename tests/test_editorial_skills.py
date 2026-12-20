@@ -309,7 +309,7 @@ def test_cli_limit_drops_only_the_example_and_keeps_the_rule(monkeypatch, tmp_pa
     ask(system, data, {})
     assert sent == [system, required]
     assert "분모" in required and " → " not in required
-    assert editorial.fit_example("base\nA → B", data, {}, SimpleNamespace(max_input_chars=1)) == "base\nA → B"
+    assert study_io.fit_example("base\nA → B", data, {}, SimpleNamespace(max_input_chars=1)) == "base\nA → B"
 
 
 def test_malformed_example_never_reaches_model(tmp_path, monkeypatch):

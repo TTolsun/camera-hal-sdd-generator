@@ -5,13 +5,13 @@ import time
 from jsonschema import ValidationError
 
 from ..agent_errors import AgentError
-from ..editorial import fit_example, revision_prompt
+from ..editorial import revision_prompt
 from ..state_io import read_json as read, text_digest as digest
 from ..call_records import iter_records
 from ..config import load
 from .evaluation import evaluate
 from .review_checkpoint import verified_call
-from .study_io import caller, save
+from .study_io import caller, fit_example, save
 
 
 def _invalid_response(error):
