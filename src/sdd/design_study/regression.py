@@ -66,10 +66,29 @@ def grade(chapters, questions, ask):
     return result
 
 
+def retention(before, after):
+    """Compare identical tasks. A reading test cannot clear a source contradiction."""
+    if not before or before.keys() != after.keys():
+        raise ValueError("Reader task mismatch")
+    rank = {"wrong": -1, "none": 0, "pending": 0, "partial": 1, "full": 2}
+    lost, recovered, verify = [], [], []
+    for key, old in before.items():
+        a, b = old["grade"], after[key]["grade"]
+        if a == "wrong" or b == "wrong":
+            verify.append(key)
+        elif rank[a] > rank[b]:
+            lost.append(key)
+        elif rank[a] < rank[b]:
+            recovered.append(key)
+    return dict(regressed=lost, improved=recovered, source_review=verify,
+                unresolved=[k for k, v in after.items() if v["grade"] != "full" or k in verify])
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("book", "questions", "review-config", "out"):
         parser.add_argument("--" + name, type=Path, required=True)
+    parser.add_argument("--baseline", type=Path)
     args = parser.parse_args()
     cfg = load(args.review_config, require_explicit_cli=True)
     if cfg.agent.kind != "cli":
@@ -80,6 +99,10 @@ def main():
             not re.fullmatch(r"[A-Za-z0-9_-]+", k) or not isinstance(v, str) or not v.strip()
             for k, v in questions.items()):
         raise ValueError("문항 ID와 질문을 확인하세요.")
+    if args.baseline:
+        previous = json.loads(args.baseline.read_bytes())
+        if previous["questions"] != questions or previous["results"].keys() != questions.keys():
+            raise ValueError("Reader task mismatch")
     args.out.mkdir(parents=True)
     save(args.out / "hashes.json", hashes)
     save(args.out / "questions.json", questions)
@@ -95,6 +118,8 @@ def main():
 
     with ThreadPoolExecutor(max_workers=count) as pool:
         results = {k: v for part in pool.map(batch, range(count)) for k, v in part.items()}
+    if args.baseline:
+        save(args.out / "retention.json", retention(previous["results"], results))
     save(args.out / "scores.json", dict(start=start, end=time.time(), total=len(results),
          counts=Counter(r["grade"] for r in results.values())))
 

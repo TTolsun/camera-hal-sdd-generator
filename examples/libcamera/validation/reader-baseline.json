@@ -1,0 +1,162 @@
+{
+  "source": "9b18b442",
+  "build": "ccbc25df5bd429c25034070dce198dfab05927d0ff938dd4c2e2c1d25b5524e4",
+  "results": {
+    "R01": {
+      "grade": "full",
+      "reason": "마지막 버퍼 뒤에도 메타데이터와 파라미터가 남는 경우를 설명한다.",
+      "previous": "[1.1](https://ttolsun.github.io/libcamera-sdd/chapter-01.html#section-1) · [1.2](https://ttolsun.github.io/libcamera-sdd/chapter-01.html#section-2)",
+      "preview": "[12.1](https://ttolsun.github.io/libcamera-sdd/upstream/reader-preview-9b18b442/chapter-12.html#section-1) · [16.4](https://ttolsun.github.io/libcamera-sdd/upstream/reader-preview-9b18b442/chapter-16.html#section-4)"
+    },
+    "R02": {
+      "grade": "full",
+      "reason": "Camera의 상태 검사와 핸들러 오류를 분리한다.",
+      "previous": "[1.4](https://ttolsun.github.io/libcamera-sdd/chapter-01.html#section-4)",
+      "preview": "[11.5](https://ttolsun.github.io/libcamera-sdd/upstream/reader-preview-9b18b442/chapter-11.html#section-5)"
+    },
+    "R03": {
+      "grade": "full",
+      "reason": "등록된 이름을 하나도 찾지 못해도 시작은 성공할 수 있다.",
+      "previous": "[2.1](https://ttolsun.github.io/libcamera-sdd/chapter-02.html#section-1) · [2.4](https://ttolsun.github.io/libcamera-sdd/chapter-02.html#section-4)",
+      "preview": "[2.1](https://ttolsun.github.io/libcamera-sdd/upstream/reader-preview-9b18b442/chapter-02.html#section-1)"
+    },
+    "R04": {
+      "grade": "partial",
+      "reason": "중복 ID가 거절돼도 호출자가 모르는 점은 선명하다. 리비전과 경로 초기화 실패 판정은 빠졌다.",
+      "previous": "[2.3](https://ttolsun.github.io/libcamera-sdd/chapter-02.html#section-3)",
+      "preview": "[2.3](https://ttolsun.github.io/libcamera-sdd/upstream/reader-preview-9b18b442/chapter-02.html#section-3) · [2.4](https://ttolsun.github.io/libcamera-sdd/upstream/reader-preview-9b18b442/chapter-02.html#section-4)"
+    },
+    "R05": {
+      "grade": "full",
+      "reason": "cam의 strict 옵션과 적용 직전 Valid 검사를 구분한다.",
+      "previous": "[3.3](https://ttolsun.github.io/libcamera-sdd/chapter-03.html#section-3) · [3.4](https://ttolsun.github.io/libcamera-sdd/chapter-03.html#section-4)",
+      "preview": "[4.2](https://ttolsun.github.io/libcamera-sdd/upstream/reader-preview-9b18b442/chapter-04.html#section-2)"
+    },
+    "R06": {
+      "grade": "wrong",
+      "reason": "8개를 2대로 나눈 몫 4를 최종 상한으로 제시했다. 생성자에서 3으로 제한한다.",
+      "previous": "[3.7](https://ttolsun.github.io/libcamera-sdd/chapter-03.html#section-7)",
+      "preview": "[4.4](https://ttolsun.github.io/libcamera-sdd/upstream/reader-preview-9b18b442/chapter-04.html#section-4)"
+    },
+    "R07": {
+      "grade": "full",
+      "reason": "센서 반환 크기와 요청 크기의 차이를 조건별로 설명한다.",
+      "previous": "[4.1](https://ttolsun.github.io/libcamera-sdd/chapter-04.html#section-1) · [4.2](https://ttolsun.github.io/libcamera-sdd/chapter-04.html#section-2)",
+      "preview": "[5.3](https://ttolsun.github.io/libcamera-sdd/upstream/reader-preview-9b18b442/chapter-05.html#section-3)"
+    },
+    "R08": {
+      "grade": "partial",
+      "reason": "빈 목록의 위험은 짚었다. 조회 기능이 없는 커널에서 고정 한계를 복원한 이유와 제거 조건이 없다.",
+      "previous": "[4.4](https://ttolsun.github.io/libcamera-sdd/chapter-04.html#section-4)",
+      "preview": "[5.6](https://ttolsun.github.io/libcamera-sdd/upstream/reader-preview-9b18b442/chapter-05.html#section-6)"
+    },
+    "R09": {
+      "grade": "partial",
+      "reason": "하위 드라이버의 확보 실패와 앱의 요청 개수는 나온다. rkisp1 설정의 최소 4개와 큰 지정값 유지, 경로별 전달이 빠졌다.",
+      "previous": "[5.2](https://ttolsun.github.io/libcamera-sdd/chapter-05.html#section-2) · [5.3](https://ttolsun.github.io/libcamera-sdd/chapter-05.html#section-3)",
+      "preview": "[9.1](https://ttolsun.github.io/libcamera-sdd/upstream/reader-preview-9b18b442/chapter-09.html#section-1) · [4.5](https://ttolsun.github.io/libcamera-sdd/upstream/reader-preview-9b18b442/chapter-04.html#section-5)"
+    },
+    "R10": {
+      "grade": "full",
+      "reason": "스트리밍 시작 실패와 정지 실패에서 각각 무엇이 남는지 설명한다.",
+      "previous": "[5.4](https://ttolsun.github.io/libcamera-sdd/chapter-05.html#section-4) · [5.6](https://ttolsun.github.io/libcamera-sdd/chapter-05.html#section-6)",
+      "preview": "[9.2](https://ttolsun.github.io/libcamera-sdd/upstream/reader-preview-9b18b442/chapter-09.html#section-2) · [9.5](https://ttolsun.github.io/libcamera-sdd/upstream/reader-preview-9b18b442/chapter-09.html#section-5)"
+    },
+    "R11": {
+      "grade": "full",
+      "reason": "앞 요청의 펜스가 뒤 요청의 장치 제출까지 막는 예가 있다.",
+      "previous": "[6.3](https://ttolsun.github.io/libcamera-sdd/chapter-06.html#section-3)",
+      "preview": "[11.1](https://ttolsun.github.io/libcamera-sdd/upstream/reader-preview-9b18b442/chapter-11.html#section-1)"
+    },
+    "R12": {
+      "grade": "full",
+      "reason": "이미 제출된 뒤 요청의 버퍼 신호와 요청 통지가 갈린다.",
+      "previous": "[6.5](https://ttolsun.github.io/libcamera-sdd/chapter-06.html#section-5)",
+      "preview": "[11.3](https://ttolsun.github.io/libcamera-sdd/upstream/reader-preview-9b18b442/chapter-11.html#section-3)"
+    },
+    "R13": {
+      "grade": "full",
+      "reason": "false 반환 이후 requestProcessed 신호에서 재사용하는 경로가 나온다.",
+      "previous": "[7.1](https://ttolsun.github.io/libcamera-sdd/chapter-07.html#section-1) · [7.2](https://ttolsun.github.io/libcamera-sdd/chapter-07.html#section-2)",
+      "preview": "[20.3](https://ttolsun.github.io/libcamera-sdd/upstream/reader-preview-9b18b442/chapter-20.html#section-3)"
+    },
+    "R14": {
+      "grade": "full",
+      "reason": "제출 결과를 받기 전에 카운터를 늘리는 시점까지 설명한다.",
+      "previous": "[7.3](https://ttolsun.github.io/libcamera-sdd/chapter-07.html#section-3)",
+      "preview": "[20.1](https://ttolsun.github.io/libcamera-sdd/upstream/reader-preview-9b18b442/chapter-20.html#section-1) · [20.4](https://ttolsun.github.io/libcamera-sdd/upstream/reader-preview-9b18b442/chapter-20.html#section-4)"
+    },
+    "R15": {
+      "grade": "full",
+      "reason": "RAW에서 통계를 대신하는 이미지 신호와 비 RAW의 추가 대기 조건을 연결한다.",
+      "previous": "[8.2](https://ttolsun.github.io/libcamera-sdd/chapter-08.html#section-2)",
+      "preview": "[16.2](https://ttolsun.github.io/libcamera-sdd/upstream/reader-preview-9b18b442/chapter-16.html#section-2) · [16.4](https://ttolsun.github.io/libcamera-sdd/upstream/reader-preview-9b18b442/chapter-16.html#section-4)"
+    },
+    "R16": {
+      "grade": "partial",
+      "reason": "16칸 이력과 별도 쓰기는 설명한다. 같은 호출에서 순서만 바꾸면 이전 노출 한계로 거절될 수 있는 이유가 빠졌다.",
+      "previous": "[8.5](https://ttolsun.github.io/libcamera-sdd/chapter-08.html#section-5) · [8.6](https://ttolsun.github.io/libcamera-sdd/chapter-08.html#section-6)",
+      "preview": "[16.5](https://ttolsun.github.io/libcamera-sdd/upstream/reader-preview-9b18b442/chapter-16.html#section-5)"
+    },
+    "R17": {
+      "grade": "partial",
+      "reason": "전환 때 생략과 수동 유지 중 생략을 구분한다. 과거 완료값을 복사하면 밝기가 튈 수 있는 시간축이 약하다.",
+      "previous": "[9.1](https://ttolsun.github.io/libcamera-sdd/chapter-09.html#section-1) · [9.3](https://ttolsun.github.io/libcamera-sdd/chapter-09.html#section-3)",
+      "preview": "[17.5](https://ttolsun.github.io/libcamera-sdd/upstream/reader-preview-9b18b442/chapter-17.html#section-5) · [17.7](https://ttolsun.github.io/libcamera-sdd/upstream/reader-preview-9b18b442/chapter-17.html#section-7)"
+    },
+    "R18": {
+      "grade": "full",
+      "reason": "장치별 통계 해석에서 공통 알고리즘으로 넘어가는 조건과 무효 입력 처리를 비교한다.",
+      "previous": "[9.6](https://ttolsun.github.io/libcamera-sdd/chapter-09.html#section-6)",
+      "preview": "[17.1](https://ttolsun.github.io/libcamera-sdd/upstream/reader-preview-9b18b442/chapter-17.html#section-1) · [17.2](https://ttolsun.github.io/libcamera-sdd/upstream/reader-preview-9b18b442/chapter-17.html#section-2) · [17.3](https://ttolsun.github.io/libcamera-sdd/upstream/reader-preview-9b18b442/chapter-17.html#section-3) · [17.4](https://ttolsun.github.io/libcamera-sdd/upstream/reader-preview-9b18b442/chapter-17.html#section-4)"
+    },
+    "R19": {
+      "grade": "pending",
+      "reason": "관련 절만 표시했다. 앱의 펜스 회수만으로 Android 결과 반환 주체를 판단할 수 없다. 19장 공개 보류 영향이다.",
+      "previous": "[10.1](https://ttolsun.github.io/libcamera-sdd/chapter-10.html#section-1) · [10.4](https://ttolsun.github.io/libcamera-sdd/chapter-10.html#section-4)",
+      "preview": "[10.4](https://ttolsun.github.io/libcamera-sdd/upstream/reader-preview-9b18b442/chapter-10.html#section-4) · [22.4](https://ttolsun.github.io/libcamera-sdd/upstream/reader-preview-9b18b442/chapter-22.html#section-4)"
+    },
+    "R20": {
+      "grade": "full",
+      "reason": "버퍼 재연결 실패와 ReuseBuffers가 유지하지 않는 펜스를 구분한다.",
+      "previous": "[10.3](https://ttolsun.github.io/libcamera-sdd/chapter-10.html#section-3)",
+      "preview": "[10.1](https://ttolsun.github.io/libcamera-sdd/upstream/reader-preview-9b18b442/chapter-10.html#section-1) · [10.4](https://ttolsun.github.io/libcamera-sdd/upstream/reader-preview-9b18b442/chapter-10.html#section-4) · [20.5](https://ttolsun.github.io/libcamera-sdd/upstream/reader-preview-9b18b442/chapter-20.html#section-5)"
+    },
+    "R21": {
+      "grade": "partial",
+      "reason": "정지 순서는 있다. 먼저 해제한 스트림을 취소 콜백이 다시 참조하는 과거 장애 설명이 약하다.",
+      "previous": "[11.1](https://ttolsun.github.io/libcamera-sdd/chapter-11.html#section-1) · [11.2](https://ttolsun.github.io/libcamera-sdd/chapter-11.html#section-2)",
+      "preview": "[22.3](https://ttolsun.github.io/libcamera-sdd/upstream/reader-preview-9b18b442/chapter-22.html#section-3)"
+    },
+    "R22": {
+      "grade": "partial",
+      "reason": "공간 부족이 오류로 자동 변환되지 않는 점은 좋다. 호출자의 음수 처리와 결과 버퍼 확인 방법까지 이어지지 않는다. 기존 검증 제안은 실제 보장이 아니다.",
+      "previous": "[11.9](https://ttolsun.github.io/libcamera-sdd/chapter-11.html#section-9) · [11.10](https://ttolsun.github.io/libcamera-sdd/chapter-11.html#section-10) · [11.11](https://ttolsun.github.io/libcamera-sdd/chapter-11.html#section-11)",
+      "preview": "[22.5](https://ttolsun.github.io/libcamera-sdd/upstream/reader-preview-9b18b442/chapter-22.html#section-5)"
+    }
+  },
+  "questions": {
+    "R01": "버퍼 하나가 완료되면 요청도 완료됐다고 봐도 될까? 누가 어떤 시점에 완료를 결정하는가?",
+    "R02": "설정이 유효하더라도 Camera와 파이프라인 핸들러가 각각 확인하는 조건과 적용 책임은 어떻게 나뉘는가?",
+    "R03": "선호 처리기 목록이 있거나 없을 때 탐색 대상은 어떻게 달라지고 새 장치 추가 때도 같은 규칙을 쓰는가?",
+    "R04": "rkisp1이 장치와 일치하려면 무엇을 확인하고 카메라는 어떻게 등록하는가?",
+    "R05": "요청한 스트림 설정이 조정되면 적용 전에 호출자가 무엇을 결정하고 무엇을 다시 검사하는가?",
+    "R06": "imx8-isi에서 카메라 수에 따라 카메라별 파이프 배분과 스트림 상한은 어떻게 달라지는가?",
+    "R07": "RAW 요청 크기와 센서 반환 크기가 다르면 어떤 조건에서 조정 또는 거부되는가?",
+    "R08": "구형 커널에서 리사이저 한계를 얻지 못하면 어떤 대체 한계와 제약이 있는가?",
+    "R09": "스트림 버퍼 수와 경로별 버퍼 수는 어떤 값과 조건에 따라 정하는가?",
+    "R10": "DMABUF 가져오기 준비와 스트리밍 시작, 버퍼 반환은 어떻게 구분하는가?",
+    "R11": "요청 준비 단계와 장치 제출은 어떻게 나뉘며 언제 제출을 미루는가?",
+    "R12": "나중에 제출한 요청이 먼저 끝나면 완료 통지는 어떤 순서로 이뤄지고 무엇을 기다리는가?",
+    "R13": "싱크가 요청을 보유하면 재사용은 언제 일어나며 해제 시 어떤 경로로 큐에 다시 넣는가?",
+    "R14": "촬영 횟수와 제출 횟수에 같은 제한을 적용해도 결과가 달라지는 이유는 무엇인가?",
+    "R15": "rkisp1에서 RAW와 비 RAW 요청의 통계와 파라미터 버퍼 완료 조건은 어떻게 다른가?",
+    "R16": "센서 제어값이 프레임에 반영되는 지연과 VBLANK 우선 쓰기를 어떻게 추적하는가?",
+    "R17": "자동에서 수동 노출로 바꿀 때 적용 지연과 생략한 수동값은 어떻게 처리하는가?",
+    "R18": "통계 입력이 다른 두 장치에서 공통 자동 노출 처리와 하드웨어별 측정의 경계는 어디인가?",
+    "R19": "Android Direct에서 요청 완료 때 획득 펜스가 남으면 누가 어떤 결과로 반환하는가?",
+    "R20": "펜스가 남아 있는 버퍼를 다시 연결할 때 요청 상태와 재사용에 어떤 제약이 있는가?",
+    "R21": "Android에서 정지 전에 스트림 자원을 해제하면 왜 위험하고 어떤 순서로 정리해야 하는가?",
+    "R22": "JPEG 출력 버퍼 용량이 부족하면 어떤 오류가 호출자에게 전달되며 어떻게 확인하는가?"
+  }
+}
