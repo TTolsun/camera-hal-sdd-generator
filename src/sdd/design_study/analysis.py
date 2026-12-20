@@ -1,4 +1,5 @@
 """Bounded, revision-pinned evidence for a cross-component design study."""
+from io import BytesIO
 import json
 from pathlib import Path, PurePosixPath
 import re
@@ -17,16 +18,33 @@ def _code(path: PurePosixPath) -> bool:
     return path.suffix.lower() in _CODE and _DOC_DIRS.isdisjoint(p.lower() for p in path.parts)
 
 
-def corpus(root: Path, commit: str, files: list[str], mode: str) -> dict[str, str]:
+def read_blobs(git, batch):
+    """Read object IDs in request order and check the entire Git batch framing."""
+    if not batch:
+        return
+    data = b"".join(row[1] + b"\n" for row in batch)
+    with BytesIO(git("cat-file", "--batch", data=data)) as stream:
+        for name, oid, size, *_ in batch:
+            if stream.readline().split() != [oid, b"blob", str(size).encode()]:
+                raise ValueError(f"Unexpected Git object for {name}")
+            blob = stream.read(size)
+            if stream.read(1) != b"\n":
+                raise ValueError(f"Incomplete Git object for {name}")
+            yield blob
+        if stream.read(1):
+            raise ValueError("Unexpected trailing Git data")
+
+
+def corpus(root: Path, commit: str, files: list[str], mode: str, *, windows=None) -> dict[str, str]:
     """Read regular blobs only. Never follow links or read the working tree."""
     if mode not in ("source", "assisted") or not isinstance(files, list) or not files:
         raise ValueError("source 또는 assisted 모드와 분석할 파일 목록이 필요합니다.")
     if not isinstance(commit, str) or not re.fullmatch(r"[a-f0-9]{40}(?:[a-f0-9]{24})?", commit):
         raise ValueError("분석할 커밋의 전체 해시를 지정하세요.")
 
-    def git(*args):
+    def git(*args, data=None):
         result = subprocess.run(["git", "--no-replace-objects", "--literal-pathspecs", *args],
-                                cwd=root, capture_output=True)
+                                cwd=root, input=data, capture_output=True)
         if result.returncode:
             raise ValueError(result.stderr.decode("utf-8", errors="replace"))
         return result.stdout
@@ -35,8 +53,10 @@ def corpus(root: Path, commit: str, files: list[str], mode: str) -> dict[str, st
         raise ValueError("분석할 객체가 커밋이 아닙니다.")
     sources = {}
     remaining = _LIMIT
+    entries = []
+    seen = set()
     for name in files:
-        if not isinstance(name, str) or re.search(r"[\\:\x00-\x1f]", name) or name in sources:
+        if not isinstance(name, str) or re.search(r"[\\:\x00-\x1f]", name) or name in seen:
             raise ValueError(f"유효하지 않거나 중복된 파일 경로입니다. {name}")
         path = PurePosixPath(name)
         if path.is_absolute() or ".." in path.parts or str(path) != name or not (
@@ -48,15 +68,31 @@ def corpus(root: Path, commit: str, files: list[str], mode: str) -> dict[str, st
         if found != name.encode() + b"\0" or not metadata.startswith((b"100644 blob ", b"100755 blob ")):
             raise ValueError(f"커밋에서 일반 파일을 찾지 못했습니다. {name}")
         _, _, oid, size = metadata.split()
-        if int(size) > remaining * 4:
+        if int(size) > _LIMIT * 4:
             raise ValueError(f"분석 입력이 {_LIMIT}자 제한을 넘습니다. {name}")
-        text = git("cat-file", "blob", oid.decode("ascii")).decode("utf-8")
-        remaining -= len(text)
-        if remaining < 0:
-            raise ValueError(f"분석 입력이 {_LIMIT}자 제한을 넘습니다. {name}")
-        if "\x00" in text or not text.strip():
-            raise ValueError(f"비어 있거나 바이너리인 입력입니다. {name}")
-        sources[name] = text
+        entries.append((name, oid, int(size)))
+        seen.add(name)
+    # Bound each subprocess even when rereading portions of many large files.
+    for start in range(0, len(entries), 8):
+        batch = entries[start:start+8]
+        for (name, _, _), raw in zip(batch, read_blobs(git, batch), strict=True):
+            text = raw.decode("utf-8")
+            if "\x00" in text or not text.strip():
+                raise ValueError(f"비어 있거나 바이너리인 입력입니다. {name}")
+            if len(text) > _LIMIT:
+                raise ValueError(f"분석 입력이 {_LIMIT}자 제한을 넘습니다. {name}")
+            if windows is not None:
+                spans = windows[name]
+                if not spans or any(type(a) is not int or type(b) is not int or
+                                    not 0 <= a < b <= len(text) for a, b in spans):
+                    raise ValueError(f"발췌 범위 오류: {name}")
+                if sum(b - a for a, b in spans) + 3 * (len(spans) - 1) > remaining:
+                    raise ValueError(f"분석 입력이 {_LIMIT}자 제한을 넘습니다. {name}")
+                text = "\n…\n".join(text[a:b] for a, b in spans)
+            remaining -= len(text)
+            if remaining < 0:
+                raise ValueError(f"분석 입력이 {_LIMIT}자 제한을 넘습니다. {name}")
+            sources[name] = text
     return sources
 
 

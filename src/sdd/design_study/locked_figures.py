@@ -211,7 +211,7 @@ def iteration(args, directory, draft, knowledge, sources, tasks, proposed, feedb
 
 
 def revise_locked(args, inputs, sources, draft, knowledge, previous):
-    from .revision_review import final_review
+    from .revision_review import finish_round
 
     tasks = inputs["study"]["tasks"]
     first = read(args.out / "evaluation.json")
@@ -223,9 +223,7 @@ def revise_locked(args, inputs, sources, draft, knowledge, previous):
         target = args.out / name
         draft, result, proposed = iteration(args, target, draft, knowledge, sources,
                                             tasks, proposed, feedback)
-        passed = result["passed"] and final_review(args, target, markdown(draft), tasks)["passed"]
-        save(target / "status.json", dict(passed=passed, article_sha=digest(markdown(draft))))
-        if result["passed"] or any(v["outcome"] == "analysis" for v in result["evaluations"].values()):
+        if not finish_round(args, target, markdown(draft), tasks, result):
             break
         feedback = [result["feedback"]]
     return target

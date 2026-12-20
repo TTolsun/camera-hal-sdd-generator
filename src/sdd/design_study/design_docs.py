@@ -1,11 +1,10 @@
 """Locate revision-pinned design rationale without consulting a working tree."""
 from collections import defaultdict
-from io import BytesIO
 from pathlib import PurePosixPath
 import re
 import subprocess
 
-from .analysis import _DOCS, _LIMIT
+from .analysis import read_blobs, _DOCS, _LIMIT
 from .evidence_filter import skip_path, skip_text
 
 
@@ -74,13 +73,7 @@ def discover(repo, commit, paths, terms, exclude, budget, *, survey=False):
     ranked = []
 
     def scan(batch):
-        stream = BytesIO(git("cat-file", "--batch", data=b"".join(oid + b"\n" for _, oid, _ in batch)))
-        for name, oid, size in batch:
-            if stream.readline().split() != [oid, b"blob", str(size).encode()]:
-                raise ValueError(f"Unexpected Git object for {name}")
-            blob = stream.read(size)
-            if stream.read(1) != b"\n":
-                raise ValueError(f"Incomplete Git object for {name}")
+        for (name, oid, _), blob in zip(batch, read_blobs(git, batch), strict=True):
             try:
                 text = blob.decode("utf-8")
             except UnicodeDecodeError:

@@ -62,3 +62,29 @@ def test_knowledge_is_scoped_to_selected_inputs():
     finding.pop("counterexample")
     with pytest.raises(ValueError):
         analyze(sources, "변수", ask)
+
+
+def test_windows_use_one_commit_and_verified_batch(snapshot, monkeypatch):
+    calls = []
+    run = subprocess.run
+
+    def capture(args, **kwargs):
+        calls.append(args)
+        return run(args, **kwargs)
+
+    monkeypatch.setattr(subprocess, "run", capture)
+    spans = {"a.cpp": [[0, 3], [4, 6]], "large.cc": [[100, 103]]}
+    assert corpus(*snapshot, list(spans), "source", windows=spans) == {
+        "a.cpp": "int\n…\nn;", "large.cc": "aaa"}
+    assert sum("--batch" in args for args in calls) == 1
+    assert sum("-t" in args for args in calls) == 1
+    with pytest.raises(ValueError, match="발췌 범위"):
+        corpus(*snapshot, ["a.cpp"], "source", windows={"a.cpp": [[-2, 6]]})
+
+
+@pytest.mark.parametrize("data", [b"bad blob 1\nx\n", b"a blob 1\nx", b"a blob 1\nx\nextra"])
+def test_batch_rejects_wrong_or_partial_response(data):
+    from sdd.design_study.analysis import read_blobs
+
+    with pytest.raises(ValueError):
+        list(read_blobs(lambda *a, **kw: data, [("a.cpp", b"a", 1)]))

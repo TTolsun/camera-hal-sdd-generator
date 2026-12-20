@@ -1,14 +1,13 @@
 """Lexical discovery hints at one Git revision, independent of the working tree."""
 
 from collections import defaultdict
-from io import BytesIO
 from pathlib import Path, PurePosixPath
 import posixpath
 import re
 import subprocess
 
 from ..matching import match_any
-from .analysis import _LIMIT, _code
+from .analysis import read_blobs, _LIMIT, _code
 
 
 _INCLUDE = re.compile(r'^[ \t]*#[ \t]*include[ \t]*(?:"([^"\n]+)"|<([^>\n]+)>)', re.M)
@@ -56,34 +55,25 @@ def inventory(root: Path, commit: str, exclude: list[str], *, relations=None) ->
     files, skipped_paths = {}, defaultdict(list)
 
     def read_batch(batch):
-        if not batch:
-            return
-        data = b"".join(oid + b"\n" for _, oid, _ in batch)
-        with BytesIO(git("cat-file", "--batch", data=data)) as stream:
-            for name, oid, size in batch:
-                if stream.readline().split() != [oid, b"blob", str(size).encode()]:
-                    raise ValueError(f"커밋의 파일과 읽은 객체가 다릅니다. {name}")
-                blob = stream.read(size)
-                if stream.read(1) != b"\n":
-                    raise ValueError(f"객체 읽기가 중단됐습니다. {name}")
-                try:
-                    text = blob.decode("utf-8")
-                except UnicodeDecodeError:
-                    skipped_paths["encoding"].append(name)
-                    continue
-                if "\0" in text:
-                    skipped_paths["binary"].append(name)
-                elif len(text) > _LIMIT:
-                    skipped_paths["large"].append(name)
-                elif not text.strip():
-                    skipped_paths["empty"].append(name)
-                else:
-                    code = _COMMENT.sub(" ", text)
-                    if relations is not None:
-                        relations.add(name, code)
-                    symbols = dict.fromkeys(a or b for a, b in _SYMBOL.findall(code))
-                    files[name] = dict(size=size, oid=oid.decode("ascii"), symbols=list(symbols)[:24],
-                                       includes=_INCLUDE.findall(code))
+        for (name, oid, size), blob in zip(batch, read_blobs(git, batch), strict=True):
+            try:
+                text = blob.decode("utf-8")
+            except UnicodeDecodeError:
+                skipped_paths["encoding"].append(name)
+                continue
+            if "\0" in text:
+                skipped_paths["binary"].append(name)
+            elif len(text) > _LIMIT:
+                skipped_paths["large"].append(name)
+            elif not text.strip():
+                skipped_paths["empty"].append(name)
+            else:
+                code = _COMMENT.sub(" ", text)
+                if relations is not None:
+                    relations.add(name, code)
+                symbols = dict.fromkeys(a or b for a, b in _SYMBOL.findall(code))
+                files[name] = dict(size=size, oid=oid.decode("ascii"), symbols=list(symbols)[:24],
+                                   includes=_INCLUDE.findall(code))
 
     batch, pending = [], 0
     entries = git("ls-tree", "-rlz", commit).split(b"\0")[:-1]
