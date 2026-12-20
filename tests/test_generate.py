@@ -70,7 +70,9 @@ def test_system_prompt_includes_style_readme_only_by_default(tmp_cfg):
     assert "brief.mjs" not in system                          # README 의 설명 문단은 넣지 않는다
     assert "Lead with the next action" not in system       # i-have-adhd 원문은 기본 제외
     tmp_cfg.agent.full_style_guides = True
-    assert "Lead with the next action" in compose_system_prompt(tmp_cfg)
+    expanded = compose_system_prompt(tmp_cfg)
+    assert "## 문장 단위" in expanded
+    assert "Lead with the next action" not in expanded and "서브에이전트" not in expanded
 
 
 def test_structured_prompt_is_optional_and_keeps_style(tmp_cfg):

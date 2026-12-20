@@ -80,7 +80,7 @@
 | `num_ctx` | `0` | 직접 Ollama API 호출의 컨텍스트 창. 0이면 지정하지 않습니다. CLI에서는 모델 제공 서버나 모델 프리셋에 설정합니다. |
 | `think` | `false` | 직접 Ollama API 호출의 사고 생성 설정입니다. CLI의 reasoning effort를 바꾸지 않습니다. |
 | `max_output_tokens` | `1500` | 직접 API 호출의 출력 상한. CLI의 출력 상한은 선택한 CLI에서 설정합니다. |
-| `full_style_guides` | `false` | 집필 규칙 전문을 프롬프트에 넣습니다(약 13k자). 소형 모델에서는 끕니다. |
+| `full_style_guides` | `false` | 기본 요약에 일반 집필용 fluent-korean 상세 예시를 추가합니다. 대화 전용 규칙은 제외합니다. |
 | `response_dir` | 없음 | `response-bundle`의 요청·응답 디렉터리. 설정 파일 기준 상대 경로 또는 절대 경로입니다. |
 
 설정만으로 데이터 반출을 막지는 못합니다. 실제 연결 대상은 운영 환경에서 관리합니다.

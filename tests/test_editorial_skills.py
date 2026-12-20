@@ -89,3 +89,18 @@ def test_bundled_templates_use_compact_guidance(name):
     template = (root / "prompts" / name).read_text("utf8")
     assert editorial.expand_writing_prompt(template).count(editorial.guidance("단문").strip()) == 1
     assert editorial.expand_writing_prompt("custom") == "custom"
+
+
+def test_korean_and_reader_guidance_preserve_contracts_without_chat_rules():
+    assert set(editorial._STAGES) == {
+        "design-storytelling", "technical-writing", "reader-experience", "korean-editor",
+    }
+    for term in ("서술어", "절차만", "필수 분기", "소유권", "식별자"):
+        assert author.SYSTEM.count(term) >= 1
+    for stage in editorial._sections():
+        prompt = editorial.guidance(stage)
+        for term in ("stop adhd", "5 items", "time estimates", "서브에이전트"):
+            assert term not in prompt
+    assert "서술어" not in editorial.guidance("번역")
+    assert len(editorial.guidance("집필")) <= 596
+    assert len(editorial.guidance("단문")) <= 68
