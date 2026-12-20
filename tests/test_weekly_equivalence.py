@@ -62,6 +62,8 @@ def test_policy_tracks_review_inputs_but_not_operator_commands(tmp_path, monkeyp
     for file in inputs:
         file.write_text("original")
     before = reuse.policy(args, cfg)
+    (root / "trials.txt").write_text("evaluate.py\n")
+    (root / "evaluate.py").write_text("# trial")
     (root / "cli.py").write_text("# operator change")
     (root / "automation.py").write_text("# cron change")
     assert reuse.policy(args, cfg) == before

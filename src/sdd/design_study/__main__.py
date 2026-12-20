@@ -4,19 +4,12 @@ import hashlib
 import json
 from pathlib import Path
 
-from ..config import load
+from ..config import load, validate_profiles
 from ..prompting import style_rules
 from .analysis import analyze, corpus
 from .author import DraftError, markdown, write
 from .evaluation import evaluate, validate_tasks
 from .study_io import caller, save
-
-
-def validate_profiles(writer, reviewer, cfg, review):
-    if writer.resolve() == reviewer.resolve() or any(
-        a.kind != "cli" for a in (cfg.agent, review.agent)
-    ):
-        raise ValueError("집필과 독립 검토에 사용할 CLI 설정 파일을 각각 지정하세요.")
 
 
 def run(args):

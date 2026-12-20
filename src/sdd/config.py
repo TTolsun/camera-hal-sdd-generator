@@ -220,6 +220,39 @@ def command_arguments(value, label):
         raise ValueError(f"{label}은 비어 있지 않은 명령 인자 목록이어야 합니다.")
 
 
+def validate_profiles(writer, reviewer, cfg, review):
+    if writer.resolve() == reviewer.resolve() or any(
+        a.kind != "cli" for a in (cfg.agent, review.agent)
+    ):
+        raise ValueError("집필과 독립 검토에 사용할 CLI 설정 파일을 각각 지정하세요.")
+
+
+def cron(cfg, config_path):
+    """Render a user crontab entry for CRON_TZ-capable cron (e.g. Cronie)."""
+    import re
+    import shlex
+    from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+    schedule = cfg.automation.schedule
+    at, zone = str(schedule.get("time", "")), str(schedule.get("timezone", ""))
+    if not re.fullmatch(r"(?:[01]\d|2[0-3]):[0-5]\d", at):
+        raise ValueError("automation.schedule.time에 HH:MM을 지정하세요.")
+    try:
+        ZoneInfo(zone)
+    except (ZoneInfoNotFoundError, ValueError) as exc:
+        raise ValueError("유효한 IANA timezone이 필요합니다 (예: Asia/Seoul).") from exc
+    command = schedule.get("command")
+    command_arguments(command, "schedule.command")
+    args = [a.replace("{config}", str(config_path)) for a in command]
+    if not any("{config}" in a for a in command):
+        raise ValueError("schedule.command에는 {config}가 필요합니다.")
+    if any("\n" in a or "\r" in a for a in args):
+        raise ValueError("cron 명령에 줄바꿈을 넣을 수 없습니다.")
+    hour, minute = map(int, at.split(":"))
+    quoted = shlex.join(args).replace("%", r"\%")
+    return f"CRON_TZ={zone}\n{minute} {hour} * * * {quoted}\n"
+
+
 def _settings(cls, values):
     # Keep unknown project keys in raw for lossless snapshots. Only the fields
     # consumed by this responsibility cross its typed boundary.

@@ -4,12 +4,9 @@ from __future__ import annotations
 import hashlib
 import json
 import os
-import re
-import shlex
 import subprocess
 import uuid
 from pathlib import Path
-from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from . import approvals, source_git, update
 from .export_site import export_site
@@ -17,30 +14,7 @@ from .facts.model import KnowledgeModel
 from .locking import locked
 from .state_io import save
 from .site_build import MANIFEST, verify_site
-from .config import command_arguments as _command
-
-
-
-def cron(cfg, config_path):
-    """Render a user crontab entry for CRON_TZ-capable cron (e.g. Cronie)."""
-    schedule = cfg.automation.schedule
-    at, zone = str(schedule.get("time", "")), str(schedule.get("timezone", ""))
-    if not re.fullmatch(r"(?:[01]\d|2[0-3]):[0-5]\d", at):
-        raise ValueError("automation.schedule.time에 HH:MM을 지정하세요.")
-    try:
-        ZoneInfo(zone)
-    except (ZoneInfoNotFoundError, ValueError) as exc:
-        raise ValueError("유효한 IANA timezone이 필요합니다 (예: Asia/Seoul).") from exc
-    command = schedule.get("command")
-    _command(command, "schedule.command")
-    args = [a.replace("{config}", str(config_path)) for a in command]
-    if not any("{config}" in a for a in command):
-        raise ValueError("schedule.command에는 {config}가 필요합니다.")
-    if any("\n" in a or "\r" in a for a in args):
-        raise ValueError("cron 명령에 줄바꿈을 넣을 수 없습니다.")
-    hour, minute = map(int, at.split(":"))
-    quoted = shlex.join(args).replace("%", r"\%")
-    return f"CRON_TZ={zone}\n{minute} {hour} * * * {quoted}\n"
+from .config import cron
 
 
 def git(repo, *args):

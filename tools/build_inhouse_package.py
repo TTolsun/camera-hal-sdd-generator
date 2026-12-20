@@ -122,9 +122,9 @@ def requirements(lock, *, developer=True):
 
 
 def build(repo, output, ref="HEAD", public_repo=PUBLIC_REPO, *, profile="developer"):
-    if profile not in {"runtime", "developer"}:
+    if profile not in {"weekly", "runtime", "developer"}:
         raise ValueError(f"Unknown import profile: {profile}")
-    runtime = profile == "runtime"
+    runtime = profile != "developer"
     repo, output = Path(repo).resolve(), Path(output).resolve()
     revision = subprocess.check_output(["git", "-C", str(repo), "rev-parse", f"{ref}^{{commit}}"], text=True).strip()
     files, archived = {}, set()
@@ -154,6 +154,11 @@ def build(repo, output, ref="HEAD", public_repo=PUBLIC_REPO, *, profile="develop
         required.update({"src/sdd/weekly.py", "docs/inhouse/weekly.md", "examples/inhouse-template/weekly.yaml",
                          "examples/mini-hal/config/reader-sections.yaml", "pyproject.toml", "LICENSE",
                          "style/README.md", "src/sdd/design_study/revise.py"})
+    if profile == "weekly":
+        trials = files["src/sdd/trials.txt"].decode().splitlines()
+        for trial in trials:
+            files.pop("src/sdd/" + trial)
+        required.discard("src/sdd/evaluate_pipeline.py")
     rewritten = {}
     # The kit's root AGENTS.md is the import-agent replacement, so links to it stay local.
     packaged = set(files) | {"AGENTS.md"}
@@ -175,6 +180,10 @@ def build(repo, output, ref="HEAD", public_repo=PUBLIC_REPO, *, profile="develop
             "\n## 운영용 구성\n\n[소형 HAL 예제](examples/mini-hal/)와 [사내 템플릿](examples/inhouse-template/)을 동봉했습니다. "
             "[주간 갱신 준비](docs/inhouse/weekly.md)에서 저장소와 Wiki를 먼저 확인하세요. "
             "개발 테스트와 공개 프로젝트 검증 기록은 제외했습니다.\n").encode()
+    if profile == "weekly":
+        files["START_HERE.md"] += (
+            "\n**주간 운영 전용** 패키지입니다. 독립 실험과 비용 재생 명령은 "
+            "runtime 구성에서 사용할 수 있습니다. 제외한 모듈은 src/sdd/trials.txt에 있습니다.\n").encode()
     manifest = {"schema": 1, "profile": profile, "source_commit": revision, "entry": "START_HERE.md",
                 "scope": "Public generator source, guides, skill and templates; no internal inputs or execution outputs.",
                 "excluded": ["Git history/remotes", "local configuration", "generated documents/facts/logs", "historical raw model responses/prompts", "docs/libcamera/records", "docs/inhouse/records", "public deployment agent instructions", "Python wheels", "product toolchain", "Mermaid distribution"],
@@ -186,6 +195,8 @@ def build(repo, output, ref="HEAD", public_repo=PUBLIC_REPO, *, profile="develop
     if runtime:
         manifest["excluded"].extend(["tests", "ci", "public project examples", "development tools"])
         manifest["generated"]["requirements-inhouse.txt"] = "uv.lock runtime/pdf dependency closure"
+    if profile == "weekly":
+        manifest["excluded"].extend(trials)
     files["IMPORT-MANIFEST.json"] = (json.dumps(manifest, ensure_ascii=False, indent=2) + "\n").encode()
     output.parent.mkdir(parents=True, exist_ok=True)
     if output.exists() or output.with_suffix(output.suffix + ".sha256").exists():
@@ -206,8 +217,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repo", type=Path, default=Path(__file__).resolve().parents[1])
     parser.add_argument("--ref", default="HEAD", help="Committed revision only; working tree changes are not packaged")
-    parser.add_argument("--profile", choices=("runtime", "developer"), default="runtime",
-                        help="runtime for internal operation, developer for the previous full kit")
+    parser.add_argument("--profile", choices=("weekly", "runtime", "developer"), default="runtime",
+                        help="weekly without trial commands, runtime for operations and trials, developer with tests")
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
     print(json.dumps(build(args.repo, args.out, args.ref, profile=args.profile), ensure_ascii=False))
