@@ -131,3 +131,9 @@ python -m sdd.design_study.replay_cost RUN_A RUN_B > cost.json
 두 번째 명령은 Claude 실행 기록 디렉터리를 입력받습니다. 실제 토큰과 CLI 표시 비용은 저장된 출력 기준입니다. duration_sum_ms는 병렬 호출 시간을 합친 값입니다. archive_bytes는 기록 당시, phase0_bytes는 기존 근거 전송 방식, phase6_bytes는 새 전송 방식으로 조립한 입력의 UTF-8 크기입니다. 요청과 출력을 연결할 수 없는 기록은 unpaired로 세고 입력 비교에서 제외합니다. 이 비교는 동일 요청에 대한 전송 형식만 검사합니다. 새 모델의 답변, 소요 시간, 토큰 사용량을 예측하지 않습니다.
 
 기존 독자 과제와 비교할 때는 design_study.regression에 기존 questions와 results가 담긴 JSON을 `--baseline`으로 전달합니다. 이 검사는 독립 CLI를 호출하므로 위 오프라인 검사와 구분합니다. 기존 오답은 원고만 읽은 결과로 해소하지 않고 source_review에 남깁니다.
+
+
+
+### Wiki의 과거 결정과 현재 동작 구분
+
+`wiki-references.json`에서 인용한 커밋의 파일과 이번 실행의 고정 커밋을 비교합니다. `changed_since`에는 내용이나 파일 상태가 달라진 경로가 남습니다. 이전 주보다 오래된 결정도 검사하며 작업 폴더의 미커밋 변경은 읽지 않습니다. 차이가 있으면 현재 구현에서 다시 확인합니다. 차이가 없더라도 다른 파일이나 설정이 바뀔 수 있으므로 지원 보장으로 해석하지 않습니다. 같은 장과 무관한 Vendor의 인용 요약은 영향 범위가 확실한 경우에만 생략합니다.

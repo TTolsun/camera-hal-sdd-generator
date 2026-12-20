@@ -140,11 +140,21 @@ def verify_references(pages, repos, pins):
                 repo = repos[name]
                 full = git(repo, "rev-parse", "--verify", sha + "^{commit}")
                 git(repo, "merge-base", "--is-ancestor", full, pins[name])
+                paths = sorted(set(filter(None, git(repo, "show", "--format=", "--no-renames",
+                    "--name-only", "-z", full).split("\0"))))
                 references[key] = dict(commit=full, subject=git(repo, "show", "-s", "--format=%s", full),
-                                       paths=git(repo, "show", "--format=", "--no-renames",
-                                                 "--name-only", full).splitlines(),
-                                       pages=[])
+                                       paths=paths, pages=[])
             references[key]["pages"].append(path)
+    # Compare only cited paths, including changes older than the current week.
+    for key, ref in references.items():
+        name = key.split("@")[0]
+        changed = []
+        paths = ref["paths"] if ref["commit"] != pins[name] else []
+        for i in range(0, len(paths), 32):
+            diff = git(repos[name], "--literal-pathspecs", "diff", "--no-renames",
+                       "--name-only", "-z", ref["commit"], pins[name], "--", *paths[i:i + 32])
+            changed.extend(filter(None, diff.split("\0")))
+        ref["changed_since"] = sorted(set(changed))
     return references
 
 
@@ -202,8 +212,10 @@ def update(path):
         guide, coverage = context(pages, touched, logs, profile.agent.max_input_chars // 4)
         refs = verify_references(pages, repos, current["pins"])
         save(job / "wiki-references.json", refs)
-        guide["verified"] = {k: dict(subject=v["subject"][:160], paths=v["paths"][:4])
-                             for k, v in list(refs.items())[:12]}
+        guide["verified"] = {k: dict(subject=v["subject"][:160], paths=v["paths"][:4],
+                                     changed_since=v["changed_since"][:4], historical=bool(v["changed_since"]))
+                             for k, v in sorted(refs.items(), key=lambda item:
+                                 not bool(set(item[1]["pages"]) & set(touched)))[:12]}
         save(job / "wiki-coverage.json", coverage)
         repo = job / "sources.git"
         commit = snapshot(repo, current["pins"], repos)
