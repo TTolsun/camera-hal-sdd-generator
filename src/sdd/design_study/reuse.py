@@ -32,10 +32,15 @@ def policy(args, cfg):
     trials = root / "trials.txt"
     if trials.is_file():
         excluded.update(trials.read_text("utf8").splitlines())
-    inputs = [args.config, args.review_config, cfg.style_dir / "README.md"]
+    from ..config import local_override
+
+    inputs = [digest((cfg.style_dir / "README.md").read_bytes())]
+    for profile in (args.config, args.review_config):
+        local = local_override(profile)
+        inputs.extend((digest(profile.read_bytes()), digest(local.read_bytes()) if local.is_file() else None))
     rules = {p.relative_to(root).as_posix(): digest(p.read_bytes())
              for p in sorted(root.rglob("*.py")) if p.relative_to(root).as_posix() not in excluded}
-    return digest(json.dumps([[digest(p.read_bytes()) for p in inputs], rules], sort_keys=True).encode())
+    return digest(json.dumps([inputs, rules], sort_keys=True).encode())
 
 
 _ARTIFACTS = ("article.md", "knowledge.json", "draft.json", "evaluation.json")

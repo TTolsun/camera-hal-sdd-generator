@@ -78,6 +78,10 @@ def test_windows_use_one_commit_and_verified_batch(snapshot, monkeypatch):
         "a.cpp": "int\n…\nn;", "large.cc": "aaa"}
     assert sum("--batch" in args for args in calls) == 1
     assert sum("-t" in args for args in calls) == 1
+    assert sum("ls-tree" in args for args in calls) == 1
+    assert list(corpus(*snapshot, list(reversed(spans)), "source", windows=spans)) == list(reversed(spans))
+    with pytest.raises(ValueError):
+        corpus(*snapshot, ["a.cpp", "link.cpp"], "source")
     with pytest.raises(ValueError, match="발췌 범위"):
         corpus(*snapshot, ["a.cpp"], "source", windows={"a.cpp": [[-2, 6]]})
 

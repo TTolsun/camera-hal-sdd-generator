@@ -530,6 +530,11 @@ def find_root(start: Path | None = None) -> Path:
     raise FileNotFoundError("sdd.yaml 을 찾지 못했습니다. 저장소 루트에서 실행하세요.")
 
 
+def local_override(path: Path) -> Path:
+    main = path.resolve()
+    return main.with_name(f"{main.stem}.local{main.suffix}")
+
+
 @staged
 def load(path: Path | None = None, *, manuscript_profile: bool = False,
          require_explicit_cli: bool = False) -> Config:
@@ -540,7 +545,7 @@ def load(path: Path | None = None, *, manuscript_profile: bool = False,
     if not main.is_file():
         raise FileNotFoundError(f"설정 파일을 찾지 못했습니다: {main}")
     # 로컬 덮어쓰기는 같은 이름 옆에 둔다: sdd.yaml -> sdd.local.yaml, sdd.a.yaml -> sdd.a.local.yaml
-    local = main.with_name(f"{main.stem}.local{main.suffix}")
+    local = local_override(main)
     raw = _deep_merge(_load_yaml(main), _load_yaml(local))
 
     def rel(p: str | None, default: str) -> Path:
