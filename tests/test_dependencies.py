@@ -118,3 +118,13 @@ def test_generation_core_does_not_interpret_transport_protocol_or_trial_storage(
 def test_dependency_guard_recognizes_import_spellings(source):
     names = set().union(*(imported_names(n) for n in ast.walk(ast.parse(source))))
     assert names.intersection({'llm', 'answer_cache', 'design_replay'})
+
+
+def test_common_python_has_no_public_project_paths():
+    root = Path(__file__).resolve().parents[1] / "src" / "sdd"
+    public = ("examples/libcamera", "src/libcamera", "libcamera::", "ttolsun.github.io")
+    for path in root.rglob("*.py"):
+        for node in ast.walk(ast.parse(path.read_text("utf8"))):
+            if isinstance(node, ast.Constant) and isinstance(node.value, str):
+                value = node.value.replace("\\", "/").lower()
+                assert not any(key in value for key in public), (path, node.lineno)

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import PurePosixPath as Path
 
-from .change_kind import CXX_SUFFIXES
+from .change_kind import CXX_SUFFIXES, is_build_file
 from .facts.model import KnowledgeModel
 from .matching import is_anonymous, match_any, matches_symbol, watches
 from .generation.selection import class_selected, indexed_package, package_in_scope
@@ -69,14 +69,6 @@ def outside_build(files: list[str], model: KnowledgeModel, base_model: Knowledge
 
 
 BUILD_VISIBLE = "build-change-visible-in-analyzed-build"
-_BUILD_FILE_NAMES = {"meson.build", "meson.options", "meson_options.txt", "Android.mk", "Application.mk",
-                     "Android.bp", "CMakeLists.txt", "Makefile", "BUILD", "BUILD.bazel"}
-_BUILD_SUFFIXES = {".mk", ".cmake", ".bp", ".gn", ".gni"}
-
-
-def is_build_file(path: str) -> bool:
-    p = Path(path)
-    return p.name in _BUILD_FILE_NAMES or p.suffix.lower() in _BUILD_SUFFIXES
 
 
 def build_change_visible(files: list[str], model: KnowledgeModel, base_model: KnowledgeModel | None) -> bool:

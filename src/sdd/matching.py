@@ -32,7 +32,7 @@ def package_of(file: str, depth: int) -> str:
 
 
 def package_selected(name: str, patterns: list[str]) -> bool:
-    """패키지 이름 glob. 경로 구분자를 특별히 다루지 않으므로 `src/*` 는 `src/ipa/ipu3` 에도 걸린다."""
+    """패키지 이름 glob. 경로 구분자를 특별히 다루지 않으므로 `src/*` 는 `src/vendor/device` 에도 걸린다."""
     return any(fnmatch.fnmatch(name, p) for p in patterns)
 
 

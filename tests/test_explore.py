@@ -30,3 +30,11 @@ def test_lookup(tmp_path):
     assert result["hits"] == [dict(name="flush", file="a.cpp", line=1)]
     with pytest.raises(ValueError):
         explore.locate(tmp_path, [], ["a.*"], 1)
+
+
+def test_interface_and_vendor_build_without_project_profile(tmp_path):
+    for name in ("IDevice.aidl", "driver.ipp", "board.gni", "BUILD.bazel", "compile_commands.json"):
+        (tmp_path / name).touch()
+    files, hints, _ = explore.inventory(tmp_path)
+    assert files == ["IDevice.aidl", "driver.ipp"]
+    assert hints == ["BUILD.bazel", "board.gni", "compile_commands.json"]

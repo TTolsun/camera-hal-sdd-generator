@@ -57,7 +57,7 @@ def known_names(model: KnowledgeModel) -> set[str]:
 def normalize_symbols(text: str, model: KnowledgeModel) -> str:
     """앞 네임스페이스를 뺀 한정 이름을 facts 의 전체 이름으로 되돌린다.
 
-    소형 모델은 `libcamera::ipa::ipu3::IPAIPU3` 를 `ipa::ipu3::IPAIPU3` 로 줄여 쓴다. 뒤쪽이
+    소형 모델은 `device::vendor::Worker` 를 `vendor::Worker` 로 줄여 쓴다. 뒤쪽이
     유일하게 일치하는 이름이 하나뿐일 때만 바꾸므로 가리키는 대상이 달라지지 않는다. 후보가
     여러 개이거나 없으면 손대지 않고, 검사에서 확인할 문제로 남긴다. 인용을 고치는
     `normalize_citations` 와 같은 원칙이다.

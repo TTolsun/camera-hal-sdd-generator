@@ -148,7 +148,7 @@ def _absolute_paths(argv: list[str], directory: Path) -> list[str]:
     """컴파일 인자의 상대 경로를 entry 의 directory 기준 절대 경로로 바꾼다.
 
     libclang 은 compile DB 의 directory 로 chdir 하지 않으므로, 상대 -I 가 남아 있으면
-    다른 디렉터리에서 실행할 때 헤더를 찾지 못한다 (libcamera 실측: TU 171 개 전부 파싱 실패).
+    다른 디렉터리에서 실행할 때 헤더를 찾지 못한다.
     """
     options = ("-include-pch", "-isystem", "-iquote", "-idirafter", "-imacros", "-include",
                "-isysroot", "-I", "-F")

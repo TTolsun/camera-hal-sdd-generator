@@ -12,6 +12,16 @@ from pathlib import PurePosixPath
 
 CXX_SUFFIXES = {".h", ".hh", ".hpp", ".hxx", ".c", ".cc", ".cpp", ".cxx", ".c++", ".inl", ".ipp", ".tpp"}
 
+_BUILD_FILE_NAMES = {"meson.build", "meson.options", "meson_options.txt", "Android.mk", "Application.mk",
+                     "Android.bp", "CMakeLists.txt", "Makefile", "BUILD", "BUILD.bazel"}
+_BUILD_SUFFIXES = {".mk", ".cmake", ".bp", ".gn", ".gni"}
+
+
+def is_build_file(path: str) -> bool:
+    p = PurePosixPath(path)
+    return p.name in _BUILD_FILE_NAMES or p.suffix.lower() in _BUILD_SUFFIXES
+
+
 NON_SEMANTIC = "comment-whitespace-include-only"
 
 _RAW_PREFIX = re.compile(r'(?:u8|u|U|L)?R"([^()\\\s]{0,16})\(')
