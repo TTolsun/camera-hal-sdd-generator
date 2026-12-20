@@ -104,7 +104,8 @@ def run(args, cfg, review):
     return finish(args, cfg, review, ko, nav, refs, ledger, cases, ask_at)
 
 
-def edit_volume(args, cfg, review, ko, nav, cases, ask_at, *, legacy=False, archived_rules=False):
+def edit_volume(args, cfg, review, ko, nav, cases, ask_at, *, legacy=False, archived_rules=False,
+                legacy_opening=False):
     """Apply the same editorial and independent review cycle to both book formats."""
     from .concept_polish import polish
     from .concept_titles import arrange
@@ -142,7 +143,8 @@ def edit_volume(args, cfg, review, ko, nav, cases, ask_at, *, legacy=False, arch
     for i in range(1, 7):
         folder = args.out / f"edit-{i}"
         try:
-            pages, menu, plan = arrange(ko, nav, editorial(cfg.agent, folder / "planning"), feedback)
+            pages, menu, plan = arrange(ko, nav, editorial(cfg.agent, folder / "planning"), feedback,
+                                        legacy_opening=legacy_opening)
             validate(pages, menu)
         except ValueError as exc:
             feedback = dict(error=str(exc)[:500], instruction="필요한 수정만 하고 기존 문단을 최대한 유지하세요.")
@@ -156,7 +158,8 @@ def edit_volume(args, cfg, review, ko, nav, cases, ask_at, *, legacy=False, arch
             for turn in range(1, 4):
                 try:
                     corrected, revision, changes = polish(
-                        pages, plan, issues, editorial(cfg.agent, folder / f"polish-{turn}"), boundaries=True)
+                        pages, plan, issues, editorial(cfg.agent, folder / f"polish-{turn}"), boundaries=True,
+                        legacy_opening=legacy_opening)
                     validate(corrected, menu)
                     retained = {r["covered_by"] for repair in repairs for r in repair["changes"]["replacements"]}
                     if any(r["id"] in retained for r in changes["replacements"] + changes["boundaries"]):
@@ -186,10 +189,13 @@ def finish(args, cfg, review, ko, nav, refs, ledger, cases, ask_at):
     previous = read(args.out / "volume.json") if args.verify else {}
     legacy = args.verify and "repairs" not in previous
     archived_rules = args.verify and "concept_policy" not in previous
+    policy = previous.get("concept_policy", 1) if args.verify else 2
+    if policy not in (1, 2):
+        raise ValueError("지원하지 않는 전권 편집 기준입니다.")
     pages, menu, record = edit_volume(args, cfg, review, ko, nav, cases, ask_at,
-                                      legacy=legacy, archived_rules=archived_rules)
+                                      legacy=legacy, archived_rules=archived_rules, legacy_opening=policy == 1)
     if not archived_rules:
-        record["concept_policy"] = 1
+        record["concept_policy"] = policy
     output = args.out / "book.md"
     data = markdown(pages, cfg.visuals.max_nodes, archive=output.read_bytes() if args.verify else None)
     if not args.verify and not output.exists():

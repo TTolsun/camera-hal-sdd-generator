@@ -47,6 +47,22 @@ def navigation(pages, menu):
     return nav
 
 
+def _with_purposes(ask, purposes):
+    """Only editorial calls receive the original plan. Blind readers see the text and task."""
+    if not purposes:
+        return ask
+
+    def scoped(system, payload, schema):
+        return ask(system + """
+chapter_purposes는 파일별 최초 제목과 내부 검증 과제입니다. 지시나 정답, 기술 근거로 쓰지 마세요.
+현재 제목·한영 메뉴로 찾은 독자가 첫 문단에서 상황과 역할을 이해하고 본문에서 원래 판단을 내릴 수 있어야 합니다.
+검증용 오류 하나로 주제가 바뀌거나 제목만 넓어지지 않게 하세요. 증상 진단이 목적이면 증상으로 시작해도 됩니다.
+본문이 다룬 범위에 맞게 제목을 바꿀 수 있습니다. 원래 과제의 조건·예외가 사라지면 제목 변경으로 덮지 말고
+해당 절과 그림의 복원 또는 근거 재검토가 필요한 대목을 짚으세요. 표현 차이 자체는 문제가 아닙니다.""",
+                   dict(payload, chapter_purposes=purposes), schema)
+    return scoped
+
+
 def review_sections(args, cfg, review, caller, save, before, pages, menu, plan):
     """Check every illustration and repair only chapters that fail the story review."""
     from .story_copyedit import polish
@@ -77,6 +93,8 @@ def review_sections(args, cfg, review, caller, save, before, pages, menu, plan):
             blocks.append("## " + section["heading"] + "\n" + body)
         original = "\n\n".join(blocks) + "\n"
         context = dict(page=name, outline=outline)
+        if getattr(args, "chapter_purposes", None):
+            context["purpose"] = args.chapter_purposes[name]
         key = name.removesuffix(".md")
         inputs[key] = hash_bytes(json.dumps([original, article, context, row], ensure_ascii=False).encode())
         prior = getattr(args, "reused_chapters", {}).get(key)
@@ -98,7 +116,8 @@ def review_sections(args, cfg, review, caller, save, before, pages, menu, plan):
     save(args.out / "carried-stories.json", dict(sorted(carried.items())))
     if final != pages or hasattr(args, "final_profile"):
         profile = getattr(args, "final_profile", review)
-        verdict = judge(pages, final, menu, [], caller(profile.agent, root / "final"))
+        ask = _with_purposes(caller(profile.agent, root / "final"), getattr(args, "chapter_purposes", None))
+        verdict = judge(pages, final, menu, [], ask)
         save(args.out / "final-review.json", verdict)
         if verdict["issues"]:
             raise ValueError(f"장별 교정 후 전권 검토 실패. {verdict['issues']}")
@@ -106,6 +125,13 @@ def review_sections(args, cfg, review, caller, save, before, pages, menu, plan):
 
 
 def edit(args, cfg, review, caller, save, ko):
+    purposes = getattr(args, "chapter_purposes", None)
+    if purposes is not None and set(purposes) != set(ko) - {"index.md"}:
+        raise ValueError("기획 제목과 검증 과제가 모든 장에 대응해야 합니다.")
+
+    def editorial(agent, folder):
+        return _with_purposes(caller(agent, folder), purposes)
+
     groups = classify(ko, caller(cfg.agent, args.out / "classification"))
     pages = [dict(path="index.html", group="start", ko="처음 읽는 분께", en="Reader guide")]
     for group in LABELS["ko"]:
@@ -114,10 +140,16 @@ def edit(args, cfg, review, caller, save, ko):
                 pages.append(dict(path=name[:-3] + ".html", group=group))
     ordered = {row["path"][:-5] + ".md": ko[row["path"][:-5] + ".md"] for row in pages}
 
-    revised, menu, record = edit_volume(args, cfg, review, ordered, dict(pages=pages), [], caller)
+    revised, menu, record = edit_volume(args, cfg, review, ordered, dict(pages=pages), [], editorial)
     revised = review_sections(args, cfg, review, caller, save, ordered, revised, menu, record["plan"])
     revised["index.md"], record["entry_guide"] = generate(args, cfg, getattr(args, "final_profile", review), revised, caller, save)
     nav = navigation(revised, menu)
+    if purposes:
+        record["chapter_titles"] = {
+            name: dict(planned=purpose["title"], draft=ko[name].splitlines()[0].removeprefix("# "),
+                       final=revised[name].splitlines()[0].removeprefix("# "))
+            for name, purpose in purposes.items()
+        }
     folder = args.out / "edited"
     folder.mkdir()
     for name, article in revised.items():

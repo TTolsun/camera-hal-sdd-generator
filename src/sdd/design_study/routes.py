@@ -2,6 +2,8 @@
 import json
 
 from ..cli_schema import validate_original
+from ..editorial import guidance
+from .concept_titles import concept
 from .analysis import _record
 from .retention import NUMBER, TEXT, array
 
@@ -45,13 +47,18 @@ symbols에는 그 파일에서 찾을 함수명, 멤버, 오류 코드 등 구�
 공통 구현과 개별 구현은 각각 확인하고 이름으로만 연결하지 마세요. 주간 변경이 있으면 반드시 조사하세요.
 weekly.sources에 현재 소스가 있으면 각 과제가 실제로 답할 수 있는지 먼저 대조하세요.
 선언만 있는 인터페이스는 반환 형식과 호출 방식 등 확인 가능한 계약과 한계만 질문하세요.
-독립된 예시를 하나의 실행 흐름으로 연결하거나 없는 동작과 실패 조건을 가정하지 마세요."""
+독립된 예시를 하나의 실행 흐름으로 연결하거나 없는 동작과 실패 조건을 가정하지 마세요.
+각 장은 title만 보고도 다루는 일이나 책임을 찾을 수 있어야 합니다. task는 그 범위를 검증하는 내부 과제입니다.
+진단이 주제일 때만 특정 증상을 중심에 놓으세요. picks에는 대표 경로와 반례를 각각 확인할 근거를 포함하세요.""" + guidance("기획")
     for attempt in range(3):
         if len(json.dumps(payload, ensure_ascii=False)) + len(system) > budget:
             raise ValueError("설계 질문과 경로 색인이 입력 한도를 초과했습니다. 제외 경로를 조정하세요.")
         plan = ask(system, payload, PLAN)
         try:
             check(plan, goals, paths)
+            seen = set()
+            for row in plan["chapters"]:
+                concept(row["title"], seen)
             return plan
         except ValueError as exc:
             if attempt == 2:
