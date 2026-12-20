@@ -16,7 +16,7 @@ def style_rules(readme_text: str) -> str:
     return "개발자 가이드 집필 규칙:\n" + "\n".join(rules) if rules else readme_text.strip()
 
 def compose_system_prompt(cfg: Config, *, structured: bool = False) -> str:
-    """prompts/system.md + style/README.md 의 규칙 (+ 원문 두 개, 설정 시). omm-doc-workflow 의 brief.mjs 와 같은 방식."""
+    """Use compact document rules by default. Never import chat persistence instructions."""
     prompt = cfg.prompts_dir / "system.md"
     if structured and (cfg.prompts_dir / "design-system.md").exists():
         prompt = cfg.prompts_dir / "design-system.md"
@@ -25,8 +25,8 @@ def compose_system_prompt(cfg: Config, *, structured: bool = False) -> str:
     if readme.exists():
         parts.append(style_rules(readme.read_text(encoding="utf-8")))
     if cfg.agent.full_style_guides:
-        for name in ("i-have-adhd.md", "fluent-korean.md"):
-            p = cfg.style_dir / name
-            if p.exists():
-                parts.append(_YAML_FRONTMATTER.sub("", p.read_text(encoding="utf-8"), count=1).strip())
+        p = cfg.style_dir / "fluent-korean.md"
+        if p.exists():
+            prose = p.read_text(encoding="utf-8").partition("## 추가 사항")[0]
+            parts.append(_YAML_FRONTMATTER.sub("", prose, count=1).strip())
     return "\n\n---\n\n".join(parts)
