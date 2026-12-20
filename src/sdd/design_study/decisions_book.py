@@ -4,7 +4,7 @@ from copy import copy
 import json
 
 from .analysis import corpus
-from .author import _plain
+from .entry_guide import opening
 from .inventory import inventory
 from .locate import windows
 from .retention import memory
@@ -147,8 +147,7 @@ def produce(args, cfg, review, caller, save, study, prepared):
         for key, row in zip(specs, plan["chapters"], strict=True)
     }
     save(out / "chapter-purposes.json", args.chapter_purposes)
-    opening = "# " + _plain(plan["title"]) + "\n\n" + _plain(plan["premise"]) + "\n"
-    (out / "outline.md").write_text(opening, encoding="utf8")
+    (out / "outline.md").write_text(opening(plan["premise"]), encoding="utf8")
     budget = min(36000, cfg.agent.max_input_chars // 2, review.agent.max_input_chars // 2)
 
     from .reuse import fingerprint, policy, prior_draft, restore, seal

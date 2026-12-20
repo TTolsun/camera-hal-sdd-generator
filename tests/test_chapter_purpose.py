@@ -63,3 +63,20 @@ def test_volume_compares_initial_scope_even_after_reordering():
     with pytest.raises(ValueError, match="모든 장"):
         full_edition.edit(SimpleNamespace(chapter_purposes={"one.md": initial["one.md"]}),
                           None, None, None, None, pages)
+
+
+def test_getting_started_has_one_unnumbered_entry_and_no_chapter_aliases():
+    from sdd.design_study.entry_guide import EN_TITLE, TITLE, opening
+
+    guide = opening("공유 파일을 쓰려면 사용권을 먼저 확인합니다.")
+    assert guide.startswith("# 한눈에 보기\n\n")
+    assert "시작하기" not in guide
+    pages = {"index.md": guide, "chapter-01.md": "# 파일 사용권"}
+    menu = full_edition.classify(pages, lambda *_: {"chapter-01.md": "developer"})
+    assert [k for k, v in menu.items() if v == "start"] == ["index.md"]
+    nav = full_edition.navigation(pages, dict(pages=[
+        dict(path="index.html", group="start", ko=TITLE, en=EN_TITLE),
+        dict(path="chapter-01.html", group="developer", ko="파일 사용권", en="File access")]))
+    assert nav["ko"][0] == ("시작하기", "한눈에 보기", "index.html")
+    with pytest.raises(ValueError):
+        full_edition.classify(pages, lambda *_: {"chapter-01.md": "start"})
