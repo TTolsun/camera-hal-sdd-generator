@@ -56,7 +56,11 @@ file에는 대조한 소스 경로, reason에는 구현과 판단의 관계를 �
                         _object(**{key: _VERDICT for key in answers}))
     feedback = []
     for key, item in evaluations.items():
-        if item["file"] not in sources or not item["reason"].strip():
+        # Preserve exact paths containing commas. For a multi-file judgment,
+        # every individual citation must belong to this source window.
+        value = item["file"]
+        paths = [value] if value in sources else [part.strip() for part in value.split(",")]
+        if any(not path or path not in sources for path in paths) or not item["reason"].strip():
             raise ValueError("판정에 사용한 소스와 이유를 확인하세요.")
         if item["outcome"] == "pass" and not (answers[key]["solved"] and item["resolved"]):
             item["outcome"] = "explanation"

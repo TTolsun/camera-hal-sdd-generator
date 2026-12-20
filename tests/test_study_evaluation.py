@@ -73,3 +73,33 @@ def test_correct_abstention_does_not_solve_a_source_answerable_task(solved, reso
     assert not result["passed"]
     assert result["evaluations"]["task_1"]["outcome"] == "explanation"
     assert result["feedback"]
+
+
+def test_multiple_evidence_paths_preserve_rejection_and_require_every_source():
+    sources = dict(SOURCES, **{"queue.cpp": "send();"})
+    for paths in ("pipe.cpp, queue.cpp", "pipe.cpp, missing.cpp", "pipe.cpp, "):
+        verdict = dict(PASS, outcome="analysis", file=paths, revision="조건 수정")
+        replies = iter([ANSWER, {"task_1": verdict}])
+        if paths.endswith("queue.cpp"):
+            result = evaluate("원고", sources, ["전송 조건"], lambda *_: next(replies))
+            assert not result["passed"] and "조건 수정" in result["feedback"]
+            assert result["evaluations"]["task_1"]["file"] == paths
+        else:
+            with pytest.raises(ValueError, match="소스"):
+                evaluate("원고", sources, ["전송 조건"], lambda *_: next(replies))
+
+
+@pytest.mark.parametrize("workers", [1, 2])
+def test_fatal_chapter_error_stops_queued_calls(workers):
+    from sdd.design_study.decisions_book import write_chapters
+
+    called = []
+
+    def write(key):
+        called.append(key)
+        if key == 0:
+            raise RuntimeError("quota")
+
+    with pytest.raises(RuntimeError, match="quota"):
+        write_chapters(range(7), write, workers)
+    assert 0 in called and set(called) <= set(range(workers))
