@@ -33,8 +33,10 @@ def policy(args, cfg):
     if trials.is_file():
         excluded.update(trials.read_text("utf8").splitlines())
     from ..config import local_override
+    from ..editorial import skill_files
 
     inputs = [digest((cfg.style_dir / "README.md").read_bytes())]
+    inputs.extend(digest(p.read_bytes()) for p in skill_files())
     for profile in (args.config, args.review_config):
         local = local_override(profile)
         inputs.extend((digest(profile.read_bytes()), digest(local.read_bytes()) if local.is_file() else None))

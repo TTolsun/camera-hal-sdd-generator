@@ -21,8 +21,12 @@ description: 한영 설계서의 첫 문단, 본문과 번역을 읽기 쉽게 �
 
 ## 번역
 
-Write for a colleague new to the topic. Name the actor and action. Keep each qualification next to its claim. Preserve identifiers, units, negation, edge cases and uncertainty. Distinguish observations, test expectations and suggested checks. Never invent an explanation to make prose easier.
+Recast Korean word order and sentence structure into natural English for a new colleague. Lead with the action. Make clear which actions a shared verb governs. Keep conditions beside outcomes. Preserve identifiers, units, negation, exceptions and uncertainty. Separate observations from expectations and suggestions.
 
 ## 영문 대조
 
 Check that a newcomer can identify the actor, triggering condition and outcome. Flag lost exceptions, changed scope or certainty, and terms that obscure the next action. Keep stylistic preferences separate from meaning errors.
+
+## 단문
+
+조건과 예외는 결과 곁에 두세요.

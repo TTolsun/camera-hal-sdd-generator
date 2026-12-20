@@ -39,10 +39,12 @@ def test_broken_skill_stops_generation(tmp_path, monkeypatch):
 
 
 def test_writers_share_rules_without_duplicate_injection(tmp_path):
-    (tmp_path / "system.md").write_text("test", "utf8")
+    (tmp_path / "system.md").write_text("test {{sdd_short_prose}}", "utf8")
     cfg = SimpleNamespace(prompts_dir=tmp_path, style_dir=tmp_path, agent=SimpleNamespace(full_style_guides=False))
     general = prompting.compose_system_prompt(cfg)
-    for system in (general, author.SYSTEM, entry_guide._WRITE, origin_story._WRITE, problem_story._WRITE):
+    assert general.startswith("test 판단할 동작") and "부정·수치" in general
+    assert len(general) < 110 and "{{" not in general
+    for system in (author.SYSTEM, entry_guide._WRITE, origin_story._WRITE, problem_story._WRITE):
         assert editorial.revision_prompt("write", system) == system
         for phrase in ("처리 책임", "식별자", "인과 방향", "한 문단에 한 판단"):
             assert phrase in system
@@ -79,3 +81,11 @@ def test_blind_reader_cannot_override_failed_source_review():
         return dict(task_1=dict(resolved=False, outcome="analysis", file="a.cpp",
                                 reason="오류 경로 누락", revision="실패 조건을 복원"))
     assert not evaluation.evaluate("항상 성공", {"a.cpp": "return -1;"}, ["결과"], judge)["passed"]
+
+
+@pytest.mark.parametrize("name", ["system.md", "focused-design-system.md"])
+def test_bundled_templates_use_compact_guidance(name):
+    root = Path(__file__).resolve().parents[1]
+    template = (root / "prompts" / name).read_text("utf8")
+    assert editorial.expand_writing_prompt(template).count(editorial.guidance("단문").strip()) == 1
+    assert editorial.expand_writing_prompt("custom") == "custom"

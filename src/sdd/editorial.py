@@ -11,18 +11,26 @@ if _ROOT.parent.name == "src" and not _SKILLS.is_dir():
     _SKILLS = _ROOT.parent.parent / "skills"
 
 _STAGES = {
-    "camera-sw-story-desk": ("기획", "조사", "집필", "독자", "기술", "설계"),
-    "camera-sw-writing": ("집필", "설계"),
-    "humanizer": ("집필", "기술"),
-    "readable-prose-prompt": ("집필", "독자", "설계", "번역", "영문 대조"),
+    "camera-sw-story-desk": ("기획", "조사", "집필", "독자", "기술", "설계", "단문"),
+    "camera-sw-writing": ("집필", "설계", "단문"),
+    "humanizer": ("집필", "기술", "단문"),
+    "readable-prose-prompt": ("집필", "독자", "설계", "번역", "영문 대조", "단문"),
 }
+
+
+def skill_files():
+    return tuple(_SKILLS / name / "SKILL.md" for name in _STAGES)
+
+
+def expand_writing_prompt(template: str) -> str:
+    """Custom and archived prompts remain exact unless they opt in."""
+    return template.replace("{{sdd_short_prose}}", guidance("단문").strip())
 
 
 @lru_cache(maxsize=1)
 def _sections():
     result = {}
-    for name, stages in _STAGES.items():
-        path = _SKILLS / name / "SKILL.md"
+    for path, stages in zip(skill_files(), _STAGES.values(), strict=True):
         content = path.read_text(encoding="utf-8")
         parts = re.split(r"^## (.+)$", content, flags=re.M)
         if parts[1::2] != list(stages) or not all(s.strip() for s in parts[2::2]):

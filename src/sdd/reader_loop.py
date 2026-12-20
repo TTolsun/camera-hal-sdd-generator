@@ -258,7 +258,8 @@ def run(cfg, section_ids, out, *, seed=None, targets=None, limits=None, agent_fa
                      'style': cfg.style_dir, 'scenarios_file': cfg.scenarios_file}
     document = yaml.safe_load(cfg.sections_file.read_text(encoding='utf-8'))
     sections = copy.deepcopy(original)
-    inputs = [cfg.sections_file, cfg.facts_path, *cfg.prompts_dir.glob('*.md'), *cfg.style_dir.glob('*.md')]
+    from .editorial import skill_files
+    inputs = [cfg.sections_file, cfg.facts_path, *skill_files(), *cfg.prompts_dir.glob('*.md'), *cfg.style_dir.glob('*.md')]
     inputs += [Path(__file__).with_name(name) for name in (
         'reader_loop.py', 'reader_loop_policy.py', 'repair_reader.py', 'evaluate_reader.py',
         'generated_design.py', 'generated_visuals.py', 'evidence.py', 'answer_contracts.py', 'contract_schema.py')]
