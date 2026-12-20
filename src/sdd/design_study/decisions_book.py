@@ -108,6 +108,19 @@ def chapter_guide(guide, links, changed):
     return dict(guide, wiki=pages, verified=verified) if "verified" in guide else dict(guide, wiki=pages)
 
 
+def write_chapters(specs, write, workers):
+    """Limit queued work so a fatal CLI error cannot drain the entire book."""
+    if workers == 1:
+        return {key: write(key) for key in specs}
+    keys = list(specs)
+    chapters = {}
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        for start in range(0, len(keys), workers):
+            batch = keys[start:start + workers]
+            chapters.update(zip(batch, pool.map(write, batch), strict=True))
+    return chapters
+
+
 def produce(args, cfg, review, caller, save, study, prepared):
     from .continuity import finish
     out = args.out
@@ -181,8 +194,7 @@ def produce(args, cfg, review, caller, save, study, prepared):
             keys[key] = None
         return result
 
-    with ThreadPoolExecutor(max_workers=args.writers or args.jobs) as pool:
-        chapters = dict(zip(specs, pool.map(write, specs)))
+    chapters = write_chapters(specs, write, args.writers or args.jobs)
     save(out / "samples.json", {key: bool(v) for key, v in chapters.items()})
     if not all(chapters.values()):
         return 1
