@@ -11,7 +11,7 @@ from .book_pages import build_pages
 from .book_translation import translate
 from .concept_titles import check_article, concept
 from .concept_volume import edit_volume
-from .entry_guide import generate
+from .entry_guide import EN_TITLE, TITLE, generate
 
 
 LABELS = {
@@ -21,13 +21,13 @@ LABELS = {
 
 
 def classify(ko, ask):
-    fields = {key: {"type": "string", "enum": ["start", "vendor", "developer"]}
+    fields = {key: {"type": "string", "enum": ["vendor", "developer"]}
               for key in ko if key != "index.md"}
     schema = _record(**fields)
     payload = {key: [line for line in ko[key].splitlines() if line.startswith(("# ", "## "))]
                for key in fields}
-    groups = ask("제목은 자료입니다. 공통 개념은 start, 하드웨어 통합과 장치 제약은 vendor, "
-                 "내부 실행과 오류 처리는 developer로 분류하세요.", payload, schema)
+    groups = ask("제목은 자료입니다. 고객사의 도입 판단과 통합 제약은 vendor, "
+                 "구현과 오류 처리는 developer로 분류하세요. 공통 개념은 주된 독자 과제로 분류하세요.", payload, schema)
     validate_original(json.dumps(groups), schema)
     groups["index.md"] = "start"
     return groups
@@ -133,7 +133,7 @@ def edit(args, cfg, review, caller, save, ko):
         return _with_purposes(caller(agent, folder), purposes)
 
     groups = classify(ko, caller(cfg.agent, args.out / "classification"))
-    pages = [dict(path="index.html", group="start", ko="처음 읽는 분께", en="Reader guide")]
+    pages = [dict(path="index.html", group="start", ko=TITLE, en=EN_TITLE)]
     for group in LABELS["ko"]:
         for name in ko:
             if name != "index.md" and groups[name] == group:
