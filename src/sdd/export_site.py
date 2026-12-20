@@ -12,7 +12,7 @@ import re
 import shutil
 from html.parser import HTMLParser
 from pathlib import Path, PurePosixPath
-from urllib.parse import quote, urlsplit
+from urllib.parse import quote
 
 
 from . import glossary

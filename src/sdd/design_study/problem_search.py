@@ -2,9 +2,8 @@
 from collections import defaultdict
 from pathlib import PurePosixPath
 import re
-import subprocess
 
-from .analysis import read_blobs, _CODE
+from .analysis import git_reader, read_blobs, _CODE
 from .design_docs import _DESIGN, _EXTENSIONS, _REASONS, _tokens
 from .evidence_filter import skip_path, skip_text
 from .followup import _unread
@@ -88,8 +87,7 @@ def _windows(name, role, text, seen, terms, words, width):
 
 def scan(repo, commit, exclude, terms, *, budget=40000, prior=None, anchor=None):
     """Return only new windows. Ranges are half-open character offsets in the original blobs."""
-    if (not isinstance(commit, str) or not re.fullmatch(r"[0-9a-f]{40}(?:[0-9a-f]{24})?", commit)
-            or type(budget) is not int or budget < 0):
+    if type(budget) is not int or budget < 0:
         raise ValueError("Expected a full commit hash and nonnegative character budget")
     if not isinstance(terms, list) or not terms or any(not isinstance(t, str) or not t.strip() for t in terms):
         raise ValueError("Expected nonempty search terms")
@@ -98,12 +96,7 @@ def scan(repo, commit, exclude, terms, *, budget=40000, prior=None, anchor=None)
         raise ValueError("Prior evidence must refer to the same commit")
     previous = prior.get("seen", prior["ranges"]) if prior else {}
 
-    def git(*args, data=None):
-        return subprocess.run(["git", "--no-replace-objects", "--literal-pathspecs", *args],
-                              cwd=repo, input=data, check=True, capture_output=True).stdout
-
-    if git("cat-file", "-t", commit).strip() != b"commit":
-        raise ValueError("Expected a commit object")
+    git = git_reader(repo, commit)
     keywords = sorted({term.strip().lower() for term in terms})
     words = _tokens(" ".join(keywords))
     skipped = defaultdict(list)

@@ -18,6 +18,23 @@ def _code(path: PurePosixPath) -> bool:
     return path.suffix.lower() in _CODE and _DOC_DIRS.isdisjoint(p.lower() for p in path.parts)
 
 
+def git_reader(root, commit, *, timeout=None):
+    """Validate an immutable commit before any discovery or evidence reads."""
+    if not isinstance(commit, str) or not re.fullmatch(r"[a-f0-9]{40}(?:[a-f0-9]{24})?", commit):
+        raise ValueError("분석할 커밋의 전체 해시(full commit hash)를 지정하세요.")
+
+    def git(*args, data=None):
+        result = subprocess.run(["git", "--no-replace-objects", "--literal-pathspecs", *args],
+                                cwd=root, input=data, capture_output=True, timeout=timeout)
+        if result.returncode:
+            raise ValueError(result.stderr.decode("utf-8", errors="replace"))
+        return result.stdout
+
+    if git("cat-file", "-t", commit).strip() != b"commit":
+        raise ValueError("분석할 객체가 커밋(commit)이 아닙니다.")
+    return git
+
+
 def read_blobs(git, batch):
     """Read object IDs in request order and check the entire Git batch framing."""
     if not batch:
@@ -39,18 +56,7 @@ def corpus(root: Path, commit: str, files: list[str], mode: str, *, windows=None
     """Read regular blobs only. Never follow links or read the working tree."""
     if mode not in ("source", "assisted") or not isinstance(files, list) or not files:
         raise ValueError("source 또는 assisted 모드와 분석할 파일 목록이 필요합니다.")
-    if not isinstance(commit, str) or not re.fullmatch(r"[a-f0-9]{40}(?:[a-f0-9]{24})?", commit):
-        raise ValueError("분석할 커밋의 전체 해시를 지정하세요.")
-
-    def git(*args, data=None):
-        result = subprocess.run(["git", "--no-replace-objects", "--literal-pathspecs", *args],
-                                cwd=root, input=data, capture_output=True)
-        if result.returncode:
-            raise ValueError(result.stderr.decode("utf-8", errors="replace"))
-        return result.stdout
-
-    if git("cat-file", "-t", commit).strip() != b"commit":
-        raise ValueError("분석할 객체가 커밋이 아닙니다.")
+    git = git_reader(root, commit)
     sources = {}
     remaining = _LIMIT
     entries = []

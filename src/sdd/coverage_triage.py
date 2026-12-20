@@ -25,7 +25,6 @@ from .llm import Agent, AgentError
 
 STATE_NAME = "coverage-triage.json"
 DECISIONS = ("out-of-scope", "needs-document", "unsure")
-_KEYS = {"enabled", "pass_gate", "agent", "max_diff_chars"}
 # 판정 모델이 문장 생성 모델과 다른 곳에 있으면 이 변수의 토큰만 보낸다.
 TRIAGE_KEY_ENV = "SDD_TRIAGE_API_KEY"
 

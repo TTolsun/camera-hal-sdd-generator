@@ -14,7 +14,7 @@ import re
 from .state_io import json_digest as digest
 from .evidence import topic_blocks
 from .generated_design import source_passages
-from .llm import AgentError, SCHEMA_KINDS
+from .llm import SCHEMA_KINDS
 from .visuals import definitions, render_values, _id, _text
 
 CITATION_BINDING_POLICY = 'identifier-and-guard-boundaries-v2'

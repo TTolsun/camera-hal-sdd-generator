@@ -1,13 +1,9 @@
 """Cheap publication gates and a source-bound plan before any long CLI call."""
-from pathlib import Path
-import hashlib
-import json
 import re
 
 from .config import load, section_output
 from .generation.selection import section_selected
-from .state_io import save
-from .validation_stage import current, load_json, read_bytes, read_text, staged as input_staged
+from .validation_stage import current, load_json, read_text, staged as input_staged
 from .validation_execution import staged
 from .publication_reports import check_reports
 

@@ -2,11 +2,10 @@
 from collections import defaultdict
 import json
 from pathlib import PurePosixPath
-import subprocess
 
 from ..cli_schema import validate_original
 from . import design_docs, history, problem_search, problems
-from .analysis import _record
+from .analysis import git_reader, _record
 from .concepts import _original
 from .evidence_filter import skip_text
 
@@ -27,10 +26,7 @@ terms에는 계약, 구현, 테스트와 관련 기종을 추가 조사할 구�
 
 def _sample(args, exclude, known, offset):
     """Rotate across directories, selecting at most one window per file."""
-    def git(*cmd, data=None):
-        return subprocess.run(["git", "--no-replace-objects", "--literal-pathspecs", *cmd],
-                              cwd=args.repo, input=data, check=True, capture_output=True).stdout
-
+    git = git_reader(args.repo, args.commit)
     skipped = defaultdict(list)
     groups = defaultdict(list)
     for batch in problem_search._batches(git, args.commit, exclude, skipped):

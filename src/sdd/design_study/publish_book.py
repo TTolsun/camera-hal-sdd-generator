@@ -2,7 +2,6 @@
 import argparse
 from dataclasses import replace
 from html import escape
-import json
 from pathlib import Path
 import posixpath
 import shutil

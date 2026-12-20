@@ -2,9 +2,8 @@
 from collections import defaultdict
 from pathlib import PurePosixPath
 import re
-import subprocess
 
-from .analysis import read_blobs, _DOCS, _LIMIT
+from .analysis import git_reader, read_blobs, _DOCS, _LIMIT
 from .evidence_filter import skip_path, skip_text
 
 
@@ -54,17 +53,10 @@ def _rank(name, text, terms, stems):
 
 def discover(repo, commit, paths, terms, exclude, budget, *, survey=False):
     """Return exact snippets and half-open Unicode offsets into the pinned UTF-8 blobs."""
-    if not re.fullmatch(r"[0-9a-f]{40}(?:[0-9a-f]{24})?", commit):
-        raise ValueError("Expected a full commit hash")
     if type(budget) is not int or budget < 0:
         raise ValueError("Invalid design document budget")
 
-    def git(*args, data=None):
-        return subprocess.run(["git", "--no-replace-objects", *args], cwd=repo, input=data,
-                              check=True, capture_output=True).stdout
-
-    if git("cat-file", "-t", commit).strip() != b"commit":
-        raise ValueError("Expected a commit object")
+    git = git_reader(repo, commit)
     keywords = _tokens(" ".join(terms))
     stems = _tokens(" ".join(PurePosixPath(path).stem for path in paths))
     skipped = defaultdict(list)

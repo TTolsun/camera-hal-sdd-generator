@@ -1,9 +1,8 @@
 """Find historically documented decisions without reading unpinned refs or worktrees."""
 from pathlib import PurePosixPath
 import re
-import subprocess
 
-from .analysis import _code
+from .analysis import git_reader, _code
 from .design_docs import _EXTENSIONS
 from .evidence_filter import skip_path, skip_text
 
@@ -42,15 +41,7 @@ def discover(repo, commit, paths, terms, exclude, budget, *, previous=()):
             or type(budget) is not int or budget < 0):
         raise ValueError("Expected a full revision and a nonnegative character budget")
 
-    def git(*args):
-        result = subprocess.run(["git", "--no-replace-objects", "--literal-pathspecs", *args],
-                                cwd=repo, capture_output=True, timeout=90)
-        if result.returncode:
-            raise ValueError(result.stderr.decode("utf-8", "replace"))
-        return result.stdout
-
-    if git("cat-file", "-t", commit).strip() != b"commit":
-        raise ValueError("Expected a commit")
+    git = git_reader(repo, commit, timeout=90)
     shallow = git("rev-parse", "--is-shallow-repository").strip() == b"true"
     eligible, skipped = [], {}
     for name in paths:

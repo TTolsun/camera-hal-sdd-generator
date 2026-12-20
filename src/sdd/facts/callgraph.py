@@ -23,7 +23,7 @@ from ..config import Config
 from ..matching import package_of
 from .clang_support import (CLASS_KINDS, FUNCTION_KINDS, METHOD_KINDS, SourceScope,
                             cursor_location, parse_args, qualified_name)
-from .model import ClassInfo, KnowledgeModel, Location, Message, PackageInfo, Relation, Scenario, relpath
+from .model import KnowledgeModel, Location, Message, PackageInfo, Relation, Scenario, relpath
 
 _MAX_MESSAGES = 120
 
