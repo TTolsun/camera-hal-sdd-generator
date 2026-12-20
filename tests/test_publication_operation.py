@@ -240,9 +240,9 @@ def test_uncommitted_running_package_code_is_pinned(tmp_cfg, sample_model):
     """Mutate a private installed package copy, never the shared test source."""
     from sdd import publication_operation
     isolated = tmp_cfg.root/'private'
-    from sdd.editorial import skill_files
+    from sdd.editorial import _SKILLS, skill_files
     for skill in skill_files():
-        dest = isolated/'sdd'/'reading_skills'/skill.parent.name
+        dest = isolated/'sdd'/'reading_skills'/skill.parent.relative_to(_SKILLS)
         dest.mkdir(parents=True)
         shutil.copyfile(skill, dest/skill.name)
     shutil.copytree(Path(publication_operation.__file__).parent, isolated/'sdd', dirs_exist_ok=True,

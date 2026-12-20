@@ -62,13 +62,23 @@ def test_policy_tracks_review_inputs_but_not_operator_commands(tmp_path, monkeyp
     for file in inputs:
         file.write_text("original")
     from sdd import editorial
-    skill = root / "guide.md"
-    skill.write_text("first", encoding="utf8")
-    monkeypatch.setattr(editorial, "skill_files", lambda: (skill,))
+    import shutil
+    guides = tmp_path / "skills"
+    shutil.copytree(editorial._SKILLS, guides)
+    monkeypatch.setattr(editorial, "_SKILLS", guides)
     before = reuse.policy(args, cfg)
-    skill.write_text("second", encoding="utf8")
+    skill, cases = editorial._bundle("technical-writing")
+    original = cases.read_text("utf8")
+    cases.write_text("More examples\n" + original, "utf8")
+    skill.write_text(skill.read_text("utf8").replace("description: ", "description: revised "), "utf8")
+    assert reuse.policy(args, cfg) == before
+    cases.write_text(original.replace("\n> ", "\n> 수정 ", 1), "utf8")
     assert reuse.policy(args, cfg) != before
-    skill.write_text("first", encoding="utf8")
+    cases.write_text(original, "utf8")
+    inputs_with_rules = skill.read_text("utf8")
+    skill.write_text(inputs_with_rules + "검토 지침 추가", "utf8")
+    assert reuse.policy(args, cfg) != before
+    skill.write_text(inputs_with_rules, "utf8")
     (root / "trials.txt").write_text("evaluate.py\n")
     (root / "evaluate.py").write_text("# trial")
     (root / "cli.py").write_text("# operator change")
