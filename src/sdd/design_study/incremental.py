@@ -8,7 +8,7 @@ from jsonschema import validate
 from .review_checkpoint import decoded_response
 from . import locked_figures as graph
 from .author import _TEXT, _object, _array, _NUMBER, markdown
-from .revision_review import digest, invoke, read, save, final_review
+from .revision_review import digest, finish_round, invoke, read, review, save
 
 _SMALL = deepcopy(graph._GRAPH)
 _SMALL["properties"]["nodes"].update(minItems=2, maxItems=7)
@@ -200,13 +200,8 @@ paragraphs는 한 문단마다 하나의 판단입니다. 사례에서 조건이
 
 
 
-def assess(args, folder, article, sources, tasks, draft):
-    from .evaluation import evaluate
-
-    def judge(system, data, schema):
-        if "sources" not in data:
-            role = f"reader-{tasks.index(data['task'])+1}"
-            return invoke(args.reader, folder, role)(system, data, schema)
+def assess(args, folder, article, sources, tasks):
+    def grade(system, data, schema):
         targets = _object(section=_NUMBER, change_graph={"type": "boolean"}, reason=_TEXT)
         extended = _object(verdict=schema, repairs=_array(targets), suggestions=_array(_TEXT))
         result = invoke(args.technical, folder, "technical")(
@@ -220,9 +215,7 @@ suggestions에만 기록하세요. 사실 오류, 원리나 예외 누락, 잘�
         validate(result, extended)
         return result["verdict"]
 
-    result = evaluate(article, sources, tasks, judge)
-    save(folder / "evaluation.json", result)
-    return result
+    return review(article, sources, tasks, args, folder, grade=grade)
 
 
 def selection(draft, repairs):
@@ -254,11 +247,8 @@ def revise(args, inputs, sources, draft, knowledge, previous):
                                          carried=[key for key in lock["plan"] if key not in proposed]))
         draft, paragraphs, article = author(args, folder, draft, sources, knowledge, tasks,
                                              lock, selected, feedback, paragraphs)
-        result = assess(args, folder, article, sources, tasks, draft)
-        passed = result["passed"] and final_review(args, folder, article, tasks)["passed"]
-        save(folder / "status.json", dict(passed=passed, article_sha=digest(article)))
-        if name == "fix" or result["passed"] or any(
-                x["outcome"] == "analysis" for x in result["evaluations"].values()):
+        result = assess(args, folder, article, sources, tasks)
+        if not finish_round(args, folder, article, tasks, result) or name == "fix":
             break
         selected, diagrams = selection(draft, read(folder / "technical/response.json")["repairs"])
         feedback = selected

@@ -1,11 +1,10 @@
 """Find complementary evidence windows for one design question in a fixed Git tree."""
 from collections import defaultdict
-from io import BytesIO
 from pathlib import PurePosixPath
 import re
 import subprocess
 
-from .analysis import _CODE
+from .analysis import read_blobs, _CODE
 from .design_docs import _DESIGN, _EXTENSIONS, _REASONS, _tokens
 from .evidence_filter import skip_path, skip_text
 from .followup import _unread
@@ -60,14 +59,7 @@ def _batches(git, commit, exclude, skipped):
 
 
 def _blobs(git, batch):
-    payload = b"".join(row[1] + b"\n" for row in batch)
-    stream = BytesIO(git("cat-file", "--batch", data=payload))
-    for name, oid, size, role in batch:
-        if stream.readline().split() != [oid, b"blob", str(size).encode()]:
-            raise ValueError(f"Unexpected Git object for {name}")
-        raw = stream.read(size)
-        if stream.read(1) != b"\n":
-            raise ValueError(f"Incomplete Git object for {name}")
+    for (name, _, _, role), raw in zip(batch, read_blobs(git, batch), strict=True):
         yield name, role, raw
 
 

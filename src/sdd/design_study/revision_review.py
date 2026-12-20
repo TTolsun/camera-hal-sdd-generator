@@ -52,9 +52,11 @@ def invoke(config, out, role):
     return call
 
 
-def review(article, sources, tasks, args, out):
+def review(article, sources, tasks, args, out, *, grade=None):
     def judge(system, data, schema):
         technical = "sources" in data
+        if technical and grade:
+            return grade(system, data, schema)
         profile = args.technical if technical else args.reader
         role = "technical" if technical else f"reader-{tasks.index(data['task']) + 1}"
         return invoke(profile, out, role)(system, data, schema)
@@ -83,3 +85,11 @@ def final_review(args, out, article, tasks):
         raise ValueError("최종 판정과 근거 불일치")
     save(out / "design.json", verdict)
     return verdict
+
+
+def finish_round(args, folder, article, tasks, result):
+    """Decide once whether the same source can support another correction."""
+    passed = result["passed"] and final_review(args, folder, article, tasks)["passed"]
+    save(folder / "status.json", dict(passed=passed, article_sha=digest(article)))
+    return not result["passed"] and all(
+        item["outcome"] != "analysis" for item in result["evaluations"].values())

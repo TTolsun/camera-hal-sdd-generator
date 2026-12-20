@@ -14,9 +14,7 @@ def seed(repo, commit, prior, windows):
     if inputs["source_commit"] != commit or inputs["mode"] != "source":
         raise ValueError("원고와 소스 버전 불일치")
     bounds = read(windows)
-    files = {p: corpus(repo, commit, [p], "source")[p] for p in bounds}
-    sources = {p: "\n…\n".join(files[p][a:b] for a, b in spans)
-               for p, spans in bounds.items()}
+    sources = corpus(repo, commit, list(bounds), "source", windows=bounds)
     if {p: digest(v) for p, v in sources.items()} != inputs["sha256"]:
         raise ValueError("소스 발췌 지문 불일치")
     draft = read(prior / "draft.json")
