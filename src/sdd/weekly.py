@@ -36,7 +36,7 @@ def wiki_files(directory):
 
 
 def changes(base, config, previous):
-    pages = wiki_files(base / config["wiki"])
+    pages = {} if config["wiki"] is None else wiki_files(base / config["wiki"])
     hashes = {k: hashlib.sha256(v.encode()).hexdigest() for k, v in pages.items()}
     before = previous.get("wiki", {})
     touched = sorted(k for k in hashes.keys() | before.keys() if hashes.get(k) != before.get(k))
@@ -54,6 +54,10 @@ def changes(base, config, previous):
         git(path, "check-ref-format", ref)
         tip = git(path, "rev-parse", "--verify", ref + "^{commit}")
         prior = previous.get("pins", {}).get(name)
+        pins[name], sources[name] = tip, path
+        if prior == tip:
+            logs[name] = dict(role=settings["role"], before=tip, after=tip, commits=[], paths=[])
+            continue
         if prior:
             if not re.fullmatch("[0-9a-f]{40,64}", prior):
                 raise ValueError("기준 커밋이 유효하지 않습니다.")
@@ -67,7 +71,6 @@ def changes(base, config, previous):
             # Include both sides of renames and merge-resolution-only edits.
             diff = git(path, "diff", "--no-renames", "--name-only", "-z", prior, tip)
             logs[name]["paths"] = sorted(set(logs[name]["paths"]).union(filter(None, diff.split("\0"))))
-        pins[name], sources[name] = tip, path
     return dict(pins=pins, wiki=hashes), pages, touched, sources, logs
 
 
@@ -177,28 +180,56 @@ def wiki_impact(touched, refs, previous_refs, coverage):
     return paths
 
 
-def update(path):
-    from .design_study.__main__ import run
-    from .config import load
-    config = yaml.safe_load(path.read_text(encoding="utf8"))
+def _settings(path):
+    raw = path.read_bytes()
+    config = yaml.safe_load(raw)
     base = path.parent
     root = base / config["output"]
-    for directory in [config["wiki"], *(item["path"] for item in config["repositories"].values())]:
-        if root.resolve().is_relative_to((base / directory).resolve()):
-            raise ValueError("출력은 소스와 Wiki 밖에 두세요.")
-    with locked(root / "weekly.lock"):
+    directories = [item["path"] for item in config["repositories"].values()]
+    if config["wiki"] is not None:
+        if not isinstance(config["wiki"], str) or not config["wiki"].strip():
+            raise ValueError("Wiki 경로 또는 명시적인 null을 지정하세요.")
+        directories.append(config["wiki"])
+    if any(root.resolve().is_relative_to((base / d).resolve()) for d in directories):
+        raise ValueError("출력은 소스와 Wiki 밖에 두세요.")
+    if type(config.get("incremental", False)) is not bool:
+        raise ValueError("incremental에는 true 또는 false가 필요합니다.")
+    jobs = config.get("jobs", 2)
+    if type(jobs) is not int or not 1 <= jobs <= 4:
+        raise ValueError("jobs must be 1..4")
+    return config, root, hashlib.sha256(raw).hexdigest()
+
+
+def update(path, *, check=False):
+    from contextlib import nullcontext
+    from .design_study.__main__ import run, validate_profiles
+    from .config import load
+
+    config, root, settings = _settings(path)
+    base = path.parent
+    writer, reviewer = base / config["writer"], base / config["reviewer"]
+    incremental = config.get("incremental", False)
+    with nullcontext() if check else locked(root / "weekly.lock"):
         state = root / "current.json"
         previous = json.loads(state.read_bytes()) if state.exists() else {}
         current, pages, touched, repos, logs = changes(base, config, previous)
-        current["settings"] = hashlib.sha256(path.read_bytes()).hexdigest()
-        incremental = config.get("incremental", False)
-        if type(incremental) is not bool:
-            raise ValueError("incremental에는 true 또는 false가 필요합니다.")
+        current["settings"] = settings
+        profile = load(writer, require_explicit_cli=True)
         if incremental:
             from .design_study.reuse import policy
-            profiles = SimpleNamespace(config=base / config["writer"], review_config=base / config["reviewer"])
-            current["policy"] = policy(profiles, load(profiles.config, require_explicit_cli=True))
-        if previous and all(previous.get(k) == v for k, v in current.items()):
+            profiles = SimpleNamespace(config=writer, review_config=reviewer)
+            current["policy"] = policy(profiles, profile)
+        unchanged = bool(previous) and all(previous.get(k) == v for k, v in current.items())
+        if check:
+            validate_profiles(writer, reviewer, profile, load(reviewer, require_explicit_cli=True))
+            refs = verify_references(pages, repos, current["pins"])
+            print(json.dumps(dict(unchanged=unchanged, wiki_pages=len(pages),
+                                  changed_pages=len(touched), references=len(refs),
+                                  repositories={k: dict(role=v["role"], revision=v["after"],
+                                                        changed_paths=len(v["paths"]))
+                                                for k, v in logs.items()}), ensure_ascii=False))
+            return 0
+        if unchanged:
             print("No Wiki or repository changes")
             return 0
         job = root / (datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ-") + uuid.uuid4().hex[:8])
@@ -206,9 +237,6 @@ def update(path):
         print(job, flush=True)
         save(job / "history.json", logs)
         save(job / "inputs.json", current)
-        writer = base / config["writer"]
-        reviewer = base / config["reviewer"]
-        profile = load(writer, require_explicit_cli=True)
         guide, coverage = context(pages, touched, logs, profile.agent.max_input_chars // 4)
         refs = verify_references(pages, repos, current["pins"])
         save(job / "wiki-references.json", refs)
@@ -220,8 +248,6 @@ def update(path):
         repo = job / "sources.git"
         commit = snapshot(repo, current["pins"], repos)
         jobs = config.get("jobs", 2)
-        if type(jobs) is not int or not 1 <= jobs <= 4:
-            raise ValueError("jobs must be 1..4")
         args = SimpleNamespace(config=writer, review_config=reviewer, repo=repo, commit=commit,
                                mode="source", full=True, compact=True, discover=True, architecture=False,
                                jobs=jobs, writers=jobs, out=job / "book", rounds=4, bilingual=True,
@@ -256,7 +282,9 @@ def update(path):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("config", type=Path)
-    parser.add_argument("--print-cron", action="store_true")
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--print-cron", action="store_true")
+    modes.add_argument("--check", action="store_true", help="Inspect pinned inputs without writing or calling a model")
     args = parser.parse_args()
     path = args.config.resolve()
     if args.print_cron:
@@ -268,7 +296,7 @@ def main():
         cfg = SimpleNamespace(automation=SimpleNamespace(schedule=schedule))
         print(cron(cfg, path).replace(" * * * ", f" * * {weekday} ", 1), end="")
         return 0
-    return update(path)
+    return update(path, check=args.check)
 
 
 if __name__ == "__main__":

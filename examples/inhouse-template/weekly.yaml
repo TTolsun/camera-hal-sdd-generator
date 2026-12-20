@@ -1,5 +1,5 @@
 # Paths relative to this file. Point wiki at the compiled pages, not raw imports.
-wiki: ../../llm-wiki/wiki
+wiki: ../../llm-wiki/wiki  # Use null explicitly only when the project has no Wiki.
 output: ../../private-weekly-runs
 writer: sdd.yaml
 reviewer: sdd.review.yaml

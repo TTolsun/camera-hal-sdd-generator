@@ -164,3 +164,37 @@ def test_wiki_lineage_uses_pinned_blobs_and_repository_names(tmp_path):
     refs = weekly.verify_references(pages, roots, tips)
     assert refs[pages["a.md"]]["changed_since"] == ["port [1].cc"]
     assert refs[pages["b.md"]]["changed_since"] == []
+
+
+def test_source_only_preflight_and_unchanged_repositories(tmp_path, monkeypatch, capsys):
+    root = tmp_path / "board"
+    root.mkdir()
+    weekly.git(root, "init", "-q", "-b", "develop")
+    (root / "IPort.aidl").write_text("interface IPort {}")
+    commit(root)
+    path = tmp_path / "weekly.yaml"
+    settings = dict(repositories={"board": dict(path="board", role="interface")}, wiki=None,
+                    writer="write", reviewer="review", output="private")
+    path.write_text(yaml.safe_dump(settings))
+    monkeypatch.setattr("sdd.config.load", lambda *a, **kw: SimpleNamespace(agent=SimpleNamespace(kind="cli")))
+    assert weekly.update(path, check=True) == 0
+    result = json.loads(capsys.readouterr().out)
+    assert not result["unchanged"] and result["wiki_pages"] == 0
+    assert result["repositories"]["board"]["role"] == "interface"
+    assert not (tmp_path / "private").exists()
+    state, *_ = weekly.changes(tmp_path, settings, {})
+    git = weekly.git
+    commands = []
+
+    def traced(root, cmd, *args):
+        commands.append(cmd)
+        return git(root, cmd, *args)
+
+    monkeypatch.setattr(weekly, "git", traced)
+    _, _, _, _, logs = weekly.changes(tmp_path, settings, state)
+    assert logs["board"]["paths"] == logs["board"]["commits"] == []
+    assert not {"diff", "log", "merge-base"}.intersection(commands)
+    settings["wiki"] = "missing"
+    path.write_text(yaml.safe_dump(settings))
+    with pytest.raises(FileNotFoundError):
+        weekly.update(path, check=True)
