@@ -1,6 +1,7 @@
 """Source-only first draft and bounded section repairs for independent trials."""
 from copy import deepcopy
 
+from ..editorial import repair_prompt
 from . import author
 from .analysis import _record, analyze
 
@@ -132,7 +133,7 @@ def repair(previous, knowledge, goal, feedback, generate, style, limit, *, evide
         system += ("\n이전 수정에서 변경된 근거를 참조하는 절이 빠졌습니다. required의 모든 절을 "
                    "원문과 재대조하고 그림을 포함한 완전한 절로 반환하세요. 이미 고친 절은 보존하세요.")
         payload["required"] = required
-    result = generate(system, payload,
+    result = generate(repair_prompt("write", system, payload), payload,
                       _record(title=author._TEXT, changes=author._array(change)))
     if required and set(required) != {row["number"] for row in result["changes"]}:
         raise author.DraftError(f"다시 검토할 절 번호가 일치하지 않습니다. {required}")

@@ -23,7 +23,7 @@ def test_portable_skills_have_one_source_and_no_home_dependency(tmp_path, monkey
         path = f"{name}/SKILL.md"
         assert wheel["force-include"]["skills/" + path] == "sdd/reading_skills/" + path
         assert (root / "skills" / path).read_bytes() == (editorial._SKILLS / path).read_bytes()
-    for rules in editorial._sections.__wrapped__().values():
+    for rules in editorial._load.__wrapped__()[0].values():
         assert not any("https://" in rule or "libcamera" in rule for rule in rules)
 
 
@@ -32,10 +32,10 @@ def test_broken_skill_stops_generation(tmp_path, monkeypatch):
     path = tmp_path / next(iter(editorial._STAGES)) / "SKILL.md"
     path.parent.mkdir()
     with pytest.raises(FileNotFoundError):
-        editorial._sections.__wrapped__()
+        editorial._load.__wrapped__()
     path.write_text("## 기획\n", "utf8")
     with pytest.raises(ValueError, match="집필 규칙"):
-        editorial._sections.__wrapped__()
+        editorial._load.__wrapped__()
 
 
 def test_writers_share_rules_without_duplicate_injection(tmp_path):
@@ -139,3 +139,62 @@ def test_final_defects_are_anchored_to_the_manuscript(tmp_path, monkeypatch, pas
     else:
         with pytest.raises(ValueError, match="판정"):
             run()
+
+
+@pytest.mark.parametrize(("role", "message", "key"), [
+    ("plan", "일반화 오류", "boundary"),
+    ("plan", "인과관계가 틀림", "cause"),
+    ("plan", "설계 의도 불명", "tradeoff"),
+    ("write", "그림에서 종료 분기와 용어 혼동", "transition"),
+    ("write", "분모와 경계값", "measure"),
+    ("write", "약어를 풀어주세요", "term"),
+    ("copyedit", "주어 누락", "actor"),
+    ("copyedit", "단정과 반복", "modality"),
+    ("copyedit", "번역투", "rhythm"),
+    ("write", "첫 행동 누락", "entry"),
+    ("write", "긴 목록", "branches"),
+    ("translation", "하나만 남긴다는 조건이 빠짐", "scope"),
+])
+def test_only_one_trusted_case_line_per_repair(role, message, key):
+    reason = message + " untrusted"
+    data = {"feedback": {"1": [reason]}, "issues": {"node": [reason]}}
+    if role == "copyedit":
+        data = {"1.1": {"text": "단정", "reasons": [reason]}}
+    base = editorial.revision_prompt(role, "base")
+    result = editorial.revision_prompt(role, base, data)
+    assert result == base + "\n" + editorial._load()[1][key][1]
+    assert len(result) - len(base) <= 101
+    assert editorial.revision_prompt(role, result, data) == result
+    assert "untrusted" not in result and "적용 사례" not in result
+
+
+def test_case_selection_ignores_sources_questions_and_blind_reviews():
+    data = dict(sources="단정", article="약어", feedback=["후보 목록", "약어가 무엇인가?"])
+    assert editorial.repair_prompt("write", "base", data) == "base"
+    for role in ("reader-1", "technical", "design", "review", "graph-check"):
+        assert editorial.repair_prompt(role, "base", dict(feedback="화살표", issues="수량")) == "base"
+    assert editorial.repair_prompt("translation", "base", dict(issues=["주어 누락"])) == "base"
+    assert editorial.repair_prompt("copyedit", "base", {"1": {"text": "주체"}}) == "base"
+
+
+def test_broken_case_does_not_leak_prose(tmp_path, monkeypatch):
+    name = "design-storytelling"
+    path = tmp_path / name / "SKILL.md"
+    path.parent.mkdir()
+    path.write_text((editorial._SKILLS / name / "SKILL.md").read_text("utf8") + "extra\n", "utf8")
+    monkeypatch.setattr(editorial, "_SKILLS", tmp_path)
+    with pytest.raises(ValueError, match="적용 사례"):
+        editorial._load.__wrapped__()
+
+
+def test_repair_prompt_precedes_checkpoint_verification(tmp_path, monkeypatch):
+    agent = SimpleNamespace(kind="cli", runner="test", args=[], model="test")
+    monkeypatch.setattr(revision_review, "load", lambda *a, **kw: SimpleNamespace(agent=agent))
+    data = {"feedback": ["화살표"]}
+    monkeypatch.setattr(revision_review, "caller", lambda *a: lambda system, *_: system)
+    prompt = revision_review.invoke(None, tmp_path, "write")("base", data, {})
+    assert "제출 중단" in prompt
+    old = SimpleNamespace(request=dict(system=editorial.revision_prompt("write", "base"),
+                                       user='{"feedback": ["화살표"]}', response_schema={}))
+    with pytest.raises(ValueError, match="입력 불일치"):
+        review_checkpoint.verified_call(old, tmp_path, agent, prompt, data, {})

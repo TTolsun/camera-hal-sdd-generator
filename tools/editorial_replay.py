@@ -11,7 +11,7 @@ from sdd.call_records import iter_records
 from sdd.cli_agent import select_prompt
 from sdd.design_study.replay_cost import audit
 from sdd.design_study import compact, evaluation, revision_review
-from sdd.editorial import revision_prompt
+from sdd.editorial import repair_prompt, revision_prompt
 from sdd.prompting import style_rules
 
 
@@ -69,6 +69,7 @@ def report(rows, style):
     if archived["unpaired"]:
         raise ValueError("Incomplete archive")
     projected = {}
+    extra = Counter()
     for (name, row), root in zip(rows.items(), roots, strict=True):
         article = Path(row["article"]).read_text("utf8")
         if hashlib.sha256(article.encode()).hexdigest() != row["sha"]:
@@ -76,6 +77,13 @@ def report(rows, style):
         reviews = []
         for record in iter_records(root):
             payload = json.loads(record.request["user"])
+            role = record.receipt_path.parents[2].name
+            if role == "generation" and isinstance(payload, dict) and "feedback" in payload:
+                role = "write"
+            hint = repair_prompt(role, "", payload)
+            if hint:
+                extra[role] += 1
+                extra["chars"] += len(hint)
             if isinstance(payload, dict) and {"article", "answers", "sources"} <= payload.keys():
                 reviews.append(payload)
         if not reviews:
@@ -87,7 +95,7 @@ def report(rows, style):
     for row in projected.values():
         totals.update(row["chars"])
     totals["all_prompts"] = sum(totals[k] for k in ("reader", "technical", "design", "draft"))
-    return dict(archived=archived, projection=projected, chars=totals)
+    return dict(archived=archived, projection=projected, chars=totals, repair_hint_projection=dict(extra))
 
 
 if __name__ == "__main__":
