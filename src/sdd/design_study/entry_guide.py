@@ -4,7 +4,7 @@ import re
 
 from ..cli_agent import build_prompt
 from ..cli_schema import validate_original
-from ..editorial import guidance
+from ..editorial import guidance, writing_prompt
 from .analysis import _record
 from .author import _EDGE, _figure, _plain
 from .concept_titles import check_article
@@ -104,7 +104,8 @@ def generate(args, cfg, review, pages, caller, save):
     for attempt in range(1, 4):
         folder = root / str(attempt)
         folder.mkdir(parents=True)
-        draft = caller(cfg.agent, folder / "writing")(_WRITE, request, schema)
+        system = writing_prompt(_WRITE, "진입점", request.get("feedback"))
+        draft = caller(cfg.agent, folder / "writing")(system, request, schema)
         save(folder / "draft.json", draft)
         try:
             validate_original(json.dumps(draft), schema)

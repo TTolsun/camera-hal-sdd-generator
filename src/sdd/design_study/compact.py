@@ -1,7 +1,7 @@
 """Source-only first draft and bounded section repairs for independent trials."""
 from copy import deepcopy
 
-from ..editorial import repair_prompt
+from ..editorial import repair_prompt, writing_prompt
 from . import author
 from .analysis import _record, analyze
 
@@ -44,7 +44,8 @@ def first_draft(inputs, goal, generate, style, limit, *, positional=False):
             # A fixed tuple cannot acquire speculative extra keys. Keep the
             # archived wire response intact and validate both representations.
             prompt, wire, props = positional_schema(prompt, original)
-        result = generate(prompt, dict(sources=inputs, goal=payload["goal"], max_nodes=limit), wire)
+        request = dict(sources=inputs, goal=payload["goal"], max_nodes=limit)
+        result = generate(writing_prompt(prompt, goal), request, wire)
         if positional:
             import json
             from ..cli_schema import validate_original

@@ -3,7 +3,7 @@ import json
 import re
 
 from ..cli_schema import validate_original
-from ..editorial import guidance
+from ..editorial import guidance, writing_prompt
 from ..mermaid_text import review_hint
 from .analysis import _record
 from .author import _EDGE, _figure, _plain
@@ -104,7 +104,7 @@ def render(draft, records, limit):
 
 def write(problem, records, context, limit, ask, feedback=None):
     data = dict(problem=problem, records=records, context=context, max_nodes=limit, feedback=feedback)
-    draft = ask(_WRITE, data, _schema(records, limit))
+    draft = ask(writing_prompt(_WRITE, problem.get("question"), feedback), data, _schema(records, limit))
     render(draft, records, limit)
     return draft
 

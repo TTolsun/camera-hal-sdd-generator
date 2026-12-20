@@ -31,7 +31,7 @@ def expand_writing_prompt(template: str) -> str:
     return template.replace("{{sdd_short_prose}}", guidance("단문").strip())
 
 
-# Only the final quote in each reference case can enter a system prompt.
+# Only the two marked lines (example and rule) are executable.
 _CASES = {
     "design-storytelling": {
         "impact": r"선택 필드|이전 호출|버전 호환|기본값 변경",
@@ -84,10 +84,14 @@ def _read_rules():
         if sorted(cases[1::2]) != sorted(_CASES[name]) or re.search(r"^## ", examples, re.M):
             raise ValueError(f"적용 사례의 이름과 개수를 확인하세요. {reference}")
         for key, body in zip(cases[1::2], cases[2::2], strict=True):
-            prose, marker, line = body.strip().partition("\n> ")
-            if not marker or not prose.strip() or not line.strip() or "\n" in line or len(line) > 100:
-                raise ValueError(f"적용 사례의 본문과 한 줄 지침을 확인하세요. {reference} {key}")
-            hints[key] = (re.compile(_CASES[name][key], re.I), line)
+            parts = body.strip().split("\n> ")
+            if len(parts) != 3 or not parts[0].strip():
+                raise ValueError(f"적용 사례의 본문과 예시, 지침을 확인하세요. {reference} {key}")
+            _, example, line = parts
+            if ("\n" in example + line or not line.strip() or len(line) > 100 or len(example) > 72
+                    or example.count(" → ") != 1 or not all(x.strip() for x in example.split(" → "))):
+                raise ValueError(f"적용 사례의 전후 예시와 지침을 확인하세요. {reference} {key}")
+            hints[key] = (re.compile(_CASES[name][key], re.I), line, example)
     return result, hints
 
 
@@ -97,7 +101,7 @@ _load = lru_cache(maxsize=1)(_read_rules)
 def policy_inputs():
     """Fingerprint executable rules, not reference prose, descriptions or attribution."""
     stages, hints = _read_rules()
-    return stages, {key: line for key, (_, line) in hints.items()}
+    return stages, {key: (line, example) for key, (_, line, example) in hints.items()}
 
 
 def _sections():
@@ -128,6 +132,8 @@ def repair_keys(role, data):
         feedback = [row.get("reasons") for row in data.values() if isinstance(row, dict)]
     else:
         feedback = data.get("issues" if role == "translation" else "feedback")
+        if role == "write" and not feedback:
+            feedback = data.get("edits")
     hints = _load()[1]
     found = {}
     for message in _messages(feedback):
@@ -148,12 +154,65 @@ def repair_keys(role, data):
     return tuple(k for i, k in enumerate(ordered[:2]) if i == 0 or not found[k][0])
 
 
+# Only an explicit writing goal can select a first-draft example. Never search
+# the source bundle, prior manuscript, Wiki or a blind reader's answer.
+_TOPICS = {
+    "race": r"경합|재진입|동시성|등록 해제|\brace condition\b",
+    "tradeoff": r"설계 (?:이유|선택)|대안|먼저 끝|순서 보장|trade.?off",
+    "impact": r"하위 호환|버전 호환|선택 필드|optional field",
+    "transition": r"소유권|반납|회수|재사용|보유|자원 수명|버퍼 반환|취소|ownership|cancell?ation",
+    "boundary": r"공급자|지원 범위|후보 선택|협상|구현별|크기 조정|compatibility",
+    "measure": r"비율|분모|측정|실패율|처리량|경계값|throughput",
+    "branches": r"실패|오류|재시도|타임아웃|timeout|retry|failure",
+    "navigation": r"아키텍처|도입|구조|architecture",
+    "entry": r"첫 실행|시작하기|진입점|getting started",
+}
+
+
+def _example(key):
+    label = "Fictional example only. " if key == "scope" else "표현 예시(가상, 사실 인용 금지) "
+    return label + _load()[1][key][2]
+
+
+def writing_prompt(system, goal, feedback=None):
+    if feedback:
+        return repair_prompt("write", system, {"feedback": feedback})
+    if isinstance(goal, str) and goal.strip():
+        goal = goal.strip().splitlines()[0]
+        for key, pattern in _TOPICS.items():
+            if re.search(pattern, goal, re.I):
+                example = _example(key)
+                if example not in system:
+                    return system + "\n" + example
+                break
+    return system
+
+
 def repair_prompt(role, system, data):
-    """Append trusted advice only. No reviewer text enters the system prompt."""
-    for key in repair_keys(role, data):
+    """Keep the two most relevant rules and illustrate only the first."""
+    keys = repair_keys(role, data)
+    for key in keys:
         line = _load()[1][key][1]
         if line not in system:
             system += "\n" + line
+    if keys and role in ("write", "copyedit", "translation"):
+        example = _example(keys[0])
+        if example not in system:
+            system += "\n" + example
+    return system
+
+
+def fit_example(system, payload, schema, profile, *, full=False):
+    """Drop only a known optional suffix, before receipt checks and CLI dispatch."""
+    limit = getattr(profile, "max_input_chars", None)
+    base, sep, last = system.rpartition("\n")
+    if limit and sep and " → " in last and last in (_example(k) for k in _load()[1]):
+        import json
+        from .cli_agent import build_prompt, select_prompt
+        user = json.dumps(payload, ensure_ascii=False)
+        wire = build_prompt(system, user, schema) if full else select_prompt(system, user, schema)[0]
+        if len(wire) > limit:
+            return base
     return system
 
 

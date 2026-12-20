@@ -5,7 +5,7 @@ import re
 from ..state_io import json_digest
 from ..cli_agent import build_prompt
 from ..cli_schema import validate_original
-from ..editorial import guidance
+from ..editorial import fit_example, guidance, policy_inputs, writing_prompt
 from ..prompting import style_rules
 from .analysis import _record
 from .author import _figure, _plain, _EDGE
@@ -161,7 +161,8 @@ def compose(cfg, review, path, scope, article, sources, records, evidence, calle
     data = _material(article, scope, sources, records, evidence, limit)
     system = _WRITE + "\n" + style_rules((cfg.style_dir / "README.md").read_text(encoding="utf-8"))
     schema = _schema(article, data["claims"], limit)
-    key = _hash([data, sources, records, system, schema, _REVIEW, vars(cfg.agent), vars(review.agent)])
+    key = _hash([data, sources, records, system, policy_inputs()[1], schema, _REVIEW,
+                 vars(cfg.agent), vars(review.agent)])
     output = path / "story.json"
     if output.exists() and read(output)["key"] == key:
         return load_story(path, article, limit)
@@ -177,7 +178,9 @@ def compose(cfg, review, path, scope, article, sources, records, evidence, calle
         payload = dict(**data, feedback=feedback)
         if previous:
             payload["previous"] = previous
-        draft = _call(caller, cfg.agent, folder / "generation", system, payload, schema)
+        prompt = writing_prompt(system, "설계 선택", feedback)
+        prompt = fit_example(prompt, payload, schema, cfg.agent, full=True)
+        draft = _call(caller, cfg.agent, folder / "generation", prompt, payload, schema)
         save(folder / "draft.json", draft)
         if len(draft.get("nodes", [])) > limit:
             raise ValueError("설계 그림의 노드 한도를 넘습니다.")
