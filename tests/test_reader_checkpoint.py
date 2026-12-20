@@ -43,3 +43,17 @@ def test_preview_tasks():
     old = json.loads((files / "reader-baseline.json").read_bytes())["results"]
     assert old.keys() == json.loads((files / "reader-questions.json").read_bytes()).keys()
     assert Counter(v["grade"] for v in old.values()) == dict(full=13, partial=7, wrong=1, pending=1)
+
+
+
+def test_policy_window():
+    from sdd.design_study.locate import windows
+    text = ("constexpr int Limit = 7;\n" + "...\n" * 500 +
+            "capacity = std::min(Limit, count);\n" + "...\n" * 500 +
+            "void configure() { use(capacity); }\n" + "...\n" * 500)
+    parts, bounds, report = windows({"x": text}, {"x": ["configure"]}, 3000)
+    assert len(parts["x"]) <= 3000
+    for term in ("Limit = 7", "std::min", "configure"):
+        assert term in parts["x"]
+    assert parts["x"] == "\n…\n".join(text[a:b] for a, b in bounds["x"])
+    assert report["x"]["boundaries"]
