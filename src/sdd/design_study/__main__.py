@@ -8,7 +8,7 @@ from ..config import load, validate_profiles
 from ..prompting import style_rules
 from .analysis import analyze, corpus
 from .author import DraftError, markdown, write
-from .evaluation import evaluate, validate_tasks
+from .evaluation import cited_paths, evaluate, validate_tasks
 from .study_io import caller, save
 
 
@@ -228,7 +228,8 @@ def _next_action(action, researched, evaluations, sources, inputs, knowledge, dr
     if action == "analyze":
         patch = not researched and fits([inputs, knowledge, draft, goal, feedback], capacity - 8000)
         return ("patch" if patch else "analyze"), {}
-    evidence = {v["file"]: sources[v["file"]] for v in evaluations.values() if v["outcome"] != "pass"}
+    evidence = {path: sources[path] for v in evaluations.values() if v["outcome"] != "pass"
+                for path in cited_paths(v["file"], sources)}
     if fits([draft, knowledge, evidence, feedback, goal], capacity * 4 // 5):
         return "repair", evidence
     return "analyze", {}
