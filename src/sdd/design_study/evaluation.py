@@ -43,7 +43,8 @@ def evaluate(article: str, sources: dict[str, str], tasks: list[str], ask, *,
     answers = {}
     for i, task in enumerate(tasks, 1):
         reader = _call(ask, """과제에서 지정하거나 과제에 어울리는 독자 역할을 맡으세요.
-원고만 읽고 과제에 답하세요. 어떤 대목에서 어떻게 판단했는지, 어디서 막혔는지 basis에 쓰세요.
+과제에 맞춰 고객사가 판단할 도입 조건이나 신입이 처음 확인할 동작을 짚으세요.
+함수 이름과 호출 순서만 반복해도 되는 과제로 축소하지 마세요. 원고만 읽고 과제에 답하세요. 어떤 대목에서 어떻게 판단했는지, 어디서 막혔는지 basis에 쓰세요.
 원고만으로 알 수 없는 부분은 추측하지 마세요. 핵심 질문에 구체적으로 답했을 때만 solved를 true로
 표시하세요. 한계 자체를 묻는 과제 외에는 정보 부족을 지적하는 것만으로 해결되지 않습니다.""",
                        {"article": article, "task": task}, _ANSWER)
