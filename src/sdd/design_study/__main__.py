@@ -60,6 +60,23 @@ def run(args):
             return status
         return int(not all(results))
     spec = json.loads(args.study.read_text(encoding="utf-8"))
+    if getattr(args, "checkpoint", None):
+        from .checkpoint import seed
+        from .decisions_book import evidence
+        from ..matching import match_any
+        validate_tasks(spec["tasks"])
+        if any(match_any(p, cfg.exclude) for p in spec["files"]):
+            raise ValueError("Excluded checkpoint source")
+        report = json.loads(args.checkpoint.read_bytes())
+        args.require_change = report["chapters"][args.study.stem]["pending"]
+        revision = seed(args.study.parent, report,
+                        args.study.stem, args.commit, cfg.visuals.max_nodes)
+        budget = min(36000, cfg.agent.max_input_chars // 2, review.agent.max_input_chars // 2)
+        prepared, locations = evidence(args, spec, budget)
+        args.source_revision = True
+        result = study(args, cfg, review, spec, revision=revision, prepared=prepared)
+        save(args.out / "locations.json", dict(search=locations, ranges=prepared[2]))
+        return 0 if result else 1
     return 0 if study(args, cfg, review, spec) else 1
 
 
@@ -142,6 +159,8 @@ def study(args, cfg, review, spec, *, brief=None, prepared=None, revision=None):
     rejected_articles = set()
     if compact and revision and getattr(args, "source_revision", False):
         needs_analysis = patch_analysis = True
+        if getattr(args, "require_change", False):
+            rejected_articles.add(markdown(draft, max_nodes=limit))
     elif compact and revision:
         rejected_articles.add(markdown(draft, max_nodes=limit))
     for index in range(1, args.rounds + 1):
@@ -350,6 +369,7 @@ def main():
     parser.add_argument("--rounds", type=int, choices=range(1, 7))
     parser.add_argument("--decisions", action="store_true", help="Plan by reader decision")
     parser.add_argument("--prior", type=Path, help="Directory of previous chapter Markdown")
+    parser.add_argument("--checkpoint", type=Path, help="Offline inventory for --compact --study")
     parser.add_argument("--dependencies", type=Path, help="Pinned compiler dependency JSON")
     args = parser.parse_args()
     if args.decisions and not args.full:
@@ -364,6 +384,8 @@ def main():
         if not args.discover or args.samples:
             parser.error("--full requires --discover without --samples")
         args.compact = True
+    if args.checkpoint and not (args.study and args.compact and not args.decisions):
+        parser.error("--checkpoint requires --compact --study")
     if args.samples and not args.discover:
         parser.error("--samples requires --discover")
     if args.compact and (args.book or args.architecture or args.mode != "source"):

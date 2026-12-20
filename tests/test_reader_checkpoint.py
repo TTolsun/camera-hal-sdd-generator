@@ -13,8 +13,11 @@ def checkpoint(root):
     (d / "article.md").write_bytes(b"article")
     for key, data in dict(draft=dict(sections=[]), knowledge={}, evaluation=dict(passed=True)).items():
         (d / (key + ".json")).write_text(json.dumps(data))
+    failure = b'{"passed":false,"feedback":"check ownership"}'
+    (root / "failed").mkdir()
+    (root / "failed/evaluation.json").write_bytes(failure)
     return dict(source="abc", base="v1", verified=dict(a=dict(folder="a", sha256=digest(b"article"))),
-                cross_checks=dict(a=dict(passed=False)))
+                cross_checks=dict(a=dict(passed=False, path="failed", files={"evaluation.json": digest(failure)})))
 
 
 def test_inventory(tmp_path):
@@ -57,3 +60,16 @@ def test_policy_window():
         assert term in parts["x"]
     assert parts["x"] == "\n…\n".join(text[a:b] for a, b in bounds["x"])
     assert report["x"]["boundaries"]
+
+
+
+def test_seed_rechecks_inputs(tmp_path):
+    from sdd.design_study.checkpoint import seed
+    state = checkpoint(tmp_path)
+    report = inventory(tmp_path, state)
+    assert report["chapters"]["a"]["feedback"] == "check ownership"
+    with pytest.raises(ValueError, match="inputs changed"):
+        seed(tmp_path, report, "a", "def", 12)
+    (tmp_path / "a/knowledge.json").write_bytes(b"null")
+    with pytest.raises(ValueError, match="content changed"):
+        seed(tmp_path, report, "a", "abc", 12)

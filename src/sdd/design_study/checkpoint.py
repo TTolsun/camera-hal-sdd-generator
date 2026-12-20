@@ -36,12 +36,41 @@ def inventory(root, state):
             raise ValueError(f"{key}: failed chapter")
         draft = json.loads(artifacts["draft.json"])
         knowledge = json.loads(artifacts["knowledge.json"])
-        rows[key] = dict(folder=folder.relative_to(root).as_posix(), hashes=hashes,
+        feedback = ""
+        if check and not revised:
+            failed = inside(check["path"]) / "evaluation.json"
+            raw = failed.read_bytes()
+            if digest(raw) != check["files"]["evaluation.json"] or json.loads(raw)["passed"] is not False:
+                raise ValueError(f"{key}: invalid pending evaluation")
+            feedback = json.loads(raw)["feedback"]
+        rows[key] = dict(feedback=feedback, spec=digest((root / (key + ".json")).read_bytes()), folder=folder.relative_to(root).as_posix(), hashes=hashes,
                          sections=len(draft["sections"]), evidence=section_index(draft, knowledge),
                          pending=bool(check and not revised))
     return dict(source=state["source"], base=state["base"], count=len(rows),
                 sections=sum(r["sections"] for r in rows.values()),
                 pending=[k for k, v in rows.items() if v["pending"]], chapters=rows)
+
+
+def seed(root, report, key, commit, limit):
+    """Restore writing inputs only. Never skip analysis or either independent test."""
+    from .author import checked, markdown
+    row = report["chapters"][key]
+    folder = (root / row["folder"]).resolve()
+    folder.relative_to(root.resolve())
+    spec = (root / (key + ".json")).read_bytes()
+    if (commit != report["source"] or digest(spec) != row["spec"]
+            or json.loads(spec)["source_commit"] != commit):
+        raise ValueError("Checkpoint inputs changed")
+    raw = {name: (folder / name).read_bytes() for name in
+           ("article.md", "draft.json", "knowledge.json", "evaluation.json")}
+    if {k: digest(v) for k, v in raw.items()} != row["hashes"]:
+        raise ValueError("Checkpoint content changed")
+    draft, knowledge = (json.loads(raw[k + ".json"]) for k in ("draft", "knowledge"))
+    checked(draft, knowledge, limit)
+    if markdown(draft, max_nodes=limit) != raw["article.md"].decode():
+        raise ValueError("Draft and article differ")
+    note = "기존 글의 근거와 독자 판단을 다시 확인하고 필요한 절만 수정하세요."
+    return draft, knowledge, note + row["feedback"]
 
 
 if __name__ == "__main__":
