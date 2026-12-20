@@ -3,7 +3,6 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 from functools import wraps
 import os
-from pathlib import Path
 import time
 
 from .state_io import save

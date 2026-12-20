@@ -17,7 +17,6 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
-import yaml
 
 from .config import Config
 from .validation_stage import load_yaml
@@ -29,7 +28,6 @@ SHOWN = 4
 # 코드가 아닌 본문에서 약어로 보는 단어. 대문자로 시작하고 대문자·숫자만 이어진다(HAL, ISP, NV12).
 # 경계는 영숫자만 본다. 한국어 조사나 하이픈이 붙은 "IPA는", "LSC-보정" 도 약어로 찾고,
 # 클래스 이름(IPAManager)과 식별자·경로의 일부(V4L2_CID, .YAML, Mali-C55)는 뺀다.
-ASCII_WORD = "A-Za-z0-9_"
 BEFORE = r"(?<![A-Za-z0-9_.])(?<![A-Za-z0-9]-)"
 AFTER = r"(?![A-Za-z0-9_]|-[A-Za-z0-9])"
 ACRONYM = re.compile(rf"{BEFORE}[A-Z][A-Z0-9]+{AFTER}")

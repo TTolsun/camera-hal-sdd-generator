@@ -15,7 +15,6 @@ from urllib.parse import quote, urlsplit
 
 from .mermaid_text import wrapped_html_label
 
-import yaml
 
 from .config import section_output
 from .source_links import source_link_template

@@ -10,7 +10,6 @@ import json
 from pathlib import Path
 import re
 
-import yaml
 
 from .call_records import canonical_request_hash
 from .config import section_output, DEFAULT_CONTRACT_BATCH_SIZE

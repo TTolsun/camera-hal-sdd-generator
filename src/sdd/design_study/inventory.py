@@ -4,10 +4,9 @@ from collections import defaultdict
 from pathlib import Path, PurePosixPath
 import posixpath
 import re
-import subprocess
 
 from ..matching import match_any
-from .analysis import read_blobs, _LIMIT, _code
+from .analysis import git_reader, read_blobs, _LIMIT, _code
 
 
 _INCLUDE = re.compile(r'^[ \t]*#[ \t]*include[ \t]*(?:"([^"\n]+)"|<([^>\n]+)>)', re.M)
@@ -40,18 +39,7 @@ def _includes(files):
 
 def inventory(root: Path, commit: str, exclude: list[str], *, relations=None) -> dict:
     """Count each tracked entry exactly once, including every skipped input."""
-    if not isinstance(commit, str) or not re.fullmatch(r"[a-f0-9]{40}(?:[a-f0-9]{24})?", commit):
-        raise ValueError("분석할 커밋의 전체 해시를 지정하세요.")
-
-    def git(*args, data=None):
-        result = subprocess.run(["git", "--no-replace-objects", *args], cwd=root,
-                                input=data, capture_output=True)
-        if result.returncode:
-            raise ValueError(result.stderr.decode("utf-8", errors="replace"))
-        return result.stdout
-
-    if git("cat-file", "-t", commit).strip() != b"commit":
-        raise ValueError("분석할 객체가 커밋이 아닙니다.")
+    git = git_reader(root, commit)
     files, skipped_paths = {}, defaultdict(list)
 
     def read_batch(batch):

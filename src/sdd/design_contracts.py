@@ -6,7 +6,6 @@ certify the interpretation or replace runtime validation and human approval.
 from __future__ import annotations
 
 import hashlib
-import re
 
 from .evidence import contract_text, topic_blocks
 from .facts.model import KnowledgeModel

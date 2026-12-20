@@ -13,7 +13,6 @@ from decimal import Decimal
 from datetime import date
 from pathlib import PurePosixPath
 
-import yaml
 from jsonschema import Draft202012Validator
 
 from .reader_scope import TEXT, obj
