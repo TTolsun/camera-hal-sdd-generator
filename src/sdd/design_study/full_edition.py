@@ -131,6 +131,12 @@ def publish(args, cfg, review, caller, save, chapters):
     out = args.out
     opening = (out / "outline.md").read_text(encoding="utf8").split("\n## ", 1)[0]
     ko = {"index.md": opening, **{key + ".md": v[1] for key, v in chapters.items()}}
+    from .reader_edit import prepare
+    notes = {}
+    for name in chapters:
+        page = name + ".md"
+        ko[page], notes[page] = prepare(ko[page])
+    save(out / "reader-notes.json", notes)
     ko, nav = edit(args, cfg, review, caller, save, ko)
 
     if not args.bilingual:

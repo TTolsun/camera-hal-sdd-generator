@@ -73,3 +73,16 @@ def test_seed_rechecks_inputs(tmp_path):
     (tmp_path / "a/knowledge.json").write_bytes(b"null")
     with pytest.raises(ValueError, match="content changed"):
         seed(tmp_path, report, "a", "abc", 12)
+
+
+
+def test_reader_copy_preserves_figures_and_claims():
+    from sdd.design_study.reader_edit import prepare
+    text = ("고객이 여러 출력을 요청하면 장치 한도가 먼저 적용됩니다. " * 18).strip()
+    fig = "\n\n```mermaid\n" + text + "\n```\n"
+    raw = "## 지원 범위\n\nDevice::start()와 Device::stop()\n\n" + text + fig
+    revised, notes = prepare(raw)
+    assert revised != raw and revised.endswith(fig)
+    assert revised.split() == raw.split()
+    assert prepare(revised)[0] == revised
+    assert len(notes["지원 범위"]) == 2
