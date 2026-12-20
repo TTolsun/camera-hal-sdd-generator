@@ -6,6 +6,7 @@ import hashlib
 import json
 import subprocess
 
+from .state_io import json_digest as digest
 from .evidence import select_span
 
 CHECKS = ('subject', 'conditions', 'modality', 'returns', 'ordering', 'coverage')
@@ -53,10 +54,6 @@ Ask about one condition/responsibility per subquestion and cover the whole origi
 question collectively. Do not return an answer as a subquestion. Existing sources
 and the full parent answer contract remain unchanged and are checked on assembly.
 Use an empty subquestions list when splitting is unnecessary or can_split is false.'''
-
-
-def digest(value):
-    return hashlib.sha256(json.dumps(value, ensure_ascii=False, sort_keys=True).encode()).hexdigest()
 
 
 def units(sections, selected):

@@ -3,6 +3,7 @@ import re
 
 from jsonschema import Draft202012Validator
 
+from .analysis import _record as _object
 from ..mermaid_text import wrapped_html_label
 from ..visuals import wrap_label
 
@@ -28,10 +29,6 @@ plan에 독자의 출발점, 풀어 볼 의문과 개념을 배울 순서를 정
 두 배열을 모두 비우고 그 사유를 쓰세요. 절당 max_nodes개까지, 전체 글에서 적어도 한 그림을 만드세요.
 본문에 파일명, 줄 번호, 근거 번호나 검토 과정을 넣지 마세요. 각 필드는 줄바꿈 없는 평문으로 쓰세요."""
 SYSTEM = WRITING_RULES + "\n검토 의견이 있다면 지식의 범위 안에서 지적된 오해를 바로잡아 완성된 글 전체를 반환하세요."
-
-
-def _object(**fields):
-    return {"type": "object", "properties": fields, "required": list(fields), "additionalProperties": False}
 
 
 def _array(item):

@@ -2,12 +2,8 @@
 
 from jsonschema import Draft202012Validator
 
+from .analysis import _record as _object
 from ..mermaid_text import review_hint
-
-
-def _object(**fields):
-    return {"type": "object", "properties": fields, "required": list(fields),
-            "additionalProperties": False}
 
 
 _TEXT = {"type": "string"}

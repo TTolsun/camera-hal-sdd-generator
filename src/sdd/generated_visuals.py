@@ -11,6 +11,7 @@ import json
 from pathlib import Path
 import re
 
+from .state_io import json_digest as digest
 from .evidence import topic_blocks
 from .generated_design import source_passages
 from .llm import AgentError, SCHEMA_KINDS
@@ -54,10 +55,6 @@ Return EVERY bound node and use its exact ID in edges. You still propose all lab
 and connections from the evidence, never invent a relationship to connect nodes.'''
 POLICY += '\nDoxygen return-value passages retain the function header through the relevant status; cite that status passage, including its duties and may/must qualifications.'
 POLICY += '\nEvery label is a single line without Markdown bullets or line breaks. The renderer wraps labels automatically. label is Korean explanatory text (code identifiers stay unchanged); label_en is its English translation.'
-
-
-def digest(value):
-    return hashlib.sha256(json.dumps(value, ensure_ascii=False, sort_keys=True).encode()).hexdigest()
 
 
 def conditions(passages, *, include_while=False):
