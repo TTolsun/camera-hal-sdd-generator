@@ -137,3 +137,50 @@ def test_translation_needs_review_rationale(tmp_path, monkeypatch):
     with pytest.raises(ValidationError, match="rationale"):
         inc.translate_delta("# 대기\n\n기다립니다.\n", tmp_path, None, None)
     assert not (tmp_path / "article.md").exists()
+
+
+def test_unchanged_files_in_another_order_cannot_rebind_evidence(case, tmp_path):
+    sources, plan, draft = case
+    prior = inc.graph.freeze(tmp_path, "c", sources, draft, plan)
+    reordered = dict(reversed(list(sources.items())))
+    assert reordered == sources
+    with pytest.raises(ValueError, match="발췌 순서"):
+        inc.audit(SimpleNamespace(commit="c"), tmp_path / "fix", draft, reordered, {}, [], prior)
+
+
+def test_unchanged_figure_must_match_the_reviewed_input(case, tmp_path):
+    sources, plan, draft = case
+    prior = inc.graph.freeze(tmp_path, "c", sources, draft, plan)
+    draft["sections"][1]["edges"][0]["label"] = "준비 실패"
+    with pytest.raises(ValueError, match="교정 입력"):
+        inc.audit(SimpleNamespace(commit="c"), tmp_path / "fix", draft, sources, {}, [], prior)
+
+
+def test_replay_checks_original_instruction_and_text(case, tmp_path, monkeypatch):
+    import json
+
+    sources, plan, draft = case
+    knowledge = {"findings": [{}]}
+    inc.graph.freeze(tmp_path, "c", sources, draft, plan)
+    rows = {}
+    for key, row in plan.items():
+        section = draft["sections"][int(key) - 1]
+        rows[key] = {k: section[k] for k in ("heading", "lead", "explanation")}
+        rows[key].update(instruction=row["instruction"],
+                         figure=inc.graph.project(row["graph"], inc.graph.numbered(sources)[1]))
+    paragraphs = {k: [v["explanation"]] for k, v in rows.items()}
+    raw = {k: dict(lead=v["lead"], paragraphs=paragraphs[k]) for k, v in rows.items()}
+    record = SimpleNamespace(request={"user": json.dumps({"sections": rows})}, raw=json.dumps(raw))
+    monkeypatch.setattr("sdd.call_records.iter_records", lambda path: [record])
+    inc.save(tmp_path / "delta.json", dict(prose=list(rows), figures=list(rows), carried=[]))
+    inc.save(tmp_path / "knowledge.json", knowledge)
+    inc.save(tmp_path / "paragraphs.json", paragraphs)
+    inc.save(tmp_path / "draft.json", draft)
+    (tmp_path / "article.md").write_text(inc.render(draft, paragraphs), encoding="utf8")
+    assert inc.verify_delta(tmp_path, "c", sources, draft, knowledge) == draft
+    for key in ("instruction", "explanation"):
+        changed = deepcopy(rows)
+        changed["1"][key] = "다른 요청"
+        record.request["user"] = json.dumps({"sections": changed})
+        with pytest.raises(ValueError, match="불일치"):
+            inc.verify_delta(tmp_path, "c", sources, draft, knowledge)

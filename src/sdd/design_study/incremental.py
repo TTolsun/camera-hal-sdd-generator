@@ -75,6 +75,12 @@ def audit(args, folder, draft, sources, proposed, feedback, prior=None):
     if prior is not None and (prior["source"] != {p: digest(t) for p, t in sources.items()}
                               or prior["commit"] != args.commit):
         raise ValueError("이전 그림의 소스 불일치")
+    if prior is not None:
+        graph.verified_lines(prior, sources)
+        for key, row in prior["plan"].items():
+            figure = graph.project(row["graph"], lines)
+            if any(draft["sections"][int(key)-1][k] != v for k, v in figure.items()):
+                raise ValueError("기존 그림과 교정 입력 불일치")
     result = {} if prior is None else deepcopy(prior["plan"])
     if proposed:
         context, allowed = evidence(sources, proposed)
@@ -313,11 +319,7 @@ def verify_delta(directory, commit, sources, original, knowledge):
     from ..call_records import iter_records
 
     lock = read(directory / "figures.json")
-    _, lines = graph.numbered(sources)
-    evidence_map = {str(n): list(lines[n]) for row in lock["plan"].values()
-                    for edge in row["graph"]["edges"] for n in edge["lines"]}
-    if lock["evidence"] != evidence_map:
-        raise ValueError("그림 인용 지문 불일치")
+    lines = graph.verified_lines(lock, sources)
     record, = iter_records(directory / "write")
     rows = json.loads(record.request["user"])["sections"]
     changes = decoded_response(record)
@@ -339,6 +341,10 @@ def verify_delta(directory, commit, sources, original, knowledge):
         if key in delta["carried"] and any(section[k] != v for k, v in figure.items()):
             raise ValueError("유지할 그림 변경")
         if key in changes:
+            if any(rows[key].get(k) != section[k] for k in ("heading", "lead", "explanation")):
+                raise ValueError("집필 요청과 기존 절 불일치")
+            if rows[key].get("instruction") != lock["plan"][key]["instruction"]:
+                raise ValueError("집필 지시 불일치")
             if rows[key]["figure"] != figure:
                 raise ValueError("집필 중 그림 변경")
             prose[key] = dict(lead=changes[key]["lead"].strip(),
