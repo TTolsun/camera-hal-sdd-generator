@@ -31,6 +31,11 @@ def validate_tasks(tasks):
         raise ValueError("서로 다른 독자 과제가 필요합니다.")
 
 
+def cited_paths(value, sources):
+    """Prefer a literal source key, including filenames containing commas."""
+    return [value] if value in sources else [part.strip() for part in value.split(",")]
+
+
 def evaluate(article: str, sources: dict[str, str], tasks: list[str], ask, *,
              reference: str = "") -> dict:
     """Run each task in a fresh reader call. Never feed the benchmark back to drafting."""
@@ -56,10 +61,7 @@ file에는 대조한 소스 경로, reason에는 구현과 판단의 관계를 �
                         _object(**{key: _VERDICT for key in answers}))
     feedback = []
     for key, item in evaluations.items():
-        # Preserve exact paths containing commas. For a multi-file judgment,
-        # every individual citation must belong to this source window.
-        value = item["file"]
-        paths = [value] if value in sources else [part.strip() for part in value.split(",")]
+        paths = cited_paths(item["file"], sources)
         if any(not path or path not in sources for path in paths) or not item["reason"].strip():
             raise ValueError("판정에 사용한 소스와 이유를 확인하세요.")
         if item["outcome"] == "pass" and not (answers[key]["solved"] and item["resolved"]):

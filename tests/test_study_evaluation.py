@@ -103,3 +103,14 @@ def test_fatal_chapter_error_stops_queued_calls(workers):
     with pytest.raises(RuntimeError, match="quota"):
         write_chapters(range(7), write, workers)
     assert 0 in called and set(called) <= set(range(workers))
+
+
+def test_repair_receives_all_cited_windows_including_literal_comma_path():
+    from sdd.design_study.__main__ import _next_action
+
+    sources = {"pipe.cpp": "a", "queue.cpp": "b", "a,b.cpp": "c", "other": "d"}
+    verdicts = {"one": dict(PASS, outcome="visual", file="pipe.cpp, queue.cpp"),
+                "two": dict(PASS, outcome="analysis", file="a,b.cpp"), "ok": dict(PASS, file="other")}
+    action, evidence = _next_action("repair", False, verdicts, sources, {}, {}, {}, "", "", "", 10000)
+    assert action == "repair"
+    assert evidence == {"pipe.cpp": "a", "queue.cpp": "b", "a,b.cpp": "c"}
