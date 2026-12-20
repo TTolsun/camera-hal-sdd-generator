@@ -23,3 +23,23 @@ def test_inventory(tmp_path):
     (tmp_path / "a/article.md").write_bytes(b"other")
     with pytest.raises(ValueError, match="changed manuscript"):
         inventory(tmp_path, state)
+
+
+
+def test_retention():
+    from sdd.design_study.regression import retention
+    old = dict(sizing=dict(grade="wrong"), start=dict(grade="full"), stop=dict(grade="pending"))
+    new = dict(sizing=dict(grade="full"), start=dict(grade="partial"), stop=dict(grade="full"))
+    assert retention(old, new) == dict(regressed=["start"], improved=["stop"],
+                                       source_review=["sizing"], unresolved=["sizing", "start"])
+    with pytest.raises(ValueError):
+        retention(old, {})
+
+
+def test_preview_tasks():
+    from pathlib import Path
+    from collections import Counter
+    files = Path(__file__).resolve().parents[1] / "examples/libcamera/validation"
+    old = json.loads((files / "reader-baseline.json").read_bytes())["results"]
+    assert old.keys() == json.loads((files / "reader-questions.json").read_bytes()).keys()
+    assert Counter(v["grade"] for v in old.values()) == dict(full=13, partial=7, wrong=1, pending=1)
