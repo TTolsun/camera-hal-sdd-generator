@@ -8,9 +8,12 @@ import re
 import stat
 import sys
 
-BUILD = {"Android.mk", "Android.bp", "CMakeLists.txt", "meson.build",
-         "Makefile", "compile_commands.json"}
-CODE = {".c", ".cc", ".cpp", ".cxx", ".h", ".hpp", ".hh", ".hxx"}
+if __package__:
+    from .change_kind import CXX_SUFFIXES, is_build_file
+else:  # Direct invocation with python -S before dependencies are installed.
+    from change_kind import CXX_SUFFIXES, is_build_file
+
+CODE = CXX_SUFFIXES | {".aidl"}
 SKIP = {".git", ".repo", "out", "build", ".venv", "node_modules"}
 
 
@@ -33,7 +36,7 @@ def inventory(root):
                 if name in dirs:
                     dirs.remove(name)
             elif stat.S_ISREG(info.st_mode):
-                if name in BUILD:
+                if name == "compile_commands.json" or is_build_file(name):
                     builds.append(rel)
                 elif path.suffix.lower() in CODE:
                     paths.append(rel)

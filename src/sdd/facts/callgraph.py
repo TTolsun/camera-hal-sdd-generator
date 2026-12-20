@@ -148,7 +148,7 @@ def _classify_call(node: cindex.Cursor, ref: cindex.Cursor | None, loc: Location
 def _deferred_targets(node: cindex.Cursor, scope: SourceScope, callee_usr: str) -> list[cindex.Cursor]:
     """호출 인자로 넘어간 메서드·함수 선언을 모은다.
 
-    `invokeMethod(&PipelineHandler::queueRequest, ...)` 나 `connect(&Class::slot)` 처럼 메서드를
+    `invokeMethod(&Worker::submit, ...)` 나 `connect(&Class::slot)` 처럼 메서드를
     값으로 넘기면, 그 메서드는 이 호출 자리에서 실행되지 않는다. 실행 시점과 스레드는 큐나 신호
     구현이 정하므로 정적 추적으로는 순서를 알 수 없다. 대상 이름은 알 수 있으므로 경계로 기록한다.
     중첩된 호출 표현식은 바깥 순회가 따로 보기 때문에 여기서는 들어가지 않는다.
