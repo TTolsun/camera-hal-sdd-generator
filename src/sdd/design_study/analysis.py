@@ -59,7 +59,6 @@ def corpus(root: Path, commit: str, files: list[str], mode: str, *, windows=None
     git = git_reader(root, commit)
     sources = {}
     remaining = _LIMIT
-    entries = []
     seen = set()
     for name in files:
         if not isinstance(name, str) or re.search(r"[\\:\x00-\x1f]", name) or name in seen:
@@ -69,18 +68,22 @@ def corpus(root: Path, commit: str, files: list[str], mode: str, *, windows=None
             _code(path) or (mode == "assisted" and path.suffix.lower() in _DOCS)
         ):
             raise ValueError(f"{mode} 모드에서 허용하지 않는 파일입니다. {name}")
-        entry = git("ls-tree", "-lz", commit, "--", name)
-        metadata, _, found = entry.partition(b"\t")
-        if found != name.encode() + b"\0" or not metadata.startswith((b"100644 blob ", b"100755 blob ")):
-            raise ValueError(f"커밋에서 일반 파일을 찾지 못했습니다. {name}")
-        _, _, oid, size = metadata.split()
-        if int(size) > _LIMIT * 4:
-            raise ValueError(f"분석 입력이 {_LIMIT}자 제한을 넘습니다. {name}")
-        entries.append((name, oid, int(size)))
         seen.add(name)
-    # Bound each subprocess even when rereading portions of many large files.
-    for start in range(0, len(entries), 8):
-        batch = entries[start:start+8]
+    # Git sorts paths by tree order. Evidence line numbers follow caller order.
+    for start in range(0, len(files), 8):
+        names = files[start:start + 8]
+        rows = git("ls-tree", "-lz", commit, "--", *names).split(b"\0")[:-1]
+        indexed = {}
+        for row in rows:
+            meta, raw_name = row.split(b"\t", 1)
+            mode_bits, kind, oid, size = meta.split()
+            if mode_bits in (b"100644", b"100755") and kind == b"blob":
+                indexed[raw_name.decode()] = (oid, int(size))
+        if indexed.keys() != set(names) or len(rows) != len(names):
+            raise ValueError(f"커밋에서 일반 파일을 찾지 못했습니다. {set(names) - indexed.keys()}")
+        batch = [(name, *indexed[name]) for name in names]
+        if any(size > _LIMIT * 4 for _, _, size in batch):
+            raise ValueError(f"분석 입력이 {_LIMIT}자 제한을 넘습니다. {names}")
         for (name, _, _), raw in zip(batch, read_blobs(git, batch), strict=True):
             text = raw.decode("utf-8")
             if "\x00" in text or not text.strip():

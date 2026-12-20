@@ -51,6 +51,65 @@ def _rank(name, text, terms, stems):
     return best
 
 
+_SCHEMA = re.compile(
+    r"(?mi)^\s*(?:openapi|swagger|definitions|schemas?|messages?|properties|controls?|"
+    r"enums?|interfaces?|commands?|parameters?|fields?|methods?|tags?|types?)\s*:")
+
+
+def evidence_text(git, batch, skipped):
+    """Apply the same exclusions before ranking and sampling source evidence."""
+    for entry, blob in zip(batch, read_blobs(git, batch), strict=True):
+        name = entry[0]
+        try:
+            text = blob.decode("utf-8")
+        except UnicodeDecodeError:
+            skipped["encoding"].append(name)
+            continue
+        if reason := skip_text(text):
+            skipped[reason].append(name)
+        elif name.lower().endswith((".yaml", ".yml")) and not _SCHEMA.search(text):
+            skipped["non_api_yaml"].append(name)
+        else:
+            yield entry, text
+
+
+def is_document(path):
+    return path.suffix.lower() in _EXTENSIONS or path.name.lower() in {"readme", "design", "architecture"}
+
+
+def evidence_batches(git, commit, exclude, skipped, *, classify=None, report=None):
+    batch, total = [], 0
+    options = ("--full-tree",) if classify else ()
+    limit = 2_000_000 if classify else _LIMIT * 4
+    for entry in git("ls-tree", "-rlz", *options, commit).split(b"\0")[:-1]:
+        meta, raw = entry.split(b"\t", 1)
+        mode, kind, oid, size = meta.split()
+        try:
+            name = raw.decode()
+        except UnicodeDecodeError:
+            skipped["path_encoding"].append(raw.decode(errors="backslashreplace"))
+            continue
+        path = PurePosixPath(name)
+        role = classify(path) if classify else is_document(path)
+        if not classify and not role:
+            report["non_document_count"] += 1
+            continue
+        if mode not in (b"100644", b"100755") or kind != b"blob":
+            skipped["nonregular"].append(name)
+        elif reason := skip_path(path, exclude, supported=bool(role)):
+            skipped[reason].append(name)
+        elif int(size) > limit:
+            skipped["large"].append(name)
+        else:
+            batch.append((name, oid, int(size), role))
+            total += int(size)
+            if total >= 4_000_000 or len(batch) >= 256:
+                yield batch
+                batch, total = [], 0
+    if batch:
+        yield batch
+
+
 def discover(repo, commit, paths, terms, exclude, budget, *, survey=False):
     """Return exact snippets and half-open Unicode offsets into the pinned UTF-8 blobs."""
     if type(budget) is not int or budget < 0:
@@ -64,16 +123,8 @@ def discover(repo, commit, paths, terms, exclude, budget, *, survey=False):
                   non_document_count=0, remaining={})
     ranked = []
 
-    def scan(batch):
-        for (name, oid, _), blob in zip(batch, read_blobs(git, batch), strict=True):
-            try:
-                text = blob.decode("utf-8")
-            except UnicodeDecodeError:
-                skipped["encoding"].append(name)
-                continue
-            if reason := skip_text(text):
-                skipped[reason].append(name)
-                continue
+    for batch in evidence_batches(git, commit, exclude, skipped, report=report):
+        for (name, oid, _, _), text in evidence_text(git, batch, skipped):
             report["examined"][name] = len(text)
             if survey:
                 # Look for problems left out of the existing book. Do not require
@@ -87,33 +138,6 @@ def discover(repo, commit, paths, terms, exclude, budget, *, survey=False):
                 skipped["unrelated"].append(name)
                 continue
             ranked.append((-score[0], name, score[1], oid))
-
-    batch, total = [], 0
-    for entry in git("ls-tree", "-rlz", commit).split(b"\0")[:-1]:
-        meta, raw = entry.split(b"\t", 1)
-        mode, kind, oid, size = meta.split()
-        try:
-            name = raw.decode("utf-8")
-        except UnicodeDecodeError:
-            skipped["path_encoding"].append(raw.decode("utf-8", "backslashreplace"))
-            continue
-        path = PurePosixPath(name)
-        if path.suffix.lower() not in _EXTENSIONS and path.name.lower() not in {"readme", "design", "architecture"}:
-            report["non_document_count"] += 1
-        elif mode not in (b"100644", b"100755") or kind != b"blob":
-            skipped["nonregular"].append(name)
-        elif reason := skip_path(path, exclude):
-            skipped[reason].append(name)
-        elif int(size) > _LIMIT * 4:
-            skipped["large"].append(name)
-        else:
-            batch.append((name, oid, int(size)))
-            total += int(size)
-            if total >= 4_000_000 or len(batch) >= 256:
-                scan(batch)
-                batch, total = [], 0
-    if batch:
-        scan(batch)
 
     excerpts = {}
     for _, name, center, oid in sorted(ranked):

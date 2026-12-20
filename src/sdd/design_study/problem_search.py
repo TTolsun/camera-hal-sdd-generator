@@ -4,21 +4,17 @@ from pathlib import PurePosixPath
 import re
 
 from .analysis import git_reader, read_blobs, _CODE
-from .design_docs import _DESIGN, _EXTENSIONS, _REASONS, _tokens
-from .evidence_filter import skip_path, skip_text
+from .design_docs import _DESIGN, _REASONS, _tokens, evidence_batches, evidence_text, is_document
 from .followup import _unread
 
 
 _SEP = "\n…\n"
-_SCHEMA = re.compile(
-    r"(?mi)^\s*(?:openapi|swagger|definitions|schemas?|messages?|properties|controls?|"
-    r"enums?|interfaces?|commands?|parameters?|fields?|methods?|tags?|types?)\s*:")
 _TEST = re.compile(r"(?:^|[/_.-])(?:tests?|unittests?|testing|specs?)(?:[/_.-]|$)", re.I)
 
 
 def _kind(path):
     suffix = path.suffix.lower()
-    if suffix in _EXTENSIONS or path.name.lower() in ("readme", "design", "architecture"):
+    if is_document(path):
         return "document"
     if suffix in {".yaml", ".yml", ".proto", ".aidl", ".idl"}:
         return "api"
@@ -30,36 +26,7 @@ def _kind(path):
 
 
 def _batches(git, commit, exclude, skipped):
-    batch, total = [], 0
-    for entry in git("ls-tree", "-rlz", "--full-tree", commit).split(b"\0")[:-1]:
-        meta, raw = entry.split(b"\t", 1)
-        mode, kind, oid, size = meta.split()
-        try:
-            name = raw.decode()
-        except UnicodeDecodeError:
-            skipped["path_encoding"].append(raw.decode(errors="backslashreplace"))
-            continue
-        path = PurePosixPath(name)
-        role = _kind(path)
-        if mode not in (b"100644", b"100755") or kind != b"blob":
-            skipped["nonregular"].append(name)
-        elif reason := skip_path(path, exclude, supported=bool(role)):
-            skipped[reason].append(name)
-        elif int(size) > 2_000_000:
-            skipped["large"].append(name)
-        else:
-            batch.append((name, oid, int(size), role))
-            total += int(size)
-            if total >= 4_000_000 or len(batch) >= 256:
-                yield batch
-                batch, total = [], 0
-    if batch:
-        yield batch
-
-
-def _blobs(git, batch):
-    for (name, _, _, role), raw in zip(batch, read_blobs(git, batch), strict=True):
-        yield name, role, raw
+    return evidence_batches(git, commit, exclude, skipped, classify=_kind)
 
 
 def _windows(name, role, text, seen, terms, words, width):
@@ -103,29 +70,20 @@ def scan(repo, commit, exclude, terms, *, budget=40000, prior=None, anchor=None)
     examined, files, ranked = {}, {}, []
     width = min(2600, max(256, budget // 5))
     for batch in _batches(git, commit, exclude, skipped):
-        for entry, (name, role, raw) in zip(batch, _blobs(git, batch), strict=True):
-            try:
-                text = raw.decode()
-            except UnicodeDecodeError:
-                skipped["encoding"].append(name)
-                continue
-            if reason := skip_text(text):
-                skipped[reason].append(name)
-            elif name.lower().endswith((".yaml", ".yml")) and not _SCHEMA.search(text):
-                skipped["non_api_yaml"].append(name)
+        for entry, text in evidence_text(git, batch, skipped):
+            name, _, _, role = entry
+            examined[name] = len(text)
+            if (name == anchor and role == "document" and name not in previous
+                    and len(text) <= budget // 2):
+                # Keep the original problem, rejected options and outcome together.
+                rows = [(-100000, name, 0, len(text), 0)]
             else:
-                examined[name] = len(text)
-                if (name == anchor and role == "document" and name not in previous
-                        and len(text) <= budget // 2):
-                    # Keep the original problem, rejected options and outcome together.
-                    rows = [(-100000, name, 0, len(text), 0)]
-                else:
-                    rows = list(_windows(name, role, text, previous.get(name, []), keywords, words, width))
-                if rows:
-                    files[name] = entry
-                    ranked.extend(rows)
-                else:
-                    skipped["no_new_match"].append(name)
+                rows = list(_windows(name, role, text, previous.get(name, []), keywords, words, width))
+            if rows:
+                files[name] = entry
+                ranked.extend(rows)
+            else:
+                skipped["no_new_match"].append(name)
 
     # Give distinct kinds of evidence a first pass, then rank additional windows globally.
     ranked.sort()
@@ -150,7 +108,8 @@ def scan(repo, commit, exclude, terms, *, budget=40000, prior=None, anchor=None)
         ranges.setdefault(name, []).append([start, end])
         left -= end - start + cost
     records, seen, remaining = {}, dict(previous), {}
-    for name, _, raw in _blobs(git, [files[name] for name in ranges]):
+    selected = [files[name] for name in ranges]
+    for name, raw in zip(ranges, read_blobs(git, selected), strict=True):
         text = raw.decode()
         # Consecutive hits contain no omitted text and may support a single quote.
         merged = []

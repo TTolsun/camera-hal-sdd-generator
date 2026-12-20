@@ -71,3 +71,9 @@ def test_policy_tracks_review_inputs_but_not_operator_commands(tmp_path, monkeyp
         file.write_text("changed")
         assert reuse.policy(args, cfg) != before
         file.write_text("original")
+    for name in ("writer.local", "review.local"):
+        override = root / name
+        override.write_text("model: updated")
+        assert reuse.policy(args, cfg) != before
+        override.unlink()
+        assert reuse.policy(args, cfg) == before
