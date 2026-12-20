@@ -15,8 +15,8 @@ from .entry_guide import generate
 
 
 LABELS = {
-    "ko": dict(start="시작하기", vendor="ForVendor", developer="ForDeveloper"),
-    "en": dict(start="Getting Started", vendor="ForVendor", developer="ForDeveloper"),
+    "ko": dict(start="시작하기", vendor="For Vendor", developer="For Developer"),
+    "en": dict(start="Introduction", vendor="For Vendor", developer="For Developer"),
 }
 
 
@@ -96,8 +96,9 @@ def review_sections(args, cfg, review, caller, save, before, pages, menu, plan):
         final = dict(zip(pages, pool.map(examine, pages), strict=True))
     save(args.out / "story-inputs.json", dict(sorted(inputs.items())))
     save(args.out / "carried-stories.json", dict(sorted(carried.items())))
-    if final != pages:
-        verdict = judge(pages, final, menu, [], caller(review.agent, root / "final"))
+    if final != pages or hasattr(args, "final_profile"):
+        profile = getattr(args, "final_profile", review)
+        verdict = judge(pages, final, menu, [], caller(profile.agent, root / "final"))
         save(args.out / "final-review.json", verdict)
         if verdict["issues"]:
             raise ValueError(f"장별 교정 후 전권 검토 실패. {verdict['issues']}")
@@ -115,7 +116,7 @@ def edit(args, cfg, review, caller, save, ko):
 
     revised, menu, record = edit_volume(args, cfg, review, ordered, dict(pages=pages), [], caller)
     revised = review_sections(args, cfg, review, caller, save, ordered, revised, menu, record["plan"])
-    revised["index.md"], record["entry_guide"] = generate(args, cfg, review, revised, caller, save)
+    revised["index.md"], record["entry_guide"] = generate(args, cfg, getattr(args, "final_profile", review), revised, caller, save)
     nav = navigation(revised, menu)
     folder = args.out / "edited"
     folder.mkdir()
@@ -155,8 +156,11 @@ def publish(args, cfg, review, caller, save, chapters):
         if prior and name != "index":
             from .reuse import translation_memory
             options["memory"] = translation_memory(prior, name)
-        return translate(ko[key], cfg, review, out / "translation" / name, caller, save,
-                         concepts=True, **options)
+        translator = cfg
+        if hasattr(args, "translator_profile"):
+            translator = SimpleNamespace(agent=args.translator_profile.agent, visuals=cfg.visuals)
+        return translate(ko[key], translator, getattr(args, "reader_profile", review),
+                         out / "translation" / name, caller, save, concepts=True, **options)
     with ThreadPoolExecutor(max_workers=args.writers or args.jobs) as pool:
         en = dict(zip(ko, pool.map(english, ko)))
     titles = set()

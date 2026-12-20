@@ -72,6 +72,21 @@ def test_scoped_wiki_preserves_roles_and_falls_back_on_uncertain_history(tmp_pat
     (wiki / "ged.md").write_text("No commit reference")
     assert weekly.update(config) == 0 and not hasattr(jobs[-1], "previous_book")
 
+    config.write_text(config.read_text() + "build: {product: p, variant: v, target: t, toolchain: c, probe: [ci]}\n")
+    monkeypatch.setattr("sdd.config.validate_profiles", lambda *a: None)
+    artifact = dict(build_id="1", sha256="edges", dependencies={"ged/port.cpp": ["common/port.cpp"]})
+    monkeypatch.setattr("sdd.weekly_build.resolve", lambda *a: dict(artifact))
+    assert weekly.update(config) == 0
+    assert json.loads(jobs[-1].dependencies.read_bytes())["source_commit"] == jobs[-1].commit
+    count = len(jobs)
+    assert weekly.update(config) == 0 and len(jobs) == count
+    artifact["build_id"] = "2"
+    assert weekly.update(config) == 0 and len(jobs) == count + 1
+    state = tmp_path / "output/current.json"
+    baseline = state.read_bytes()
+    monkeypatch.setattr("sdd.weekly_build.resolve", lambda *a: pytest.fail("unexpected build"))
+    assert weekly.update(config, check=True) == 0 and state.read_bytes() == baseline
+
 
 def test_real_repositories_and_wiki(tmp_path, monkeypatch):
     repos = {}

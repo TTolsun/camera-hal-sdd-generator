@@ -66,7 +66,8 @@ def test_two_menus_have_the_same_targets_and_readers():
         for name, label in [("index.md", "Home"), ("chapter-02.md", "Integration"),
                             ("chapter-01.md", "Internal")]]))
     assert [r[2] for r in nav["ko"]] == [r[2] for r in nav["en"]]
-    assert [r[0] for r in nav["ko"]] == ["시작하기", "ForVendor", "ForDeveloper"]
+    assert [r[0] for r in nav["ko"]] == ["시작하기", "For Vendor", "For Developer"]
+    assert [r[0] for r in nav["en"]] == ["Introduction", "For Vendor", "For Developer"]
     assert nav["en"][1][1] == "Integration"
 
 

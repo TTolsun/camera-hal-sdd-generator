@@ -214,8 +214,10 @@ def wiki_impact(touched, refs, previous_refs, coverage):
 
 
 def _settings(path):
+    from . import weekly_build
     raw = path.read_bytes()
     config = yaml.safe_load(raw)
+    weekly_build.validate(config)
     base = path.parent
     root = base / config["output"]
     directories = [item["path"] for item in config["repositories"].values()]
@@ -263,6 +265,15 @@ def update(path, *, check=False):
                                                         changed_paths=len(v["paths"]))
                                                 for k, v in logs.items()}), ensure_ascii=False))
             return 0
+        evidence = None
+        if "build" in config:
+            from .weekly_build import resolve
+            validate_profiles(writer, reviewer, profile, load(reviewer, require_explicit_cli=True))
+            verify_references(pages, repos, current["pins"])
+            evidence = resolve(base, config["build"], current["pins"],
+                               {name: info["paths"] for name, info in logs.items()})
+            current["build"] = {k: v for k, v in evidence.items() if k != "dependencies"} if evidence else None
+            unchanged = unchanged and previous.get("build") == current["build"]
         if unchanged:
             print("No Wiki or repository changes")
             return 0
@@ -298,11 +309,15 @@ def update(path, *, check=False):
                                mode="source", full=True, compact=True, discover=True, architecture=False,
                                jobs=jobs, writers=jobs, out=job / "book", rounds=4, bilingual=True,
                                wiki_guide=guide)
+        if evidence:
+            args.dependencies = job / "dependencies.json"
+            save(args.dependencies, dict(source_commit=commit, **evidence))
         if incremental:
             args.decisions = True
             args.changed_paths = {name + "/" + p for name, info in logs.items() for p in info["paths"]}
             scope = None
-            if (previous and previous.get("policy") == current["policy"]
+            if (previous and (previous.get("build") or {}).get("sha256") == (current.get("build") or {}).get("sha256")
+                    and previous.get("policy") == current["policy"]
                     and previous.get("settings") == current["settings"] and not coverage["partial_history"]):
                 if prior_refs is not None:
                     scope = wiki_impact(touched, refs, prior_refs, coverage)
