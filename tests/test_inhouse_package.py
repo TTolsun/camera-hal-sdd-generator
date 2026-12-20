@@ -189,11 +189,12 @@ def test_shared_prompt_includes_all_cli_choices():
             builder.start_prompt(broken)
 
 
-def test_real_import_runs_task_navigation(tmp_path):
+@pytest.mark.parametrize("profile", ["runtime", "developer"])
+def test_real_import_runs_task_navigation(tmp_path, profile):
     """Run only the committed ZIP's code/configuration, without its Git history."""
     import yaml
     archive = tmp_path / 'kit.zip'
-    info = builder.build(ROOT, archive)
+    info = builder.build(ROOT, archive, profile=profile)
     with zipfile.ZipFile(archive) as source:
         source.extractall(tmp_path / 'import')
     kit = tmp_path / 'import/camera-hal-sdd-generator'
@@ -253,3 +254,23 @@ def test_real_import_runs_task_navigation(tmp_path):
                             cwd=project, capture_output=True)
     assert result.returncode == 0, result.stderr
     assert (site / 'site-manifest.json').read_bytes() == manifest
+
+
+def test_runtime_is_self_contained_and_omits_public_project(tmp_path):
+    out = tmp_path / "runtime.zip"
+    result = subprocess.run([sys.executable, str(ROOT / "tools/build_inhouse_package.py"),
+                             "--out", str(out)], check=True, capture_output=True)
+    with zipfile.ZipFile(out) as z:
+        manifest = json.loads(z.read(builder.PREFIX + "IMPORT-MANIFEST.json"))
+        assert manifest["profile"] == "runtime"
+        assert json.loads(result.stdout)["source_commit"] == manifest["source_commit"]
+        files = set(manifest["files"])
+        assert {"src/sdd/weekly.py", "examples/inhouse-template/weekly.yaml",
+                "docs/inhouse/weekly.md", "tools/run_sdd.py"} <= files
+        assert not any(f.startswith(("tests/", "ci/", "examples/libcamera/", "docs/records/",
+                                     "docs/libcamera/", "docs/inhouse/records/")) for f in files)
+        pins = z.read(builder.PREFIX + "requirements-inhouse.txt").decode()
+        assert "playwright==" in pins and "pytest==" not in pins
+    repeat = tmp_path / "repeat.zip"
+    builder.build(ROOT, repeat, profile="runtime")
+    assert out.read_bytes() == repeat.read_bytes()
