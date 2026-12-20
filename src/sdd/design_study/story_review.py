@@ -4,6 +4,7 @@ import re
 
 from ..cli_schema import validate_original
 from .analysis import _record
+from ..editorial import guidance
 from .camera_writing import CAMERA_WRITING, PREVIEW
 from .restructure import _sections
 
@@ -63,7 +64,7 @@ def review_chapter(original: str, rewritten: str, context: dict, ask) -> list[st
     payload = dict(original=original, rewritten=rewritten, context=context, headings=headings)
     from .reader_edit import prepare
     _, notes = prepare(rewritten)
-    system = _SYSTEM + "\n" + CAMERA_WRITING
+    system = _SYSTEM + "\n" + CAMERA_WRITING + guidance("설계")
     if notes:
         system += ("\n자동 탐지한 편집 후보입니다. 실제 문제가 있을 때만 지적하세요. "
                    + json.dumps({k: list(dict.fromkeys(v)) for k, v in notes.items()}, ensure_ascii=False))

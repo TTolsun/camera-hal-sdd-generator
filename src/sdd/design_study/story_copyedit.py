@@ -4,6 +4,7 @@ import re
 
 from ..cli_schema import validate_original
 from .analysis import _record
+from ..editorial import guidance
 from .camera_writing import CAMERA_WRITING
 from .restructure import _sections
 from .story_chapter import _paragraph
@@ -50,7 +51,7 @@ def copyedit(markdown, feedback, ask):
     row = _record(id=dict(type="string", enum=list(available)), text=dict(type="string"))
     schema = _record(changes=dict(type="array", items=row, minItems=1))
     payload = dict(article=markdown, candidates=available.copy(), feedback=feedback)
-    result = ask(_SYSTEM + "\n" + CAMERA_WRITING, payload, schema)
+    result = ask(_SYSTEM + "\n" + CAMERA_WRITING + guidance("집필"), payload, schema)
     validate_original(json.dumps(result), schema)
     lines = markdown.splitlines(keepends=True)
     for item in result["changes"]:
@@ -92,7 +93,7 @@ def polish(args, cfg, review, name, text):
             feedback = [str(exc)[:500]]
             continue
         verdict = archived(review.agent, folder / "review", verify=args.verify)(
-            system + CAMERA_WRITING, dict(original=text, edited=edited), schema)
+            system + CAMERA_WRITING + guidance("설계"), dict(original=text, edited=edited), schema)
         feedback = verdict["issues"]
         if not feedback:
             return edited

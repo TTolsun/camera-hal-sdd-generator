@@ -6,7 +6,7 @@ import re
 import subprocess
 
 from ..cli_schema import validate_original
-from ..editorial import guidance
+from ..editorial import with_guidance
 
 
 _CODE = {".c", ".cc", ".cpp", ".cxx", ".h", ".hh", ".hpp", ".hxx", ".inl", ".ipp", ".aidl"}
@@ -137,7 +137,7 @@ def analyze(sources: dict[str, str], goal: str, ask) -> dict:
             claim=text, kind=kind, files=files, counterexample=text)},
         unknowns={"type": "array", "items": text},
     )
-    result = ask(_SYSTEM + guidance("기획") + guidance("조사"), {"goal": goal, "sources": sources}, schema)
+    result = ask(with_guidance(_SYSTEM, "기획", "조사"), {"goal": goal, "sources": sources}, schema)
     validate_original(json.dumps(result), schema)
     for finding in result["findings"]:
         if finding["kind"] == "implementation" and not any(_code(PurePosixPath(p)) for p in finding["files"]):

@@ -97,6 +97,7 @@ def run(args, cfg, review):
 def finish(args, cfg, review, pages, revised, refs, nav, orders=None):
     from .analysis import _record
     from .camera_writing import CAMERA_WRITING
+    from ..editorial import guidance
     root = args.stories
     item = _record(page=dict(type="string", enum=list(pages)), issue=dict(type="string", pattern=r"\S"))
     schema = _record(issues=dict(type="array", items=item), rationale=dict(type="string", pattern=r"\S"))
@@ -110,7 +111,7 @@ def finish(args, cfg, review, pages, revised, refs, nav, orders=None):
     for i in range(1, 5):
         folder = root / f"volume-{i}"
         verdict = archived(review.agent, folder / "review", verify=args.verify)(
-            system + CAMERA_WRITING, dict(navigation=nav, articles=revised), schema)
+            system + CAMERA_WRITING + guidance("설계"), dict(navigation=nav, articles=revised), schema)
         if not verdict["issues"]:
             break
         if i == 4:
