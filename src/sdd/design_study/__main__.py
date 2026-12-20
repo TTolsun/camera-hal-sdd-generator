@@ -74,6 +74,21 @@ def run(args):
         budget = min(36000, cfg.agent.max_input_chars // 2, review.agent.max_input_chars // 2)
         prepared, locations = evidence(args, spec, budget)
         args.source_revision = True
+        if getattr(args, "work_plan", None):
+            plan = json.loads(args.work_plan.read_bytes())
+            item = plan["chapters"][args.study.stem]
+            row = report["chapters"][args.study.stem]
+            if (plan["source"] != args.commit or plan["base"] != report["base"]
+                    or item["manuscript"] != row["hashes"]["article.md"]
+                    or item["sections"].keys() - row["probes"].keys()):
+                raise ValueError("Stale chapter plan")
+            args.review_seed = (not row["pending"] and not item["sections"]
+                                and item["action"] in ("read", "retain"))
+            if item["sections"]:
+                draft, knowledge, note = revision
+                args.require_change = True
+                revision = (draft, knowledge, note + "\n다음은 확인할 단서이며 근거가 아닙니다. "
+                            + json.dumps(item["sections"], ensure_ascii=False))
         result = study(args, cfg, review, spec, revision=revision, prepared=prepared)
         save(args.out / "locations.json", dict(search=locations, ranges=prepared[2]))
         return 0 if result else 1
@@ -160,6 +175,10 @@ def study(args, cfg, review, spec, *, brief=None, prepared=None, revision=None):
         needs_analysis = patch_analysis = getattr(args, "source_revision", False)
         if not needs_analysis or getattr(args, "require_change", False):
             rejected_articles.add(markdown(draft, max_nodes=limit))
+    inspect_seed = bool(compact and revision and getattr(args, "review_seed", False)
+                        and not rejected_articles)
+    if inspect_seed:
+        needs_analysis = patch_analysis = False
     for index in range(1, args.rounds + 1):
         folder = out / str(index)
         folder.mkdir()
@@ -265,7 +284,7 @@ def study(args, cfg, review, spec, *, brief=None, prepared=None, revision=None):
             if compact:
                 from .author import checked
                 from .compact import repair
-                if not needs_analysis:
+                if not needs_analysis and not (inspect_seed and index == 1):
                     draft = repair(draft, knowledge, goal, feedback, generate, style, limit,
                                    evidence=evidence, required=required)
                     required = ()
@@ -366,6 +385,7 @@ def main():
     parser.add_argument("--rounds", type=int, choices=range(1, 7))
     parser.add_argument("--decisions", action="store_true", help="Plan by reader decision")
     parser.add_argument("--prior", type=Path, help="Directory of previous chapter Markdown")
+    parser.add_argument("--work-plan", type=Path, help="Review retained drafts first, edit targeted sections")
     parser.add_argument("--checkpoint", type=Path, help="Offline inventory for --compact --study")
     parser.add_argument("--dependencies", type=Path, help="Pinned compiler dependency JSON")
     args = parser.parse_args()
@@ -381,6 +401,8 @@ def main():
         if not args.discover or args.samples:
             parser.error("--full requires --discover without --samples")
         args.compact = True
+    if args.work_plan and not args.checkpoint:
+        parser.error("--work-plan requires --checkpoint")
     if args.checkpoint and not (args.study and args.compact and not args.decisions):
         parser.error("--checkpoint requires --compact --study")
     if args.samples and not args.discover:

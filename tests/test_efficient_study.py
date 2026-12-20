@@ -239,3 +239,30 @@ def test_archive_rejects_changed_inputs_before_loading_any_verdict(tmp_path):
     cp["verified"][name]["folder"] = "../chapter-01/1"
     with pytest.raises(ValueError, match="경로"):
         verify("old")
+
+
+
+@pytest.mark.parametrize("passed", [True, False])
+def test_review_seed_without_writer_keeps_two_blind_checks(tmp_path, monkeypatch, passed):
+    (tmp_path / "README.md").write_text("style")
+    cfg = NS(agent=NS(label="writer", max_input_chars=96000), style_dir=tmp_path, visuals=NS(max_nodes=3))
+    args = NS(commit="abc", out=tmp_path / "trial", mode="source", compact=True, rounds=1,
+              source_revision=True, review_seed=True)
+    knowledge, draft = sample()
+    calls = []
+
+    def caller(profile, folder):
+        def ask(system, data, schema):
+            assert profile.label == "judge"
+            calls.append(set(data))
+            if "task" in data:
+                return dict(solved=True, role="app", answer="result", basis="article")
+            return dict(task_1=dict(outcome="pass" if passed else "analysis", file="a.cpp",
+                                    resolved=passed, reason="checked", revision="check"))
+        return ask
+
+    monkeypatch.setattr(study, "caller", caller)
+    result = study.study(args, cfg, NS(agent=NS(label="judge")), dict(goal="sample", tasks=["task"]),
+                         prepared=({"a.cpp": "int a;"}, {}, None), revision=(draft, knowledge, "note"))
+    assert bool(result) == passed
+    assert calls == [{"task", "article"}, {"article", "answers", "sources"}]

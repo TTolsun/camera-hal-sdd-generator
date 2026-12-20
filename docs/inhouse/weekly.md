@@ -137,3 +137,21 @@ python -m sdd.design_study.replay_cost RUN_A RUN_B > cost.json
 ### Wiki의 과거 결정과 현재 동작 구분
 
 `wiki-references.json`에서 인용한 커밋의 파일과 이번 실행의 고정 커밋을 비교합니다. `changed_since`에는 내용이나 파일 상태가 달라진 경로가 남습니다. 이전 주보다 오래된 결정도 검사하며 작업 폴더의 미커밋 변경은 읽지 않습니다. 차이가 있으면 현재 구현에서 다시 확인합니다. 차이가 없더라도 다른 파일이나 설정이 바뀔 수 있으므로 지원 보장으로 해석하지 않습니다. 같은 장과 무관한 Vendor의 인용 요약은 영향 범위가 확실한 경우에만 생략합니다.
+
+
+
+### 검토부터 시작할 장 고르기
+
+아래 세 명령은 모델을 호출하지 않습니다. COST_RUN은 알려진 집필·근거 재분석·독해·소스 대조 기록이 들어 있는 실행 경로입니다. 서로 다른 실행 경로를 여러 개 지정할 수 있습니다.
+
+```sh
+python -m sdd.design_study.replay_cost COST_RUN > costs.json
+python -m sdd.design_study.checkpoint BOOK STATE.json > inventory.json
+python -m sdd.design_study.checkpoint BOOK STATE.json --targets targets.json --costs costs.json > plan.json
+```
+
+targets.json에는 inventory와 동일한 source와 base, sections를 지정합니다. sections는 장 ID를 키로, 절 번호 문자열과 재확인할 쟁점의 대응표를 값으로 갖습니다. 예를 들어 `{"chapter-02":{"3":"지원 한도가 실제 적용되는 조건"}}`입니다. 검토용 정답과 독립 시험 질문은 넣지 않습니다.
+
+나중에 실행할 때 같은 장의 `--compact --study`에 `--checkpoint inventory.json --work-plan plan.json`을 함께 지정합니다. 대기 또는 보완 대상 장은 기존 원고와 근거를 재분석합니다. 나머지 장은 원고를 먼저 읽고 소스와 대조합니다. 반려되면 피드백을 바탕으로 수정하고 다시 검사합니다. read 표시는 코드 이름을 가린 도입부를 특히 주의해서 읽으라는 뜻입니다. 어느 분류도 승인을 대신하지 않습니다.
+
+계산값은 과거 단계별 평균에 첫 시도의 호출 수를 곱한 예상치입니다. previous는 모든 장의 근거 재분석, fresh는 신규 집필, estimate는 선별 재분석입니다. duration_ms는 호출 시간의 합이며 병렬 실행의 경과 시간과 다릅니다. 전권 교차 검토, 번역, 재시도, 배포는 포함하지 않습니다.

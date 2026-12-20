@@ -106,3 +106,22 @@ def test_role_probe_keeps_conditions_and_masks_repeated_identifiers():
     assert result["identifiers"] == ["Port::start()", "streamCount"]
     assert result["masked"] == "〈1〉가 실패하면 〈2〉를 확인하고 〈1〉를 다시 호출합니다."
     assert reader_probe("지원 범위는 3대입니다.")["identifiers"] == []
+
+
+
+def test_plan_preserves_independent_checks_and_rejects_drift():
+    from sdd.design_study.checkpoint import work_plan
+    row = dict(title="demo", pending=False, tasks=2, hashes={"article.md": "h"},
+               probes={"1": dict(identifiers=[])})
+    report = dict(source="s", base="b", chapters=dict(a=row, b=dict(row, pending=True)))
+    costs = dict(stages={k: dict(tokens=6, duration_ms=8, calls=2)
+                         for k in ("reader", "source_review", "draft", "reanalysis")})
+    targets = dict(source="s", base="b", sections={})
+    plan = work_plan(report, targets, costs)
+    assert plan["chapters"]["a"]["calls"] == ["reader", "reader", "source_review"]
+    assert plan["chapters"]["b"]["calls"][0] == "reanalysis"
+    assert plan["totals"]["estimate"]["tokens"] == 21
+    with pytest.raises(ValueError):
+        work_plan(report, dict(targets, source="other"), costs)
+    with pytest.raises(ValueError):
+        work_plan(report, dict(targets, sections=dict(a={"3": "policy"})), costs)
