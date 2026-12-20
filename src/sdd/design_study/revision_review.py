@@ -1,18 +1,12 @@
 """CLI calls and independent reviews shared by revision modes."""
-import hashlib
-import json
 import time
 
-from ..state_io import read_json as read
+from ..state_io import read_json as read, text_digest as digest
 from ..call_records import iter_records
 from ..config import load
 from .evaluation import evaluate
-from .review_checkpoint import verified_response
+from .review_checkpoint import verified_call
 from .study_io import caller, save
-
-
-def digest(text):
-    return hashlib.sha256(text.encode()).hexdigest()
 
 
 def invoke(config, out, role):
@@ -23,15 +17,11 @@ def invoke(config, out, role):
 
     def call(system, data, schema):
         folder = root
-        request = dict(system=system, user=json.dumps(data, ensure_ascii=False),
-                       response_schema=schema)
         while folder.exists():
             info = read(folder / "time.json")
             if info["returned"]:
                 record, = iter_records(folder)
-                if record.request != request:
-                    raise ValueError("이전 요청과 입력 불일치")
-                result = verified_response(record, folder, agent, schema)
+                result = verified_call(record, folder, agent, system, data, schema)
                 # Downstream steps read the role summary, never a failed attempt.
                 save(root / "response.json", result)
                 return result

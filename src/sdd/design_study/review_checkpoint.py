@@ -20,6 +20,13 @@ def decoded_response(record):
     return json.loads(record.raw)
 
 
+def verified_call(record, review, reviewer, system, payload, schema):
+    request = dict(system=system, user=json.dumps(payload, ensure_ascii=False), response_schema=schema)
+    if not record or record.request != request:
+        raise ValueError("이전 요청과 입력 불일치로 검토 기록을 재사용할 수 없습니다.")
+    return verified_response(record, review, reviewer, schema)
+
+
 def verified_response(record, review, reviewer, schema):
     """Check receipt, command arguments and schema before reusing a matching request."""
     verify_cli_receipt(record.request, record.raw, record.receipt, review / "calls", reviewer)
@@ -58,11 +65,7 @@ def verified_chapter(root, checkpoint, name, spec, prepared, commit, reviewer, l
     records = iter(iter_records(review))
 
     def audit(system, payload, schema):
-        record = next(records, None)
-        if not record or record.request != dict(system=system, user=json.dumps(payload, ensure_ascii=False),
-                                                 response_schema=schema):
-            raise ValueError("검토 조건이나 실제 요청이 변경되었습니다.")
-        return verified_response(record, review, reviewer, schema)
+        return verified_call(next(records, None), review, reviewer, system, payload, schema)
 
     # Compare the entire historical decision, including the blind answer and
     # the independent source check, without writing a new evaluation or receipt.

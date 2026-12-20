@@ -6,9 +6,13 @@ import time
 from pathlib import Path
 
 
+def text_digest(text: str) -> str:
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
 def json_digest(value):
     """Preserve the sorted UTF-8 JSON encoding used in existing review records."""
-    return hashlib.sha256(json.dumps(value, ensure_ascii=False, sort_keys=True).encode()).hexdigest()
+    return text_digest(json.dumps(value, ensure_ascii=False, sort_keys=True))
 
 
 def read_json(path):

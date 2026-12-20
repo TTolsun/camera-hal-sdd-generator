@@ -14,7 +14,6 @@ from __future__ import annotations
 import copy
 from bisect import bisect_right
 import hashlib
-import json
 import re
 
 import yaml
@@ -25,6 +24,7 @@ from .generated_design import enabled, verify as verify_design
 from .generated_visuals import from_manuscript, plans, render, resolve
 from .render_profiles import for_page
 from .validation_stage import staged
+from .state_io import json_digest as _json_digest
 from .visuals import place, placement_heading, owned_spans as _owned_spans, verify_stage_placement
 
 
@@ -34,10 +34,6 @@ def _digest(value):
 
 def _body_digest(value):
     return _digest(value.strip().encode('utf-8'))
-
-
-def _json_digest(value):
-    return _digest(json.dumps(value, ensure_ascii=False, sort_keys=True).encode('utf-8'))
 
 
 def _normalized(raw):

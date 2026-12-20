@@ -16,16 +16,13 @@ import shutil
 import time
 
 from .config import load
-from .call_records import iter_records
+from .state_io import text_digest as digest
+from .call_records import canonical_request_hash, iter_records
 from .evidence import collect
 from .facts.model import KnowledgeModel
 from .generate import Generator
 from .llm import Agent
 from .trial_workspace import clone_config, contained_path, reject_symlinks, validate_output, write_snapshot
-
-
-def digest(text):
-    return hashlib.sha256(text.encode('utf-8')).hexdigest()
 
 
 def import_calls(seed, agent_cfg, destination, bundle):
@@ -101,7 +98,7 @@ def repair(cfg, seed, section_ids, out, *, agent_factory=Agent):
         new_attempts = 0
         def chat(self, system, user, tag='prompt', response_schema=None):
             request = dict(system=system, user=user, response_schema=response_schema)
-            key = digest(json.dumps(request, ensure_ascii=False, sort_keys=True))
+            key = canonical_request_hash(request)
             path = bundle / f'{key}.response.json'
             if path.exists():
                 self.reused += 1
