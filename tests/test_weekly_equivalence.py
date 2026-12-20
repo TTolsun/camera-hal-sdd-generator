@@ -61,7 +61,14 @@ def test_policy_tracks_review_inputs_but_not_operator_commands(tmp_path, monkeyp
     inputs = [args.config, args.review_config, root / "README.md", study / "author.py"]
     for file in inputs:
         file.write_text("original")
+    from sdd import editorial
+    skill = root / "guide.md"
+    skill.write_text("first", encoding="utf8")
+    monkeypatch.setattr(editorial, "skill_files", lambda: (skill,))
     before = reuse.policy(args, cfg)
+    skill.write_text("second", encoding="utf8")
+    assert reuse.policy(args, cfg) != before
+    skill.write_text("first", encoding="utf8")
     (root / "trials.txt").write_text("evaluate.py\n")
     (root / "evaluate.py").write_text("# trial")
     (root / "cli.py").write_text("# operator change")
