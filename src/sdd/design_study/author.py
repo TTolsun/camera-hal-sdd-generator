@@ -54,13 +54,19 @@ def _plain(value):
     return value.strip()
 
 
+def _label(value):
+    # A single literal hash in a diagram or heading is data. Quote it before
+    # Markdown rendering, but retain the normal checks for all remaining text.
+    return _plain(re.sub(r"^ *#(?=[^#\r\n])", "‘#’", value))
+
+
 def _figure(section, limit):
     nodes, edges = section["nodes"], section["edges"]
     if not nodes and not edges:
         return ""
     if not 2 <= len(nodes) <= limit:
         raise ValueError(f"그림의 노드는 2개 이상 {limit}개 이하여야 합니다.")
-    names = [wrapped_html_label(wrap_label(_plain(node))) for node in nodes]
+    names = [wrapped_html_label(wrap_label(_label(node))) for node in nodes]
     if len(set(names)) != len(nodes):
         raise ValueError("그림에 같은 이름의 노드가 있습니다.")
     lines = ["flowchart TB", *(f'  v{i}["{name}"]' for i, name in enumerate(names, 1))]
@@ -70,7 +76,7 @@ def _figure(section, limit):
         if any(type(i) is not int or not 1 <= i <= len(nodes) for i in (a, b)):
             raise ValueError("그림에서 존재하지 않는 노드를 참조했습니다.")
         used.update((a, b))
-        label = wrapped_html_label(wrap_label(_plain(edge["label"])))
+        label = wrapped_html_label(wrap_label(_label(edge["label"])))
         lines.append(f'  v{a} -->|"{label}"| v{b}')
     if len(used) != len(nodes):
         raise ValueError("그림에 연결되지 않은 노드가 있습니다.")
@@ -86,7 +92,7 @@ def markdown(draft, *, max_nodes=12):
         try:
             if not section["visual_reason"].strip():
                 raise ValueError("그림을 선택하거나 생략한 이유가 필요합니다.")
-            blocks.extend(["## " + _plain(section["heading"]), _plain(section["lead"])])
+            blocks.extend(["## " + _label(section["heading"]), _plain(section["lead"])])
             if figure := _figure(section, max_nodes):
                 blocks.append(figure)
                 illustrated = True

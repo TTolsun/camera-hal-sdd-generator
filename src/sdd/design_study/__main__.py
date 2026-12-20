@@ -152,17 +152,14 @@ def study(args, cfg, review, spec, *, brief=None, prepared=None, revision=None):
         draft, knowledge, feedback = revision
         history.append(feedback)
         evidence = sources
-        needs_analysis = False
     researched = False
     patch_analysis = False
     required = ()
     rejected_articles = set()
-    if compact and revision and getattr(args, "source_revision", False):
-        needs_analysis = patch_analysis = True
-        if getattr(args, "require_change", False):
+    if compact and revision:
+        needs_analysis = patch_analysis = getattr(args, "source_revision", False)
+        if not needs_analysis or getattr(args, "require_change", False):
             rejected_articles.add(markdown(draft, max_nodes=limit))
-    elif compact and revision:
-        rejected_articles.add(markdown(draft, max_nodes=limit))
     for index in range(1, args.rounds + 1):
         folder = out / str(index)
         folder.mkdir()

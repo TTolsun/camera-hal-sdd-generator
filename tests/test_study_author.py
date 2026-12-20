@@ -57,3 +57,17 @@ def test_repair_identifies_exact_section_without_allowing_markup(draft, bad):
     draft["sections"].append(dict(draft["sections"][0], explanation=bad))
     with pytest.raises(ValueError, match="2절"):
         markdown(draft)
+
+
+
+def test_literal_hash_is_not_a_retry(draft):
+    section = draft["sections"][0]
+    section.update(heading="# placeholder", nodes=["# present", "output"])
+    section["edges"][0]["label"] = "# found"
+    text = markdown(draft)
+    assert "## ‘#’ placeholder" in text
+    assert all("‘#35;’ " + s in text for s in ("present", "found"))
+    for value in ("## injected", "# <script>", "# data\n## injected"):
+        section["heading"] = value
+        with pytest.raises(ValueError):
+            markdown(draft)

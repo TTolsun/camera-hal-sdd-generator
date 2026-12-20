@@ -29,7 +29,9 @@ def fingerprint(spec, snapshot, sources, policy):
 def policy(args, cfg):
     root = Path(__file__).resolve().parents[1]
     files = [args.config, args.review_config, cfg.style_dir / "README.md",
-             *sorted(root.rglob("*.py"))]
+             *sorted(p for p in root.rglob("*.py")
+                     if p not in (root / "design_study" / "replay_cost.py",
+                                  root / "design_study" / "regression.py"))]
     return digest("".join(digest(p.read_bytes()) for p in files).encode())
 
 
