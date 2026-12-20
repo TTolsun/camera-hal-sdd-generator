@@ -34,6 +34,7 @@ def expand_writing_prompt(template: str) -> str:
 # Only the two marked lines (example and rule) are executable.
 _CASES = {
     "design-storytelling": {
+        "purpose": r"제목과 (?:본문|도입)|장의 (?:취지|목적|범위)|도입부 맥락|주제 이탈",
         "impact": r"선택 필드|이전 호출|버전 호환|기본값 변경",
         "boundary": r"공통 계약|공통 구현|적용 범위|일반화",
         "cause": r"원인으로 단정|(?<![가-힣])인과(?:관계| 방향|가|를|성|$|\s)|우회 경로|실측 근거",
@@ -165,6 +166,7 @@ _TOPICS = {
     "measure": r"비율|분모|측정|실패율|처리량|경계값|throughput",
     "branches": r"실패|오류|재시도|타임아웃|timeout|retry|failure",
     "navigation": r"아키텍처|도입|구조|architecture",
+    "purpose": r"책임 분담|역할 분담|사용권 획득",
     "entry": r"첫 실행|시작하기|진입점|getting started",
 }
 

@@ -98,3 +98,24 @@ def test_fix_boundary_keeps_figure_and_other_paragraphs():
     update["position"] = "last"
     with pytest.raises(ValueError):
         polish(PAGES, PLAN, ISSUES, lambda *_: changes, boundaries=True)
+
+
+@pytest.mark.parametrize("term", ["-EAGAIN", "20ms", "-0.25%", "releaseFence", "close()", "0x2a"])
+def test_boundary_cannot_erase_unique_technical_detail(term):
+    pages = dict(PAGES)
+    pages["chapter-01.md"] = pages["chapter-01.md"].replace("먼저 제출합니다.", f"제출한 뒤 {term} 확인.")
+    update = dict(id="1.3", position="first", text="요청을 제출하면 끝납니다.")
+    changes = dict(orders=[], replacements=[], boundaries=[update])
+    with pytest.raises(ValueError, match="수치와 식별자"):
+        polish(pages, PLAN, ISSUES, lambda *_: changes, boundaries=True)
+
+
+def test_duplicate_exception_must_survive_in_final_coverage_target():
+    pages = dict(PAGES)
+    pages["chapter-01.md"] = pages["chapter-01.md"].replace("끝납니다.", "끝납니다. 단 -EIO는 제외합니다.")
+    changes = dict(orders=[], replacements=[SUMMARY], boundaries=[])
+    new, _, _ = polish(pages, PLAN, ISSUES, lambda *_: changes, boundaries=True)
+    assert new["chapter-01.md"].count("-EIO") == 1
+    changes["boundaries"].append(dict(id="1.2", position="first", text="반환하면 끝납니다."))
+    with pytest.raises(ValueError, match="수치와 식별자"):
+        polish(pages, PLAN, ISSUES, lambda *_: changes, boundaries=True)

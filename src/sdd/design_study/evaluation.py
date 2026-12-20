@@ -56,6 +56,8 @@ basis에 판단을 바꾼 대목이나 막힌 이유를 쓰세요. 함수 이름
     evaluations = _call(ask, """독자 답변과 원고·그림 전체를 소스와 대조하세요. 과제별로 핵심 조건·예외에 답했는지 resolved에 기록하세요.
 독자가 판단할 수 있고 오류·근거 없는 단정이 없어야 pass입니다. 부수적 조사 한계는 허용합니다.
 근거 부족·분석 오류는 analysis, 답이나 설명 누락은 explanation, 순서는 sequence, 그림은 visual입니다.
+제목이 약속한 동작과 책임을 본문에서 이해할 수 있는지도 대조하세요. 검증용 반례만 남아 핵심 동작을
+판단할 수 없으면 explanation으로, 필요한 설명보다 예외가 앞서 이해를 막으면 sequence로 기록하세요.
 file에는 대조한 소스 경로, reason에는 구현과 판단의 관계를 쓰세요. 실패할 때만 과제에 필요한 수정 사항을 빠짐없이 revision에 모으세요.""" + guidance("기술"),
                         {"article": article, "sources": sources, "answers": answers},
                         _object(**{key: _VERDICT for key in answers}))
