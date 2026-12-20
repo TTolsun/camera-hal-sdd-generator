@@ -11,6 +11,7 @@ import re
 from collections import defaultdict
 from pathlib import PurePosixPath
 
+from .state_io import save
 from .config import section_output, DOCUMENTATION_DEFAULTS as DEFAULTS
 from .document_metadata import split_frontmatter as _split
 from .facts.model import KnowledgeModel
@@ -85,10 +86,7 @@ def inventory(cfg):
 
 
 def _save(path, data):
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temp = path.with_suffix(".tmp")
-    temp.write_text(json.dumps(data, ensure_ascii=False, sort_keys=True, indent=2) + "\n", encoding="utf-8")
-    temp.replace(path)
+    save(path, data, sort_keys=True)
 
 
 def baseline(cfg):

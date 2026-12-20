@@ -2,8 +2,7 @@
 
 This records static markup, not computed CSS or browser/device acceptance.
 """
-import hashlib
-import json
+from .state_io import json_digest
 
 
 def paths(root, *, section_relative=False):
@@ -43,7 +42,7 @@ def bind(row, node, contexts, *, subtree=False, text=False):
                 value['text'] = ''.join(child for child in current.children if isinstance(child, str))
                 value['text_nodes'] = [dict(position=i,text=child) for i,child in enumerate(current.children)
                                        if isinstance(child, str)]
-            key = hashlib.sha256(json.dumps(value,ensure_ascii=False,sort_keys=True).encode()).hexdigest()
+            key = json_digest(value)
             row['presentation_contexts'][key] = value
         if subtree:
             for child in current.children:
@@ -54,5 +53,5 @@ def bind(row, node, contexts, *, subtree=False, text=False):
 
 def bind_text(row, parent, position, value, contexts):
     record = dict(path=contexts[id(parent)], text_nodes=[dict(position=position,text=value)])
-    key = hashlib.sha256(json.dumps(record,ensure_ascii=False,sort_keys=True).encode()).hexdigest()
+    key = json_digest(record)
     row['presentation_contexts'][key] = record

@@ -5,6 +5,7 @@ import hashlib
 import html
 import re
 import os
+from .state_io import json_digest
 from .site_localization import source_hash, display_strings, KOREAN
 from .execution_lock import locked
 from .validation_execution import staged
@@ -82,8 +83,7 @@ def prepare_catalog(config, destination: Path, *, translate: bool = False, repla
                 units.update(v.strip() for v in [item['term'], item['definition'], *item['names']] if KOREAN.search(v))
     catalog = {'schema': 1, 'review_status': 'human-review-pending', 'pages': pages,
                'strings': {key: previous.get('strings', {}).get(key, '') for key in sorted(units)}}
-    catalog['source_bound_diagram_labels_sha256'] = hashlib.sha256(
-        json.dumps(declared_labels,ensure_ascii=False,sort_keys=True).encode()).hexdigest()
+    catalog['source_bound_diagram_labels_sha256'] = json_digest(declared_labels)
     catalog.update(source_commit=model.meta['source_commit'],
                    translation_contexts=contexts, source_contexts=source_contexts)
     # Legacy values keep their original status. Once context was recorded, a

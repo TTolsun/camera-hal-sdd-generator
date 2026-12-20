@@ -1,8 +1,8 @@
 """Exact request-bound file exchange; this adapter does not assert a live call."""
-import hashlib
 import json
 from pathlib import Path
 
+from .state_io import json_digest
 from .agent_errors import AgentError
 
 
@@ -10,7 +10,7 @@ def exchange(cfg, system, user, response_schema):
     if not cfg.response_dir:
         raise AgentError('response-bundle에는 agent.response_dir가 필요합니다.')
     request = {'system': system, 'user': user, 'response_schema': response_schema}
-    key = hashlib.sha256(json.dumps(request, ensure_ascii=False, sort_keys=True).encode()).hexdigest()
+    key = json_digest(request)
     directory = Path(cfg.response_dir)
     directory.mkdir(parents=True, exist_ok=True)
     envelope = {'schema': 1, 'model': cfg.model, 'request_sha256': key}
@@ -27,4 +27,3 @@ def exchange(cfg, system, user, response_schema):
     except (ValueError, OSError) as exc:
         raise AgentError(f'LLM 응답 파일을 사용할 수 없습니다: {path}: {exc}') from exc
     return data['response'].strip()
-

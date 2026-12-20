@@ -1,8 +1,8 @@
 """Insert one reviewed decision story without regenerating the surrounding article."""
-from hashlib import sha256
 import json
 import re
 
+from ..state_io import json_digest
 from ..cli_agent import build_prompt
 from ..cli_schema import validate_original
 from ..prompting import style_rules
@@ -44,7 +44,7 @@ _KANA = re.compile(r"[ぁ-ヿ]+")
 
 
 def _hash(data):
-    return sha256(json.dumps(data, ensure_ascii=False, sort_keys=True).encode()).hexdigest()
+    return json_digest(data)
 
 
 def _schema(article, claims, limit):

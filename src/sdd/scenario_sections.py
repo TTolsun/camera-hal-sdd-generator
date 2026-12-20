@@ -4,11 +4,11 @@ from __future__ import annotations
 import hashlib
 import copy
 import html
-import json
 import re
 
 import yaml
 
+from .state_io import json_digest
 from .scenario_document import build, fingerprint
 
 
@@ -103,7 +103,7 @@ def index_fingerprint(cfg, model, section):
     # The new exclusion affects impact routing only. Keep legacy inputs in
     # the identity so earlier verified indexes retain their recorded hashes.
     displayed = {key: value for key, value in section.items() if key != 'watch_exclude'}
-    return hashlib.sha256(json.dumps(dict(section=displayed, rows=rows), sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+    return json_digest(dict(section=displayed, rows=rows))
 
 
 def verify_index(cfg, model, section, metadata, body):

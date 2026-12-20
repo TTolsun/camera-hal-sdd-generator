@@ -3,16 +3,16 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import hashlib
-import json
 from pathlib import Path
 from typing import Any, Iterator
 
+from .state_io import json_digest
 from .trial_workspace import contained_path, reject_symlinks
 from .validation_stage import load_json, read_bytes
 
 
 def canonical_request_hash(request: dict[str, Any]) -> str:
-    return hashlib.sha256(json.dumps(request, ensure_ascii=False, sort_keys=True).encode('utf-8')).hexdigest()
+    return json_digest(request)
 
 
 @dataclass(frozen=True)
