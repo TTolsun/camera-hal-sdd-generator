@@ -1,8 +1,18 @@
 """Atomic JSON state persistence without workflow dependencies."""
+import hashlib
 import json
 import tempfile
 import time
 from pathlib import Path
+
+
+def json_digest(value):
+    """Preserve the sorted UTF-8 JSON encoding used in existing review records."""
+    return hashlib.sha256(json.dumps(value, ensure_ascii=False, sort_keys=True).encode()).hexdigest()
+
+
+def read_json(path):
+    return json.loads(path.read_bytes())
 
 
 def save(path, data, *, indent=2, sort_keys=False, newline=None, before_replace=None):

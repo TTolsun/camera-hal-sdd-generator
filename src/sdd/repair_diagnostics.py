@@ -9,9 +9,7 @@ from __future__ import annotations
 import hashlib
 import json
 
-
-def fingerprint(value):
-    return hashlib.sha256(json.dumps(value, ensure_ascii=False, sort_keys=True).encode()).hexdigest()
+from .state_io import json_digest as fingerprint
 
 
 class UnchangedRejectedReview(ValueError):

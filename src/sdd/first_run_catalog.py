@@ -3,6 +3,7 @@ import hashlib
 import json
 from pathlib import Path
 
+from .state_io import json_digest as _digest
 from .source_git import resolve_commit
 from .validation_stage import load_json
 
@@ -50,10 +51,6 @@ def catalog_path(cfg):
 
 def _key(section, topic):
     return f"{section['id']}/{topic['id']}"
-
-
-def _digest(value):
-    return hashlib.sha256(json.dumps(value, ensure_ascii=False, sort_keys=True).encode()).hexdigest()
 
 
 def _identity(cfg, section, topic):

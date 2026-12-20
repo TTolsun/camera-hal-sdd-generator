@@ -2,10 +2,7 @@
 import json
 
 from ..llm import Agent
-
-
-def save(path, data):
-    path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+from ..state_io import save as save
 
 
 def caller(profile, directory):

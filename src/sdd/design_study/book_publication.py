@@ -5,15 +5,12 @@ import json
 from pathlib import Path
 import re
 
+from ..state_io import read_json as read
 from ..site_build import digest
 from .architecture_view import render as overview
 from .author import markdown
 from .book_translation import translate, _assemble, _slots
 from .book_view import render
-
-
-def read(path):
-    return json.loads(path.read_bytes())
 
 
 def checked(folder, number, verdict):

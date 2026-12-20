@@ -17,6 +17,7 @@ import posixpath
 import re
 from urllib.parse import unquote, urlsplit
 
+from .state_io import json_digest as digest
 from .validation_stage import current, load_json, read_bytes
 from .site_paths import owned_path
 
@@ -30,10 +31,6 @@ DEFAULT_SIGNALS = {
     'responsibility': r'책임|주체|스레드|responsib|thread',
     'ownership': r'소유|수명|반환|재사용|owner|lifetime|return|reuse',
 }
-
-
-def digest(value):
-    return hashlib.sha256(json.dumps(value, ensure_ascii=False, sort_keys=True).encode()).hexdigest()
 
 
 def policy(cfg=None, *, draft=False):

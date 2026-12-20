@@ -3,15 +3,12 @@ import hashlib
 import json
 import time
 
+from ..state_io import read_json as read
 from ..call_records import iter_records
 from ..config import load
 from .evaluation import evaluate
 from .review_checkpoint import verified_response
 from .study_io import caller, save
-
-
-def read(path):
-    return json.loads(path.read_bytes())
 
 
 def digest(text):
