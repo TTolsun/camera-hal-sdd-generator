@@ -1,12 +1,27 @@
 """CLI calls and independent reviews shared by revision modes."""
+import json
 import time
 
+from jsonschema import ValidationError
+
+from ..agent_errors import AgentError
 from ..state_io import read_json as read, text_digest as digest
 from ..call_records import iter_records
 from ..config import load
 from .evaluation import evaluate
 from .review_checkpoint import verified_call
 from .study_io import caller, save
+
+
+def _invalid_response(error):
+    # Only retry malformed model output. Transport, quota and configuration
+    # errors must propagate without issuing another request.
+    cause = error.__cause__
+    while cause is not None:
+        if isinstance(cause, (ValidationError, json.JSONDecodeError)):
+            return True
+        cause = cause.__cause__
+    return False
 
 
 def invoke(config, out, role):
@@ -16,6 +31,14 @@ def invoke(config, out, role):
     root = out / role
 
     def call(system, data, schema):
+        try:
+            return attempt(system, data, schema)
+        except AgentError as exc:
+            if not _invalid_response(exc):
+                raise
+            return attempt(system, data, schema)
+
+    def attempt(system, data, schema):
         folder = root
         while folder.exists():
             info = read(folder / "time.json")

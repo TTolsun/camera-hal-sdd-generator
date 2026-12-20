@@ -163,7 +163,8 @@ def test_review_profile_and_resume_inputs(draft, tmp_path, monkeypatch, reviewer
     revise.save(tmp_path / "evaluation.json", result)
     (tmp_path / "article.md").write_text(markdown(draft), encoding="utf8")
     monkeypatch.setattr(revise, "seed", lambda *a: (inputs, {}, draft, knowledge))
-    monkeypatch.setattr(revise, "review", lambda *a: revise.save(args.out / "evaluation.json", result))
+    monkeypatch.setattr(incremental, "assess",
+                        lambda *a, **kw: revise.save(args.out / "evaluation.json", result))
     monkeypatch.setattr(revise, "final_review", lambda *a: result)
     monkeypatch.setattr(incremental, "translate_delta",
                         lambda text, out, writer, judge: judge == (reviewer or "tech"))
