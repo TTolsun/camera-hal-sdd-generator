@@ -418,7 +418,9 @@ def main():
     parser.add_argument("--prior", type=Path, help="Directory of previous chapter Markdown")
     parser.add_argument("--work-plan", type=Path, help="Review retained drafts first, edit targeted sections")
     parser.add_argument("--checkpoint", type=Path, help="Offline inventory for --compact --study")
-    parser.add_argument("--dependencies", type=Path, help="Pinned compiler dependency JSON")
+    build = parser.add_mutually_exclusive_group()
+    build.add_argument("--build-config", type=Path, help="Trusted on-demand compiler evidence profile")
+    build.add_argument("--dependencies", type=Path, help="Pinned compiler dependency JSON")
     for role in ("reader", "translator", "final"):
         parser.add_argument("--" + role + "-config", type=Path, help="Separate full-book CLI profile")
     args = parser.parse_args()
@@ -428,6 +430,11 @@ def main():
         parser.error("--translator-config requires --bilingual")
     if args.decisions and not args.full:
         parser.error("--decisions requires --full")
+    if args.build_config:
+        if not args.decisions:
+            parser.error("--build-config requires --decisions")
+        from .build_evidence import settings
+        settings(args.build_config)
     if (args.prior or args.dependencies) and not args.decisions:
         parser.error("--prior and --dependencies require --decisions")
     if args.bilingual and not args.full:

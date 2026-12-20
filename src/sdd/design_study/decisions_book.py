@@ -115,7 +115,16 @@ def produce(args, cfg, review, caller, save, study, prepared):
     if snap["source_commit"] != args.commit:
         raise ValueError("색인의 소스 커밋이 다릅니다.")
     data = getattr(args, "dependencies", None)
-    edges = dependencies(snap, json.loads(data.read_bytes()) if data else None)
+    if getattr(args, "build_config", None):
+        from .build_evidence import collect
+        if data:
+            raise ValueError("Choose either a dependency file or a build adapter")
+        resolved = collect(args, snap, goals, plan, save)
+        save(out / "inputs.json", dict(source_commit=args.commit, generator=cfg.agent.label,
+                                      prior=bool(getattr(args, "prior", None)), compiler=bool(resolved)))
+    else:
+        resolved = json.loads(data.read_bytes()) if data else None
+    edges = dependencies(snap, resolved)
     specs = specifications(snap, goals, plan, edges)
     opening = "# " + _plain(plan["title"]) + "\n\n" + _plain(plan["premise"]) + "\n"
     (out / "outline.md").write_text(opening, encoding="utf8")

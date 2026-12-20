@@ -11,6 +11,10 @@ def validate(config):
     spec = config["build"]
     if not config.get("incremental") or not isinstance(spec, dict):
         raise ValueError("build requires incremental: true and a local adapter")
+    validate_spec(spec)
+
+
+def validate_spec(spec):
     for field in ("product", "variant", "target", "toolchain"):
         if not isinstance(spec.get(field), str) or not spec[field].strip():
             raise ValueError(f"missing build.{field}")
@@ -24,14 +28,21 @@ def validate(config):
         raise ValueError("invalid build timeout")
 
 
-def resolve(base, spec, pins, changes):
+def resolve(base, spec, pins, changes, *, repo=None, stages=None, indexed=None):
     identity = dict(pins=pins, **{k: spec[k] for k in ("product", "variant", "target", "toolchain")})
     key = json_digest(identity)
-    request = json.dumps(dict(inputs=identity, request_sha256=key, changed_paths=changes))
+    payload = dict(inputs=identity, request_sha256=key, changed_paths=changes)
+    if repo is not None:
+        payload["repo"] = repo
+    if indexed is not None:
+        payload["indexed"] = indexed
+    request = json.dumps(payload)
 
     def call(stage):
         if stage not in spec:
             raise ValueError("빌드 근거가 필요하지만 승인된 trigger가 없습니다.")
+        if stages is not None:
+            stages.append(stage)
         result = subprocess.run(spec[stage], input=request, cwd=base, check=True,
                                 capture_output=True, encoding="utf8", timeout=spec.get("timeout", 600))
         data = json.loads(result.stdout)
