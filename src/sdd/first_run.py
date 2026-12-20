@@ -11,7 +11,7 @@ from .evidence_span import select_span
 from .generation.selection import section_selected
 from .source_git import file_at, resolve_commit
 from .state_io import save
-from .first_run_catalog import SCHEMA, SYSTEM, _catalog, _fact_inputs, _identity, _key, catalog_path, enabled
+from .first_run_catalog import SCHEMA, SYSTEM, _catalog, _fact_inputs, _identity, _key, _response, catalog_path, enabled
 
 
 
