@@ -2,7 +2,7 @@
 from sdd import weekly
 
 
-def test_snapshot_and_citations_use_pinned_sources(tmp_path):
+def test_snapshot_and_citations_use_pinned_sources(tmp_path, monkeypatch):
     source = tmp_path / "vendor"
     source.mkdir()
     git = lambda *args: weekly.git(source, *args)
@@ -20,8 +20,31 @@ def test_snapshot_and_citations_use_pinned_sources(tmp_path):
     row = weekly.verify_references(pages, repos, pins)[f"ged@{prior}"]
     assert row == dict(commit=prior, subject="old", pages=list(pages),
                        paths=["path with spaces.cpp"], changed_since=["path with spaces.cpp"])
-    root = tmp_path / "merged.git"
-    commit = weekly.snapshot(root, pins, repos)
+    root = tmp_path / "sources.git"
+    packs = {}
+    commit = weekly.snapshot(root, pins, repos, packs=packs)
+    previous_git = weekly.git
+    calls = []
+
+    def traced(directory, command, *args, **kw):
+        calls.append(command)
+        return previous_git(directory, command, *args, **kw)
+
+    monkeypatch.setattr(weekly, "git", traced)
+    old = {f"ged@{prior}": row}
+    assert weekly.verify_references(pages, repos, pins, old, pins) == old
+    assert calls == []
+    weekly.verify_references(pages, repos, pins, old, {"ged": prior})
+    assert "merge-base" in calls
+    other = tmp_path / "second.git"
+    second = weekly.snapshot(other, pins, repos, prior=tmp_path, previous=packs)
+    assert "pack-objects" not in calls
+    root.rename(tmp_path / "old.git")
+    assert weekly.git(other, "show", second + ":ged/path with spaces.cpp") == "new"
+    (tmp_path / "old.git").rename(root)
+    next(iter(packs.values())).update({"invalid": "bad"})
+    weekly.snapshot(tmp_path / "third.git", pins, repos, prior=tmp_path, previous=packs)
+    assert "pack-objects" in calls
     assert weekly.git(root, "show", commit + ":ged/path with spaces.cpp") == "new"
 
 
