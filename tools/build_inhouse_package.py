@@ -154,6 +154,13 @@ def build(repo, output, ref="HEAD", public_repo=PUBLIC_REPO, *, profile="develop
         required.update({"src/sdd/weekly.py", "docs/inhouse/weekly.md", "examples/inhouse-template/weekly.yaml",
                          "examples/mini-hal/config/reader-sections.yaml", "pyproject.toml", "LICENSE",
                          "style/README.md", "src/sdd/design_study/revise.py"})
+    # A kit must be able to import every editorial resource the wheel would ship.
+    if "pyproject.toml" in files:
+        project = tomllib.loads(files["pyproject.toml"].decode("utf8"))
+        wheel = project.get("tool", {}).get("hatch", {}).get("build", {}).get("targets", {}).get("wheel", {})
+        for path, destination in wheel.get("force-include", {}).items():
+            if destination.startswith("sdd/reading_skills/"):
+                required.update((path, "src/sdd/editorial.py"))
     if profile == "weekly":
         trials = files["src/sdd/trials.txt"].decode().splitlines()
         for trial in trials:

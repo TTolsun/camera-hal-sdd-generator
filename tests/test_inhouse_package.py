@@ -290,3 +290,14 @@ def test_weekly_kit_retains_cli_and_revision_without_trial_entry_points(tmp_path
         result = subprocess.run([sys.executable, "-B", "-m", module, "--help"],
                                 cwd=kit / "src", capture_output=True)
         assert result.returncode == 0, result.stderr
+
+
+def test_kit_rejects_a_missing_wheel_editorial_resource(kit_repo, tmp_path):
+    (kit_repo / "pyproject.toml").write_text(
+        '[tool.hatch.build.targets.wheel.force-include]\n'
+        '"skills/example/SKILL.md" = "sdd/reading_skills/example/SKILL.md"\n', encoding="utf8")
+    subprocess.run(["git", "-C", str(kit_repo), "add", "pyproject.toml"], check=True)
+    subprocess.run(["git", "-C", str(kit_repo), "-c", "user.name=Test", "-c",
+                    "user.email=test@example.invalid", "commit", "-qm", "incomplete"], check=True)
+    with pytest.raises(ValueError, match="skills/example/SKILL.md"):
+        builder.build(kit_repo, tmp_path / "bad.zip")
