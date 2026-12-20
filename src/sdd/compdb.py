@@ -11,10 +11,10 @@ import os
 import re
 import shlex
 import subprocess
-import tempfile
 from pathlib import Path
 from typing import Any
 
+from .state_io import replace_text as _write_atomic
 from .config import Config
 
 # shlex 가 posix=False 로 나눈 토큰을 감싸고 있을 수 있는 따옴표 (큰따옴표, 작은따옴표)
@@ -88,19 +88,6 @@ def _trusted_clang(cfg: Config, entry: dict[str, Any]) -> str:
         raise RuntimeError(f"compile DB 의 컴파일러가 clang 이 아니라 실행하지 않습니다: {compiler}. "
                            "NDK clang 경로를 source.ndk_build.clang 으로 지정하세요.")
     return compiler
-
-
-def _write_atomic(path: Path, text: str) -> None:
-    # 고정된 .tmp 이름은 미리 놓인 symlink 를 따라 다른 파일을 덮을 수 있어, 같은 디렉터리에 새 이름으로 만든다.
-    path.parent.mkdir(parents=True, exist_ok=True)
-    fd, temporary = tempfile.mkstemp(prefix=f".{path.name}.", suffix=".tmp", dir=path.parent)
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8") as f:
-            f.write(text)
-        os.replace(temporary, path)
-    except BaseException:
-        Path(temporary).unlink(missing_ok=True)
-        raise
 
 
 def _simple_settings(cfg: Config) -> dict:

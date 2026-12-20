@@ -21,6 +21,7 @@ import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
+from .state_io import json_digest
 from .config import AgentConfig
 from .agent_errors import AgentError
 
@@ -50,7 +51,7 @@ class Agent:
         self.last_receipt = None
         self.last_cli_attempt = None
         request = {'system': system, 'user': user, 'response_schema': response_schema}
-        request_hash = hashlib.sha256(json.dumps(request, ensure_ascii=False, sort_keys=True).encode()).hexdigest()
+        request_hash = json_digest(request)
         if self.dump_dir:
             self.dump_dir.mkdir(parents=True, exist_ok=True)
             (self.dump_dir / f"{self._counter:03d}_{tag}.md").write_text(

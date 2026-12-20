@@ -6,9 +6,9 @@ Cached text is passed through the same validators as a fresh HTTP response.
 """
 from __future__ import annotations
 
+from .state_io import json_digest, replace_text
 import hashlib
 import json
-import tempfile
 import urllib.request
 
 
@@ -32,7 +32,7 @@ def checkpoint(cfg, commit, system, user, options):
     identity = dict(commit=commit, system=system, user=user, options=options, model_digest=digest,
                     agent={key: getattr(cfg.agent, key) for key in
                            ('kind', 'model', 'base_url', 'temperature', 'think', 'num_ctx', 'max_output_tokens')})
-    key = hashlib.sha256(json.dumps(identity, ensure_ascii=False, sort_keys=True).encode()).hexdigest()
+    key = json_digest(identity)
     return cfg.build_dir / 'validated-answers' / f'{key}.json'
 
 
@@ -52,13 +52,5 @@ def read(path):
 def save(path, response):
     if path is None:
         return
-    path.parent.mkdir(parents=True, exist_ok=True)
-    from pathlib import Path
-    with tempfile.NamedTemporaryFile(mode='w', encoding='utf-8', dir=path.parent, delete=False) as out:
-        temporary = Path(out.name)
-        json.dump({'response': response, 'sha256': hashlib.sha256(response.encode()).hexdigest()},
-                  out, ensure_ascii=False)
-    try:
-        temporary.replace(path)
-    finally:
-        temporary.unlink(missing_ok=True)
+    row = {"response": response, "sha256": hashlib.sha256(response.encode()).hexdigest()}
+    replace_text(path, json.dumps(row, ensure_ascii=False))

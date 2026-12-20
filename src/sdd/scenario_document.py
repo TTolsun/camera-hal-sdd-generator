@@ -3,17 +3,16 @@
 from __future__ import annotations
 
 import fnmatch
-import hashlib
-import json
 from dataclasses import asdict, dataclass
 
+from .state_io import json_digest
 from .diagrams import scenario_call_map
 from .facts.model import Message, Scenario
 
 
 def fingerprint(sc: Scenario, settings: dict) -> str:
     data = {"scenario": asdict(sc), "settings": settings, "presentation_version": 3}
-    return hashlib.sha256(json.dumps(data, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+    return json_digest(data)
 
 
 def hidden_message(message: Message, hide: dict) -> bool:

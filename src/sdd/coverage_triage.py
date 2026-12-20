@@ -11,13 +11,12 @@ from __future__ import annotations
 import dataclasses
 import hashlib
 import json
-import os
 import re
-import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable
 
+from .state_io import save
 from . import source_git
 from .approvals import finding_key, finding_state
 from .config import AgentConfig, Config
@@ -81,15 +80,7 @@ def _save(cfg: Config, updates: dict[str, Any]) -> None:
     path = state_path(cfg)
     data = load(cfg)
     data.setdefault("entries", {}).update(updates)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    fd, temporary = tempfile.mkstemp(prefix=f".{path.name}.", suffix=".tmp", dir=path.parent)
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as f:
-            f.write(json.dumps(data, ensure_ascii=False, sort_keys=True, indent=1) + "\n")
-        os.replace(temporary, path)
-    except BaseException:
-        Path(temporary).unlink(missing_ok=True)
-        raise
+    save(path, data, sort_keys=True, indent=1, newline="\n")
 
 
 def _catalog(cfg: Config) -> list[dict[str, Any]]:

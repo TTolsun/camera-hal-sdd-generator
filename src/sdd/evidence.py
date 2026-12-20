@@ -6,11 +6,11 @@ Missing/ambiguous anchors remain explicit review tasks. No LLM approves evidence
 from __future__ import annotations
 
 import hashlib
-import json
 import re
 import subprocess
 from pathlib import PurePosixPath
 
+from .state_io import json_digest
 from .config import Config
 from .evidence_span import select_span  # noqa: F401  기존 호출자의 import 경로를 유지한다.
 from .facts.model import KnowledgeModel
@@ -281,4 +281,4 @@ def fingerprint(model: KnowledgeModel, sec: dict) -> str:
         data["reading_order"] = serialized["scenarios"].get(str(facts["reading_order"]))
     if sec.get('scenario'):
         data['scenario'] = serialized['scenarios'].get(sec['scenario'])
-    return hashlib.sha256(json.dumps(data, ensure_ascii=False, sort_keys=True).encode()).hexdigest()
+    return json_digest(data)
