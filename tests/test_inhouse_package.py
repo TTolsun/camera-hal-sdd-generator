@@ -189,7 +189,7 @@ def test_shared_prompt_includes_all_cli_choices():
             builder.start_prompt(broken)
 
 
-@pytest.mark.parametrize("profile", ["runtime", "developer"])
+@pytest.mark.parametrize("profile", ["weekly", "runtime", "developer"])
 def test_real_import_runs_task_navigation(tmp_path, profile):
     """Run only the committed ZIP's code/configuration, without its Git history."""
     import yaml
@@ -274,3 +274,19 @@ def test_runtime_is_self_contained_and_omits_public_project(tmp_path):
     repeat = tmp_path / "repeat.zip"
     builder.build(ROOT, repeat, profile="runtime")
     assert out.read_bytes() == repeat.read_bytes()
+
+
+def test_weekly_kit_retains_cli_and_revision_without_trial_entry_points(tmp_path):
+    out = tmp_path / "weekly.zip"
+    builder.build(ROOT, out, profile="weekly")
+    with zipfile.ZipFile(out) as z:
+        files = json.loads(z.read(builder.PREFIX + "IMPORT-MANIFEST.json"))["files"]
+        assert "src/sdd/evaluate_pipeline.py" not in files
+        assert "src/sdd/design_study/replay_cost.py" not in files
+        assert "src/sdd/design_study/revise.py" in files
+        z.extractall(tmp_path)
+    kit = tmp_path / builder.PREFIX
+    for module in ("sdd.weekly", "sdd.design_study.revise", "sdd.design_study"):
+        result = subprocess.run([sys.executable, "-B", "-m", module, "--help"],
+                                cwd=kit / "src", capture_output=True)
+        assert result.returncode == 0, result.stderr

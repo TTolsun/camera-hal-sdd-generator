@@ -13,7 +13,6 @@ import uuid
 
 import yaml
 
-from .automation import cron
 from .locking import locked
 from .state_io import json_digest, save
 
@@ -238,8 +237,7 @@ def _settings(path):
 
 def update(path, *, check=False):
     from contextlib import nullcontext
-    from .design_study.__main__ import run, validate_profiles
-    from .config import load
+    from .config import load, validate_profiles
 
     config, root, settings = _settings(path)
     base = path.parent
@@ -314,6 +312,7 @@ def update(path, *, check=False):
                     args.wiki_links = refs
             save(job / "impact-plan.json", dict(pages=touched, wiki_paths=sorted(scope or []),
                  candidates=sorted(args.changed_paths), allow_incremental=scope is not None))
+        from .design_study.__main__ import run
         status = run(args)
         if status:
             return status
@@ -332,6 +331,7 @@ def main():
     args = parser.parse_args()
     path = args.config.resolve()
     if args.print_cron:
+        from .config import cron
         settings = yaml.safe_load(path.read_text(encoding="utf8"))["schedule"]
         weekday = settings["weekday"]
         if type(weekday) is not int or weekday not in range(7):

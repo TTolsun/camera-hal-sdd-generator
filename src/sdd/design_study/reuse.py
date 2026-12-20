@@ -3,8 +3,6 @@ import hashlib
 import json
 from pathlib import Path
 
-from .author import checked, markdown
-
 
 def digest(data):
     return hashlib.sha256(data).hexdigest()
@@ -30,8 +28,10 @@ def policy(args, cfg):
     root = Path(__file__).resolve().parents[1]
     # Exclude only entry points outside chapter generation. Unknown new
     # modules invalidate by default, including reviewers and renderers.
-    excluded = {"cli.py", "automation.py", "design_study/replay_cost.py",
-                "design_study/regression.py"}
+    excluded = {"cli.py", "automation.py"}
+    trials = root / "trials.txt"
+    if trials.is_file():
+        excluded.update(trials.read_text("utf8").splitlines())
     inputs = [args.config, args.review_config, cfg.style_dir / "README.md"]
     rules = {p.relative_to(root).as_posix(): digest(p.read_bytes())
              for p in sorted(root.rglob("*.py")) if p.relative_to(root).as_posix() not in excluded}
@@ -135,6 +135,7 @@ def _verified(previous, row, limit):
     artifacts = {key: _checked_bytes(folder / key, row["hashes"][key], "이전 검토 파일이 변경되었습니다.")
                  for key in _ARTIFACTS}
     draft, knowledge = json.loads(artifacts["draft.json"]), json.loads(artifacts["knowledge.json"])
+    from .author import checked, markdown
     checked(draft, knowledge, limit)
     article = markdown(draft, max_nodes=limit)
     if (digest(article.encode()) != row["korean"] or
