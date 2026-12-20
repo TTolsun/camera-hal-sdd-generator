@@ -7,6 +7,12 @@ _LIMIT = re.compile(r"(?<![\w.])-?\d+(?:\.\d+)?(?:ms|µs|us|ns|Hz|MB|GB|KiB|MiB|
 _CONDITION = re.compile(r"이후|이전|전까지|경우에만|때만|한 뒤|한 후|등록.{0,18}뒤|실패|거부|반환할 때|해제될 때|소유권|경우에는|-[A-Z]{2,}|\b(?:only if|until|before|after)\b", re.I)
 
 
+def check_copyedit(before, after):
+    # A confirmed source correction must go through the evidence path.
+    if _LIMIT.findall(before) != _LIMIT.findall(after):
+        raise ValueError("표현 교정 중 수치 또는 단위 변경")
+
+
 def contract(original, revised=None):
     """Keep conditional statements in the prior prose, once per chapter."""
     retained = set()

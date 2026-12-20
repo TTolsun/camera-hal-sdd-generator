@@ -48,16 +48,10 @@ basis에 판단을 바꾼 대목이나 막힌 이유를 쓰세요. 함수 이름
             raise ValueError("독자 역할, 답변과 판단 근거를 모두 기록하세요.")
         answers[f"task_{i}"] = {"task": task, **reader}
 
-    evaluations = _call(ask, """독자 답변과 원고 전체의 기술적 주장을 소스와 직접 대조하세요.
-과제마다 독자가 원고에서 조건과 예외를 이해하고 판단을 내릴 수 있고 원고와 그림에
-오류나 근거 없는 단정이 없을 때만 pass로 판정하세요. 소스에서 확인 가능한 핵심 조건을 독자가 답했는지
-resolved에 따로 기록하세요. 원고의 누락을 정확히 지적해도 과제의 답이 빠지면 explanation,
-소스에 판단 근거가 부족하면 analysis로 판정하세요. 부수적인 조사 한계는 허용합니다.
-한 번의 대조에서 본문과 그림 전체의 누락과 오류를 함께 찾아 revision에 모으세요.
-판단에 필요한 조건과 예외, 실제로 틀린 주장을 우선하고 과제와 무관한 세부 확장은 요구하지 마세요.
-막힌 원인을 분석 오류(analysis), 설명 누락(explanation), 전개 순서(sequence), 그림(visual) 중에서 고르세요.
-file에는 대조한 소스 경로 하나를 그대로 쓰세요. reason에는 해당 구현과 독자의 판단을 연결하세요.
-revision에는 실패한 경우에만 다음 원고에서 바로잡을 구체적인 내용을 쓰세요.""" + guidance("기술"),
+    evaluations = _call(ask, """독자 답변과 원고·그림 전체를 소스와 대조하세요. 과제별로 핵심 조건·예외에 답했는지 resolved에 기록하세요.
+독자가 판단할 수 있고 오류·근거 없는 단정이 없어야 pass입니다. 부수적 조사 한계는 허용합니다.
+근거 부족·분석 오류는 analysis, 답이나 설명 누락은 explanation, 순서는 sequence, 그림은 visual입니다.
+file에는 대조한 소스 경로, reason에는 구현과 판단의 관계를 쓰세요. 실패할 때만 과제에 필요한 수정 사항을 빠짐없이 revision에 모으세요.""" + guidance("기술"),
                         {"article": article, "sources": sources, "answers": answers},
                         _object(**{key: _VERDICT for key in answers}))
     feedback = []
