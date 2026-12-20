@@ -12,13 +12,17 @@ from .evaluation import evaluate, validate_tasks
 from .study_io import caller, save
 
 
-def run(args):
-    cfg = load(args.config, require_explicit_cli=True)
-    review = load(args.review_config, require_explicit_cli=True)
-    if args.config.resolve() == args.review_config.resolve() or any(
+def validate_profiles(writer, reviewer, cfg, review):
+    if writer.resolve() == reviewer.resolve() or any(
         a.kind != "cli" for a in (cfg.agent, review.agent)
     ):
         raise ValueError("집필과 독립 검토에 사용할 CLI 설정 파일을 각각 지정하세요.")
+
+
+def run(args):
+    cfg = load(args.config, require_explicit_cli=True)
+    review = load(args.review_config, require_explicit_cli=True)
+    validate_profiles(args.config, args.review_config, cfg, review)
     if getattr(args, "decisions", False):
         from .decisions_book import prepare_plan, produce
         return produce(args, cfg, review, caller, save, study, prepare_plan(args, cfg, caller, save))
