@@ -155,11 +155,20 @@ def freeze(directory, commit, sources, draft, plan):
     return lock
 
 
+def verified_lines(lock, sources):
+    """A numerical citation is valid only with the original path, position and text."""
+    _, lines = numbered(sources)
+    ids = {n for v in lock["plan"].values() for edge in v["graph"]["edges"] for n in edge["lines"]}
+    if not ids <= lines.keys() or lock["evidence"] != {str(n): list(lines[n]) for n in ids}:
+        raise ValueError("그림 근거 변경 또는 발췌 순서 불일치")
+    return lines
+
+
 def compose(lock, commit, sources, draft, knowledge, prose):
     if (lock["commit"] != commit or lock["draft"] != digest(markdown(draft))
             or lock["source"] != {p: digest(v) for p, v in sources.items()}):
         raise ValueError("그림과 원고 또는 소스가 일치하지 않습니다.")
-    _, lines = numbered(sources)
+    lines = verified_lines(lock, sources)
     sections = []
     validate(prose, _object(**dict.fromkeys(lock["plan"], _PROSE)))
     for i, old in enumerate(draft["sections"], 1):
@@ -235,11 +244,7 @@ def verify_frozen(directory, commit, sources, original, knowledge):
     from ..call_records import iter_records
 
     lock = read(directory / "figures.json")
-    _, lines = numbered(sources)
-    expected = {str(n): list(lines[n]) for v in lock["plan"].values()
-                for edge in v["graph"]["edges"] for n in edge["lines"]}
-    if lock["evidence"] != expected:
-        raise ValueError("그림 근거 변경")
+    lines = verified_lines(lock, sources)
     record, = iter_records(directory / "write")
     data = json.loads(record.request["user"])
     for key, row in lock["plan"].items():
