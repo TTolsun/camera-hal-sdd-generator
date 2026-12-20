@@ -107,7 +107,7 @@ def test_revise_unchanged_final_gate_and_blockers(draft, tmp_path, monkeypatch):
 
 def test_retry_exposes_verified_role_result(tmp_path, monkeypatch):
     from types import SimpleNamespace
-    from sdd.design_study import revise
+    from sdd.design_study import revision_review as revise
 
     agent = SimpleNamespace(kind="cli", runner="example", args=[], model="example")
     monkeypatch.setattr(revise, "load", lambda *a, **kw: SimpleNamespace(agent=agent))

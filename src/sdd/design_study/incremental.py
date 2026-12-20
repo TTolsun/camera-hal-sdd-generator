@@ -5,9 +5,10 @@ from copy import deepcopy
 
 from jsonschema import validate
 
+from .review_checkpoint import decoded_response
 from . import locked_figures as graph
 from .author import _TEXT, _object, _array, _NUMBER, markdown
-from .revise import digest, invoke, read, save, final_review
+from .revision_review import digest, invoke, read, save, final_review
 
 _SMALL = deepcopy(graph._GRAPH)
 _SMALL["properties"]["nodes"].update(minItems=2, maxItems=7)
@@ -329,7 +330,7 @@ def verify_delta(directory, commit, sources, original, knowledge):
         raise ValueError("그림 인용 지문 불일치")
     record, = iter_records(directory / "write")
     rows = json.loads(record.request["user"])["sections"]
-    changes = json.loads(record.raw)
+    changes = decoded_response(record)
     delta = read(directory / "delta.json")
     keys = {str(i) for i in range(1, len(original["sections"]) + 1)}
     figures, carried = set(delta["figures"]), set(delta["carried"])

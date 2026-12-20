@@ -5,6 +5,7 @@ import hashlib
 import json
 from pathlib import Path
 
+from .review_checkpoint import decoded_response
 from ..call_records import load_record
 from ..cli_agent import build_prompt, evidence_prompt, select_prompt
 
@@ -75,11 +76,11 @@ def audit(roots):
             group["repeated_inputs"] += int(signature in prompts)
             prompts.add(signature)
             if stage(data) == "source_review" and isinstance(data["answers"], dict):
-                verdict = json.loads(record.raw)
+                verdict = decoded_response(record)
                 if isinstance(verdict, dict):
                     outcomes.update(v.get("outcome", "other") for v in verdict.values() if isinstance(v, dict))
             if stage(data) == "repair" and isinstance(data["previous"], dict) and "sections" in data["previous"]:
-                changes = json.loads(record.raw).get("changes", [])
+                changes = decoded_response(record).get("changes", [])
                 group["returned_sections"] += len(changes)
                 group["original_sections"] += len(data["previous"]["sections"])
             counts["replayed"] += 1

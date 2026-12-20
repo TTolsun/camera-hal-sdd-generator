@@ -3,8 +3,9 @@ import json
 import re
 from jsonschema import validate
 
+from .review_checkpoint import decoded_response
 from .author import _NUMBER, _TEXT, _array, _figure, _object, checked, markdown
-from .revise import digest, invoke, read, save
+from .revision_review import digest, invoke, read, save
 
 _EDGE = _object(start=_NUMBER, end=_NUMBER, label=_TEXT, lines=_array(_NUMBER))
 _GRAPH = _object(nodes=_array(_TEXT), edges=_array(_EDGE), visual_reason=_TEXT)
@@ -194,7 +195,7 @@ def write(args, directory, draft, knowledge, sources, tasks, lock, feedback):
 
 
 def iteration(args, directory, draft, knowledge, sources, tasks, proposed, feedback):
-    from .revise import review
+    from .revision_review import review
 
     directory.mkdir(exist_ok=True)
     lock = audit(args, directory, draft, sources, proposed, feedback)
@@ -210,7 +211,7 @@ def iteration(args, directory, draft, knowledge, sources, tasks, proposed, feedb
 
 
 def revise_locked(args, inputs, sources, draft, knowledge, previous):
-    from .revise import final_review
+    from .revision_review import final_review
 
     tasks = inputs["study"]["tasks"]
     first = read(args.out / "evaluation.json")
@@ -246,7 +247,7 @@ def verify_frozen(directory, commit, sources, original, knowledge):
     for key, row in lock["plan"].items():
         if data["sections"][key]["figure"] != project(row["graph"], lines):
             raise ValueError("집필 요청과 고정된 그림 불일치")
-    result = compose(lock, commit, sources, original, knowledge, json.loads(record.raw))
+    result = compose(lock, commit, sources, original, knowledge, decoded_response(record))
     if (result != read(directory / "draft.json") or
             markdown(result) != (directory / "article.md").read_text("utf8")):
         raise ValueError("집필 후 원고 또는 그림 변경")

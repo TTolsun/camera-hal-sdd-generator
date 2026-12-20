@@ -15,6 +15,20 @@ from .evaluation import evaluate
 from .reuse import digest
 
 
+def decoded_response(record):
+    """Decode the response stored with a call receipt."""
+    return json.loads(record.raw)
+
+
+def verified_response(record, review, reviewer, schema):
+    """Check receipt, command arguments and schema before reusing a matching request."""
+    verify_cli_receipt(record.request, record.raw, record.receipt, review / "calls", reviewer)
+    if record.receipt["provider"]["arguments"] != reviewer.command[1:] + arguments(reviewer, schema):
+        raise ValueError("검토 실행 설정이 변경되었습니다.")
+    validate_original(record.raw, schema)
+    return decoded_response(record)
+
+
 def verified_chapter(root, checkpoint, name, spec, prepared, commit, reviewer, limit):
     """Return the original folder, article and evidence in the shape expected by finish()."""
     sources, references, _ = prepared
@@ -48,11 +62,7 @@ def verified_chapter(root, checkpoint, name, spec, prepared, commit, reviewer, l
         if not record or record.request != dict(system=system, user=json.dumps(payload, ensure_ascii=False),
                                                  response_schema=schema):
             raise ValueError("검토 조건이나 실제 요청이 변경되었습니다.")
-        verify_cli_receipt(record.request, record.raw, record.receipt, review / "calls", reviewer)
-        if record.receipt["provider"]["arguments"] != reviewer.command[1:] + arguments(reviewer, schema):
-            raise ValueError("검토 실행 설정이 변경되었습니다.")
-        validate_original(record.raw, schema)
-        return json.loads(record.raw)
+        return verified_response(record, review, reviewer, schema)
 
     # Compare the entire historical decision, including the blind answer and
     # the independent source check, without writing a new evaluation or receipt.
