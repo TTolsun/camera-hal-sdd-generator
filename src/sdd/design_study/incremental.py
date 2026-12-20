@@ -206,22 +206,52 @@ paragraphs는 한 문단마다 하나의 판단입니다. 사례에서 조건이
 
 
 
-def assess(args, folder, article, sources, tasks):
+def assess(args, folder, article, sources, tasks, *, original=None, draft=None):
+    from . import revision_checks as checks
+
+    draft = draft or read(folder / "draft.json")
+    conditions = checks.contract(original or draft, draft)
+    repairs = []
+
     def grade(system, data, schema):
         targets = _object(section=_NUMBER, change_graph={"type": "boolean"}, reason=_TEXT)
-        extended = _object(verdict=schema, repairs=_array(targets), suggestions=_array(_TEXT))
+        extended = _object(verdict=schema, repairs=_array(targets), suggestions=_array(_TEXT),
+                           **checks.schema(conditions, draft))
         result = invoke(args.technical, folder, "technical")(
             system + """
 모든 과제 판정은 verdict에 씁니다. 실패한 경우 해당 오류를 수정해야 할 절만 1부터 번호를 매겨
 repairs에 쓰세요. reason에는 올바른 조건과 결과를 소스에 근거해 구체적으로 적으세요.
+retention은 원래 절 번호와 보존할 조건입니다. 순서, 예외, 수치, 소유권을 소스와 대조하세요.
+유지된 조건은 새 본문에서 판단 근거를 해당 수치와 단위를 포함해 그대로 quote에 인용하고 problem은 비우세요.
+누락·왜곡은 problem에 쓰세요. 기존 주장이 틀렸다면 소스의 올바른 조건을 쓰세요.
+branches는 모든 절의 화살표를 표시 순서대로 하나씩 평가합니다. 출발 조건과 최종 결과를
+본문 및 소스와 비교하세요. 특히 오류 후 계속 진행과 중단, 반환과 통지를 구별하세요.
+모순은 conflict, 근거 부족은 unsupported, 일치하면 consistent입니다. 문제는 repairs에 명시하세요.
 그림 자체가 잘못된 경우에만 change_graph를 true로 하세요. 그림이 좁은 범위를 다뤄도
 잘못된 주장이 없다면 나머지 예외는 본문에서 평가하세요. 표현 취향과 선택적 보완은
 suggestions에만 기록하세요. 사실 오류, 원리나 예외 누락, 잘못된 분기는 여전히 탈락입니다.""",
-            data, extended)
+            dict(data, retention=conditions), extended)
         validate(result, extended)
-        return result["verdict"]
+        if result["repairs"]:
+            selection(draft, result["repairs"])
+            repairs.extend(result["repairs"])
+        issues = list(checks.problems(conditions, draft, result))
+        save(folder / "coverage.json", dict(conditions=conditions, issues=issues,
+                                            branches=result["branches"], retention=result["retention"]))
+        verdict = deepcopy(result["verdict"])
+        if issues or repairs:
+            repairs.extend(issues)
+            first = next(iter(verdict.values()))
+            if all(v["outcome"] == "pass" for v in verdict.values()):
+                first.update(outcome="visual" if any(r["change_graph"] for r in repairs)
+                             else "explanation", revision=" ".join(r["reason"] for r in repairs))
+            if any("unsupported" in row for row in result["branches"].values()):
+                first.update(outcome="analysis", revision="그림 전이의 추가 소스가 필요합니다.")
+        return verdict
 
-    return review(article, sources, tasks, args, folder, grade=grade)
+    result = review(article, sources, tasks, args, folder, grade=grade)
+    save(folder / "repairs.json", repairs)
+    return result
 
 
 def selection(draft, repairs):
@@ -241,8 +271,9 @@ def selection(draft, repairs):
 
 def revise(args, inputs, sources, draft, knowledge, previous):
     tasks = inputs["study"]["tasks"]
-    feedback = [v["feedback"] for v in (previous, read(args.out / "evaluation.json"))]
+    feedback = list(dict.fromkeys(v["feedback"] for v in (previous, read(args.out / "evaluation.json")) if v["feedback"]))
     proposed = plan(args, draft, sources, tasks, feedback)
+    original = draft
     selected = list(proposed)
     old_lock = paragraphs = None
     for name in ("candidate", "fix"):
@@ -253,42 +284,78 @@ def revise(args, inputs, sources, draft, knowledge, previous):
                                          carried=[key for key in lock["plan"] if key not in proposed]))
         draft, paragraphs, article = author(args, folder, draft, sources, knowledge, tasks,
                                              lock, selected, feedback, paragraphs)
-        result = assess(args, folder, article, sources, tasks)
+        result = assess(args, folder, article, sources, tasks, original=original, draft=draft)
         if not finish_round(args, folder, article, tasks, result) or name == "fix":
             break
-        selected, diagrams = selection(draft, read(folder / "technical/response.json")["repairs"])
+        selected, diagrams = selection(draft, read(folder / "repairs.json"))
         feedback = selected
         old_lock = lock
         proposed = {key: lock["plan"][key] for key in diagrams}
     return folder
 
 
-def translate_delta(text, directory, translator, reviewer, *, max_nodes=12):
+def _layout(text, spans):
+    """Preserve untranslatable text, diagram endpoints and field order without duplicating prose."""
+    parts, offset = [], 0
+    for start, length, key, _ in spans:
+        parts.extend((text[offset:start], "{" + key + "}"))
+        offset = start + length
+    return "".join(parts) + text[offset:]
+
+
+def translate_delta(text, directory, translator, reviewer, *, max_nodes=12, max_rounds=2):
     """Reuse translation slots only within this article and keep editorial notes separate."""
     from .book_translation import _slots, _assemble, _SYSTEM, _REVIEW, _TEXT as plain
-    from .concept_titles import check_article
+    from .concept_titles import check_article, concept
 
     fields, spans = _slots(text, max_nodes)
     directory.mkdir(exist_ok=True)
     values, repairs = {}, {}
     verdict_schema = _object(issues=_array(_object(key=plain, reason=plain)),
                              suggestions=_array(plain), rationale=plain)
-    for step in (1, 2):
+    if type(max_rounds) is not int or not 1 <= max_rounds <= 4:
+        raise ValueError("번역 검토 횟수는 1~4회입니다.")
+    for step in range(1, max_rounds + 1):
         folder = directory / str(step)
         folder.mkdir(exist_ok=True)
         subset = {k: v for k, v in fields.items() if step == 1 or k in repairs}
         if step == 1:
-            request = dict(article=text, fields=fields)
+            request = dict(layout=_layout(text, spans), fields=fields)
         else:
             request = dict(fields=subset, previous={k: values[k] for k in subset}, issues=repairs)
+            if step > 2:
+                request["instruction"] = (
+                    "Resolve remaining meaning errors. Follow the reviewer's specific wording when accurate."
+                )
         schema = _object(**dict.fromkeys(subset, plain))
         patch = invoke(translator, folder, "translation")(
             _SYSTEM + " Use short concept titles, not questions or numbered headings. "
             "Translate only the keys in fields. Do not change a technical condition.", request, schema)
         validate(patch, schema)
         values.update(patch)
+        headings, seen = {}, set()
+        title_key = spans[0][2] if spans and spans[0][0] == 2 else None
+        for key in fields:
+            value = values[key]
+            if key.startswith("heading_"):
+                try:
+                    concept(value, set() if key == title_key else seen, english=True)
+                except ValueError as exc:
+                    headings[key] = str(exc)
+        if headings:
+            save(folder / "heading-errors.json", headings)
+            narrow = {k: fields[k] for k in headings}
+            title_schema = _object(**dict.fromkeys(narrow, plain))
+            titles = invoke(translator, folder, "titles")(
+                _SYSTEM + " Return distinct English noun phrases only. No initial What, How, "
+                "Why, numbering or sentence forms. Preserve the technical meaning.",
+                dict(fields=narrow, previous={k: values[k] for k in narrow}, issues=headings,
+                     occupied=[v for k, v in values.items() if k.startswith("heading_") and k not in narrow]),
+                title_schema)
+            validate(titles, title_schema)
+            values.update(titles)
         save(folder / "translations.json", values)
-        save(folder / "changed.json", list(subset))
+        save(folder / "changed.json", list(dict.fromkeys([*subset, *headings])))
         english = _assemble(text, spans, values)
         check_article(english, english=True)
         verdict = invoke(reviewer, folder, "review")(
@@ -297,7 +364,7 @@ def translate_delta(text, directory, translator, reviewer, *, max_nodes=12):
 뜻의 변화·누락, 가독성을 실제로 해치는 표현, 식별자 오류는 해당 키와 수정 이유를 issues에 기록하세요.
 개인적인 표현 선호는 suggestions에만 쓰세요. 제목은 번호 없는 개념형입니다. 새 선호로
 이전 제안을 뒤집지 마세요. 이전 문제를 해결했는지 확인하고 남은 오류도 모두 확인하세요.""",
-            dict(original=text, pairs={k: [fields[k], values[k]] for k in fields},
+            dict(layout=_layout(text, spans), pairs={k: [fields[k], values[k]] for k in fields},
                  previous_issues=repairs), verdict_schema)
         validate(verdict, verdict_schema)
         save(folder / "review.json", verdict)

@@ -134,7 +134,11 @@ def run(args):
         raise ValueError("다른 입력은 새 출력 경로가 필요합니다.")
     save(out / "inputs.json", inputs)
     tasks = inputs["study"]["tasks"]
-    review(article, sources, tasks, args, out)
+    if args.incremental:
+        from .incremental import assess
+        assess(args, out, article, sources, tasks, draft=draft)
+    else:
+        review(article, sources, tasks, args, out)
     unchanged = previous["passed"] and read(out / "evaluation.json")["passed"]
     if not args.incremental and (unchanged or not args.lock_figures):
         path = args.prior / "paragraphs.json"
