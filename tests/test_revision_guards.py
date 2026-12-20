@@ -91,3 +91,10 @@ def test_format_retry_is_role_local_and_bounded(tmp_path, monkeypatch, malformed
             call("", {}, {})
         assert len(folders) == 1
 
+
+
+def test_unchanged_sentences_do_not_repeat_in_review():
+    original = chapter("등록 뒤 24ms 동안 대기합니다. 실패하면 중단합니다.")
+    assert guards.contract(original, original) == {}
+    revised = chapter("등록 뒤 24ms 동안 대기합니다.")
+    assert guards.contract(original, revised) == {"1": [1, "실패하면 중단합니다."]}
