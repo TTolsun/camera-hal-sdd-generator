@@ -148,6 +148,25 @@ def verify_references(pages, repos, pins):
     return references
 
 
+def wiki_impact(touched, refs, previous_refs, coverage):
+    """A changed page may refer to multiple repositories, even without new commits."""
+    paths = set()
+    for page in touched:
+        if (page in ("index.md", "log.md") or page in coverage["partial"]
+                or page in coverage["skipped"] or page in coverage["deleted"]):
+            return None
+        current = {key for key, item in refs.items() if page in item["pages"]}
+        before = {key for key, item in previous_refs.items() if page in item["pages"]}
+        if not current or not before <= current:
+            return None
+        for key in current:
+            item = refs[key]
+            if not item["paths"] or (key in before and previous_refs[key]["commit"] != item["commit"]):
+                return None
+            paths.update(key.split("@")[0] + "/" + p for p in item["paths"])
+    return paths
+
+
 def update(path):
     from .design_study.__main__ import run
     from .config import load
@@ -198,18 +217,21 @@ def update(path):
         if incremental:
             args.decisions = True
             args.changed_paths = {name + "/" + p for name, info in logs.items() for p in info["paths"]}
-            linked = {p for key, ref in refs.items()
-                      if any(c.split()[0] == ref["commit"] for c in logs[key.split("@")[0]]["commits"])
-                      for p in ref["pages"]}
+            scope = None
             if (previous and previous.get("policy") == current["policy"]
-                    and previous.get("settings") == current["settings"]
-                    and set(touched) <= linked and not coverage["partial_history"]
-                    and not set(touched).intersection(coverage["partial"] + coverage["skipped"])):
-                prior = (root / previous["job"] / "book").resolve()
-                if not prior.is_relative_to(root.resolve()):
+                    and previous.get("settings") == current["settings"] and not coverage["partial_history"]):
+                prior_job = (root / previous["job"]).resolve()
+                if not prior_job.is_relative_to(root.resolve()):
                     raise ValueError("지난 작업 경로가 올바르지 않습니다.")
-                args.previous_book = prior
-                args.wiki_links = refs
+                old = prior_job / "wiki-references.json"
+                if old.is_file():
+                    scope = wiki_impact(touched, refs, json.loads(old.read_bytes()), coverage)
+                if scope is not None:
+                    args.changed_paths.update(scope)
+                    args.previous_book = prior_job / "book"
+                    args.wiki_links = refs
+            save(job / "impact-plan.json", dict(pages=touched, wiki_paths=sorted(scope or []),
+                 candidates=sorted(args.changed_paths), allow_incremental=scope is not None))
         status = run(args)
         if status:
             return status

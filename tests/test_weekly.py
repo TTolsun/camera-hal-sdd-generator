@@ -59,6 +59,14 @@ def test_scoped_wiki_preserves_roles_and_falls_back_on_uncertain_history(tmp_pat
     assert set(guide["wiki"]) == {"index.md", "ged.md"}
     assert guide["repositories"]["mcd"]["role"] == "vendor"
     assert chapter_guide(job.wiki_guide, job.wiki_links, {"common/port.cpp"}) == job.wiki_guide
+    combined = (wiki / "ged.md").read_text() + " and " + (wiki / "mcd.md").read_text()
+    (wiki / "ged.md").write_text(combined)
+    assert weekly.update(config) == 0
+    assert jobs[-1].previous_book == job.out
+    assert jobs[-1].changed_paths == {"ged/port.cpp", "mcd/port.cpp"}
+    assert weekly.update(config) == 0 and len(jobs) == 3
+    (wiki / "ged.md").write_text(combined.split()[0])
+    assert weekly.update(config) == 0 and not hasattr(jobs[-1], "previous_book")
     (wiki / "ged.md").write_text("No commit reference")
     assert weekly.update(config) == 0 and not hasattr(jobs[-1], "previous_book")
 
@@ -126,3 +134,13 @@ def test_weekly_schedule_and_print_protocol(tmp_path, monkeypatch, capsys):
     cfg.model = "unexpected"
     with pytest.raises(ValueError):
         arguments(cfg)
+
+
+
+def test_uncertain_wiki_scope():
+    coverage = dict(partial=[], skipped=[], deleted=[])
+    refs = {"vendor@1234567": dict(pages=["design.md"], commit="1234567", paths=["port.cc"])}
+    assert weekly.wiki_impact(["design.md"], refs, {}, coverage) == {"vendor/port.cc"}
+    assert weekly.wiki_impact(["index.md"], refs, {}, coverage) is None
+    for key in coverage:
+        assert weekly.wiki_impact(["design.md"], refs, {}, dict(coverage, **{key: ["design.md"]})) is None
