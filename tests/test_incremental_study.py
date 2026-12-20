@@ -1,0 +1,139 @@
+"""Checks for short diagrams and bounded second-pass review."""
+from types import SimpleNamespace
+from copy import deepcopy
+
+import pytest
+from jsonschema import validate, ValidationError
+
+from sdd.design_study import incremental as inc
+
+
+@pytest.fixture
+def case():
+    sources = {"a/file.cpp": "before\nif (ready)\n  execute();\n…\nreturn;",
+               "b/file.cpp": "stop();"}
+    edge = dict(start=1, end=2, label="준비됨", lines=[2, 3])
+    graph = dict(nodes=["대기", "처리"], edges=[edge], visual_reason="준비 판단")
+    sections = [dict(heading=title, lead="대기합니다.", explanation="준비되면 처리합니다.",
+                     findings=[1], **inc.graph.project(graph, inc.graph.numbered(sources)[1]))
+                for title in ("호출", "완료")]
+    plan = {k: dict(graph=deepcopy(graph), instruction="조건 유지") for k in ("1","2")}
+    return sources, plan, dict(title="준비", plan="준비", sections=sections)
+
+
+def test_context_respects_file_and_excerpt_boundary(case):
+    sources, plan, _ = case
+    ctx, ids = inc.evidence(sources, plan, radius=100)
+    assert ids == {1, 2, 3} and list(ctx) == ["a/file.cpp"]
+    assert "return;" not in ctx["a/file.cpp"]
+
+
+def test_short_label_is_required(case):
+    _, plan, _ = case
+    plan["1"]["graph"]["edges"][0]["label"] = "긴" * 25
+    with pytest.raises(ValidationError):
+        validate(plan["1"], inc._ENTRY)
+
+
+def test_prose_repair_never_reopens_unchanged_figures(case, tmp_path, monkeypatch):
+    sources, plan, draft = case
+    args = SimpleNamespace(commit="a", writer="writer")
+    old = inc.graph.freeze(tmp_path, "a", sources, draft, plan)
+    folder = tmp_path / "fix"
+    folder.mkdir()
+    selected, diagrams = inc.selection(draft, [
+        dict(section=2, reason="결과를 먼저", change_graph=False)])
+    assert not diagrams
+    def invoke(profile, path, role):
+        assert role == "write"
+        def write(system, data, schema):
+            assert list(data["sections"]) == ["2"] and "sources" not in data
+            return {"2": dict(lead="준비부터 확인하세요.", paragraphs=["기다립니다.", "준비되면 처리합니다."])}
+        return write
+    monkeypatch.setattr(inc, "invoke", invoke)
+    new = inc.audit(args, folder, draft, sources, {}, selected, old)
+    assert new["plan"] == old["plan"]
+    paragraphs = {k: ["준비되면 처리합니다."] for k in old["plan"]}
+    candidate, _, text = inc.author(args, folder, draft, sources, {"findings":[{}]},
+                                    [], new, selected, selected, paragraphs)
+    assert candidate["sections"][0] == draft["sections"][0]
+    assert "기다립니다.\n\n준비되면" in text
+    with pytest.raises(ValueError):
+        inc.audit(args, folder, draft, {"b/file.cpp":"other"}, {}, selected, old)
+
+
+def test_repair_ids_checked(case):
+    _, _, draft = case
+    for invalid in ([], [dict(section=0, reason="missing", change_graph=True)]):
+        with pytest.raises(ValueError):
+            inc.selection(draft, invalid)
+
+
+def test_only_flagged_translation_changes_and_style_is_separate(monkeypatch, tmp_path):
+    seen = []
+    def invoke(profile, path, role):
+        def ask(system, data, schema):
+            if role == "translation":
+                keys = list(data["fields"])
+                seen.append(keys)
+                if len(seen) == 1:
+                    return dict(zip(keys, ["Waiting", "Release"]))
+                return {keys[0]: "Wait here."}
+            return dict(issues=[dict(key="paragraph_2", reason="wrong action")] if len(seen)==1 else [],
+                        suggestions=["optional synonym"], rationale="checked")
+        return ask
+    monkeypatch.setattr(inc, "invoke", invoke)
+    assert inc.translate_delta("# 대기\n\n기다립니다.\n", tmp_path, None, None)
+    assert seen == [["heading_1", "paragraph_2"], ["paragraph_2"]]
+    assert (tmp_path / "article.md").read_text("utf8") == "# Waiting\n\nWait here.\n"
+
+
+def test_changed_graph_cannot_reuse_other_commit(case, tmp_path):
+    sources, plan, draft = case
+    old = inc.graph.freeze(tmp_path, "c", sources, draft, plan)
+    with pytest.raises(ValueError, match="불일치"):
+        inc.audit(SimpleNamespace(commit="d"), tmp_path, draft, sources, {}, [], old)
+
+
+def test_multiple_repairs_for_one_section_are_merged(case):
+    _, _, draft = case
+    selected, diagrams = inc.selection(draft, [
+        dict(section=1, reason="순서", change_graph=True),
+        dict(section=1, reason="근거", change_graph=False)])
+    assert selected == {"1":["순서", "근거"]}
+    assert diagrams == {"1":["순서"]}
+
+
+def test_linked_paragraphs_are_context_not_rewrite_targets(case):
+    _, _, draft = case
+    nearby = inc.related(draft, {"1"}, {"1":["선행 조건 확인"]})
+    assert set(nearby) == {"2"}
+    assert nearby["2"]["detail"] == draft["sections"][1]["explanation"]
+    draft["sections"][1]["findings"] = [42]
+    assert not inc.related(draft, {"1"}, {"1":["선행 조건"]})["2"]["detail"]
+    assert inc.related(draft, {"1"}, {"1":["준비되면"]})["2"]["detail"]
+
+
+def test_replay_rejects_missing_carried_figure(case, tmp_path, monkeypatch):
+    import json
+
+    sources, plan, draft = case
+    inc.graph.freeze(tmp_path, "c", sources, draft, plan)
+    record = SimpleNamespace(request={"user": json.dumps({"sections": {"2": {}}})},
+                             raw=json.dumps({"2": {}}))
+    monkeypatch.setattr("sdd.call_records.iter_records", lambda path: [record])
+    inc.save(tmp_path / "delta.json", dict(prose=["2"], figures=["2"], carried=[]))
+    with pytest.raises(ValueError, match="부분 교정 범위"):
+        inc.verify_delta(tmp_path, "c", sources, draft, {})
+
+
+def test_translation_needs_review_rationale(tmp_path, monkeypatch):
+    def invoke(profile, path, role):
+        if role == "translation":
+            return lambda *args: {"heading_1": "Waiting", "paragraph_2": "Wait."}
+        return lambda *args: dict(issues=[], suggestions=[], rationale=" ")
+
+    monkeypatch.setattr(inc, "invoke", invoke)
+    with pytest.raises(ValidationError, match="rationale"):
+        inc.translate_delta("# 대기\n\n기다립니다.\n", tmp_path, None, None)
+    assert not (tmp_path / "article.md").exists()
