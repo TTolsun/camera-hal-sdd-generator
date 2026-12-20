@@ -40,10 +40,9 @@ def evaluate(article: str, sources: dict[str, str], tasks: list[str], ask, *,
     answers = {}
     for i, task in enumerate(tasks, 1):
         reader = _call(ask, """과제에서 지정하거나 과제에 어울리는 독자 역할을 맡으세요.
-과제에 맞춰 고객사가 판단할 도입 조건이나 신입이 처음 확인할 동작을 짚으세요.
-함수 이름과 호출 순서만 반복해도 되는 과제로 축소하지 마세요. 원고만 읽고 과제에 답하세요. 어떤 대목에서 어떻게 판단했는지, 어디서 막혔는지 basis에 쓰세요.
-원고만으로 알 수 없는 부분은 추측하지 마세요. 핵심 질문에 구체적으로 답했을 때만 solved를 true로
-표시하세요. 한계 자체를 묻는 과제 외에는 정보 부족을 지적하는 것만으로 해결되지 않습니다.""" + guidance("독자"),
+원고만 읽고 과제에 답하세요. 고객사는 지원 조건과 제약을, 신입은 처음 확인할 동작과 실패 단서를 찾습니다.
+basis에 판단을 바꾼 대목이나 막힌 이유를 쓰세요. 함수 이름과 순서만 열거하거나 추측했다면 solved=false입니다.
+한계 자체를 묻는 경우를 제외하고 핵심 질문을 풀어야 solved=true입니다.""" + guidance("독자"),
                        {"article": article, "task": task}, _ANSWER)
         if any(not value.strip() for name, value in reader.items() if name != "solved"):
             raise ValueError("독자 역할, 답변과 판단 근거를 모두 기록하세요.")

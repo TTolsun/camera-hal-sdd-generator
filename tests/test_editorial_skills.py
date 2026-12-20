@@ -118,3 +118,24 @@ def test_author_limits_focus_to_the_document_type():
     assert all(term in author.SYSTEM for term in ("아키텍처", "계약", "전제와 보장", "획득·반환"))
     assert "의외의 상황" not in author.SYSTEM
     assert "PreviewView" not in author.SYSTEM
+
+
+@pytest.mark.parametrize(("passed", "quote", "valid"), [
+    (True, None, True), (False, "호출자가 반환", True),
+    (True, "호출자가 반환", False), (False, "다른 글", False), (False, " ", False), (False, None, False),
+])
+def test_final_defects_are_anchored_to_the_manuscript(tmp_path, monkeypatch, passed, quote, valid):
+    def ask(system, data, schema):
+        assert "대안" in system and "소유권" in system and "sources" not in data
+        return dict(passed=passed, depth="설계", readability="대상", visuals="관계",
+                    blockers="" if passed else "주체 불명",
+                    defects=[] if not quote else [dict(kind="prose", quote=quote, reason="주체 불명")])
+    monkeypatch.setattr(revision_review, "invoke", lambda *args: ask)
+    def run():
+        return revision_review.final_review(SimpleNamespace(final="review"), tmp_path,
+                                            "호출자가 반환할 때까지 기다립니다.", ["책임"])
+    if valid:
+        assert run()["passed"] is passed
+    else:
+        with pytest.raises(ValueError, match="판정"):
+            run()
