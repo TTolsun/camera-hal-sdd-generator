@@ -86,3 +86,13 @@ def test_reader_copy_preserves_figures_and_claims():
     assert revised.split() == raw.split()
     assert prepare(revised)[0] == revised
     assert len(notes["지원 범위"]) == 2
+
+
+
+def test_stage_classification():
+    from sdd.design_study.replay_cost import stage
+    assert stage(dict(article="", task="")) == "reader"
+    assert stage(dict(article="", answers={}, sources={})) == "source_review"
+    assert stage(dict(previous={}, feedback="")) == "repair"
+    assert stage(dict(sources={}, previous={})) == "reanalysis"
+    assert stage(dict(sources={})) == "draft"
