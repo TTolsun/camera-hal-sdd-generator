@@ -256,3 +256,18 @@ def test_expected_transport_and_default_model_selection_are_checked(archive):
     args['expected'].kind = 'ollama'
     with pytest.raises(ValueError, match='selected CLI runner'):
         verify_cli_receipt(**args)
+
+
+
+def test_v2_review_preserves_article_and_pins_layout(archive):
+    article = '첫 장면.\n다른 조건에서 "출력"을 확인합니다.\n' * 150
+    user = json.dumps(dict(article=article, task='지원 한도'), ensure_ascii=False)
+    args = archive(user=user)
+    actual = args.pop('build_prompt')('공개 소스 규칙', user, {'type': 'object'})
+    assert article in actual
+    assert args['receipt']['provider']['prompt_format'] == 'evidence-v2'
+    verify_cli_receipt(**args)
+    args['receipt']['provider']['prompt_format'] = 'evidence-v1'
+    with pytest.raises(ValueError, match="prompt hash"):
+        verify_cli_receipt(**args)
+    assert cli_agent.select_prompt('s', user.replace('출력', '<<<SDD:END>>>'), {'type': 'object'})[1] is None
