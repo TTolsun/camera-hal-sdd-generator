@@ -36,5 +36,11 @@ build-backend = "hatchling.build"
 [tool.hatch.build.targets.wheel]
 packages = ["src/sdd"]
 
+[tool.hatch.build.targets.wheel.force-include]
+"skills/camera-sw-story-desk/SKILL.md" = "sdd/reading_skills/camera-sw-story-desk/SKILL.md"
+"skills/camera-sw-writing/SKILL.md" = "sdd/reading_skills/camera-sw-writing/SKILL.md"
+"skills/humanizer/SKILL.md" = "sdd/reading_skills/humanizer/SKILL.md"
+"skills/readable-prose-prompt/SKILL.md" = "sdd/reading_skills/readable-prose-prompt/SKILL.md"
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -75,6 +75,9 @@ class Inputs:
                      *cfg.paths.values()):
             if Path(path).is_file():
                 self.read(path)
+        from .editorial import skill_files
+        for path in skill_files():
+            self.read(path)
         for directory, pattern in ((cfg.style_dir, '*.md'), (cfg.templates_dir, '*'),
                                    (Path(__file__).parent, '*.py')):
             key = (directory, pattern)

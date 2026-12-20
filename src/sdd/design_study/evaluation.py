@@ -3,6 +3,7 @@
 from jsonschema import Draft202012Validator
 
 from .analysis import _record as _object
+from ..editorial import guidance
 from ..mermaid_text import review_hint
 
 
@@ -42,7 +43,7 @@ def evaluate(article: str, sources: dict[str, str], tasks: list[str], ask, *,
 과제에 맞춰 고객사가 판단할 도입 조건이나 신입이 처음 확인할 동작을 짚으세요.
 함수 이름과 호출 순서만 반복해도 되는 과제로 축소하지 마세요. 원고만 읽고 과제에 답하세요. 어떤 대목에서 어떻게 판단했는지, 어디서 막혔는지 basis에 쓰세요.
 원고만으로 알 수 없는 부분은 추측하지 마세요. 핵심 질문에 구체적으로 답했을 때만 solved를 true로
-표시하세요. 한계 자체를 묻는 과제 외에는 정보 부족을 지적하는 것만으로 해결되지 않습니다.""",
+표시하세요. 한계 자체를 묻는 과제 외에는 정보 부족을 지적하는 것만으로 해결되지 않습니다.""" + guidance("독자"),
                        {"article": article, "task": task}, _ANSWER)
         if any(not value.strip() for name, value in reader.items() if name != "solved"):
             raise ValueError("독자 역할, 답변과 판단 근거를 모두 기록하세요.")
@@ -57,7 +58,7 @@ resolved에 따로 기록하세요. 원고의 누락을 정확히 지적해도 �
 판단에 필요한 조건과 예외, 실제로 틀린 주장을 우선하고 과제와 무관한 세부 확장은 요구하지 마세요.
 막힌 원인을 분석 오류(analysis), 설명 누락(explanation), 전개 순서(sequence), 그림(visual) 중에서 고르세요.
 file에는 대조한 소스 경로 하나를 그대로 쓰세요. reason에는 해당 구현과 독자의 판단을 연결하세요.
-revision에는 실패한 경우에만 다음 원고에서 바로잡을 구체적인 내용을 쓰세요.""",
+revision에는 실패한 경우에만 다음 원고에서 바로잡을 구체적인 내용을 쓰세요.""" + guidance("기술"),
                         {"article": article, "sources": sources, "answers": answers},
                         _object(**{key: _VERDICT for key in answers}))
     feedback = []

@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import json
 
+from .editorial import expand_writing_prompt
+
 
 OUTPUT = ('질문의 모든 조건에 답하는 한 문단. 여러 문장을 써도 됩니다.')
 
@@ -16,7 +18,7 @@ def system_prompt(cfg, mode=None):
     path = cfg.prompts_dir / 'focused-design-system.md'
     if not path.is_file() or not path.read_text(encoding='utf-8').strip():
         raise ValueError('focused 모드에는 비어 있지 않은 focused-design-system.md가 필요합니다.')
-    return path.read_text(encoding='utf-8').strip()
+    return expand_writing_prompt(path.read_text(encoding='utf-8').strip())
 
 
 def user_prompt(topic, sources, requirements=None):
