@@ -5,6 +5,7 @@ import hashlib
 import json
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
 from types import SimpleNamespace
@@ -14,7 +15,7 @@ import yaml
 
 from .automation import cron
 from .locking import locked
-from .state_io import save
+from .state_io import json_digest, save
 
 
 def git(root, *args, data=None):
@@ -74,22 +75,46 @@ def changes(base, config, previous):
     return dict(pins=pins, wiki=hashes), pages, touched, sources, logs
 
 
-def snapshot(root, pins, sources):
-    """Compose a local bare tree with one subdirectory per immutable revision."""
+def _file_hash(path):
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def _pack(source, directory, tree, prior, cached):
+    # Link immutable pack pairs only. The new snapshot never depends on an
+    # alternate object directory or the retention of an older weekly job.
+    if prior and cached:
+        old = prior / "sources.git/objects/pack"
+        names = cached.keys()
+        if (len(names) == 2 and all(re.fullmatch(r"pack-[a-f0-9]{40}\.(idx|pack)", n)
+                                    and (old / n).resolve().is_relative_to(prior)
+                                    and (old / n).is_file() and _file_hash(old / n) == cached[n]
+                                    for n in names)):
+            for name in names:
+                try:
+                    (directory / name).hardlink_to(old / name)
+                except OSError:
+                    shutil.copyfile(old / name, directory / name)
+            return cached
+    oid = git(source, "pack-objects", "--revs", str((directory / "pack").resolve()),
+              data=(tree + "\n").encode())
+    return {p.name: _file_hash(p) for p in
+            (directory / f"pack-{oid}.pack", directory / f"pack-{oid}.idx")}
+
+
+def snapshot(root, pins, sources, *, prior=None, previous=None, packs=None):
+    """Compose a standalone local bare tree from immutable revisions."""
     root.mkdir()
     git(root, "init", "--bare", "-q")
     git(root, "config", "core.longpaths", "true")
     entries = []
+    if packs is None:
+        packs = {}
     for name, tip in pins.items():
         tree = git(sources[name], "rev-parse", tip + "^{tree}")
-        # Transfer only this tree. No checkout, remote helper or repository history.
-        import tempfile
-        with tempfile.TemporaryFile() as pack:
-            subprocess.run(["git", "--no-replace-objects", "pack-objects", "--revs", "--stdout"],
-                           cwd=sources[name], input=(tree + "\n").encode(), stdout=pack, check=True)
-            pack.seek(0)
-            subprocess.run(["git", "index-pack", "--stdin"], cwd=root, stdin=pack,
-                           stdout=subprocess.DEVNULL, check=True)
+        if tree not in packs:
+            packs[tree] = _pack(sources[name], root / "objects/pack", tree, prior,
+                                (previous or {}).get(tree))
         entries.append(f"040000 tree {tree}\t{name}\n")
     tree = git(root, "mktree", data="".join(entries).encode())
     return git(root, "-c", "user.name=Local SDD", "-c", "user.email=sdd@localhost",
@@ -131,7 +156,7 @@ def context(pages, touched, logs, budget):
                          partial_history=len("\n".join(subjects)) > budget // 4)
 
 
-def verify_references(pages, repos, pins):
+def verify_references(pages, repos, pins, cached=None, old_pins=None):
     """Only explicit repo@sha citations are authoritative, never bare prose."""
     references = {}
     for path, text in pages.items():
@@ -141,7 +166,14 @@ def verify_references(pages, repos, pins):
             key = name + "@" + sha
             if key not in references:
                 repo = repos[name]
-                full = git(repo, "rev-parse", "--verify", sha + "^{commit}")
+                old = (cached or {}).get(key)
+                # Abbreviations can become ambiguous even on an unchanged branch.
+                same_tip = old and (old_pins or {}).get(name) == pins[name]
+                full = sha if same_tip and sha == old["commit"] else git(
+                    repo, "rev-parse", "--verify", sha + "^{commit}")
+                if same_tip and full == old["commit"]:
+                    references[key] = dict(old, pages=[path])
+                    continue
                 git(repo, "merge-base", "--is-ancestor", full, pins[name])
                 paths = sorted(set(filter(None, git(repo, "show", "--format=", "--no-renames",
                     "--name-only", "-z", full).split("\0"))))
@@ -151,6 +183,8 @@ def verify_references(pages, repos, pins):
     # Compare only cited paths, including changes older than the current week.
     for key, ref in references.items():
         name = key.split("@")[0]
+        if "changed_since" in ref:
+            continue
         changed = []
         paths = ref["paths"] if ref["commit"] != pins[name] else []
         for i in range(0, len(paths), 32):
@@ -240,7 +274,17 @@ def update(path, *, check=False):
         save(job / "history.json", logs)
         save(job / "inputs.json", current)
         guide, coverage = context(pages, touched, logs, profile.agent.max_input_chars // 4)
-        refs = verify_references(pages, repos, current["pins"])
+        prior_job = prior_refs = None
+        if previous:
+            prior_job = (root / previous["job"]).resolve()
+            if not prior_job.is_relative_to(root.resolve()):
+                raise ValueError("지난 작업 경로가 올바르지 않습니다.")
+            old = prior_job / "wiki-references.json"
+            if old.is_file() and old.resolve().is_relative_to(prior_job):
+                stored = json.loads(old.read_bytes())
+                if json_digest(stored) == previous.get("references"):
+                    prior_refs = stored
+        refs = verify_references(pages, repos, current["pins"], prior_refs, previous.get("pins"))
         save(job / "wiki-references.json", refs)
         guide["verified"] = {k: dict(subject=v["subject"][:160], paths=v["paths"][:4],
                                      changed_since=v["changed_since"][:4], historical=bool(v["changed_since"]))
@@ -248,7 +292,9 @@ def update(path, *, check=False):
                                  not bool(set(item[1]["pages"]) & set(touched)))[:12]}
         save(job / "wiki-coverage.json", coverage)
         repo = job / "sources.git"
-        commit = snapshot(repo, current["pins"], repos)
+        packs = {}
+        commit = snapshot(repo, current["pins"], repos, prior=prior_job,
+                          previous=previous.get("packs"), packs=packs)
         jobs = config.get("jobs", 2)
         args = SimpleNamespace(config=writer, review_config=reviewer, repo=repo, commit=commit,
                                mode="source", full=True, compact=True, discover=True, architecture=False,
@@ -260,12 +306,8 @@ def update(path, *, check=False):
             scope = None
             if (previous and previous.get("policy") == current["policy"]
                     and previous.get("settings") == current["settings"] and not coverage["partial_history"]):
-                prior_job = (root / previous["job"]).resolve()
-                if not prior_job.is_relative_to(root.resolve()):
-                    raise ValueError("지난 작업 경로가 올바르지 않습니다.")
-                old = prior_job / "wiki-references.json"
-                if old.is_file():
-                    scope = wiki_impact(touched, refs, json.loads(old.read_bytes()), coverage)
+                if prior_refs is not None:
+                    scope = wiki_impact(touched, refs, prior_refs, coverage)
                 if scope is not None:
                     args.changed_paths.update(scope)
                     args.previous_book = prior_job / "book"
@@ -277,7 +319,7 @@ def update(path, *, check=False):
             return status
         if not (args.out / "site-check.json").is_file():
             raise ValueError("사이트 검증 기록이 없습니다.")
-        save(state, dict(current, job=job.name, snapshot=commit))
+        save(state, dict(current, job=job.name, snapshot=commit, packs=packs, references=json_digest(refs)))
         return 0
 
 
