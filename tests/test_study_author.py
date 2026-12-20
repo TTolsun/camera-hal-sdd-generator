@@ -71,3 +71,103 @@ def test_literal_hash_is_not_a_retry(draft):
         section["heading"] = value
         with pytest.raises(ValueError):
             markdown(draft)
+
+
+def test_targeted_revision_keeps_unaffected_sections_and_evidence(draft):
+    from sdd.design_study.revise import apply_patch
+
+    old = draft["sections"][0]
+    draft["sections"].append(dict(old, heading="다음 행동"))
+    knowledge = {"findings": [{}, {}]}
+    updated = dict(old, lead="상태와 알림을 구분하세요.")
+    new = apply_patch(draft, knowledge, {"1": updated})
+    assert new["sections"] == [updated, draft["sections"][1]]
+    assert draft["sections"][0] != updated
+    for patch in ({"0": updated}, {"1": old}, {"1": dict(updated, findings=[2])},
+                  {"1": dict(updated, heading="다음 행동")}, {"1": dict(updated, edges=[])}):
+        with pytest.raises(ValueError):
+            apply_patch(draft, knowledge, patch)
+
+
+def test_revise_unchanged_final_gate_and_blockers(draft, tmp_path, monkeypatch):
+    from sdd.design_study import revise
+
+    inputs = {"study": {"tasks": ["판단"]}}
+    result = {"passed": True, "evaluations": {}, "feedback": ""}
+    revise.save(tmp_path / "seed.json", dict(inputs=inputs, draft_sha=revise.digest(markdown(draft))))
+    revise.save(tmp_path / "evaluation.json", result)
+    monkeypatch.setattr(revise, "final_review", lambda *args: {"passed": False})
+    assert not revise.resume(None, tmp_path, inputs, {}, draft, {}, result)
+    assert revise.read(tmp_path / "candidate/status.json")["unchanged"]
+    revise.save(tmp_path / "evaluation.json", dict(result, passed=False, feedback="추가 조사",
+                evaluations={"task_1": {"outcome": "analysis"}}))
+    with pytest.raises(ValueError, match="소스 범위"):
+        revise.resume(None, tmp_path, inputs, {}, draft, {}, result)
+
+
+def test_retry_exposes_verified_role_result(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    from sdd.design_study import revise
+
+    agent = SimpleNamespace(kind="cli", runner="example", args=[], model="example")
+    monkeypatch.setattr(revise, "load", lambda *a, **kw: SimpleNamespace(agent=agent))
+    folder = tmp_path / "technical"
+    folder.mkdir()
+    revise.save(folder / "time.json", {"returned": False})
+    result = {"repairs": [{"section": 2}]}
+    monkeypatch.setattr(revise, "caller", lambda *a: lambda *a: result)
+    assert revise.invoke("config", tmp_path, "technical")("system", {}, {}) == result
+    assert revise.read(folder / "response.json") == result
+    assert revise.read(folder / "retry/response.json") == result
+    assert not revise.read(folder / "time.json")["returned"]
+
+
+def test_unchanged_paragraphs_keep_reviewed_article(draft, tmp_path, monkeypatch):
+    from sdd.design_study import revise, incremental
+
+    draft["sections"][0]["explanation"] = "첫 문단. 다음 문단."
+    paragraphs = {"1": ["첫 문단.", "다음 문단."]}
+    text = incremental.render(draft, paragraphs)
+    inputs = {"study": {"tasks": ["판단"]}}
+    result = {"passed": True, "evaluations": {}, "feedback": ""}
+    revise.save(tmp_path / "seed.json", dict(inputs=inputs, draft_sha=revise.digest(text)))
+    revise.save(tmp_path / "evaluation.json", result)
+    monkeypatch.setattr(revise, "final_review", lambda a, d, article, t: {"passed": article == text})
+    assert revise.resume(None, tmp_path, inputs, {}, draft, {}, result, paragraphs)
+    assert revise.read(tmp_path / "candidate/paragraphs.json") == paragraphs
+    assert (tmp_path / "candidate/article.md").read_text("utf8") == text
+
+
+@pytest.mark.parametrize("flag", ["translator", "narrow"])
+def test_incompatible_mode_rejected_before_review(flag):
+    from types import SimpleNamespace
+    from sdd.design_study import revise
+
+    args = SimpleNamespace(incremental=False, lock_figures=False, narrow=False, translator=None)
+    setattr(args, flag, True)
+    with pytest.raises(ValueError, match=flag):
+        revise.run(args)
+
+
+@pytest.mark.parametrize("reviewer", [None, "english"])
+def test_review_profile_and_resume_inputs(draft, tmp_path, monkeypatch, reviewer):
+    from types import SimpleNamespace
+    from sdd.design_study import revise, incremental
+
+    args = SimpleNamespace(prior=tmp_path, out=tmp_path / "new", repo=None, commit="c",
+                           windows=None, narrow=False, incremental=True, lock_figures=False,
+                           translator="translation", technical="tech", translation_reviewer=reviewer)
+    knowledge = {"findings": [{"condition": "initial"}]}
+    inputs = {"study": {"tasks": ["판단"]}}
+    result = {"passed": True}
+    revise.save(tmp_path / "evaluation.json", result)
+    (tmp_path / "article.md").write_text(markdown(draft), encoding="utf8")
+    monkeypatch.setattr(revise, "seed", lambda *a: (inputs, {}, draft, knowledge))
+    monkeypatch.setattr(revise, "review", lambda *a: revise.save(args.out / "evaluation.json", result))
+    monkeypatch.setattr(revise, "final_review", lambda *a: result)
+    monkeypatch.setattr(incremental, "translate_delta",
+                        lambda text, out, writer, judge: judge == (reviewer or "tech"))
+    assert revise.run(args)
+    knowledge["findings"][0]["condition"] = "changed"
+    with pytest.raises(ValueError, match="다른 입력"):
+        revise.run(args)
