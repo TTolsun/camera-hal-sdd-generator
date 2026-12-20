@@ -44,7 +44,9 @@ def inventory(root, state):
             if digest(raw) != check["files"]["evaluation.json"] or json.loads(raw)["passed"] is not False:
                 raise ValueError(f"{key}: invalid pending evaluation")
             feedback = json.loads(raw)["feedback"]
-        rows[key] = dict(feedback=feedback, spec=digest((root / (key + ".json")).read_bytes()), folder=folder.relative_to(root).as_posix(), hashes=hashes,
+        rows[key] = dict(title=draft.get("title", ""), tasks=len(spec.get("tasks", [])),
+                         feedback=feedback, spec=digest((root / (key + ".json")).read_bytes()),
+                         folder=folder.relative_to(root).as_posix(), hashes=hashes,
                          probes={str(i): reader_probe(s["lead"]) for i, s in enumerate(draft["sections"], 1)},
                          sections=len(draft["sections"]), evidence=section_index(draft, knowledge),
                          pending=bool(check and not revised))
@@ -75,9 +77,48 @@ def seed(root, report, key, commit, limit):
     return draft, knowledge, note + row["feedback"]
 
 
+def work_plan(report, targets, costs):
+    """Schedule editorial work, never carry over source or reading verdicts."""
+    if targets["source"] != report["source"] or targets["base"] != report["base"]:
+        raise ValueError("Plan and checkpoint differ")
+    changes = targets["sections"]
+    if changes.keys() - report["chapters"].keys():
+        raise ValueError("Unknown chapter")
+    stages = costs["stages"]
+
+    def estimate(names):
+        return {field: round(sum(stages[n][field] / stages[n]["calls"] for n in names))
+                for field in ("tokens", "duration_ms")}
+
+    plan = {}
+    for key, row in sorted(report["chapters"].items()):
+        edit = changes.get(key, {})
+        if (edit.keys() - row["probes"].keys() or row["tasks"] < 1
+                or any(not isinstance(reason, str) or not reason.strip() for reason in edit.values())):
+            raise ValueError(f"{key}: invalid section or task")
+        watch = [i for i, probe in row["probes"].items() if len(probe["identifiers"]) >= 2]
+        checks = ["reader"] * row["tasks"] + ["source_review"]
+        action = "pending" if row["pending"] else "evidence" if edit else "read" if watch else "retain"
+        calls = (["reanalysis"] if action in ("pending", "evidence") else []) + checks
+        plan[key] = dict(title=row["title"], action=action, sections=edit, inspect=watch,
+                         manuscript=row["hashes"]["article.md"], calls=calls, estimate=estimate(calls),
+                         previous=estimate(["reanalysis", *checks]), fresh=estimate(["draft", *checks]))
+    return dict(source=report["source"], base=report["base"], chapters=plan,
+                totals={variant: {field: sum(row[variant][field] for row in plan.values())
+                                  for field in ("tokens", "duration_ms")}
+                        for variant in ("estimate", "previous", "fresh")})
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", type=Path)
     parser.add_argument("state", type=Path)
+    parser.add_argument("--targets", type=Path)
+    parser.add_argument("--costs", type=Path)
     args = parser.parse_args()
-    print(json.dumps(inventory(args.root, json.loads(args.state.read_bytes())), indent=2))
+    if bool(args.targets) != bool(args.costs):
+        parser.error("--targets and --costs are required together")
+    report = inventory(args.root, json.loads(args.state.read_bytes()))
+    if args.targets:
+        report = work_plan(report, json.loads(args.targets.read_bytes()), json.loads(args.costs.read_bytes()))
+    print(json.dumps(report, indent=2, ensure_ascii=False))
