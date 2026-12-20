@@ -203,3 +203,79 @@ def test_reused_call_requires_exact_payload_order_and_schema(monkeypatch):
         with pytest.raises(ValueError):
             archive.verified_call(args[0], None, None, *args[1:])
     assert len(accepted) == 1
+
+
+
+@pytest.mark.parametrize("passes", [True, False])
+def test_final_prose_fix_preserves_other_paragraphs_and_figures(case, tmp_path, monkeypatch, passes):
+    sources, _, draft = case
+    draft["sections"][1]["explanation"] = "처리됩니다. 실패하면 10ms 뒤 반환합니다."
+    old = deepcopy(draft)
+    paragraphs = {"1": ["준비되면 처리합니다."], "2": ["처리됩니다.", "실패하면 10ms 뒤 반환합니다."]}
+    calls = []
+    def invoke(profile, folder, role):
+        assert role == "copyedit"
+        def ask(system, data, schema):
+            assert list(data) == ["2.1"]
+            calls.append(role)
+            return {"2.1": "소비자가 처리합니다."}
+        return ask
+    def assess(args, folder, article, evidence, tasks, **kw):
+        assert evidence == sources and kw["original"] == old
+        assert kw["draft"]["sections"][0] == old["sections"][0]
+        assert "소비자가 처리합니다.\n\n실패하면 10ms 뒤 반환합니다." in article
+        assert article.count("```mermaid") == 2
+        calls.append("assess")
+        return {"passed": passes, "evaluations": {}}
+    def final(*args):
+        calls.append("final")
+        return {"passed": True}
+    monkeypatch.setattr(inc, "invoke", invoke)
+    monkeypatch.setattr(inc, "assess", assess)
+    monkeypatch.setattr("sdd.design_study.revision_review.final_review", final)
+    result = inc.repair_passage(SimpleNamespace(writer="writer"), tmp_path, draft, {"findings": [{}]},
+                                sources, ["과제"], paragraphs,
+                                [dict(kind="prose", quote="처리됩니다.", reason="주체가 모호함")])
+    assert inc.read(result / "status.json")["passed"] is passes
+    assert draft == old
+    assert calls == (["copyedit", "assess", "final"] if passes else ["copyedit", "assess"])
+
+
+def test_no_blind_copyedit_on_source_or_ambiguous_defect(case, tmp_path):
+    sources, _, draft = case
+    def edit(kind):
+        return inc.repair_passage(None, tmp_path, draft, {}, sources, [], None,
+                                  [dict(kind=kind, quote="대기합니다.", reason="확인")])
+    for kind in ("figure", "evidence"):
+        assert edit(kind) is None
+    with pytest.raises(ValueError, match="특정"):
+        edit("prose")
+
+
+@pytest.mark.parametrize("replacement", ["10Hz", "20ms", "다음"])
+def test_wording_only_repair_cannot_rewrite_measured_values(replacement):
+    from sdd.design_study.revision_checks import check_copyedit
+    with pytest.raises(ValueError, match="수치"):
+        check_copyedit("10ms 뒤에 반환합니다.", f"{replacement} 뒤에 반환합니다.")
+
+
+def test_unchanged_final_blocker_reenters_bounded_repair(case, tmp_path, monkeypatch):
+    from sdd.design_study import revise
+    sources, _, draft = case
+    args = SimpleNamespace(prior=tmp_path, out=tmp_path / "work", commit="c", repo=None,
+                           windows=None, narrow=False, incremental=True, lock_figures=False, translator=None)
+    inc.save(tmp_path / "draft.json", draft)
+    inc.save(tmp_path / "evaluation.json", dict(passed=True))
+    (tmp_path / "article.md").write_text(inc.markdown(draft), encoding="utf8")
+    monkeypatch.setattr(revise, "seed", lambda *a: ({"study": {"tasks": ["대기"]}}, sources, draft, {}))
+    monkeypatch.setattr(inc, "assess", lambda *a, **kw: inc.save(args.out/"evaluation.json", dict(passed=True)))
+    monkeypatch.setattr(revise, "final_review", lambda *a: dict(passed=False, defects=[{"kind": "prose"}]))
+    def refused(args, folder, *a):
+        folder.mkdir()
+        inc.save(folder / "status.json", dict(passed=False))
+        return folder
+    monkeypatch.setattr(inc, "repair_passage", refused)
+    assert not revise.run(args)
+    selection = inc.read(args.out / "selection.json")
+    assert not selection["passed"] and not selection["unchanged"]
+    assert selection["folder"] == str(args.out / "polish")

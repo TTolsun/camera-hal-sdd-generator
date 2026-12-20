@@ -145,7 +145,8 @@ def run(args):
         return resume(args, out, inputs, sources, draft, knowledge, previous,
                       read(path) if path.exists() else None)
     if unchanged:
-        passed = final_review(args, out, article, tasks)["passed"]
+        decision = final_review(args, out, article, tasks)
+        passed = decision["passed"]
         target = args.prior
     else:
         from .incremental import revise
@@ -154,6 +155,22 @@ def run(args):
         target = revise_chapter(args, inputs, sources, draft, knowledge, previous)
         passed = read(target / "status.json")["passed"]
     if args.incremental:
+        if not passed:
+            from .incremental import repair_passage, revise
+            if not unchanged:
+                decision = read(target / "design.json") if read(target / "evaluation.json")["passed"] else {}
+            # Only a completed design review can authorize a wording-only retry.
+            if decision.get("defects") and not decision["passed"]:
+                path = target / "paragraphs.json"
+                corrected = repair_passage(args, out / "polish", read(target / "draft.json"),
+                                           knowledge, sources, tasks, read(path) if path.exists() else None,
+                                           decision["defects"])
+                if corrected is None and unchanged:
+                    corrected = revise(args, inputs, sources, draft, knowledge,
+                                       dict(previous, feedback=decision["blockers"]))
+                if corrected is not None:
+                    target = corrected
+                    passed = read(target / "status.json")["passed"]
         save(out / "selection.json", dict(unchanged=target == args.prior,
                                            passed=passed, folder=str(target)))
         if passed and getattr(args, "translator", None):

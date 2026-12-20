@@ -12,8 +12,8 @@ if _ROOT.parent.name == "src" and not _SKILLS.is_dir():
 
 _STAGES = {
     "design-storytelling": ("기획", "조사", "집필", "설계", "단문"),
-    "technical-writing": ("집필", "기술", "설계", "단문"),
-    "korean-editor": ("집필", "독자", "단문"),
+    "technical-writing": ("집필", "기술", "설계", "단문", "교정"),
+    "korean-editor": ("집필", "독자", "단문", "교정"),
     "reader-experience": ("집필", "독자", "설계", "번역", "영문 대조", "단문"),
 }
 
@@ -53,7 +53,7 @@ def with_guidance(system: str, *stages: str) -> str:
     return system
 
 
-_REVISION = {"plan": ("기획", "조사"), "write": ("집필",), "graph-check": ("기술",),
+_REVISION = {"copyedit": ("교정",), "plan": ("기획", "조사"), "write": ("집필",), "graph-check": ("기술",),
              "scope": ("기술",), "design": ("설계",)}
 
 
