@@ -1,12 +1,11 @@
 """Validate CLI call archives without executing a runner or changing manuscripts."""
 from __future__ import annotations
 
-import hashlib
-import json
 from pathlib import Path, PurePosixPath
 from typing import Any, Callable
 
 from .config import AgentConfig
+from .state_io import json_digest, text_digest as _digest
 from .cli_agent import RUNNERS, build_prompt as assemble_prompt, decode_response, arguments as invocation_arguments
 from .cli_schema import schema_hash, validate_original
 from .trial_workspace import is_link
@@ -14,10 +13,6 @@ from .validation_stage import read_bytes
 
 PromptBuilder = Callable[[str, str, dict | None], str]
 StdoutDecoder = Callable[[str, str], tuple[str, dict]]
-
-
-def _digest(text: str) -> str:
-    return hashlib.sha256(text.encode('utf-8')).hexdigest()
 
 
 def _stdout_file(calls: Path, name: Any) -> Path:
@@ -86,7 +81,7 @@ def verify_cli_receipt(request: dict, response: str, receipt: dict, calls: Path,
                 or (recorded != expected.command[1:] + native if expected.command
                     else recorded[-len(native):] != native)):
             raise ValueError('CLI arguments differ from the expected configuration')
-    request_hash = _digest(json.dumps(request, ensure_ascii=False, sort_keys=True))
+    request_hash = json_digest(request)
     if (receipt.get('request_sha256') != request_hash
             or receipt.get('response_sha256') != _digest(response)):
         raise ValueError('CLI request or response hash mismatch')

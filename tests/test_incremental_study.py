@@ -184,3 +184,22 @@ def test_replay_checks_original_instruction_and_text(case, tmp_path, monkeypatch
         record.request["user"] = json.dumps({"sections": changed})
         with pytest.raises(ValueError, match="불일치"):
             inc.verify_delta(tmp_path, "c", sources, draft, knowledge)
+
+
+def test_reused_call_requires_exact_payload_order_and_schema(monkeypatch):
+    import json
+    from sdd.design_study import review_checkpoint as archive
+
+    data = {"ged": "원문", "common": "호출"}
+    schema = {"type": "object"}
+    request = dict(system="review", user=json.dumps(data, ensure_ascii=False), response_schema=schema)
+    record = SimpleNamespace(request=request)
+    accepted = []
+    monkeypatch.setattr(archive, "verified_response", lambda *args: accepted.append(args))
+    archive.verified_call(record, None, None, "review", data, schema)
+    for args in [(record, "review", dict(reversed(list(data.items()))), schema),
+                 (record, "review", data, {}), (record, "write", data, schema),
+                 (None, "review", data, schema)]:
+        with pytest.raises(ValueError):
+            archive.verified_call(args[0], None, None, *args[1:])
+    assert len(accepted) == 1
