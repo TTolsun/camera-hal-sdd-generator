@@ -3,7 +3,7 @@ from functools import lru_cache
 from pathlib import Path
 import re
 
-# A wheel contains the same four files under the package. Source checkouts and
+# A wheel contains the same four skill bundles under the package. Source checkouts and
 # import kits use the repository's skills directory, never the user's home.
 _ROOT = Path(__file__).resolve().parent
 _SKILLS = _ROOT / "reading_skills"
@@ -18,8 +18,12 @@ _STAGES = {
 }
 
 
+def _bundle(name):
+    return _SKILLS / name / "SKILL.md", _SKILLS / name / "references/cases.md"
+
+
 def skill_files():
-    return tuple(_SKILLS / name / "SKILL.md" for name in _STAGES)
+    return tuple(path for name in _STAGES for path in _bundle(name))
 
 
 def expand_writing_prompt(template: str) -> str:
@@ -27,27 +31,31 @@ def expand_writing_prompt(template: str) -> str:
     return template.replace("{{sdd_short_prose}}", guidance("단문").strip())
 
 
-# Ordered by risk within each role. Only the quoted line can be sent to a model.
+# Only the final quote in each reference case can enter a system prompt.
 _CASES = {
     "design-storytelling": {
-        "boundary": r"공통 계약|공통 구현|공급자별|적용 범위|일반화",
-        "cause": r"원인으로 단정|인과|우회 경로|실측 근거",
+        "impact": r"선택 필드|이전 호출|버전 호환|기본값 변경",
+        "boundary": r"공통 계약|공통 구현|적용 범위|일반화",
+        "cause": r"원인으로 단정|(?<![가-힣])인과(?:관계| 방향|가|를|성|$|\s)|우회 경로|실측 근거",
         "tradeoff": r"설계 의도|대안|트레이드오프|설계 이유",
     },
     "technical-writing": {
+        "race": r"경합|등록 해제|재진입|취소와 완료|동기화 근거",
         "transition": r"\(visual\)|화살표|흐름도|상태 전이|그림.{0,60}(?:노드|간선|분기|경로)|소유권 (?:이전|반환|누락)|완료 통지 시점",
         "measure": r"분모|단위 (?:오류|누락|변환)|경계값|실측값|부호 반전",
         "term": r"식별자 오류|용어 혼동|약어|클래스명 오류",
     },
     "korean-editor": {
-        "modality": r"부정 표현|확실성|가능성을|단정|금지 조건|의무",
+        "qualifier": r"한정 표현|보조사|조사 누락|조건절",
+        "modality": r"부정 표현|확실성|가능성을|단정(?!하지 않|할 수 없)|금지 조건|의무",
         "actor": r"주체|주어|목적어|지시어|피동|명사 나열",
         "rhythm": r"번역투|상투|반복|접속|어색",
     },
     "reader-experience": {
-        "entry": r"첫 행동|첫 단계|진입점|도입부|앞 절",
+        "navigation": r"중간 진입|장 사이|다른 장|앞 장에만",
+        "entry": r"첫 행동|첫 단계|진입점|도입부",
         "branches": r"긴 목록|나열식|예외 누락|가독성",
-        "scope": r"하나만|수량|한도|개수|수식|범위|미확인|부정|\bonly\b|\bunknown\b|quantifier",
+        "scope": r"하나만|수량|한도|개수|수식|범위|미확인|부정|\b(?:only|unknown|negation|negative|quantifier|unconfirmed|exact count)\b",
     },
 }
 _STORY = _CASES["design-storytelling"]
@@ -55,32 +63,41 @@ _TECH = _CASES["technical-writing"]
 _KO = _CASES["korean-editor"]
 _TARGETS = {
     "plan": (*_STORY, "transition"),
-    "write": (*_TECH, *_STORY, *_KO, "entry", "branches"),
+    "write": (*_TECH, *_STORY, *_KO, "entry", "branches", "navigation"),
     "copyedit": tuple(_KO),
     "translation": ("scope",),
 }
 
 
-@lru_cache(maxsize=1)
-def _load():
+def _read_rules():
     result, hints = {}, {}
-    for path, (name, stages) in zip(skill_files(), _STAGES.items(), strict=True):
+    for name, stages in _STAGES.items():
+        path, reference = _bundle(name)
         content = path.read_text(encoding="utf-8")
-        base, _, examples = content.partition("\n## 적용 사례\n")
-        parts = re.split(r"^## (.+)$", base, flags=re.M)
+        parts = re.split(r"^## (.+)$", content, flags=re.M)
         if parts[1::2] != list(stages) or not all(s.strip() for s in parts[2::2]):
             raise ValueError(f"집필 규칙의 단계와 내용을 확인하세요. {path}")
         for stage, rules in zip(stages, parts[2::2], strict=True):
             result.setdefault(stage, []).append(rules.strip())
+        examples = reference.read_text(encoding="utf-8")
         cases = re.split(r"^### (\w+) .+$", examples, flags=re.M)
         if sorted(cases[1::2]) != sorted(_CASES[name]) or re.search(r"^## ", examples, re.M):
-            raise ValueError(f"적용 사례의 이름과 개수를 확인하세요. {path}")
+            raise ValueError(f"적용 사례의 이름과 개수를 확인하세요. {reference}")
         for key, body in zip(cases[1::2], cases[2::2], strict=True):
             prose, marker, line = body.strip().partition("\n> ")
             if not marker or not prose.strip() or not line.strip() or "\n" in line or len(line) > 100:
-                raise ValueError(f"적용 사례의 본문과 한 줄 지침을 확인하세요. {path} {key}")
+                raise ValueError(f"적용 사례의 본문과 한 줄 지침을 확인하세요. {reference} {key}")
             hints[key] = (re.compile(_CASES[name][key], re.I), line)
     return result, hints
+
+
+_load = lru_cache(maxsize=1)(_read_rules)
+
+
+def policy_inputs():
+    """Fingerprint executable rules, not reference prose, descriptions or attribution."""
+    stages, hints = _read_rules()
+    return stages, {key: line for key, (_, line) in hints.items()}
 
 
 def _sections():
@@ -95,21 +112,48 @@ def _messages(value):
             yield from _messages(item)
 
 
-def repair_prompt(role, system, data):
-    """Match only review messages. Never promote their contents into instructions."""
+# Split at sentence boundaries, not decimal points or identifier punctuation.
+_BREAK = re.compile(r"[\r\n]+|(?<=[.!?。？])\s+|,\s+(?=다만|하지만|그러나)")
+_AFFIRMED = re.compile(
+    r"(?:(?<!안 )맞습니다|맞지만|(?<!부)정확합니다|문제없|문제가 없|오류가 없|혼동은 없|유지하세요|"
+    r"\bis correct\b|\bno issues?\b)", re.I)
+_DEFECT = re.compile(r"누락|빠졌|틀렸|잘못|수정|보완|고치|복원|오류|빠진|틀린|추가하|반영하|missing|incorrect|restore", re.I)
+
+
+def repair_keys(role, data):
+    """One hint per distinct finding, at most two. Keep the feedback itself intact."""
     if role not in _TARGETS or not isinstance(data, dict):
-        return system
+        return ()
     if role == "copyedit":
         feedback = [row.get("reasons") for row in data.values() if isinstance(row, dict)]
     else:
         feedback = data.get("issues" if role == "translation" else "feedback")
-    text = "\n".join(s for s in _messages(feedback) if not s.rstrip().endswith(("?", "？")))
-    if text:
-        hints = _load()[1]
-        for key in _TARGETS[role]:
-            pattern, line = hints[key]
-            if pattern.search(text):
-                return system if line in system else system + "\n" + line
+    hints = _load()[1]
+    found = {}
+    for message in _messages(feedback):
+        for clause in _BREAK.split(message):
+            clause = clause.strip()
+            if not clause or (clause.endswith(("?", "？")) and not _DEFECT.search(clause)):
+                continue
+            praise = _AFFIRMED.search(clause)
+            if praise:
+                clause = clause[praise.end():]
+            for rank, key in enumerate(_TARGETS[role]):
+                if hints[key][0].search(clause):
+                    priority = (not _DEFECT.search(clause), rank)
+                    found[key] = min(priority, found.get(key, priority))
+                    break
+    ordered = sorted(found, key=found.get)
+    # Do not double the prompt for a second passing mention.
+    return tuple(k for i, k in enumerate(ordered[:2]) if i == 0 or not found[k][0])
+
+
+def repair_prompt(role, system, data):
+    """Append trusted advice only. No reviewer text enters the system prompt."""
+    for key in repair_keys(role, data):
+        line = _load()[1][key][1]
+        if line not in system:
+            system += "\n" + line
     return system
 
 

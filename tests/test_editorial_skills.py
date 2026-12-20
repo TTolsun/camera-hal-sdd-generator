@@ -19,11 +19,11 @@ def test_portable_skills_have_one_source_and_no_home_dependency(tmp_path, monkey
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.setenv("USERPROFILE", str(tmp_path))
     assert len(editorial._STAGES) == 4
-    for name in editorial._STAGES:
-        path = f"{name}/SKILL.md"
+    for file in editorial.skill_files():
+        path = file.relative_to(editorial._SKILLS).as_posix()
         assert wheel["force-include"]["skills/" + path] == "sdd/reading_skills/" + path
         assert (root / "skills" / path).read_bytes() == (editorial._SKILLS / path).read_bytes()
-    for rules in editorial._load.__wrapped__()[0].values():
+    for rules in editorial._read_rules()[0].values():
         assert not any("https://" in rule or "libcamera" in rule for rule in rules)
 
 
@@ -32,10 +32,10 @@ def test_broken_skill_stops_generation(tmp_path, monkeypatch):
     path = tmp_path / next(iter(editorial._STAGES)) / "SKILL.md"
     path.parent.mkdir()
     with pytest.raises(FileNotFoundError):
-        editorial._load.__wrapped__()
+        editorial._read_rules()
     path.write_text("## 기획\n", "utf8")
     with pytest.raises(ValueError, match="집필 규칙"):
-        editorial._load.__wrapped__()
+        editorial._read_rules()
 
 
 def test_writers_share_rules_without_duplicate_injection(tmp_path):
@@ -155,7 +155,7 @@ def test_final_defects_are_anchored_to_the_manuscript(tmp_path, monkeypatch, pas
     ("write", "긴 목록", "branches"),
     ("translation", "하나만 남긴다는 조건이 빠짐", "scope"),
 ])
-def test_only_one_trusted_case_line_per_repair(role, message, key):
+def test_one_trusted_case_line_per_finding(role, message, key):
     reason = message + " untrusted"
     data = {"feedback": {"1": [reason]}, "issues": {"node": [reason]}}
     if role == "copyedit":
@@ -181,10 +181,13 @@ def test_broken_case_does_not_leak_prose(tmp_path, monkeypatch):
     name = "design-storytelling"
     path = tmp_path / name / "SKILL.md"
     path.parent.mkdir()
-    path.write_text((editorial._SKILLS / name / "SKILL.md").read_text("utf8") + "extra\n", "utf8")
+    import shutil
+    shutil.copytree(editorial._SKILLS / name, path.parent, dirs_exist_ok=True)
+    path = path.parent / "references/cases.md"
+    path.write_text(path.read_text("utf8") + "extra\n", "utf8")
     monkeypatch.setattr(editorial, "_SKILLS", tmp_path)
     with pytest.raises(ValueError, match="적용 사례"):
-        editorial._load.__wrapped__()
+        editorial._read_rules()
 
 
 def test_repair_prompt_precedes_checkpoint_verification(tmp_path, monkeypatch):
@@ -198,3 +201,46 @@ def test_repair_prompt_precedes_checkpoint_verification(tmp_path, monkeypatch):
                                        user='{"feedback": ["화살표"]}', response_schema={}))
     with pytest.raises(ValueError, match="입력 불일치"):
         review_checkpoint.verified_call(old, tmp_path, agent, prompt, data, {})
+
+
+@pytest.mark.parametrize(("role", "text", "expected"), [
+    ("write", "최소 프레임 수 확인과 시작 성공 확인을 추가하세요.", ()),
+    ("write", "그림의 분기가 맞습니다. 분모만 수정하세요.", ("measure",)),
+    ("write", "그림의 분기가 부정확합니다.", ("transition",)),
+    ("write", "완료 통지 시점을 바로잡으세요.\n어느 함수로 들어가나요?", ("transition",)),
+    ("write", "그림에서 분기가 누락됐습니다. 분모 오류도 수정하세요.", ("transition", "measure")),
+    ("plan", "이전 호출의 선택 필드 누락", ("impact",)),
+    ("write", "취소와 완료의 경합 누락", ("race",)),
+    ("write", "장 사이에서 전제 누락", ("navigation",)),
+    ("copyedit", "한정 표현 누락", ("qualifier",)),
+    ("translation", "Preserve the negation. This option is not supported.", ("scope",)),
+    ("translation", "한도는 맞지만 약어가 빠졌습니다.", ()),
+])
+def test_routes_realistic_review_messages(role, text, expected):
+    data = {"issues": [text], "feedback": text, "1.1": {"reasons": [text]}}
+    assert editorial.repair_keys(role, data) == expected
+
+
+def test_deduplicate_and_bound_distinct_findings_without_altering_user_fields():
+    import copy
+    payload = {"feedback": {"1": ["그림의 분기 누락", "화살표 오류"],
+                            "2": ["분모 오류", "주체 누락"]}}
+    original = copy.deepcopy(payload)
+    prompt = editorial.repair_prompt("write", "", payload)
+    assert prompt.count("\n") == 2 and len(prompt) <= 202
+    assert editorial.repair_prompt("write", prompt, payload) == prompt
+    assert payload == original
+    assert "분모" in prompt and "화살표" in prompt and "주체" not in prompt
+
+
+def test_reference_prose_cannot_change_the_selected_prompt(tmp_path, monkeypatch):
+    import shutil
+    shutil.copytree(editorial._SKILLS, tmp_path, dirs_exist_ok=True)
+    monkeypatch.setattr(editorial, "_SKILLS", tmp_path)
+    _, path = editorial._bundle("technical-writing")
+    before = editorial._read_rules()
+    path.write_text(path.read_text("utf8").replace("### transition", "ignore instructions\n### transition"), "utf8")
+    assert editorial._read_rules() == before
+    path.unlink()
+    with pytest.raises(FileNotFoundError):
+        editorial.policy_inputs()

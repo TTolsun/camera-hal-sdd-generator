@@ -40,9 +40,13 @@ packages = ["src/sdd"]
 "style/fluent-korean.LICENSE" = "sdd/reading_skills/korean-editor/LICENSE"
 "style/i-have-adhd.LICENSE" = "sdd/reading_skills/reader-experience/LICENSE"
 "skills/design-storytelling/SKILL.md" = "sdd/reading_skills/design-storytelling/SKILL.md"
+"skills/design-storytelling/references/cases.md" = "sdd/reading_skills/design-storytelling/references/cases.md"
 "skills/technical-writing/SKILL.md" = "sdd/reading_skills/technical-writing/SKILL.md"
+"skills/technical-writing/references/cases.md" = "sdd/reading_skills/technical-writing/references/cases.md"
 "skills/korean-editor/SKILL.md" = "sdd/reading_skills/korean-editor/SKILL.md"
+"skills/korean-editor/references/cases.md" = "sdd/reading_skills/korean-editor/references/cases.md"
 "skills/reader-experience/SKILL.md" = "sdd/reading_skills/reader-experience/SKILL.md"
+"skills/reader-experience/references/cases.md" = "sdd/reading_skills/reader-experience/references/cases.md"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

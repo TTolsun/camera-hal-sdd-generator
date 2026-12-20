@@ -84,6 +84,7 @@ def report(rows, style):
             if hint:
                 extra[role] += 1
                 extra["chars"] += len(hint)
+                extra["lines"] += hint.count("\n")
             if isinstance(payload, dict) and {"article", "answers", "sources"} <= payload.keys():
                 reviews.append(payload)
         if not reviews:
