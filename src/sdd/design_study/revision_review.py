@@ -5,6 +5,7 @@ import time
 from jsonschema import ValidationError
 
 from ..agent_errors import AgentError
+from ..editorial import revision_prompt
 from ..state_io import read_json as read, text_digest as digest
 from ..call_records import iter_records
 from ..config import load
@@ -31,6 +32,7 @@ def invoke(config, out, role):
     root = out / role
 
     def call(system, data, schema):
+        system = revision_prompt(role, system)
         try:
             return attempt(system, data, schema)
         except AgentError as exc:

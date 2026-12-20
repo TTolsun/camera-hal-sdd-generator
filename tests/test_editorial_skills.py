@@ -1,0 +1,81 @@
+"""Exercise the actual stage boundaries without starting a model CLI."""
+from pathlib import Path
+import tomllib
+from types import SimpleNamespace
+
+import pytest
+
+from sdd import editorial, prompting
+from sdd.design_study import (
+    author, book_translation, entry_guide, evaluation, origin_story,
+    problem_story, review_checkpoint, revision_review,
+)
+
+
+def test_portable_skills_have_one_source_and_no_home_dependency(tmp_path, monkeypatch):
+    root = Path(__file__).resolve().parents[1]
+    wheel = tomllib.loads((root / "pyproject.toml").read_text("utf8"))["tool"]["hatch"]["build"]["targets"]["wheel"]
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("USERPROFILE", str(tmp_path))
+    assert len(editorial._STAGES) == 4
+    for name in editorial._STAGES:
+        path = f"{name}/SKILL.md"
+        assert wheel["force-include"]["skills/" + path] == "sdd/reading_skills/" + path
+        assert (root / "skills" / path).read_bytes() == (editorial._SKILLS / path).read_bytes()
+    for rules in editorial._sections.__wrapped__().values():
+        assert not any("https://" in rule or "libcamera" in rule for rule in rules)
+
+
+def test_broken_skill_stops_generation(tmp_path, monkeypatch):
+    monkeypatch.setattr(editorial, "_SKILLS", tmp_path)
+    path = tmp_path / next(iter(editorial._STAGES)) / "SKILL.md"
+    path.parent.mkdir()
+    with pytest.raises(FileNotFoundError):
+        editorial._sections.__wrapped__()
+    path.write_text("## 기획\n", "utf8")
+    with pytest.raises(ValueError, match="집필 규칙"):
+        editorial._sections.__wrapped__()
+
+
+def test_writers_share_rules_without_duplicate_injection(tmp_path):
+    (tmp_path / "system.md").write_text("test", "utf8")
+    cfg = SimpleNamespace(prompts_dir=tmp_path, style_dir=tmp_path, agent=SimpleNamespace(full_style_guides=False))
+    general = prompting.compose_system_prompt(cfg)
+    for system in (general, author.SYSTEM, entry_guide._WRITE, origin_story._WRITE, problem_story._WRITE):
+        assert editorial.revision_prompt("write", system) == system
+        for phrase in ("처리 책임", "식별자", "인과 방향", "한 문단에 한 판단"):
+            assert phrase in system
+    for system in (book_translation._SYSTEM, prompting.ENGLISH_TRANSLATION_STYLE):
+        assert "negation" in system and "피동문" not in system
+    assert "lost exceptions" in book_translation._REVIEW
+
+
+@pytest.mark.parametrize(("role", "text"), [
+    ("plan", "Wiki"), ("write", "인과 방향"), ("graph-check", "소유권"),
+    ("scope", "분모"), ("design", "적용 한계"),
+])
+def test_revision_uses_scoped_prompt_before_receipt_check(tmp_path, monkeypatch, role, text):
+    agent = SimpleNamespace(kind="cli", runner="test", args=[], model="test")
+    monkeypatch.setattr(revision_review, "load", lambda *a, **kw: SimpleNamespace(agent=agent))
+    calls = []
+    def capture(system, data, schema):
+        calls.append(system)
+        return {}
+    monkeypatch.setattr(revision_review, "caller", lambda *a: capture)
+    revision_review.invoke(None, tmp_path, role)("base", {}, {})
+    assert len(calls) == 1 and text in calls[0]
+    old = SimpleNamespace(request=dict(system="base", user="{}", response_schema={}))
+    with pytest.raises(ValueError, match="입력 불일치"):
+        review_checkpoint.verified_call(old, tmp_path, agent, calls[0], {}, {})
+
+
+def test_blind_reader_cannot_override_failed_source_review():
+    def judge(system, data, schema):
+        if "sources" not in data:
+            assert set(data) == {"task", "article"} and "약어" in system
+            return dict(solved=True, role="신입", answer="항상 성공", basis="본문")
+        assert "소유권" in system and "가능성이 보장" in system
+        return dict(task_1=dict(resolved=False, outcome="analysis", file="a.cpp",
+                                reason="오류 경로 누락", revision="실패 조건을 복원"))
+    assert not evaluation.evaluate("항상 성공", {"a.cpp": "return -1;"}, ["결과"], judge)["passed"]

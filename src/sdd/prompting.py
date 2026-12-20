@@ -1,6 +1,7 @@
 """Prompt policy independent of generation orchestration."""
 import re
 from .config import Config
+from .editorial import guidance
 
 _YAML_FRONTMATTER = re.compile(r"^---\n.*?\n---\n", re.S)
 
@@ -9,7 +10,7 @@ ENGLISH_TRANSLATION_STYLE = (
     'Lead with the behavior, use concrete verbs, and keep conditions with the actions they qualify. '
     'Make clear which actions a shared verb governs. For example, "첫 촬영과 정지를 어떻게 시험할지" '
     'can read "how to test your first capture and check that capture stops as expected".'
-)
+) + guidance("번역")
 
 def style_rules(readme_text: str) -> str:
     """style/README.md 에서 번호 붙은 규칙만 뽑는다.
@@ -24,7 +25,7 @@ def compose_system_prompt(cfg: Config, *, structured: bool = False) -> str:
     prompt = cfg.prompts_dir / "system.md"
     if structured and (cfg.prompts_dir / "design-system.md").exists():
         prompt = cfg.prompts_dir / "design-system.md"
-    parts = [prompt.read_text(encoding="utf-8").strip()]
+    parts = [prompt.read_text(encoding="utf-8").strip(), guidance("집필").strip()]
     readme = cfg.style_dir / "README.md"
     if readme.exists():
         parts.append(style_rules(readme.read_text(encoding="utf-8")))
