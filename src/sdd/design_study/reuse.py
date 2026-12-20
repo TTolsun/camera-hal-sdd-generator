@@ -28,11 +28,14 @@ def fingerprint(spec, snapshot, sources, policy):
 
 def policy(args, cfg):
     root = Path(__file__).resolve().parents[1]
-    files = [args.config, args.review_config, cfg.style_dir / "README.md",
-             *sorted(p for p in root.rglob("*.py")
-                     if p not in (root / "design_study" / "replay_cost.py",
-                                  root / "design_study" / "regression.py"))]
-    return digest("".join(digest(p.read_bytes()) for p in files).encode())
+    # Exclude only entry points outside chapter generation. Unknown new
+    # modules invalidate by default, including reviewers and renderers.
+    excluded = {"cli.py", "automation.py", "design_study/replay_cost.py",
+                "design_study/regression.py"}
+    inputs = [args.config, args.review_config, cfg.style_dir / "README.md"]
+    rules = {p.relative_to(root).as_posix(): digest(p.read_bytes())
+             for p in sorted(root.rglob("*.py")) if p.relative_to(root).as_posix() not in excluded}
+    return digest(json.dumps([[digest(p.read_bytes()) for p in inputs], rules], sort_keys=True).encode())
 
 
 def seal(out, chapters, keys, save):

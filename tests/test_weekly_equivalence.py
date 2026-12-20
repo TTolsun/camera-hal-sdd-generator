@@ -23,3 +23,26 @@ def test_snapshot_and_citations_use_pinned_sources(tmp_path):
     root = tmp_path / "merged.git"
     commit = weekly.snapshot(root, pins, repos)
     assert weekly.git(root, "show", commit + ":ged/path with spaces.cpp") == "new"
+
+
+def test_policy_tracks_review_inputs_but_not_operator_commands(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    from sdd.design_study import reuse
+
+    root = tmp_path / "sdd"
+    study = root / "design_study"
+    study.mkdir(parents=True)
+    monkeypatch.setattr(reuse, "__file__", str(study / "reuse.py"))
+    args = SimpleNamespace(config=root / "writer", review_config=root / "review")
+    cfg = SimpleNamespace(style_dir=root)
+    inputs = [args.config, args.review_config, root / "README.md", study / "author.py"]
+    for file in inputs:
+        file.write_text("original")
+    before = reuse.policy(args, cfg)
+    (root / "cli.py").write_text("# operator change")
+    (root / "automation.py").write_text("# cron change")
+    assert reuse.policy(args, cfg) == before
+    for file in inputs:
+        file.write_text("changed")
+        assert reuse.policy(args, cfg) != before
+        file.write_text("original")
