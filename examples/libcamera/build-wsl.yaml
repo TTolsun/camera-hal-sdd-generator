@@ -1,0 +1,14 @@
+# Trusted host settings. Paths are relative to the pinned repository, not the build tree.
+when_selected:
+  - src/libcamera/pipeline/*.cpp
+  - src/libcamera/pipeline_handler.cpp
+  - src/libcamera/ipa_manager.cpp
+  - include/libcamera/internal/pipeline_handler.h
+build:
+  product: libcamera
+  variant: native
+  target: src/libcamera/libcamera.so.0.8.0
+  toolchain: clang-21.1.8-meson-1.10.1-ninja-1.13.2
+  probe: [wsl.exe, -d, Ubuntu, --exec, python3, build_wsl.py, probe, "~/work/hal42b3/native/libcamera"]
+  trigger: [wsl.exe, -d, Ubuntu, --exec, python3, build_wsl.py, trigger, "~/work/hal42b3/native/libcamera"]
+  timeout: 1200

@@ -25,6 +25,12 @@ build:
 - missing 또는 다른 입력의 ready일 때만 trigger가 같은 요청을 받아 일치하는 ready를 반환한다. trigger 미설정, 오류, 시간 초과, 손상된 응답은 발행 상태를 유지하고 중단한다. 최신 빌드 ID도 추적한다. 의존성이 달라지면 기존 장의 자동 재사용을 해제한다.
 - 이 연동은 컴파일 단위와 헤더의 관계를 보강한다. 실제 런타임 분기나 성능은 별도 근거가 필요하다. 빌드 필요 여부는 사내 어댑터가 결정한다. 집필 중 모델이 명령을 실행하지 않는다.
 
+## 단일 저장소에서 조사할 파일에 따른 빌드 선택
+
+최초 집필 명령에 `--build-config trusted.yaml`을 추가하면 목차 검증 후 한 번만 필요성을 판정한다. 이 파일에 위 build 블록과 같은 수준으로 `when_selected: ["vendor/*.cpp", "include/product.h"]`를 둔다. 대소문자를 구분하며 *는 하위 디렉터리도 포함한다. 설정 파일은 실행 명령이므로 승인된 위치에서만 읽는다. --dependencies와 동시에 사용할 수 없다.
+
+목차에서 선택한 경로가 하나라도 일치하면 probe를 실행한다. 요청은 pins.source에 고정 커밋, repo에 로컬 Git 경로, indexed에 색인 파일 목록을 담는다. 응답의 경로는 저장소 루트 기준이다. 도구는 실제 빌드 기록과 색인에 모두 있는 관계만 반환한다. 응답 검증 후 dependencies.json에 기록한다. build-decision.json의 not-needed는 명령 생략, skipped는 어댑터 생략, reused는 기존 빌드 재사용, triggered는 빌드 요청, pending은 검증 미완료를 뜻한다. 빌드 근거를 확보해도 실제 동작은 별도로 확인한다.
+
 ## 기존 원고의 전권 재편집
 
 `python -m sdd.design_study.reedit --repo SOURCE --book book.json --check`로 전 장을 먼저 확인한다. book.json은 {"commit":"SHA","chapters":{"01":{"prior":"chapter-01/1","windows":"01.bounds.json","sha256":"원고 지문"}}} 형태다. prior는 article.md와 knowledge.json 등 기존 조사·집필 기록 폴더, windows는 조사 구간 파일이다. 원고 지문은 UTF-8로 읽고 줄바꿈을 LF로 통일한 본문의 SHA-256이다.
