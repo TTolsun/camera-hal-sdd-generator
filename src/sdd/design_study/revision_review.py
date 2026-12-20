@@ -11,7 +11,7 @@ from ..call_records import iter_records
 from ..config import load
 from .evaluation import evaluate
 from .review_checkpoint import verified_call
-from .study_io import caller, save
+from .study_io import caller, fit_example, save
 
 
 def _invalid_response(error):
@@ -32,7 +32,7 @@ def invoke(config, out, role):
     root = out / role
 
     def call(system, data, schema):
-        system = revision_prompt(role, system, data)
+        system = fit_example(revision_prompt(role, system, data), data, schema, agent)
         try:
             return attempt(system, data, schema)
         except AgentError as exc:

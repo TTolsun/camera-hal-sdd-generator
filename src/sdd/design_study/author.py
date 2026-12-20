@@ -4,7 +4,7 @@ import re
 from jsonschema import Draft202012Validator
 
 from .analysis import _record as _object
-from ..editorial import guidance, repair_prompt
+from ..editorial import guidance, writing_prompt
 from ..mermaid_text import wrapped_html_label
 from ..visuals import wrap_label
 
@@ -103,7 +103,7 @@ class DraftError(ValueError):
 
 def write(knowledge, goal, ask, *, feedback=None, max_nodes=12, style=""):
     payload = dict(knowledge=knowledge, goal=goal, max_nodes=max_nodes, feedback=feedback)
-    draft = ask(repair_prompt("write", SYSTEM + "\n" + style, payload), payload, SCHEMA)
+    draft = ask(writing_prompt(SYSTEM + "\n" + style, goal, feedback), payload, SCHEMA)
     return checked(draft, knowledge, max_nodes)
 
 

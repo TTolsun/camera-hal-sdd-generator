@@ -26,11 +26,15 @@ def measure(article, data, style):
     sources = data["sources"]
     counts = Counter()
     inputs = hashlib.sha256()
+    reviews = hashlib.sha256()
 
     def capture(stage, system, payload, schema):
         user = json.dumps(payload, ensure_ascii=False)
         inputs.update(stage.encode() + b"\0" + user.encode() + b"\0")
-        counts[stage] += len(select_prompt(system, user, schema)[0])
+        wire = select_prompt(system, user, schema)[0]
+        if stage != "draft":
+            reviews.update(stage.encode() + b"\0" + wire.encode() + b"\0")
+        counts[stage] += len(wire)
         counts["system"] += len(system)
 
     def judge(system, payload, schema):
@@ -57,7 +61,7 @@ def measure(article, data, style):
             except Captured:
                 continue
             raise ValueError("Expected to stop before any verdict")
-    return dict(chars=dict(counts), payload_sha256=inputs.hexdigest())
+    return dict(chars=dict(counts), payload_sha256=inputs.hexdigest(), review_sha256=reviews.hexdigest())
 
 
 def report(rows, style):
@@ -85,6 +89,7 @@ def report(rows, style):
                 extra[role] += 1
                 extra["chars"] += len(hint)
                 extra["lines"] += hint.count("\n")
+                extra["examples"] += int(" → " in hint)
             if isinstance(payload, dict) and {"article", "answers", "sources"} <= payload.keys():
                 reviews.append(payload)
         if not reviews:

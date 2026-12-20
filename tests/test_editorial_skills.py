@@ -162,8 +162,10 @@ def test_one_trusted_case_line_per_finding(role, message, key):
         data = {"1.1": {"text": "단정", "reasons": [reason]}}
     base = editorial.revision_prompt(role, "base")
     result = editorial.revision_prompt(role, base, data)
-    assert result == base + "\n" + editorial._load()[1][key][1]
-    assert len(result) - len(base) <= 101
+    _, line, example = editorial._load()[1][key]
+    assert result.startswith(base + "\n" + line)
+    assert (example in result) == (role != "plan")
+    assert len(result) - len(base) <= 200
     assert editorial.revision_prompt(role, result, data) == result
     assert "untrusted" not in result and "적용 사례" not in result
 
@@ -227,7 +229,7 @@ def test_deduplicate_and_bound_distinct_findings_without_altering_user_fields():
                             "2": ["분모 오류", "주체 누락"]}}
     original = copy.deepcopy(payload)
     prompt = editorial.repair_prompt("write", "", payload)
-    assert prompt.count("\n") == 2 and len(prompt) <= 202
+    assert prompt.count("\n") == 3 and prompt.count(" → ") == 1 and len(prompt) <= 300
     assert editorial.repair_prompt("write", prompt, payload) == prompt
     assert payload == original
     assert "분모" in prompt and "화살표" in prompt and "주체" not in prompt
@@ -244,3 +246,79 @@ def test_reference_prose_cannot_change_the_selected_prompt(tmp_path, monkeypatch
     path.unlink()
     with pytest.raises(FileNotFoundError):
         editorial.policy_inputs()
+
+
+@pytest.mark.parametrize("positional", [True, False])
+def test_first_draft_uses_goal_only_and_preserves_evidence(positional):
+    from sdd.design_study import compact
+
+    sources = {"log": "ownership, 설계 이유, 타임아웃"}
+    class Captured(Exception):
+        pass
+
+    def capture(system, data, schema):
+        assert data["sources"] == sources and data["max_nodes"] == 8
+        assert system.count(" → ") == 1
+        assert editorial._example("impact") in system
+        assert "선택 필드 추가 검토" not in system
+        assert "Wiki에서 가져온" not in system
+        raise Captured
+
+    with pytest.raises(Captured):
+        compact.first_draft(sources, "선택 필드 추가 검토\nWiki에서 가져온 경합", capture, "", 8,
+                            positional=positional)
+
+
+def test_optional_examples_use_role_and_only_when_applicable():
+    assert editorial.writing_prompt("base", "완료 상태와 반환값 비교") == "base"
+    assert editorial.writing_prompt("base", "소유권", ["문장 유지"]) == "base"
+    draft = editorial.writing_prompt("base", "하위 호환")
+    assert editorial.writing_prompt(draft, "하위 호환") == draft
+    assert len(draft) - len("base") <= 100
+    update = editorial.writing_prompt("base", "소유권", ["주어 누락"])
+    assert editorial._example("actor") in update and editorial._example("transition") not in update
+    for role in ("plan", "reader-1", "technical", "design", "review", "graph-check", "scope"):
+        result = editorial.revision_prompt(role, "base", {"feedback": "화살표 오류", "goal": "소유권"})
+        assert " → " not in result
+    for key in editorial._load()[1]:
+        assert len(editorial._example(key)) < 100
+
+
+def test_cli_limit_drops_only_the_example_and_keeps_the_rule(monkeypatch, tmp_path):
+    import json
+    from sdd.cli_agent import select_prompt
+    from sdd.design_study import study_io
+
+    data = {"feedback": ["분모 오류"], "sources": {"file": "payload"}}
+    system = editorial.repair_prompt("write", "base", data)
+    required = system.rsplit("\n", 1)[0]
+    limit = len(select_prompt(system, json.dumps(data, ensure_ascii=False), {})[0])
+    profile = SimpleNamespace(max_input_chars=limit)
+    sent = []
+
+    class Capture:
+        def chat(self, prompt, user, *args, **kwargs):
+            assert json.loads(user) == data
+            sent.append(prompt)
+            return "{}"
+
+    monkeypatch.setattr(study_io, "Agent", lambda *a: Capture())
+    ask = study_io.caller(profile, tmp_path)
+    ask(system, data, {})
+    profile.max_input_chars -= 1
+    ask(system, data, {})
+    assert sent == [system, required]
+    assert "분모" in required and " → " not in required
+    assert study_io.fit_example("base\nA → B", data, {}, SimpleNamespace(max_input_chars=1)) == "base\nA → B"
+
+
+def test_malformed_example_never_reaches_model(tmp_path, monkeypatch):
+    import shutil
+    shutil.copytree(editorial._SKILLS, tmp_path, dirs_exist_ok=True)
+    monkeypatch.setattr(editorial, "_SKILLS", tmp_path)
+    _, path = editorial._bundle("korean-editor")
+    body = path.read_text("utf8")
+    for broken in (body.replace(" → ", " ", 1), body.replace(" → ", "x" * 73 + " → ", 1)):
+        path.write_text(broken, "utf8")
+        with pytest.raises(ValueError, match="적용 사례"):
+            editorial.policy_inputs()

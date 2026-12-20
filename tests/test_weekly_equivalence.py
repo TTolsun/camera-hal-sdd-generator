@@ -74,6 +74,9 @@ def test_policy_tracks_review_inputs_but_not_operator_commands(tmp_path, monkeyp
     assert reuse.policy(args, cfg) == before
     cases.write_text(original.replace("\n> ", "\n> 수정 ", 1), "utf8")
     assert reuse.policy(args, cfg) != before
+    parts = original.split("\n> ", 2)
+    cases.write_text(parts[0] + "\n> " + parts[1] + "\n> 수정 " + parts[2], "utf8")
+    assert reuse.policy(args, cfg) != before
     cases.write_text(original, "utf8")
     inputs_with_rules = skill.read_text("utf8")
     skill.write_text(inputs_with_rules + "검토 지침 추가", "utf8")
