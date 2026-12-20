@@ -5,7 +5,7 @@ from pathlib import Path
 import re
 
 from ..cli_schema import validate_original
-from ..editorial import guidance
+from ..editorial import guidance, repair_prompt
 from ..mermaid_text import review_hint, wrapped_html_label
 from ..visuals import wrap_label
 from .analysis import _record
@@ -148,7 +148,8 @@ def translate(text: str, cfg, review, directory: Path, caller, save, rounds=3, *
                 validate_original(json.dumps(delta), partial)
             translated = {**kept, **delta}
         else:
-            translated = caller(cfg.agent, folder / "translation")(system, request, schema)
+            translated = caller(cfg.agent, folder / "translation")(
+                repair_prompt("translation", system, request), request, schema)
         save(folder / "translations.json", translated)
         try:
             validate_original(json.dumps(translated), schema)

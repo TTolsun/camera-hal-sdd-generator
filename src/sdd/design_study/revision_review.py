@@ -32,7 +32,7 @@ def invoke(config, out, role):
     root = out / role
 
     def call(system, data, schema):
-        system = revision_prompt(role, system)
+        system = revision_prompt(role, system, data)
         try:
             return attempt(system, data, schema)
         except AgentError as exc:
