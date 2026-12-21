@@ -78,7 +78,7 @@ def test_bounded_revisions_and_reference_isolation(args, monkeypatch, mode, issu
                                                files=["a.cpp"])], unknowns=[])
                 assert "쉽게" in system and data["max_nodes"] == 3
                 assert data["feedback"] is None if first else "보완" in data["feedback"]
-                return dict(title="저장", plan="정수", sections=[dict(
+                return dict(title="저장", plan="정수", opening="저장소가 값을 보관합니다.", sections=[dict(
                     heading="변수", lead="값" if first else "정수", explanation="n", findings=[1],
                     nodes=["n", "int"], edges=[dict(start=1, end=2, label="형식")], visual_reason="관계")])
             assert profile.label == "judge"
@@ -90,7 +90,7 @@ def test_bounded_revisions_and_reference_isolation(args, monkeypatch, mode, issu
             if "answers" in data:
                 return dict(task_1=dict(resolved=True, outcome=issue if first else "pass", file="a.cpp",
                                         reason="선언", revision="보완" if first else ""))
-            return dict(solved=True, role="개발자", answer="정수", basis="변수")
+            return dict(solved=True, oriented=True, orientation="역할 확인", role="개발자", answer="정수", basis="변수")
         return ask
 
     monkeypatch.setattr(study, "caller", caller)

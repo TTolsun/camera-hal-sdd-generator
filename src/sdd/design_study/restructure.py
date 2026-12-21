@@ -49,6 +49,18 @@ def _sections(text):
     return sections
 
 
+def chapter_parts(body):
+    """Keep the chapter opening outside the movable numbered sections."""
+    opening, *sections = _sections("## intro\nstart\n" + body)
+    opening = opening.removeprefix("## intro\nstart").strip()
+    if not sections:
+        raise ValueError("장 도입 뒤에 본문 절이 필요합니다.")
+    if opening:
+        for paragraph in opening.split("\n\n"):
+            _plain(paragraph)
+    return opening, sections
+
+
 def _catalog(ko, navigation):
     pages = navigation["pages"]
     paths = [p["path"] for p in pages]
@@ -63,12 +75,16 @@ def _catalog(ko, navigation):
         if not title.startswith("# "):
             raise ValueError("기존 장 제목이 필요합니다.")
         sections = {}
-        for i, part in enumerate(_sections(text), 1):
+        opening, content = chapter_parts(text)
+        for i, part in enumerate(content, 1):
             key = f"{int(stem[8:])}.{i}"
             parts[key] = part
             heading, _, body = part.partition("\n")
             sections[key] = dict(heading=heading[3:], lead=body.strip().split("\n")[0][:140])
-        chapters.append(dict(page, title=title[2:].strip(), sections=sections))
+        chapter = dict(page, title=title[2:].strip(), sections=sections)
+        if opening:
+            chapter["opening"] = opening
+        chapters.append(chapter)
     return chapters, parts
 
 
@@ -134,7 +150,8 @@ def validate(plan, ko, navigation):
 
 def apply_plan(ko, navigation, plan, story):
     validate(plan, ko, navigation)
-    _, parts = _catalog(ko, navigation)
+    chapters, parts = _catalog(ko, navigation)
+    openings = {c["path"]: c["opening"] for c in chapters if "opening" in c}
     parts["story"] = "\n\n".join(_sections(story))
     revised = {"index.md": ko["index.md"]}
     menu = deepcopy(navigation)
@@ -146,5 +163,7 @@ def apply_plan(ko, navigation, plan, story):
         page.update({key: row[key] for key in ("path", "group", "ko", "en")})
         menu["pages"].append(page)
         body = "\n\n".join(parts[key] for key in row["sections"])
+        if path in openings:
+            body = openings[path] + "\n\n" + body
         revised[path.removesuffix(".html") + ".md"] = "# " + row["title"] + "\n\n" + body + "\n"
     return revised, menu, plan["owner"]

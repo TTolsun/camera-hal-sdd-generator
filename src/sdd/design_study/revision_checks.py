@@ -13,15 +13,22 @@ def check_copyedit(before, after):
         raise ValueError("표현 교정 중 수치 또는 단위 변경")
 
 
+def _prose(draft):
+    for i, row in enumerate(draft["sections"], 1):
+        if i == 1 and draft.get("opening"):
+            yield i, draft["opening"]
+        yield i, row["lead"] + " " + row["explanation"]
+
+
 def contract(original, revised=None):
     """Keep conditional statements in the prior prose, once per chapter."""
     retained = set()
     if revised:
-        for row in revised["sections"]:
-            retained.update(re.split(r"(?<=[.!?])\s+", row["lead"] + " " + row["explanation"]))
+        for _, text in _prose(revised):
+            retained.update(re.split(r"(?<=[.!?])\s+", text))
     conditions = {}
-    for i, row in enumerate(original["sections"], 1):
-        for sentence in re.split(r"(?<=[.!?])\s+", row["lead"] + " " + row["explanation"]):
+    for i, text in _prose(original):
+        for sentence in re.split(r"(?<=[.!?])\s+", text):
             if sentence not in retained and (_LIMIT.search(sentence) or _CONDITION.search(sentence)):
                 conditions.setdefault(sentence, i)
     return {str(j): [i, s] for j, (s, i) in enumerate(conditions.items(), 1)}
@@ -38,7 +45,7 @@ def schema(conditions, draft):
 
 
 def problems(conditions, draft, result):
-    prose = [r["lead"] + " " + r["explanation"] for r in draft["sections"]]
+    prose = [text for _, text in _prose(draft)]
     for key, (section, sentence) in conditions.items():
         item = result["retention"][key]
         quote, problem = item["quote"].strip(), item["problem"].strip()

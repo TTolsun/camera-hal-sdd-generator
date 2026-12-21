@@ -20,7 +20,7 @@ def sample():
              for n in (1, 2)]
     knowledge = dict(problem="값", concepts=[dict(name="큐", role="대기", files=["a.cpp"])],
                      findings=facts, unknowns=[])
-    draft = dict(title="큐", plan="전송", sections=[section(1), section(2)])
+    draft = dict(title="큐", plan="전송", opening="큐가 입력을 받아 작업자에게 전달합니다.", sections=[section(1), section(2)])
     return knowledge, draft
 
 
@@ -86,7 +86,7 @@ def test_changed_knowledge_is_only_a_seed_and_requires_current_sources(tmp_path,
                 return correction()
             if "answers" not in payload:
                 assert set(payload) == {"task", "article"}
-                return dict(solved=True, answer="전송", basis="조건", role="개발자")
+                return dict(solved=True, oriented=True, orientation="역할 확인", answer="전송", basis="조건", role="개발자")
             assert payload["sources"] == sources
             return dict(task_1=dict(outcome="pass", file="a.cpp", resolved=True, reason="검사", revision=""))
         return ask
@@ -106,7 +106,7 @@ def test_changed_knowledge_is_only_a_seed_and_requires_current_sources(tmp_path,
 def correction(number=2):
     knowledge, draft = sample()
     change = dict(number=number, finding=dict(knowledge["findings"][1], claim="검사"))
-    return dict(knowledge=dict(knowledge, findings=[change]), title="큐",
+    return dict(knowledge=dict(knowledge, findings=[change]), title="큐", opening=draft["opening"],
                 changes=[dict(number=2, section=dict(draft["sections"][1], explanation="검사 후 전송"))])
 
 
@@ -134,7 +134,7 @@ def test_bounded_source_corrections(tmp_path, monkeypatch, mode):
                     assert data["required"] == [1] and data["evidence"] == sources
                     assert data["previous"]["sections"][1]["explanation"] == "검사 후 전송"
                     assert data["knowledge"]["findings"][0]["claim"] == "검사"
-                    return dict(title="큐", changes=[dict(number=2 if mode == "wrong" else 1,
+                    return dict(title="큐", opening=draft["opening"], changes=[dict(number=2 if mode == "wrong" else 1,
                                 section=dict(draft["sections"][0], explanation="수정된 경계"))])
                 assert data["sources"] == sources
                 if "prior" not in data:
@@ -155,7 +155,7 @@ def test_bounded_source_corrections(tmp_path, monkeypatch, mode):
                 order.append("reader")
                 assert set(data) == {"article", "task"}
                 assert data["article"].count("flowchart TB") == 2
-                return dict(solved=True, answer="전송", basis="조건", role="개발자")
+                return dict(solved=True, oriented=True, orientation="역할 확인", answer="전송", basis="조건", role="개발자")
             order.append("grade")
             assert data["sources"] == sources
             ok = "수정된 경계" in data["article"]
@@ -198,7 +198,7 @@ def test_changed_analysis_gets_two_fresh_checks_and_full_sources(tmp_path, monke
                 order.append("reader")
                 assert set(data) == {"article", "task"}
                 assert data["article"].count("flowchart TB") == 2
-                return dict(solved=True, answer="전송", basis="조건", role="개발자")
+                return dict(solved=True, oriented=True, orientation="역할 확인", answer="전송", basis="조건", role="개발자")
             order.append("grade")
             assert data["sources"] == sources
             ok = "검사 후 전송" in data["article"]
@@ -256,7 +256,7 @@ def test_review_seed_without_writer_keeps_two_blind_checks(tmp_path, monkeypatch
             assert profile.label == "judge"
             calls.append(set(data))
             if "task" in data:
-                return dict(solved=True, role="app", answer="result", basis="article")
+                return dict(solved=True, oriented=True, orientation="역할 확인", role="app", answer="result", basis="article")
             return dict(task_1=dict(outcome="pass" if passed else "analysis", file="a.cpp",
                                     resolved=passed, reason="checked", revision="check"))
         return ask

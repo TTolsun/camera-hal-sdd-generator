@@ -8,6 +8,7 @@ from urllib.parse import quote,urlsplit
 import markdown
 from .evidence_navigation import compact_evidence, fold_source_details
 from .export_html import _mermaid_fence
+from .process_svg import process_svg
 from .facts.model import KnowledgeModel
 from .source_links import SOURCE_LINK_TEMPLATES
 
@@ -71,6 +72,13 @@ def _html_path(rel: str) -> str:
 
 
 
+def _site_fence(source, *args, **kwargs):
+    svg = process_svg(source)
+    if svg:
+        return f'<pre class="mermaid">{svg}<code hidden>{html.escape(source)}</code></pre>'
+    return _mermaid_fence(source, *args, **kwargs)
+
+
 def _render(body: str, rel: str, known: set[str], model: KnowledgeModel | None,
             source_url: str, commit: str, link_template: str = SOURCE_LINK_TEMPLATES["github"],
             *, coverage_question_edits=None) -> tuple[str, str, list[dict]]:
@@ -79,7 +87,7 @@ def _render(body: str, rel: str, known: set[str], model: KnowledgeModel | None,
 
     md = markdown.Markdown(extensions=["tables", "toc", "attr_list", "pymdownx.details", "pymdownx.superfences"],
                            extension_configs={"toc": {"slugify": slug}, "pymdownx.superfences": {"custom_fences": [
-                               {"name": "mermaid", "class": "mermaid", "format": _mermaid_fence}]}})
+                               {"name": "mermaid", "class": "mermaid", "format": _site_fence}]}})
     from .reading_cleanup import label_boilerplate
     rendered = md.convert(label_boilerplate(body))
 

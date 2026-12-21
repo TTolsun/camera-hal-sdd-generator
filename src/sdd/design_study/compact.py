@@ -54,6 +54,7 @@ def first_draft(inputs, goal, generate, style, limit, *, positional=False):
             result = dict(result, knowledge=dict(result["knowledge"], findings=findings))
             validate_original(json.dumps(result), original)
         draft = result["draft"]
+        author.require_opening(draft)
         return result["knowledge"]
 
     draft = None
@@ -87,14 +88,15 @@ def reanalyze(inputs, goal, generate, style, limit, previous, knowledge, *, allo
             system + "\n" + author.WRITING_RULES + "\n" + style + _RULES +
             "\n원문 전체를 다시 분석하세요. 이전 분석과 원고는 근거가 아닙니다. "
             "knowledge의 findings만 변경분을 씁니다. 기존 번호(1부터)를 유지하고 바뀐 항목만 "
-            "number와 finding으로 반환하세요. 새 근거는 끝에 연속 번호로 추가하세요. "
+            "number와 finding으로 반환하세요. 같은 번호를 다른 사실로 교체하지 마세요. 기존 동작과 예외가 원문에 남아 있다면 보존하고 새 근거는 끝에 연속 번호로 추가하세요. "
             "problem, concepts, unknowns는 수정 후 전체를 반환하세요. "
-            "dependents는 기존 근거 번호별 참조 절 번호입니다. 수정한 모든 근거의 참조 절을 "
+            "dependents는 기존 근거 번호별 참조 절 번호입니다. 도입도 바뀐 근거와 대조하세요. 수정한 모든 근거의 참조 절을 "
             "빠짐없이 다시 확인하고 그림과 함께 changes에 넣으세요. 각 절은 한 번만 "
             "기존 번호(1부터)와 교체할 완전한 section으로 반환하세요. 제목은 title에 쓰세요.",
             dict(sources=inputs, goal=payload["goal"], max_nodes=limit, previous=previous,
                  prior=knowledge, dependents=dependents),
-            _record(knowledge=delta, title=author._TEXT, changes=author._array(change)))
+            _record(knowledge=delta, title=author._TEXT, opening=author._OPENING,
+                    changes=author._array(change)))
         edits = result
         findings = list(knowledge["findings"])
         seen = set()
@@ -107,7 +109,7 @@ def reanalyze(inputs, goal, generate, style, limit, previous, knowledge, *, allo
         return dict(result["knowledge"], findings=findings)
 
     revised = analyze(inputs, goal, compose)
-    updated = _apply(previous, edits, allow_unchanged=allow_unchanged)
+    updated = _apply(previous, edits, knowledge, allow_unchanged=allow_unchanged)
     reviewed = {row["number"] for row in edits["changes"]}
     missing = sorted({number for ref, numbers in dependents.items()
                       if knowledge["findings"][int(ref) - 1] != revised["findings"][int(ref) - 1]
@@ -121,7 +123,7 @@ def repair(previous, knowledge, goal, feedback, generate, style, limit, *, evide
     """Replace only selected sections. Validate the complete draft again at the caller."""
     change = _record(number={"type": "integer"}, section=author._SECTION)
     system = (author.WRITING_RULES + "\n" + style + _RULES +
-              "\n수정할 절만 changes에 반환하세요. number는 기존 절 번호로 1부터 시작합니다. "
+              "\nopening은 수정이 필요할 때만 고치고 나머지는 그대로 복사하세요. 수정할 절만 changes에 반환하세요. number는 기존 절 번호로 1부터 시작합니다. "
               "각 section은 그 절을 완전히 대체합니다. 제목 형식도 확인하세요. "
               "검토 의견은 근거가 아닙니다. 수정한 내용이 다른 절의 설명과 모순되지 않게 하세요.")
     payload = dict(previous=previous, knowledge=knowledge, goal=goal, feedback=feedback, max_nodes=limit)
@@ -135,15 +137,17 @@ def repair(previous, knowledge, goal, feedback, generate, style, limit, *, evide
                    "원문과 재대조하고 그림을 포함한 완전한 절로 반환하세요. 이미 고친 절은 보존하세요.")
         payload["required"] = required
     result = generate(repair_prompt("write", system, payload), payload,
-                      _record(title=author._TEXT, changes=author._array(change)))
+                      _record(title=author._TEXT, opening=author._OPENING, changes=author._array(change)))
     if required and set(required) != {row["number"] for row in result["changes"]}:
         raise author.DraftError(f"다시 검토할 절 번호가 일치하지 않습니다. {required}")
-    return _apply(previous, result, allow_unchanged=bool(required))
+    return _apply(previous, result, knowledge, allow_unchanged=bool(required))
 
 
-def _apply(previous, result, *, allow_unchanged=False):
+def _apply(previous, result, knowledge, *, allow_unchanged=False):
     updated = deepcopy(previous)
     updated["title"] = result["title"]
+    author.require_opening(result)
+    updated["opening"] = result["opening"]
     seen = set()
     for row in result["changes"]:
         number = row["number"]
@@ -151,6 +155,15 @@ def _apply(previous, result, *, allow_unchanged=False):
             raise author.DraftError("기존 절 번호를 중복 없이 지정하세요.")
         seen.add(number)
         updated["sections"][number - 1] = row["section"]
+
+    def cited(draft):
+        # Broken references in a rejected draft still need to be repairable.
+        return {ref for section in draft["sections"] for ref in section["findings"]
+                if type(ref) is int and 1 <= ref <= len(knowledge["findings"])}
+
+    removed = sorted(cited(previous) - cited(updated))
+    if removed:
+        raise author.DraftError(f"수정 중 사라진 근거 번호를 확인하세요. {removed}")
     if updated == previous and not allow_unchanged:
         raise author.DraftError("수정 요청을 반영한 절이나 제목이 없습니다.")
     return updated

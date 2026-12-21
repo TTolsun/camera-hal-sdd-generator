@@ -75,7 +75,7 @@ def test_discover_then_write(tmp_path, monkeypatch, sources, rounds, architectur
                     assert data["sources"] == sources
                     return dict(task_1=dict(resolved=True, outcome="pass", file=selected, reason="선언", revision=""))
                 assert set(data) == {"article", "task"} and data["task"] == task
-                return dict(solved=True, role="개발자", answer="값", basis="선언")
+                return dict(solved=True, oriented=True, orientation="역할 확인", role="개발자", answer="값", basis="선언")
             assert agent.label == "writer"
             if "previous" not in data:
                 assert task not in str(data)
@@ -119,7 +119,7 @@ def test_discover_then_write(tmp_path, monkeypatch, sources, rounds, architectur
                             findings=[dict(kind="implementation", claim="선언", counterexample="없음",
                                            files=[selected])], unknowns=[])
             assert "knowledge" in data
-            return dict(title="타입", plan="정리", sections=[dict(
+            return dict(title="타입", plan="정리", opening="자료형이 값을 표현합니다.", sections=[dict(
                 heading="값", lead="선언을 봅니다.", findings=[1], nodes=["선언", "값"],
                 edges=[dict(start=1, end=2, label="표현")], visual_reason="관계", explanation="저장합니다.")])
         return ask

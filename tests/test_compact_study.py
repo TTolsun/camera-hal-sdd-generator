@@ -20,7 +20,7 @@ def test_round_trip_with_one_analysis_and_blind_review(tmp_path, monkeypatch, er
     cfg = SimpleNamespace(agent=SimpleNamespace(label="writer", max_input_chars=96000), style_dir=tmp_path, visuals=SimpleNamespace(max_nodes=3))
     review = SimpleNamespace(agent=SimpleNamespace(label="judge"))
     args = SimpleNamespace(commit="abc", out=tmp_path / "trial", mode="source", compact=True, rounds=2)
-    draft = dict(title="흐름", plan="설계", sections=[section("입력"), section("처리")])
+    draft = dict(title="흐름", plan="설계", opening="생산자가 보낸 값을 처리합니다.", sections=[section("입력"), section("처리")])
     if error == "isolated":
         draft["sections"][1]["nodes"].append("고립")
     if error == "markup":
@@ -40,13 +40,13 @@ def test_round_trip_with_one_analysis_and_blind_review(tmp_path, monkeypatch, er
                         assert data["evidence"] == {"a.cpp": "int n;"}
                     else:
                         assert "evidence" not in data
-                    return dict(title="흐름", changes=[dict(number=2, section=section("수정"))])
+                    return dict(title="흐름", opening=draft["opening"], changes=[dict(number=2, section=section("수정"))])
                 return dict(draft=draft, knowledge=dict(problem="문제", unknowns=[],
                             concepts=[dict(name="저장", role="기록", files=["a.cpp"])],
                             findings=[dict(kind="implementation", claim="값", files=["a.cpp"], counterexample="없음")]))
             if "answers" not in data:
                 assert set(data) == {"article", "task"} and data["task"] == "SECRET"
-                return dict(solved=True, answer="값", basis="입력", role="개발자")
+                return dict(solved=True, oriented=True, orientation="역할 확인", answer="값", basis="입력", role="개발자")
             fail = "수정" not in data["article"]
             return dict(task_1=dict(outcome="visual" if fail else "pass", file="a.cpp", resolved=True,
                                     reason="검사", revision="그림 보완" if fail else ""))
@@ -73,7 +73,7 @@ def test_duplicate_changes_do_not_mutate_original():
     draft = dict(title="원문", sections=[section("원문")])
     change = dict(number=1, section=section("새 절"))
     with pytest.raises(DraftError):
-        repair(draft, {}, "", "", lambda *_: dict(title="새 글", changes=[change, change]), "", 3)
+        repair(draft, {}, "", "", lambda *_: dict(title="새 글", opening="소개", changes=[change, change]), "", 3)
     assert draft["sections"][0]["heading"] == "원문"
 
 

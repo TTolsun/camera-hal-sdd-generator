@@ -5,7 +5,7 @@ from sdd.design_study.author import markdown, write
 
 @pytest.fixture
 def draft():
-    return dict(title="어떤 결과를 쓸 수 있을까?", plan="검토 전용 메모", sections=[
+    return dict(title="어떤 결과를 쓸 수 있을까?", plan="검토 전용 메모", opening="요청자는 결과를 사용하기 전에 처리 상태를 살핍니다.", sections=[
         dict(heading="완료와 성공", lead="알림이 와도 상태를 확인하세요.", findings=[1],
              nodes=["완료 알림", "결과 확인"], edges=[dict(start=1, end=2, label='상태가 "성공"')],
              visual_reason="경계 표시", explanation="취소된 요청은 제외하세요.")])
