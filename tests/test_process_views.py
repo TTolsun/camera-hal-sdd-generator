@@ -65,3 +65,18 @@ def test_repeated_match():
         render_view(source, view)
     view["rows"][1]["loop"] = "end"
     assert "재시도" in render_view(source, view)
+
+
+def test_nested_retries_have_distinct_return_paths():
+    source = SOURCE + '\n  v3["재시도"]\n  v4["다음 후보"]\n  v3 -->|"다시"| v2\n  v4 -->|"다음"| v1'
+    view = spec("branch")
+    view.update(sha256=sha256(source.encode()).hexdigest())
+    for row in view["rows"]:
+        row["loop"] = "start"
+    for refs in ("v3 v3>v2", "v4 v4>v1"):
+        view["rows"].append(dict(loop="end", items=[dict(refs=refs, label="반복", detail="다시 확인")]))
+    svg = render_view(source, view)
+    assert svg.index("H747V") < svg.index("H762V")
+    view["rows"][2]["loop"] = "start"
+    with pytest.raises(ValueError, match="Invalid loop start"):
+        render_view(source, view)
