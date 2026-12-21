@@ -5,8 +5,10 @@
 검토한 Markdown 한 장, 그 장에 대응하는 Git 커밋과 소스 발췌 기록, 각 역할의 승인된 CLI 프로필을 준비한다. 이전 배치 파일이나 완성 SVG는 입력하지 않는다. 유형을 다섯 개로 맞추려 하지 말고 각 절의 질문에 맞게 선택한다. 원고는 그대로 둔다.
 
 ~~~sh
-sdd --config writer.yaml figure-views chapter.md --repo source.git --evidence evidence.json --reader reader.yaml --technical technical.yaml --final final.yaml --out build/views-01
+sdd --config writer.yaml figure-views chapter.md --repo source.git --evidence evidence.json --reader reader.yaml --technical technical.yaml --final final.yaml --out build/views-01 --jobs 5
 ~~~
+
+동시 호출이 가능한 환경에서는 --jobs로 배치 단계와 검토 단계의 최대 동시 호출 수를 정한다. 생략하면 순차 실행한다. 다섯 그림에 --jobs 5를 쓰면 배치 다섯 건을 함께 처리하고 화면 검사 후 세 검토를 함께 진행한다. 호출 수와 검토 기준은 같다. --rounds 1은 첫 회차 시간 측정용으로 쓸 수 있다. 반려된 그림이 있으면 결과를 발행하지 않는다.
 
 1. 기존 장의 source_commit, article_sha, ranges, evidence_sha를 evidence.json으로 전달한다. 아래 형식을 사용한다. 승인된 원고와 소스 범위가 일치하지 않으면 중단한다.
 2. 기획과 배치는 writer, 그림만 읽는 과제는 reader, 현재 소스 대조는 technical, 마지막 설계 검토는 final에 지정한 CLI를 각각 사용한다. 실행 중 모델을 변경하거나 다른 모델로 자동 전환하지 않는다.
