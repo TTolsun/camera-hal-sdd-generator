@@ -86,3 +86,12 @@ def test_member_access_is_plain_text_not_markup():
     edit["prose"][0]["after"] = "<script>alert(1)</script>"
     with pytest.raises(ValueError, match="local fragment"):
         apply_edits(SECTION, "figure_1", edit)
+
+
+def test_only_added_routes_can_be_withdrawn():
+    draft = apply_edits(SECTION, "figure_1", PATCH)
+    patch = dict(labels=[], additions=[], prose=[], withdraw=["v2>v1"])
+    corrected = apply_edits(draft, "figure_1", patch, GRAPH)
+    assert "retry" not in corrected and "접수" in corrected
+    with pytest.raises(ValueError, match="Cannot withdraw"):
+        apply_edits(draft, "figure_1", dict(patch, withdraw=["v1>v2"]), GRAPH)

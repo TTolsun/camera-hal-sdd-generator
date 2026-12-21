@@ -42,7 +42,7 @@ def _parts(article, number):
     return start, block, end
 
 
-def proposal(article, key, issues, sources):
+def proposal(article, key, issues, sources, original=None):
     start, block, end = _parts(article, int(key.split("_")[1])-1)
     graph = topology(block[1])
     node = dict(type="string", enum=list(graph["nodes"]))
@@ -52,7 +52,16 @@ def proposal(article, key, issues, sources):
                      prose=_array(_record(before=_LINE, after=_LINE)))
     payload = dict(figure=key, graph=graph, problems=issues, sources=sources,
                    prose=[article[start:block.start()], article[block.end():end]])
-    return _WRITE, payload, schema
+    removable = [] if original is None else sorted(set(graph["edges"])-set(topology(original)["edges"]))
+    prompt = _WRITE
+    if removable:
+        prompt = _WRITE.replace("기존 연결은 유지합니다.", "원본의 연결은 유지합니다.") + """
+이전 보완에서 추가한 연결 중 반례 때문에 불가능해진 경로는 withdraw에 키를 넣어 삭제하세요.
+연결이 없다는 설명으로 화살표를 남기지 마세요. 목적지가 잘못되었으면 불필요한 연결을 삭제한 뒤
+필요한 연결만 추가하세요. 원본 연결은 삭제할 수 없습니다. 유지할 예외는 그대로 남기세요."""
+        payload["removable"] = removable
+        schema = _record(**schema["properties"], withdraw=_array(dict(type="string", enum=removable)))
+    return prompt, payload, schema
 
 
 def _literal(value):
@@ -62,7 +71,7 @@ def _literal(value):
         value, 24, break_long_words=False, break_on_hyphens=False))
 
 
-def apply_edits(article, key, changes):
+def apply_edits(article, key, changes, original=None):
     start, block, end = _parts(article, int(key.split("_")[1])-1)
     lines = block[1].splitlines()
     index = {}
@@ -84,6 +93,13 @@ def apply_edits(article, key, changes):
             lines.append(line)
         else:
             lines[index[ref]] = line
+    protected = topology(original if original is not None else block[1])["edges"]
+    for ref in changes.get("withdraw", []):
+        if ref in seen or ref in protected or ref not in index or ">" not in ref:
+            raise ValueError(f"Cannot withdraw original or unknown edge: {ref}")
+        seen.add(ref)
+        lines[index[ref]] = None
+    lines = [line for line in lines if line is not None]
     prose = [article[start:block.start()], article[block.end():end]]
     for change in changes["prose"]:
         before, after = change["before"], change["after"]
@@ -98,9 +114,10 @@ def apply_edits(article, key, changes):
     return updated
 
 
-def prepare(original, sources, limit, out, repairs, ask, parse):
+def prepare(original, sources, limit, out, repairs, ask, parse, legacy=()):
     article = original
     graphs = parse(article, limit)
+    originals = graphs
     pending = graphs
     findings, checked, history = {}, {}, {}
     for attempt in range(repairs+1):
@@ -110,9 +127,10 @@ def prepare(original, sources, limit, out, repairs, ask, parse):
             print("Correcting", *pending, flush=True)
             before = article
             for key in pending:
-                args = proposal(article, key, problems[key], sources)
+                base = None if f"{attempt}/{key}" in legacy else originals[key]
+                args = proposal(article, key, problems[key], sources, base)
                 changes = ask("writer", folder, key, *args)
-                article = apply_edits(article, key, changes)
+                article = apply_edits(article, key, changes, originals[key])
             graphs = parse(article, limit)
             pending = {k: graphs[k] for k in pending}
             if text_digest(article) in history:

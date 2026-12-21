@@ -362,10 +362,10 @@ def _receipt(folder):
     return folder, records[0]
 
 
-def _prepare(article, sources, limit, out, repairs, call):
+def _prepare(article, sources, limit, out, repairs, call, legacy=()):
     def ask(role, folder, name, system, payload, schema):
         return _checked_call(call(role, folder, name), system, payload, schema)
-    return prepare(article, sources, limit, out, repairs, ask, diagrams)
+    return prepare(article, sources, limit, out, repairs, ask, diagrams, legacy)
 
 
 def _seed_rejection(prior, out, manifest, article, sources, limit, reviewer, resume=False):
@@ -380,6 +380,7 @@ def _seed_rejection(prior, out, manifest, article, sources, limit, reviewer, res
     if not result["blocked"] or result != read_json(prior/"source-review.json"):
         raise ValueError("Expected an identical rejected source review")
     shutil.copytree(prior/"source", out/"source")
+    legacy = []
     if resume:
         for phase in sorted((prior/"repairs").glob("*")):
             if not phase.is_dir() or not phase.name.isdecimal():
@@ -389,8 +390,13 @@ def _seed_rejection(prior, out, manifest, article, sources, limit, reviewer, res
                     continue
                 # invoke checks the exact reconstructed request, schema, CLI and receipt before use.
                 if (stage/"time.json").exists() and read_json(stage/"time.json")["returned"]:
+                    if stage.name.startswith("figure_"):
+                        _, event = _receipt(stage)
+                        if "withdraw" not in event.request["response_schema"]["properties"]:
+                            legacy.append(f"{phase.name}/{stage.name}")
                     shutil.copytree(stage, out/"repairs"/phase.name/stage.name)
                     print("Restored source checkpoint for verification", phase.name, stage.name, flush=True)
+    return legacy
 
 
 def _verify_existing(out, article, sources, configs, limit, rounds, check):
@@ -408,8 +414,9 @@ def _verify_existing(out, article, sources, configs, limit, rounds, check):
         try:
             requirements = None
             if (out/"original-input.json").exists():
-                repairs = read_json(out/"repair-settings.json")["limit"]
-                article, requirements = _prepare(article, sources, limit, root, repairs, call)
+                settings = read_json(out/"repair-settings.json")
+                article, requirements = _prepare(article, sources, limit, root, settings["limit"], call,
+                                                 settings.get("legacy", []))
                 if article != (out/"article.md").read_text("utf8"):
                     raise ValueError("Changed corrected article")
             views = generate(article, sources, limit, root, rounds, call, check, requirements=requirements)
@@ -461,11 +468,12 @@ def run(args):
         out.mkdir(parents=True, exist_ok=False)
         save(out/initial, manifest)
         replace_text(out/"original.md", article)
-        save(out/"repair-settings.json", dict(limit=args.source_repairs))
+        legacy = []
         if args.repair_from:
             print("Verifying prior source rejection against current inputs", flush=True)
-            _seed_rejection(args.repair_from, out, manifest, article, sources, cfg.visuals.max_nodes,
-                            configs["technical"].agent, args.resume_repairs)
+            legacy = _seed_rejection(args.repair_from, out, manifest, article, sources, cfg.visuals.max_nodes,
+                                     configs["technical"].agent, args.resume_repairs)
+        save(out/"repair-settings.json", dict(limit=args.source_repairs, legacy=legacy))
     def call(role, directory, name):
         if load(profiles[role], require_explicit_cli=True).agent != configs[role].agent:
             raise ValueError(f"Profile changed during run: {role}")
@@ -482,7 +490,7 @@ def run(args):
                 raise ValueError("Changed source evidence or commit")
             print("Verifying existing records only (no new reviews)", flush=True)
             return _verify_existing(out, article, sources, configs, cfg.visuals.max_nodes, args.rounds, check)
-        article, requirements = _prepare(original, sources, cfg.visuals.max_nodes, out, args.source_repairs, call)
+        article, requirements = _prepare(original, sources, cfg.visuals.max_nodes, out, args.source_repairs, call, legacy)
         replace_text(out/"article.md", article)
         updated = dict(manifest, article_sha=text_digest(article))
         save(out/"input.json", updated)
@@ -554,8 +562,9 @@ def _check_reviews(directory, article, views, manifest, limit):
             return ask
         with TemporaryDirectory() as temp:
             root = Path(temp)
-            repairs = read_json(directory/"repair-settings.json")["limit"]
-            corrected, requirements = _prepare(original, sources, limit, root, repairs, recorded)
+            settings = read_json(directory/"repair-settings.json")
+            corrected, requirements = _prepare(original, sources, limit, root, settings["limit"], recorded,
+                                               settings.get("legacy", []))
             if corrected != article or corrected != (directory/"article.md").read_text("utf8"):
                 raise ValueError("Changed corrected article")
             for path in root.rglob("*.json"):
