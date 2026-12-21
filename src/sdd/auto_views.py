@@ -4,6 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 import json
 from pathlib import Path
 import re
+import shutil
 from tempfile import TemporaryDirectory
 
 from jsonschema import Draft202012Validator, ValidationError
@@ -19,6 +20,7 @@ from .trial_workspace import reject_symlinks
 from .process_views import _references, render_view, routed_rows
 from .state_io import json_digest, read_json, replace_text, save, text_digest
 from .figure_preflight import audit, preflight, request
+from .figure_repair import prepare
 
 _TEXT = {"type": "string", "pattern": r"\S"}
 _STRING = {"type": "string"}
@@ -273,11 +275,12 @@ def _identity(context, key, plan, view):
     return json_digest([context, key, plan["question"], view])
 
 
-def generate(article, sources, limit, out, rounds, call, check, jobs=1):
+def generate(article, sources, limit, out, rounds, call, check, jobs=1, requirements=None):
     """Only release a complete set after geometry, reader, source and design checks."""
     graphs = diagrams(article, limit)
-    requirements = preflight(graphs, article, sources, out,
-                             lambda *args: _checked_call(call("technical", out, "source"), *args))
+    if requirements is None:
+        requirements = preflight(graphs, article, sources, out,
+                                 lambda *args: _checked_call(call("technical", out, "source"), *args))
     plan_schema = _record(**{k: _record(kind=_enum(*_KINDS), question=_TEXT, reason=_TEXT) for k in graphs})
     plans = _checked_call(call("writer", out, "plan"), _PLAN,
                           dict(article=article, order=list(graphs), requirements=requirements), plan_schema)
@@ -359,6 +362,37 @@ def _receipt(folder):
     return folder, records[0]
 
 
+def _prepare(article, sources, limit, out, repairs, call):
+    def ask(role, folder, name, system, payload, schema):
+        return _checked_call(call(role, folder, name), system, payload, schema)
+    return prepare(article, sources, limit, out, repairs, ask, diagrams)
+
+
+def _seed_rejection(prior, out, manifest, article, sources, limit, reviewer, resume=False):
+    prior = reject_symlinks(prior, recursive=True)
+    initial = "original-input.json" if (prior/"original-input.json").exists() else "input.json"
+    if read_json(prior/initial) != manifest or out.resolve().is_relative_to(prior.resolve()):
+        raise ValueError("Expected an independent run with identical source inputs")
+    folder, record = _receipt(prior/"source")
+    system, payload, schema = request(diagrams(article, limit), article, sources)
+    system = fit_example(revision_prompt("source", system, payload), payload, schema, reviewer)
+    result = audit(payload, verified_call(record, folder, reviewer, system, payload, schema))
+    if not result["blocked"] or result != read_json(prior/"source-review.json"):
+        raise ValueError("Expected an identical rejected source review")
+    shutil.copytree(prior/"source", out/"source")
+    if resume:
+        for phase in sorted((prior/"repairs").glob("*")):
+            if not phase.is_dir() or not phase.name.isdecimal():
+                continue
+            for stage in phase.iterdir():
+                if not stage.is_dir() or not re.fullmatch(r"source|figure_[1-9]\d*", stage.name):
+                    continue
+                # invoke checks the exact reconstructed request, schema, CLI and receipt before use.
+                if (stage/"time.json").exists() and read_json(stage/"time.json")["returned"]:
+                    shutil.copytree(stage, out/"repairs"/phase.name/stage.name)
+                    print("Restored source checkpoint for verification", phase.name, stage.name, flush=True)
+
+
 def _verify_existing(out, article, sources, configs, limit, rounds, check):
     """Recompute the decisions in isolation. No missing call may become a fresh one."""
     reject_symlinks(out, recursive=True)
@@ -372,7 +406,13 @@ def _verify_existing(out, article, sources, configs, limit, rounds, check):
                 return verified_call(record, folder, agent, system, payload, schema)
             return verify
         try:
-            views = generate(article, sources, limit, root, rounds, call, check)
+            requirements = None
+            if (out/"original-input.json").exists():
+                repairs = read_json(out/"repair-settings.json")["limit"]
+                article, requirements = _prepare(article, sources, limit, root, repairs, call)
+                if article != (out/"article.md").read_text("utf8"):
+                    raise ValueError("Changed corrected article")
+            views = generate(article, sources, limit, root, rounds, call, check, requirements=requirements)
         finally:
             for path in root.rglob("*.json"):
                 if read_json(path) != read_json(out/path.relative_to(root)):
@@ -389,6 +429,10 @@ def run(args):
         from playwright.sync_api import sync_playwright
     except ImportError as error:
         raise RuntimeError("Install Playwright and Chromium to check static diagrams") from error
+    if args.source_repairs < 0:
+        raise ValueError("--source-repairs must be nonnegative")
+    if args.resume_repairs and not args.repair_from:
+        raise ValueError("--resume-repairs requires --repair-from")
     if not args.config or args.rounds < 1 or args.jobs < 1:
         raise ValueError("Explicit --config and positive --rounds and --jobs required")
     if args.out.exists() and not args.verify_existing:
@@ -410,10 +454,18 @@ def run(args):
     if manifest["evidence_sha"] != {k:text_digest(v) for k,v in sources.items()}:
         raise ValueError("Source fingerprint mismatch")
     out = args.out
+    original = article
+    initial = "original-input.json"
     diagrams(article, cfg.visuals.max_nodes)
     if not args.verify_existing:
         out.mkdir(parents=True, exist_ok=False)
-        save(out/"input.json", manifest)
+        save(out/initial, manifest)
+        replace_text(out/"original.md", article)
+        save(out/"repair-settings.json", dict(limit=args.source_repairs))
+        if args.repair_from:
+            print("Verifying prior source rejection against current inputs", flush=True)
+            _seed_rejection(args.repair_from, out, manifest, article, sources, cfg.visuals.max_nodes,
+                            configs["technical"].agent, args.resume_repairs)
     def call(role, directory, name):
         if load(profiles[role], require_explicit_cli=True).agent != configs[role].agent:
             raise ValueError(f"Profile changed during run: {role}")
@@ -426,17 +478,22 @@ def run(args):
                 page = pw.chromium.launch().new_page()
             _check_svg(page, svg)
         if args.verify_existing:
-            if read_json(out/"input.json") != manifest:
+            if read_json(out/(initial if (out/initial).exists() else "input.json")) != manifest:
                 raise ValueError("Changed source evidence or commit")
             print("Verifying existing records only (no new reviews)", flush=True)
             return _verify_existing(out, article, sources, configs, cfg.visuals.max_nodes, args.rounds, check)
-        views = generate(article, sources, cfg.visuals.max_nodes, out, args.rounds, call, check, jobs=args.jobs)
+        article, requirements = _prepare(original, sources, cfg.visuals.max_nodes, out, args.source_repairs, call)
+        replace_text(out/"article.md", article)
+        updated = dict(manifest, article_sha=text_digest(article))
+        save(out/"input.json", updated)
+        views = generate(article, sources, cfg.visuals.max_nodes, out, args.rounds, call, check,
+                         jobs=args.jobs, requirements=requirements)
     _render(article, args.article.name, set(), None, "", commit, figure_views=views)
     for i,(graph,view) in enumerate(zip(diagrams(article, cfg.visuals.max_nodes).values(), views, strict=True),1):
         replace_text(out/f"{i}.svg", render_view(graph, view))
-    if article != args.article.read_text("utf8") or manifest != read_json(args.evidence):
+    if original != args.article.read_text("utf8") or manifest != read_json(args.evidence):
         raise ValueError("Figure inputs changed during generation")
-    _check_reviews(out, article, views, manifest, cfg.visuals.max_nodes)
+    _check_reviews(out, article, views, updated, cfg.visuals.max_nodes)
     save(out/"views.json", views, newline="\n")
     print("Generated", len(views), "validated views", flush=True)
     return 0
@@ -447,6 +504,10 @@ def configure(parser):
     for key in ("repo", "evidence", "reader", "technical", "final", "out"):
         parser.add_argument("--"+key, type=Path, required=True)
     parser.add_argument("--rounds", type=int, default=6)
+    parser.add_argument("--source-repairs", type=int, default=2, help="Maximum source repair rounds (0 checks only)")
+    parser.add_argument("--repair-from", type=Path, help="Verify and reuse a matching source rejection")
+    parser.add_argument("--resume-repairs", action="store_true",
+                        help="Also verify completed source correction calls in --repair-from")
     parser.add_argument("--verify-existing", action="store_true",
                         help="Verify recorded decisions in --out without invoking a CLI or changing them")
     parser.add_argument("--jobs", type=int, default=1, help="Concurrent CLI calls per stage (default 1)")
@@ -479,15 +540,37 @@ def _check_reviews(directory, article, views, manifest, limit):
     sources = payload["sources"]
     if {k:text_digest(v) for k,v in sources.items()} != manifest["evidence_sha"]:
         raise ValueError("Changed technical evidence")
-    graphs = diagrams(article, limit)
-    _, source_input, schema = request(graphs, article, sources)
-    findings = decoded_response(source)
-    Draft202012Validator(schema).validate(findings)
-    checked = audit(source_input, findings)
-    if checked["blocked"] or source_input != payload or checked != read_json(directory/"source-review.json"):
-        raise ValueError("Missing, changed or blocked source review")
-    requirements = {k: {field: row[field] for field in ("scope", "flow", "exceptions", "terminals")}
-                    for k, row in findings.items()}
+    if (directory/"original-input.json").exists():
+        initial = read_json(directory/"original-input.json")
+        original = (directory/"original.md").read_text("utf8")
+        if initial != dict(manifest, article_sha=text_digest(original)):
+            raise ValueError("Changed original figure inputs")
+        def recorded(role, folder, name):
+            def ask(system, data, schema):
+                _, event = _receipt(directory/folder.relative_to(root)/name)
+                if json.loads(event.request["user"]) != data:
+                    raise ValueError("Changed source correction inputs")
+                return decoded_response(event)
+            return ask
+        with TemporaryDirectory() as temp:
+            root = Path(temp)
+            repairs = read_json(directory/"repair-settings.json")["limit"]
+            corrected, requirements = _prepare(original, sources, limit, root, repairs, recorded)
+            if corrected != article or corrected != (directory/"article.md").read_text("utf8"):
+                raise ValueError("Changed corrected article")
+            for path in root.rglob("*.json"):
+                if read_json(path) != read_json(directory/path.relative_to(root)):
+                    raise ValueError("Changed source repair review")
+    else:
+        graphs = diagrams(article, limit)
+        _, source_input, schema = request(graphs, article, sources)
+        findings = decoded_response(source)
+        Draft202012Validator(schema).validate(findings)
+        checked = audit(source_input, findings)
+        if checked["blocked"] or source_input != payload or checked != read_json(directory/"source-review.json"):
+            raise ValueError("Missing, changed or blocked source review")
+        requirements = {k: {field: row[field] for field in ("scope", "flow", "exceptions", "terminals")}
+                        for k, row in findings.items()}
     context = _context(article, sources, requirements)
     ledger = read_json(last/"decisions.json")
     if set(ledger) != set(expected):
