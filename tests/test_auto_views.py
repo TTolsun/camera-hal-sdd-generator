@@ -56,6 +56,18 @@ def test_rerender_only_failed_figure_and_check_all_again(tmp_path):
     assert "수명 표현 필요" in [d["feedback"] for _,n,d in log if n == "layout"]
 
 
+def test_reviews_share_one_plan_and_repair_together(tmp_path):
+    log = []
+    def review(role, folder, result):
+        if folder.name == "1":
+            result["figure_1"].update(defects=[role], replace_kind="timeline")
+    auto.generate(ARTICLE, SOURCES, 2, tmp_path, 2, factory(log, review), lambda svg: None)
+    layouts = [d for _,n,d in log if n == "layout"]
+    assert len(layouts) == 2
+    assert layouts[1]["feedback"].splitlines() == ["reader", "technical", "final"]
+    assert layouts[1]["plan"]["kind"] == "timeline"
+
+
 def test_geometry_failure_blocks_publication(tmp_path):
     log = []
     def check(svg):
