@@ -12,6 +12,7 @@
   sdd update [--to ref]           새 커밋을 차례로 증분 갱신 (관문에서 멈춤, 게시 없음)
   sdd build                       mkdocs build
   sdd export-site [--out dir]     탐색 메뉴·검색·Mermaid 확대를 갖춘 정적 사이트
+  sdd figure-views               한 장의 SVG 유형 선택, 배치와 검증
   sdd fetch-mermaid               Mermaid ESM 배포본을 사내·오프라인 자산으로 준비
   sdd export-html [--out f.html]  SDD 전체를 파일 하나짜리 HTML 로
 """
@@ -497,7 +498,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--config", help="설정 파일 경로. 이름은 sdd.yaml 이 아니어도 된다 "
                    "(기본: 현재 디렉터리에서 위로 sdd.yaml 탐색). 로컬 덮어쓰기는 같은 이름의 .local.yaml")
     sub = p.add_subparsers(dest="cmd", required=True)
-    from . import explore, probe, usage
+    from . import auto_views, explore, probe, usage
+    auto_views.configure(sub.add_parser("figure-views", help="한 장의 흐름도에서 SVG 유형·배치 생성과 검토"))
     s = sub.add_parser("usage", help="보관된 CLI 호출별 입력 중복과 토큰을 집계한다")
     s.add_argument("archive", type=Path)
     s.set_defaults(fn=usage.run)

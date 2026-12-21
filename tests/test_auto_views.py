@@ -1,0 +1,122 @@
+"""Tests for graph-bound automatic view production, separate from CLI trials."""
+import json
+from types import SimpleNamespace
+
+import pytest
+
+from sdd import auto_views as auto
+from sdd.process_views import page_views
+from sdd.state_io import save, text_digest
+
+GRAPH = """flowchart TB
+  v1["요청"]
+  v2["완료"]
+  v1 -->|"대기"| v2"""
+ARTICLE = f"# 소유권\n\n## 요청\n\n```mermaid\n{GRAPH}\n```"
+SOURCES = {"sender.cpp": "send();"}
+COMMIT = "a"*40
+
+
+def candidate(kind):
+    item = dict(refs=["v1", "v1>v2", "v2"], label="완료 대기", detail="보내고 기다립니다.", tone="accent")
+    base = dict(title="누가 기다리나요?", note="보낸 쪽이 기다립니다.", summary="")
+    if kind == "sequence":
+        return dict(base, lanes=["호출자", "작업자"], rows=[{**item, "from": "left", "local": False}])
+    return dict(base, rows=[dict(phase="요청", items=[item])])
+
+
+def factory(log, on_review=None):
+    def call(role, folder, name):
+        def ask(system, data, schema):
+            log.append((role, name, data))
+            if name == "plan":
+                return {k:dict(kind="sequence", question="누가?", reason="시간 순서") for k in data["order"]}
+            if name == "layout":
+                return candidate(data["plan"]["kind"])
+            assert ("article" in data) == (role != "reader")
+            assert ("sources" in data) == (role == "technical")
+            result = {k:dict(defects=[], reason="검사함", replace_kind="") for k in data["views"]}
+            if on_review:
+                on_review(role, folder, result)
+            return result
+        return ask
+    return call
+
+
+def test_rerender_only_failed_figure_and_check_all_again(tmp_path):
+    log = []
+    def review(role, folder, result):
+        if role == "final" and folder.name == "1":
+            result["figure_2"].update(defects=["수명 표현 필요"], replace_kind="timeline")
+    article = ARTICLE+"\n\n"+ARTICLE
+    views = auto.generate(article, SOURCES, 2, tmp_path, 2, factory(log, review), lambda svg: None)
+    assert [v["kind"] for v in views] == ["sequence", "timeline"]
+    assert [d["figure"] for _,n,d in log if n == "layout"] == ["figure_1", "figure_2", "figure_2"]
+    assert [n for r,n,_ in log if r != "writer"] == ["reader", "technical", "final"]*2
+    assert "수명 표현 필요" in [d["feedback"] for _,n,d in log if n == "layout"]
+
+
+def test_geometry_failure_blocks_publication(tmp_path):
+    log = []
+    def check(svg):
+        raise ValueError("Overlap")
+    with pytest.raises(ValueError, match="Overlap"):
+        auto.generate(ARTICLE, SOURCES, 2, tmp_path, 2, factory(log), check)
+    assert [name for _,name,_ in log] == ["plan", "layout", "layout"]
+    assert log[-1][2]["feedback"] == "Overlap"
+    assert not (tmp_path/"views.json").exists()
+
+
+def test_source_and_limits_checked_before_dispatch(tmp_path):
+    log = []
+    with pytest.raises(ValueError, match="node limit"):
+        auto.generate(ARTICLE, SOURCES, 1, tmp_path, 2, factory(log), None)
+    assert log == []
+    with pytest.raises(ValueError, match="supported"):
+        auto.diagrams("no graph", 12)
+    with pytest.raises(ValueError, match="repeated"):
+        auto._normalise({"refs": ["v1","v1"]}, {"v1":"노드"})
+
+
+def test_consumer_rejects_modified_artifacts(tmp_path, monkeypatch):
+    log = []
+    views = auto.generate(ARTICLE, SOURCES, 2, tmp_path, 1, factory(log), lambda svg: None)
+    save(tmp_path/"views.json", views)
+    save(tmp_path/"input.json", dict(source_commit=COMMIT, article_sha=text_digest(ARTICLE),
+        evidence_sha={k:text_digest(v) for k,v in SOURCES.items()}))
+    svg = auto.render_view(GRAPH, views[0])
+    (tmp_path/"1.svg").write_text(svg, "utf8")
+    def records(path):
+        data = next(d for role,_,d in log if role == path.name)
+        verdict = {k:dict(defects=[], reason="검사함", replace_kind="") for k in data["views"]}
+        return [SimpleNamespace(request={"user":json.dumps(data)}, raw=json.dumps(verdict))]
+    monkeypatch.setattr(auto, "iter_records", records)
+    assert page_views(tmp_path, {"generated":"."}, ARTICLE, COMMIT, 2) == views
+    for article, commit in [(ARTICLE+"!",COMMIT), (ARTICLE,"b"*40)]:
+        with pytest.raises(ValueError, match="Stale"):
+            auto.load_result(tmp_path, article, commit)
+    (tmp_path/"1.svg").write_text("changed", "utf8")
+    with pytest.raises(ValueError, match="changed after review"):
+        auto.load_result(tmp_path, ARTICLE, COMMIT)
+    views = json.loads((tmp_path/"views.json").read_bytes())
+    views[0]["note"] = "changed"
+    save(tmp_path/"views.json", views)
+    with pytest.raises(ValueError, match="review inputs"):
+        auto.load_result(tmp_path, ARTICLE, COMMIT)
+
+
+def test_sequence_dot_is_not_a_text_container():
+    pw = pytest.importorskip("playwright.sync_api")
+    view = candidate("sequence")
+    view = auto._normalise(view, auto._references(GRAPH))
+    svg = auto.render_view(GRAPH, dict(view, kind="sequence", sha256=text_digest(GRAPH)))
+    with pw.sync_playwright() as api:
+        try:
+            browser = api.chromium.launch()
+        except pw.Error as exc:
+            pytest.skip(str(exc))
+        page = browser.new_page()
+        auto._check_svg(page, svg)
+        with pytest.raises(ValueError, match="Overflow"):
+            auto._check_svg(page, svg.replace('x="396"', 'x="1"'))
+        browser.close()
