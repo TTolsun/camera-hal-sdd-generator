@@ -11,6 +11,7 @@ from .config import load
 from .editorial import guidance
 from .design_study.analysis import _record, corpus
 from .design_study.revision_review import invoke
+from .design_study.review_checkpoint import decoded_response
 from .process_views import _references, render_view
 from .state_io import read_json, replace_text, save, text_digest
 
@@ -326,10 +327,19 @@ def _check_reviews(directory, article, views, manifest):
             raise ValueError(f"Missing {role} receipt")
         record = records[-1]
         payload = json.loads(record.request["user"])
-        if (payload.get("views") != expected or json.loads(record.raw) != verdict
+        if (payload.get("views") != expected or decoded_response(record) != verdict
                 or (role != "reader" and payload.get("article") != article)):
             raise ValueError(f"Changed {role} review inputs or verdict")
         if role == "technical":
             actual = {k: text_digest(v) for k, v in payload["sources"].items()}
             if actual != manifest["evidence_sha"]:
                 raise ValueError("Changed technical evidence")
+
+
+def page_views(root, setting, article, commit, limit):
+    """Keep ordinary builds offline. An explicit generated entry must not fall back."""
+    if setting is None or isinstance(setting, list):
+        return setting
+    if isinstance(setting, dict) and set(setting) == {"generated"} and isinstance(setting["generated"], str):
+        return load_result(root / setting["generated"], article, commit, limit)
+    raise ValueError("Expected a figure array or generated directory")

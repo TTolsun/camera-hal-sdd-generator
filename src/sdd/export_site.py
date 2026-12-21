@@ -406,7 +406,7 @@ def _heading_search(items, page_title, rel):
 
 def _render_pages(cfg, entries, sections, texts, terms, model, source_url, link_template, *, class_documents=None):
     known = set(texts)
-    from .process_views import page_views
+    from .auto_views import page_views
     views = getattr(cfg.site, "figure_views", {})
     if not isinstance(views, dict) or set(views) - known:
         raise ValueError("Figure views must name current Markdown pages.")

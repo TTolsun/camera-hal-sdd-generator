@@ -250,13 +250,3 @@ def render_view(source, view):
         return _Drawing(source, view).render(view)
     except (KeyError, TypeError, AttributeError) as error:
         raise ValueError(f"Invalid figure view: {error}") from error
-
-
-def page_views(root, setting, article, commit, limit):
-    """Keep ordinary builds offline. An explicit generated entry must not fall back."""
-    if setting is None or isinstance(setting, list):
-        return setting
-    if isinstance(setting, dict) and set(setting) == {"generated"} and isinstance(setting["generated"], str):
-        from .auto_views import load_result
-        return load_result(root / setting["generated"], article, commit, limit)
-    raise ValueError("Expected a figure array or generated directory")

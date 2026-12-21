@@ -5,7 +5,7 @@ from types import SimpleNamespace
 import pytest
 
 from sdd import auto_views as auto
-from sdd.process_views import page_views
+from sdd.auto_views import page_views
 from sdd.state_io import save, text_digest
 
 GRAPH = """flowchart TB

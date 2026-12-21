@@ -242,7 +242,7 @@ def build_pages(root: Path, cfg, ko: dict[str, str], en: dict[str, str], commit:
     guided = re.findall(r"^## (.+)$", ko["index.md"], re.M) == list(TOPICS.values())
     if guided and len(re.findall(r"^## (.+)$", en["index.md"], re.M)) != len(TOPICS):
         raise ValueError("영문 입문 안내의 목차를 확인하세요.")
-    from ..process_views import page_views
+    from ..auto_views import page_views
     views = getattr(cfg.site, "figure_views", {})
     if not isinstance(views, dict) or set(views) - {f"{lang}/{rel}" for lang in ("ko", "en") for rel in expected}:
         raise ValueError("Figure views must name current language and Markdown page.")
