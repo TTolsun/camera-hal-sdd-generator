@@ -154,3 +154,49 @@ def test_sequence_dot_is_not_a_text_container():
         with pytest.raises(ValueError, match="Overflow"):
             auto._check_svg(page, svg.replace('x="396"', 'x="1"'))
         browser.close()
+
+
+@pytest.mark.parametrize("kind", ["state", "branch"])
+def test_graph_controls_each_visible_destination_and_condition(tmp_path, kind):
+    graph = GRAPH + '\n  v3["다음"]\n  v1 -->|"바로 <br/>진행"| v3\n  v2 -->|"반복"| v2\n  v2 -->|"복귀"| v1'
+    captions = {k: dict(label=k, detail="") for k in ("v3", "v2", "v1")}
+    def ask(system, data, schema):
+        assert data["sources"] == SOURCES
+        assert data["references"]["v1>v3"] == "바로 진행"
+        assert "rows" not in schema["properties"]
+        return dict(captions=captions, title="분기", summary="", note="결과 확인")
+    candidate_view = auto._candidate("figure_1", graph, ARTICLE, SOURCES, dict(kind=kind),
+                                     None, "", tmp_path, ask)
+    view, _, error = auto._draw(candidate_view, graph, kind, tmp_path, lambda svg: None)
+    assert not error
+    assert [[r["target"] for r in row["routes"]] for row in view["rows"]] == [["v2","v3"],["v2","v1"],[]]
+    svg = auto.render_view(graph, view)
+    assert "바로 진행" in svg and 'data-refs="v2&gt;v2"' in svg
+    route = view["rows"][0]["routes"][0]
+    for key in ("condition", "target"):
+        old = route[key]
+        route[key] = "v3"
+        with pytest.raises(ValueError, match="route differs"):
+            auto.render_view(graph, view)
+        route[key] = old
+    view["rows"][1]["routes"].pop()
+    with pytest.raises(ValueError, match="route differs"):
+        auto.render_view(graph, view)
+
+
+def test_route_wraps_heading_and_resizes_for_identifier(tmp_path):
+    title = "호출자의 작업은 언제 끝나고 수신자는 언제 다음 메시지를 처리할 수 있나요?"
+    name = "createProcessingHandler()"
+    payload = dict(title=title, summary="", note="조건 확인", captions={
+        "v1": dict(label="생성", detail=name), "v2": dict(label="처리", detail="")})
+    view, _, error = auto._draw(payload, GRAPH, "branch", tmp_path, lambda svg: None)
+    assert view and not error
+    svg = (tmp_path/"diagram.svg").read_text("utf8")
+    assert name in svg and 'd="M24 96H768"' in svg
+
+
+def test_timeline_join_requires_both_predecessors():
+    rows = [dict(items=[dict(refs=k)]) for k in ("v1", "v3", "v2")]
+    with pytest.raises(ValueError, match="v2>v3"):
+        auto._check_timeline(rows, ["v1>v3", "v2>v3"])
+    auto._check_timeline(rows, ["v1>v3", "v2>v3", "v3>v2"])
