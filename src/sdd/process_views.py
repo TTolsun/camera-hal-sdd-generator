@@ -148,7 +148,7 @@ class _Drawing:
 
     def transitions(self, view):
         previous = []
-        loop_start = None
+        loops = []
         for row in view["rows"]:
             if "band" in row:
                 self.band(row["band"])
@@ -167,17 +167,18 @@ class _Drawing:
                     self.line(f"M{x} {y+14}v14m-5 -6l5 6 5 -6", MUTED)
                 self.y += 17
             if row.get("loop") == "start":
-                if loop_start is not None or self.kind != "branch":
+                if self.kind != "branch" or len(loops) >= 2:
                     raise ValueError("Invalid loop start")
-                loop_start = self.y+20
+                loops.append(self.y+20)
             self.cards(items, margin, 792-margin)
             if row.get("loop") == "end":
-                if loop_start is None or self.kind != "branch":
+                if not loops or self.kind != "branch":
                     raise ValueError("Unmatched loop")
-                self.line(f"M732 {self.y-32}H762V{loop_start}H732m7 -5l-7 5 7 5")
-                loop_start = None
+                start = loops.pop()
+                rail = 747 if loops else 762
+                self.line(f"M732 {self.y-32}H{rail}V{start}H732m7 -5l-7 5 7 5")
             previous = [x for x, item in zip(xs, items) if not item.get("terminal")]
-        if loop_start is not None:
+        if loops:
             raise ValueError("Unclosed loop")
 
     def timeline(self, view):
