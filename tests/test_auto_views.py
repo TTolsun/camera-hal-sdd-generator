@@ -1,5 +1,6 @@
 """Tests for graph-bound automatic view production, separate from CLI trials."""
 import json
+import threading
 from types import SimpleNamespace
 
 import pytest
@@ -66,6 +67,27 @@ def test_reviews_share_one_plan_and_repair_together(tmp_path):
     assert len(layouts) == 2
     assert layouts[1]["feedback"].splitlines() == ["reader", "technical", "final"]
     assert layouts[1]["plan"]["kind"] == "timeline"
+
+
+def test_parallel_cli_keeps_order_and_checks_svg_on_owner_thread(tmp_path):
+    owner = threading.get_ident()
+    gate = threading.Barrier(2, timeout=5)
+    base = factory([])
+    def call(role, folder, name):
+        run = base(role, folder, name)
+        def ask(system, data, schema):
+            if name in ("layout", "reader", "technical"):
+                gate.wait()
+            result = run(system, data, schema)
+            if name == "layout":
+                result["title"] = data["figure"]
+            return result
+        return ask
+    checks = []
+    views = auto.generate(ARTICLE+"\n\n"+ARTICLE, SOURCES, 2, tmp_path, 1, call,
+                          lambda svg: checks.append(threading.get_ident()), jobs=2)
+    assert checks == [owner, owner]
+    assert [v["title"] for v in views] == ["figure_1", "figure_2"]
 
 
 def test_geometry_failure_blocks_publication(tmp_path):
