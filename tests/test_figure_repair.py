@@ -1,6 +1,6 @@
 import pytest
 
-from sdd.auto_views import _prepare, diagrams
+from sdd.auto_views import _prepare, _restore_figure_calls, diagrams
 from sdd.figure_repair import apply_edits, prepare
 from sdd.state_io import read_json, text_digest
 
@@ -95,3 +95,22 @@ def test_only_added_routes_can_be_withdrawn():
     assert "retry" not in corrected and "접수" in corrected
     with pytest.raises(ValueError, match="Cannot withdraw"):
         apply_edits(draft, "figure_1", dict(patch, withdraw=["v1>v2"]), GRAPH)
+
+
+def test_continue_restores_calls_but_not_verdicts(tmp_path, monkeypatch):
+    from sdd.state_io import save
+    prior, new = tmp_path/"prior", tmp_path/"new"
+    save(prior/"input.json", {"article_sha": text_digest(SECTION)})
+    (prior/"article.md").write_text(SECTION, "utf8")
+    for name in ["plan", "1/figure_1/layout", "1/technical", "1/reader", "1/final"]:
+        save(prior/name/"time.json", {"returned":True})
+    save(prior/"1/decisions.json", {"figure_1":{"reviewed":1}})
+    save(prior/"1/final.json", {"untrusted": True})
+    monkeypatch.setattr("sdd.auto_views._receipt", lambda folder: (folder, None))
+    manifest = read_json(prior/"input.json")
+    with pytest.raises(ValueError, match="another article"):
+        _restore_figure_calls(prior, new, SECTION+"!", manifest)
+    assert _restore_figure_calls(prior, new, SECTION, manifest) == 1
+    assert (new/"1/figure_1/layout/time.json").exists()
+    assert not (new/"1/final.json").exists()
+    assert not (new/"1/decisions.json").exists()

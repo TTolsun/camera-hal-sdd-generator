@@ -21,6 +21,10 @@ sdd --config writer.yaml figure-views chapter.md --repo source.git --evidence ev
 - original.md와 original-input.json은 최초 입력이다. source-review.json에 최초 판정을 보존하고 repairs/회차 아래 article.md, changes.diff, source-review.json에 보완 내역을 남긴다. source-status.json에서 각 항목의 마지막 검토 회차와 남은 반려 사유를 확인한다.
 - 원문이 통과하면 실행 폴더의 article.md와 input.json이 새 그림의 기준이다. 변경된 원고를 사이트 입력으로 채택할 때는 원고와 그림을 함께 반영한다. 기존 원고에 새 배치만 연결하지 않는다. 기술 검토가 원고 전체의 독자·설계 검토나 사람 승인을 대신하지 않는다. 기준 소스가 부족하면 같은 커밋에서 발췌를 보강하고 새로 검토한다.
 
+### 남은 그림만 이어서 처리하기
+
+원문 보완은 끝났지만 SVG 검토에 반려가 남으면 새 출력 경로에 --repair-from 이전경로 --resume-repairs --resume-figures를 사용한다. 원문 입력과 --source-repairs 한도, 역할별 프로필을 유지한다. --rounds는 이전 회차까지 포함하는 총 한도다. 예를 들어 4차까지 검토한 뒤 --rounds 6으로 재개하면 추가 검토는 최대 두 차례다. 기존 검토 요약을 덮어쓰지 않고 요청과 실행 기록을 대조한 뒤 그림과 판정을 재계산한다. 원고·근거·요청·스키마 또는 실행 프로필이 다르면 이전 결과를 새 판정으로 사용하지 않는다.
+
 ### 판정을 다시 확인하기
 
 같은 실행에서는 소스와 원고, 사전 검증 조건, 배치와 검토 기준이 같은 그림의 판정을 유지한다. 매 회차 decisions.json에서 그림의 지문과 실제 검토 회차를 확인한다. 이전과 같은 반려본은 다시 검토해 통과시킬 수 없다. 변경된 그림만 독자·기술·설계 검토에 보낸다.
