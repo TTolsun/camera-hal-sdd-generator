@@ -10,18 +10,20 @@ INK, GREEN, MUTED = "#17201e", "#08745a", "#495d56"
 SOFT, LINE, DARK = "#edf6f2", "#c9dbd3", "#075c49"
 
 
+def _measure(s, size):
+    return size * sum(1 if unicodedata.east_asian_width(c) in "WF" else
+                      .88 if c.isupper() else .63 for c in s)
+
+
 def _wrap(value, width, size):
     if not isinstance(value, str) or not value.strip():
         raise ValueError("Expected a non-empty figure label")
-    def measure(s):
-        return size * sum(1 if unicodedata.east_asian_width(c) in "WF" else
-                          .88 if c.isupper() else .63 for c in s)
     rows, line = [], ""
     for word in value.split():
-        if line and measure(line + " " + word) > width:
+        if line and _measure(line + " " + word, size) > width:
             rows.append(line)
             line = ""
-        if measure(word) > width:
+        if _measure(word, size) > width:
             raise ValueError(f"Shorten the figure label: {word}")
         line = (line + " " + word).strip()
     return rows + [line]
@@ -45,19 +47,38 @@ def _references(source):
     return labels
 
 
+def routed_rows(labels, captions):
+    """Keep graph topology independent of prose, order and pixel positions."""
+    nodes = [k for k in labels if ">" not in k]
+    if set(captions) != set(nodes):
+        raise ValueError("Expected one caption for each graph node")
+    rows = []
+    for key in nodes:
+        routes = []
+        for edge, condition in labels.items():
+            source, sep, target = edge.partition(">")
+            if sep and source == key:
+                if target not in captions:
+                    raise ValueError("Unknown route destination")
+                routes.append(dict(refs=edge, target=target, condition=condition if condition != edge else ""))
+        caption = captions[key]
+        rows.append(dict(refs=key, label=caption["label"], detail=caption.get("detail", ""), routes=routes))
+    return rows
+
+
 class _Drawing:
     def __init__(self, source, view):
-        self.labels = _references(source)
+        self.labels = _references(source.replace(" <br/>", " ") if view.get("routing") == "source" else source)
         self.used = Counter()
         self.parts = []
         self.add = self.parts.append
         self.kind = view["kind"]
-        self.y = 18
-        if len(_wrap(view["title"], 742, 21)) != 1:
+        lines = _wrap(view["title"], 742, 21)
+        if len(lines) > 2:
             raise ValueError("Shorten the figure heading")
-        self.text(24, 37, view["title"], 742, 21, INK, 700)
-        self.line("M24 64H768", LINE)
-        self.y = 82
+        bottom = self.text(24, 37, view["title"], 742, 21, INK, 700)-5
+        self.line(f"M24 {bottom}H768", LINE)
+        self.y = bottom+18
         if "summary" in view:
             lines = _wrap(view["summary"], 706, 17)
             self.box(24, self.y, 744, 28*len(lines)+18, SOFT)
@@ -147,6 +168,8 @@ class _Drawing:
             self.y = y+25
 
     def transitions(self, view):
+        if view.get("routing") == "source":
+            return self.routed(view["rows"])
         previous = []
         loops = []
         for row in view["rows"]:
@@ -180,6 +203,52 @@ class _Drawing:
             previous = [x for x, item in zip(xs, items) if not item.get("terminal")]
         if loops:
             raise ValueError("Unclosed loop")
+
+    def routed(self, rows):
+        captions = {r["refs"]: r for r in rows}
+        if rows != routed_rows(self.labels, captions):
+            raise ValueError("Figure route differs from source")
+        numbers = {key: f"{i:02}" for i, key in enumerate(captions, 1)}
+        branch = self.kind == "branch"
+        longest = max((_measure(word, size) for row in rows if row["routes"]
+                       for key, size in (("label", 17), ("detail", 16))
+                       for word in row[key].split()), default=0)
+        split = min(380, max(272, int(longest)+1))
+        right = 587-split
+        for row in rows:
+            y = self.y
+            key = row["refs"]
+            routes = row["routes"]
+            # Numbers identify nodes, never an implicit execution order.
+            width = split if routes else 684
+            title = numbers[key] + "  " + row["label"]
+            left = 28*len(_wrap(title, width, 17))
+            if row["detail"]:
+                left += 27*len(_wrap(row["detail"], width, 16))
+            heights = [max(46, 14 + 27*len(_wrap(r["condition"], right, 16)))
+                       if r["condition"] else 46 for r in routes]
+            height = max(left+24, sum(heights))
+            self.bind(row)
+            self.box(24, y, split+32 if routes else 744, height, SOFT if routes else DARK,
+                     LINE, 8 if branch else 20)
+            end = self.text(40, y+28, title, width, 17, DARK if routes else "white", 700)
+            if row["detail"]:
+                self.text(40, end, row["detail"], width, 16, MUTED if routes else "white")
+            self.add("</g>")
+            top = y
+            for route, h in zip(routes, heights):
+                self.bind(route)
+                mid = top+h//2
+                self.box(split+72, top, 696-split, h-3, "white", LINE)
+                if route["condition"]:
+                    self.text(split+83, top+24, route["condition"], right, 16, INK)
+                target = route["target"]
+                self.line(f"M676 {mid}h26m-6 -5l6 5 -6 5")
+                self.box(710, mid-17, 48, 32, GREEN, r=7 if branch else 16)
+                self.text(734, mid+5, numbers[target], 44, 16, "white", 700, True)
+                self.add("</g>")
+                top += h
+            self.y += height+12
 
     def timeline(self, view):
         for i, row in enumerate(view["rows"], 1):
