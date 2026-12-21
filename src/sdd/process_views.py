@@ -58,6 +58,10 @@ class _Drawing:
         self.text(24, 37, view["title"], 742, 21, INK, 700)
         self.line("M24 64H768", LINE)
         self.y = 82
+        if "summary" in view:
+            lines = _wrap(view["summary"], 706, 17)
+            self.box(24, self.y, 744, 28*len(lines)+18, SOFT)
+            self.y = self.text(42, self.y+28, view["summary"], 706, 17, DARK, 600) + 6
 
     def text(self, x, y, value, width, size=16, color=INK, weight=500, center=False):
         align = "middle" if center else "start"

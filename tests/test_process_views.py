@@ -25,7 +25,7 @@ def spec(kind):
         "swimlane": [dict(left=a, right=b, transfer=True)],
     }
     return dict(kind=kind, sha256=sha256(SOURCE.encode()).hexdigest(), title="반환 시점",
-                note="작업이 끝나면 반환합니다.", lanes=["소유자", "작업자"], rows=rows[kind])
+                summary="호출자는 <완료> 신호를 기다립니다.", note="작업이 끝나면 반환합니다.", lanes=["소유자", "작업자"], rows=rows[kind])
 
 
 @pytest.mark.parametrize("kind", ["sequence", "state", "branch", "timeline", "swimlane"])
@@ -34,6 +34,7 @@ def test_reviewed_figure_roundtrip(kind):
     fragment = _render(MD, "a.md", set(), None, "", "", figure_views=views)[0]
     assert '<script>' not in fragment and '&lt;script&gt;' in fragment
     assert f'data-view="{kind}"' in fragment
+    assert "&lt;완료&gt;" in fragment
     assert fragment.count('class="node"') == 2
     assert to_markdown(fragment).strip() == MD
     assert fragment == _render(MD, "a.md", set(), None, "", "", figure_views=views)[0]
