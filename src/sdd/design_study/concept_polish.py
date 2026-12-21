@@ -6,7 +6,7 @@ import re
 from ..cli_schema import validate_original
 from .analysis import _record
 from .bridges import _plain
-from .restructure import _sections
+from .restructure import chapter_parts
 
 
 _OLD_OPENING = """장의 첫 실패 사례를 뒤로 밀지 말고 그 직후에 해법과 결과 확인을 이어 붙이세요. 측정이나 초기화 같은
@@ -46,10 +46,11 @@ def _technical_terms(section):
 def polish(pages, plan, issues, ask, *, boundaries=False, legacy_opening=False):
     revised = deepcopy(plan)
     rows = {r["path"]: r for r in revised["chapters"]}
-    parts, owners = {}, {}
+    parts, owners, openings = {}, {}, {}
     for path, row in rows.items():
         article = pages[path[:-5] + ".md"]
-        for s, section in zip(row["sections"], _sections(article.partition("\n")[2]), strict=True):
+        openings[path], content = chapter_parts(article.partition("\n")[2])
+        for s, section in zip(row["sections"], content, strict=True):
             parts[s["id"]] = section
             owners[s["id"]] = path
     key = dict(type="string", enum=list(parts))
@@ -62,6 +63,9 @@ def polish(pages, plan, issues, ask, *, boundaries=False, legacy_opening=False):
         boundary = _record(id=key, position=dict(type="string", enum=["first", "last"]), text=text)
         schema = _record(**schema["properties"], boundaries=dict(type="array", items=boundary))
     chapters = {path: dict(title=r.get("title", ""), ids=[s["id"] for s in r["sections"]]) for path, r in rows.items()}
+    for path, opening in openings.items():
+        if opening:
+            chapters[path]["opening"] = opening
     system = _SYSTEM.format(opening=_OLD_OPENING if legacy_opening else _OPENING)
     changes = ask(system, dict(chapters=chapters, sections=parts, issues=issues), schema)
     validate_original(json.dumps(changes), schema)
@@ -117,6 +121,9 @@ def polish(pages, plan, issues, ask, *, boundaries=False, legacy_opening=False):
     result = dict(pages)
     for path, row in rows.items():
         name = path[:-5]+".md"
-        result[name] = pages[name].splitlines()[0] + "\n\n" + "\n\n".join(
+        prefix = pages[name].splitlines()[0] + "\n\n"
+        if openings[path]:
+            prefix += openings[path] + "\n\n"
+        result[name] = prefix + "\n\n".join(
             parts[s["id"]] for s in row["sections"]) + "\n"
     return result, revised, changes

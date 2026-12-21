@@ -488,7 +488,29 @@
     else panCursor();
   });
 
-  const diagrams = [...document.querySelectorAll('.mermaid')];
+  function activateDiagram(diagram) {
+    diagram.dataset.ready = 'true';
+    let heading = diagram.previousElementSibling;
+    while (heading && !/^H[1-6]$/.test(heading.tagName)) heading = heading.previousElementSibling;
+    diagram.dataset.title = heading?.textContent || t('다이어그램', 'Diagram');
+    diagram.tabIndex = 0;
+    diagram.setAttribute('role', 'button');
+    diagram.setAttribute('aria-label', t('다이어그램 확대', 'Enlarge diagram'));
+    diagram.setAttribute('aria-haspopup', 'dialog');
+    diagram.addEventListener('click', () => openDiagram(diagram));
+    diagram.addEventListener('keydown', event => {
+      if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openDiagram(diagram); }
+    });
+    const hint = document.createElement('p');
+    hint.className = 'diagram-hint';
+    hint.textContent = t('그림을 누르면 확대하고 요소를 검색할 수 있습니다.', 'Click the diagram to enlarge it and search its elements.');
+    diagram.after(hint);
+  }
+  const diagrams = [...document.querySelectorAll('.mermaid')].filter(diagram => {
+    if (!diagram.querySelector(':scope > svg.sdd-process')) return true;
+    activateDiagram(diagram);
+    return false;
+  });
   if (diagrams.length) {
     import(new URL(config.mermaid, root).href).then(async ({default: mermaid}) => {
       mermaid.initialize({startOnLoad: false, securityLevel: 'strict', theme: 'base',
@@ -503,22 +525,7 @@
           const {svg, bindFunctions} = await mermaid.render(`sdd-diagram-${i}`, source);
           diagram.innerHTML = svg;
           bindFunctions?.(diagram);
-          diagram.dataset.ready = 'true';
-          let heading = diagram.previousElementSibling;
-          while (heading && !/^H[1-6]$/.test(heading.tagName)) heading = heading.previousElementSibling;
-          diagram.dataset.title = heading?.textContent || t('다이어그램', 'Diagram');
-          diagram.tabIndex = 0;
-          diagram.setAttribute('role', 'button');
-          diagram.setAttribute('aria-label', t('다이어그램 확대', 'Enlarge diagram'));
-          diagram.setAttribute('aria-haspopup', 'dialog');
-          diagram.addEventListener('click', () => openDiagram(diagram));
-          diagram.addEventListener('keydown', event => {
-            if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openDiagram(diagram); }
-          });
-          const hint = document.createElement('p');
-          hint.className = 'diagram-hint';
-          hint.textContent = t('그림을 누르면 확대하고 요소를 검색할 수 있습니다.', 'Click the diagram to enlarge it and search its elements.');
-          diagram.after(hint);
+          activateDiagram(diagram);
         } catch (_) {
           diagram.textContent = source;
           diagram.classList.add('diagram-error');

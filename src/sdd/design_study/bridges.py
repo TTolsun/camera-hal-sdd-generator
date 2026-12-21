@@ -6,7 +6,7 @@ import re
 from ..cli_schema import validate_original
 from .analysis import _record
 from .problem_story import _prose
-from .restructure import _sections
+from .restructure import _sections, chapter_parts
 
 
 _SYSTEM = """한국어 설계서에서 새 목차와 기존 본문 사이에 끊긴 설명을 이어 주세요.
@@ -35,7 +35,7 @@ def _chapters(pages):
     for path, text in pages.items():
         if path != "index.md":
             title, _, body = text.partition("\n")
-            chapters[path] = title[2:], _sections(body)
+            chapters[path] = title[2:], chapter_parts(body)[1]
     return chapters
 
 

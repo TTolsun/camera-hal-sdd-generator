@@ -88,7 +88,12 @@ SCRIPT = """(() => {
           `Ready to print. All ${diagrams.length} diagram(s) are drawn.`);
     if (new URLSearchParams(location.search).has('print')) window.print();
   }
-  if (!diagrams.length) { finish(0); return; }
+  const pending = diagrams.filter(diagram => {
+    if (!diagram.querySelector(':scope > svg.sdd-process')) return true;
+    diagram.dataset.ready = 'true';
+    return false;
+  });
+  if (!pending.length) { finish(0); return; }
   import(new URL(config.mermaid, root).href).then(async ({default: mermaid}) => {
     mermaid.initialize({startOnLoad: false, securityLevel: 'strict', theme: 'base',
       themeVariables: {background: '#ffffff', primaryColor: '#edf5f1', primaryTextColor: '#17201e',
@@ -103,9 +108,9 @@ SCRIPT = """(() => {
     const body = document.querySelector('main');
     body.style.display = 'none';
     try {
-    for (const [i, diagram] of diagrams.entries()) {
-      status.textContent = t(`그림을 그리는 중입니다 (${i + 1}/${diagrams.length}). 다 그리면 본문을 표시합니다.`,
-                             `Drawing diagrams (${i + 1}/${diagrams.length}). The document appears when they are done.`);
+    for (const [i, diagram] of pending.entries()) {
+      status.textContent = t(`그림을 그리는 중입니다 (${i + 1}/${pending.length}). 다 그리면 본문을 표시합니다.`,
+                             `Drawing diagrams (${i + 1}/${pending.length}). The document appears when they are done.`);
       const source = diagram.textContent;
       try {
         const {svg} = await mermaid.render(`sdd-print-${i}`, source);
@@ -121,7 +126,7 @@ SCRIPT = """(() => {
       body.style.display = '';
     }
     finish(failed);
-  }).catch(() => finish(diagrams.length));
+  }).catch(() => finish(pending.length));
 })();"""
 
 
@@ -428,6 +433,9 @@ def _text_nodes(node):
     for child in node.children:
         if isinstance(child, _Text):
             yield child
+        elif child.tag == "svg" and child.attrs.get("class") == "sdd-process" and node.tag == "pre":
+            # The adjacent hidden code contains every original label and edge.
+            continue
         elif child.tag not in SKIPPED:
             yield from _text_nodes(child)
 

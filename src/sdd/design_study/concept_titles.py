@@ -148,6 +148,8 @@ def arrange(ko, navigation, ask, feedback=None, *, legacy_opening=False):
         page.update(ko=row["ko"], en=row["en"])
         menu["pages"].append(page)
         blocks = ["# " + row["title"]]
+        if "opening" in original[path]:
+            blocks.append(original[path]["opening"])
         headings = set()
         for section in row["sections"]:
             key, heading = section["id"], section["heading"]
