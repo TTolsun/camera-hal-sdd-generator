@@ -362,13 +362,38 @@ def _receipt(folder):
     return folder, records[0]
 
 
+def _restore_figure_calls(prior, out, article, manifest):
+    """Only restore complete CLI stages. Recalculate decisions and geometry in out."""
+    if read_json(prior/"input.json") != manifest or (prior/"article.md").read_text("utf8") != article:
+        raise ValueError("Cannot resume figures from another article or source")
+    rounds = sorted(int(d.name) for d in prior.iterdir()
+                    if d.name.isdecimal() and (d/"decisions.json").exists())
+    if not rounds:
+        raise ValueError("No complete figure review to resume")
+    stages = [prior/"plan"]
+    for n in range(1, rounds[-1]+1):
+        folder = prior/str(n)
+        stages.extend(folder.glob("figure_*/layout"))
+        if (folder/"decisions.json").exists():
+            ledger = read_json(folder/"decisions.json")
+            if any(row["reviewed"] == n for row in ledger.values()):
+                stages.extend(folder/role for role in _REVIEWS)
+    for stage in stages:
+        _receipt(stage)
+        if not read_json(stage/"time.json")["returned"]:
+            raise ValueError("Incomplete figure call")
+        shutil.copytree(stage, out/stage.relative_to(prior))
+    print("Restored figure calls for request verification:", len(stages), flush=True)
+    return rounds[-1]
+
+
 def _prepare(article, sources, limit, out, repairs, call, legacy=()):
     def ask(role, folder, name, system, payload, schema):
         return _checked_call(call(role, folder, name), system, payload, schema)
     return prepare(article, sources, limit, out, repairs, ask, diagrams, legacy)
 
 
-def _seed_rejection(prior, out, manifest, article, sources, limit, reviewer, resume=False):
+def _seed_rejection(prior, out, manifest, article, sources, limit, reviewer, resume=False, figures=False):
     prior = reject_symlinks(prior, recursive=True)
     initial = "original-input.json" if (prior/"original-input.json").exists() else "input.json"
     if read_json(prior/initial) != manifest or out.resolve().is_relative_to(prior.resolve()):
@@ -377,7 +402,7 @@ def _seed_rejection(prior, out, manifest, article, sources, limit, reviewer, res
     system, payload, schema = request(diagrams(article, limit), article, sources)
     system = fit_example(revision_prompt("source", system, payload), payload, schema, reviewer)
     result = audit(payload, verified_call(record, folder, reviewer, system, payload, schema))
-    if not result["blocked"] or result != read_json(prior/"source-review.json"):
+    if (not result["blocked"] and not figures) or result != read_json(prior/"source-review.json"):
         raise ValueError("Expected an identical rejected source review")
     shutil.copytree(prior/"source", out/"source")
     legacy = []
@@ -440,6 +465,8 @@ def run(args):
         raise ValueError("--source-repairs must be nonnegative")
     if args.resume_repairs and not args.repair_from:
         raise ValueError("--resume-repairs requires --repair-from")
+    if args.resume_figures and not args.resume_repairs:
+        raise ValueError("--resume-figures requires --resume-repairs")
     if not args.config or args.rounds < 1 or args.jobs < 1:
         raise ValueError("Explicit --config and positive --rounds and --jobs required")
     if args.out.exists() and not args.verify_existing:
@@ -470,11 +497,16 @@ def run(args):
         replace_text(out/"original.md", article)
         legacy = []
         if args.repair_from:
-            print("Verifying prior source rejection against current inputs", flush=True)
+            print("Verifying prior source review against current inputs", flush=True)
             legacy = _seed_rejection(args.repair_from, out, manifest, article, sources, cfg.visuals.max_nodes,
-                                     configs["technical"].agent, args.resume_repairs)
+                                     configs["technical"].agent, args.resume_repairs, args.resume_figures)
         save(out/"repair-settings.json", dict(limit=args.source_repairs, legacy=legacy))
+    restored = 0
     def call(role, directory, name):
+        if restored:
+            rel = directory.relative_to(out).parts
+            if (not rel or int(rel[0]) <= restored) and not (directory/name).is_dir():
+                raise ValueError("Cannot replace missing figure review history")
         if load(profiles[role], require_explicit_cli=True).agent != configs[role].agent:
             raise ValueError(f"Profile changed during run: {role}")
         return invoke(profiles[role], directory, name)
@@ -494,6 +526,8 @@ def run(args):
         replace_text(out/"article.md", article)
         updated = dict(manifest, article_sha=text_digest(article))
         save(out/"input.json", updated)
+        if args.resume_figures:
+            restored = _restore_figure_calls(args.repair_from, out, article, updated)
         views = generate(article, sources, cfg.visuals.max_nodes, out, args.rounds, call, check,
                          jobs=args.jobs, requirements=requirements)
     _render(article, args.article.name, set(), None, "", commit, figure_views=views)
@@ -516,6 +550,8 @@ def configure(parser):
     parser.add_argument("--repair-from", type=Path, help="Verify and reuse a matching source rejection")
     parser.add_argument("--resume-repairs", action="store_true",
                         help="Also verify completed source correction calls in --repair-from")
+    parser.add_argument("--resume-figures", action="store_true",
+                        help="Resume verified figure reviews using --rounds as the total limit")
     parser.add_argument("--verify-existing", action="store_true",
                         help="Verify recorded decisions in --out without invoking a CLI or changing them")
     parser.add_argument("--jobs", type=int, default=1, help="Concurrent CLI calls per stage (default 1)")
