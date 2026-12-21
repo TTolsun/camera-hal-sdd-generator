@@ -242,9 +242,13 @@ def build_pages(root: Path, cfg, ko: dict[str, str], en: dict[str, str], commit:
     guided = re.findall(r"^## (.+)$", ko["index.md"], re.M) == list(TOPICS.values())
     if guided and len(re.findall(r"^## (.+)$", en["index.md"], re.M)) != len(TOPICS):
         raise ValueError("영문 입문 안내의 목차를 확인하세요.")
+    from ..auto_views import page_views
     views = getattr(cfg.site, "figure_views", {})
     if not isinstance(views, dict) or set(views) - {f"{lang}/{rel}" for lang in ("ko", "en") for rel in expected}:
         raise ValueError("Figure views must name current language and Markdown page.")
+    views = {f"{lang}/{rel}": page_views(cfg.root, views[f"{lang}/{rel}"], text, commit, cfg.visuals.max_nodes)
+             for lang, pages in (("ko", ko), ("en", en)) for rel, text in pages.items()
+             if f"{lang}/{rel}" in views}
     for lang, texts in (("ko", ko), ("en", en)):
         src = mermaid
         if lang == "en" and not urlsplit(src).scheme and not src.startswith("/"):
