@@ -4,6 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 import json
 from pathlib import Path
 import re
+from tempfile import TemporaryDirectory
 
 from jsonschema import Draft202012Validator, ValidationError
 
@@ -11,9 +12,13 @@ from .call_records import iter_records
 from .config import load
 from .design_study.analysis import _record, corpus
 from .design_study.revision_review import invoke
-from .design_study.review_checkpoint import decoded_response
+from .design_study.review_checkpoint import decoded_response, verified_call
+from .design_study.study_io import fit_example
+from .editorial import revision_prompt
+from .trial_workspace import reject_symlinks
 from .process_views import _references, render_view, routed_rows
-from .state_io import read_json, replace_text, save, text_digest
+from .state_io import json_digest, read_json, replace_text, save, text_digest
+from .figure_preflight import audit, preflight, request
 
 _TEXT = {"type": "string", "pattern": r"\S"}
 _STRING = {"type": "string"}
@@ -258,14 +263,30 @@ def _batch(keys, task, jobs):
         return list(pool.map(task, keys))
 
 
+def _context(article, sources, requirements):
+    return json_digest(dict(article=article, sources=sources, requirements=requirements,
+                            rules=_RULES, reviews=_REVIEWS, routing=_ROUTED))
+
+
+def _identity(context, key, plan, view):
+    # A different explanation for choosing the same layout is not a revision.
+    return json_digest([context, key, plan["question"], view])
+
+
 def generate(article, sources, limit, out, rounds, call, check, jobs=1):
     """Only release a complete set after geometry, reader, source and design checks."""
     graphs = diagrams(article, limit)
+    requirements = preflight(graphs, article, sources, out,
+                             lambda *args: _checked_call(call("technical", out, "source"), *args))
     plan_schema = _record(**{k: _record(kind=_enum(*_KINDS), question=_TEXT, reason=_TEXT) for k in graphs})
     plans = _checked_call(call("writer", out, "plan"), _PLAN,
-                          dict(article=article, order=list(graphs)), plan_schema)
+                          dict(article=article, order=list(graphs), requirements=requirements), plan_schema)
+    for key, plan in plans.items():
+        plan["requirements"] = requirements[key]
     save(out/"plan.json", plans)
     views, previous, feedback = {}, {}, {}
+    decisions = {}
+    context = _context(article, sources, requirements)
     for attempt in range(1, rounds+1):
         folder = out/str(attempt)
         folder.mkdir(exist_ok=True)
@@ -293,14 +314,22 @@ def generate(article, sources, limit, out, rounds, call, check, jobs=1):
         ordered = {key: views[key] for key in graphs}
         feedback = {key: "" for key in graphs}
         replacements = {}
+        fingerprints = {k: _identity(context, k, plans[k], v) for k,v in ordered.items()}
+        changed = {k: v for k,v in ordered.items() if fingerprints[k] not in decisions}
+        active = {k: plans[k] for k in changed}
 
         def inspect(role):
             print(attempt, role, flush=True)
-            verdict = _review(role, call(role, folder, role), ordered, plans, article, sources)
-            save(folder/f"{role}.json", verdict)
-            return verdict
+            return _review(role, call(role, folder, role), changed, active, article, sources)
 
-        for verdict in _batch(_REVIEWS, inspect, jobs):
+        fresh = dict(zip(_REVIEWS, _batch(_REVIEWS, inspect, jobs), strict=True)) if changed else {}
+        for k in changed:
+            decisions[fingerprints[k]] = (attempt, {role: fresh[role][k] for role in _REVIEWS})
+        ledger = {k: dict(fingerprint=fp, reviewed=decisions[fp][0]) for k,fp in fingerprints.items()}
+        save(folder/"decisions.json", ledger)
+        for role in _REVIEWS:
+            verdict = {k: decisions[fp][1][role] for k,fp in fingerprints.items()}
+            save(folder/f"{role}.json", verdict)
             for key, review in verdict.items():
                 defects = "\n".join(review["defects"]).strip()
                 if review["defects"] and not defects:
@@ -313,10 +342,46 @@ def generate(article, sources, limit, out, rounds, call, check, jobs=1):
                     replacements[key] = dict(plans[key], kind=replacement, reason=review["reason"])
         if not any(feedback.values()):
             return list(ordered.values())
+        if not changed:
+            raise ValueError(f"Repeated rejected layout; prior verdict retained: {feedback}")
         if replacements:
             plans.update(replacements)
             save(folder/"replan.json", plans)
     raise ValueError(f"Unresolved figure checks after {rounds} rounds: {feedback}")
+
+
+def _receipt(folder):
+    while (folder/"retry").is_dir():
+        folder = folder/"retry"
+    records = list(iter_records(folder))
+    if len(records) != 1:
+        raise ValueError(f"Expected one completed CLI receipt in {folder}")
+    return folder, records[0]
+
+
+def _verify_existing(out, article, sources, configs, limit, rounds, check):
+    """Recompute the decisions in isolation. No missing call may become a fresh one."""
+    reject_symlinks(out, recursive=True)
+    with TemporaryDirectory() as temp:
+        root = Path(temp)
+        def call(role, directory, name):
+            agent = configs[role].agent
+            def verify(system, payload, schema):
+                folder, record = _receipt(out/directory.relative_to(root)/name)
+                system = fit_example(revision_prompt(name, system, payload), payload, schema, agent)
+                return verified_call(record, folder, agent, system, payload, schema)
+            return verify
+        try:
+            views = generate(article, sources, limit, root, rounds, call, check)
+        finally:
+            for path in root.rglob("*.json"):
+                if read_json(path) != read_json(out/path.relative_to(root)):
+                    raise ValueError(f"Changed decision record: {path.name}")
+        manifest = read_json(out/"input.json")
+        if load_result(out, article, manifest["source_commit"], limit) != views:
+            raise ValueError("Existing figure set differs from recorded decisions")
+        print("Verified existing decisions without new CLI reviews", flush=True)
+        return 0
 
 
 def run(args):
@@ -326,7 +391,7 @@ def run(args):
         raise RuntimeError("Install Playwright and Chromium to check static diagrams") from error
     if not args.config or args.rounds < 1 or args.jobs < 1:
         raise ValueError("Explicit --config and positive --rounds and --jobs required")
-    if args.out.exists():
+    if args.out.exists() and not args.verify_existing:
         raise ValueError("Use a new figure output directory")
     from .site_markdown import _render
     profiles = dict(writer=Path(args.config), reader=args.reader, technical=args.technical, final=args.final)
@@ -346,24 +411,32 @@ def run(args):
         raise ValueError("Source fingerprint mismatch")
     out = args.out
     diagrams(article, cfg.visuals.max_nodes)
-    out.mkdir(parents=True, exist_ok=False)
-    save(out/"input.json", manifest)
+    if not args.verify_existing:
+        out.mkdir(parents=True, exist_ok=False)
+        save(out/"input.json", manifest)
     def call(role, directory, name):
         if load(profiles[role], require_explicit_cli=True).agent != configs[role].agent:
             raise ValueError(f"Profile changed during run: {role}")
         return invoke(profiles[role], directory, name)
     with sync_playwright() as pw:
-        browser = pw.chromium.launch()
-        page = browser.new_page()
-        views = generate(article, sources, cfg.visuals.max_nodes, out, args.rounds, call,
-                         lambda svg: _check_svg(page, svg), jobs=args.jobs)
-        browser.close()
+        page = None
+        def check(svg):
+            nonlocal page
+            if page is None:
+                page = pw.chromium.launch().new_page()
+            _check_svg(page, svg)
+        if args.verify_existing:
+            if read_json(out/"input.json") != manifest:
+                raise ValueError("Changed source evidence or commit")
+            print("Verifying existing records only (no new reviews)", flush=True)
+            return _verify_existing(out, article, sources, configs, cfg.visuals.max_nodes, args.rounds, check)
+        views = generate(article, sources, cfg.visuals.max_nodes, out, args.rounds, call, check, jobs=args.jobs)
     _render(article, args.article.name, set(), None, "", commit, figure_views=views)
     for i,(graph,view) in enumerate(zip(diagrams(article, cfg.visuals.max_nodes).values(), views, strict=True),1):
         replace_text(out/f"{i}.svg", render_view(graph, view))
     if article != args.article.read_text("utf8") or manifest != read_json(args.evidence):
         raise ValueError("Figure inputs changed during generation")
-    _check_reviews(out, article, views, manifest)
+    _check_reviews(out, article, views, manifest, cfg.visuals.max_nodes)
     save(out/"views.json", views, newline="\n")
     print("Generated", len(views), "validated views", flush=True)
     return 0
@@ -374,6 +447,8 @@ def configure(parser):
     for key in ("repo", "evidence", "reader", "technical", "final", "out"):
         parser.add_argument("--"+key, type=Path, required=True)
     parser.add_argument("--rounds", type=int, default=6)
+    parser.add_argument("--verify-existing", action="store_true",
+                        help="Verify recorded decisions in --out without invoking a CLI or changing them")
     parser.add_argument("--jobs", type=int, default=1, help="Concurrent CLI calls per stage (default 1)")
     parser.set_defaults(fn=run)
 
@@ -386,36 +461,63 @@ def load_result(directory, article, commit, limit=12):
     graphs = diagrams(article, limit)
     if not isinstance(views, list) or len(views) != len(graphs):
         raise ValueError("Incomplete generated figure set")
-    _check_reviews(directory, article, views, manifest)
+    _check_reviews(directory, article, views, manifest, limit)
     for i, (graph, view) in enumerate(zip(graphs.values(), views, strict=True), 1):
         if (directory/f"{i}.svg").read_text("utf8") != render_view(graph, view):
             raise ValueError(f"Generated figure {i} changed after review")
     return views
 
 
-def _check_reviews(directory, article, views, manifest):
+def _check_reviews(directory, article, views, manifest, limit):
     attempts = [p for p in directory.iterdir() if p.is_dir() and p.name.isdecimal()]
     if not attempts:
         raise ValueError("Missing figure checks")
     last = max(attempts, key=lambda p: int(p.name))
     expected = {f"figure_{i}": view for i, view in enumerate(views, 1)}
+    _, source = _receipt(directory/"source")
+    payload = json.loads(source.request["user"])
+    sources = payload["sources"]
+    if {k:text_digest(v) for k,v in sources.items()} != manifest["evidence_sha"]:
+        raise ValueError("Changed technical evidence")
+    graphs = diagrams(article, limit)
+    _, source_input, schema = request(graphs, article, sources)
+    findings = decoded_response(source)
+    Draft202012Validator(schema).validate(findings)
+    checked = audit(source_input, findings)
+    if checked["blocked"] or source_input != payload or checked != read_json(directory/"source-review.json"):
+        raise ValueError("Missing, changed or blocked source review")
+    requirements = {k: {field: row[field] for field in ("scope", "flow", "exceptions", "terminals")}
+                    for k, row in findings.items()}
+    context = _context(article, sources, requirements)
+    ledger = read_json(last/"decisions.json")
+    if set(ledger) != set(expected):
+        raise ValueError("Incomplete review ledger")
     for role in _REVIEWS:
         verdict = read_json(last/f"{role}.json")
         if set(verdict) != set(expected) or any(
                 v.get("defects") != [] or v.get("replace_kind") or not v.get("reason", "").strip() for v in verdict.values()):
             raise ValueError(f"Unresolved {role} review")
-        records = list(iter_records(last/role))
-        if not records:
-            raise ValueError(f"Missing {role} receipt")
-        record = records[-1]
-        payload = json.loads(record.request["user"])
-        if (payload.get("views") != expected or decoded_response(record) != verdict
-                or (role != "reader" and payload.get("article") != article)):
-            raise ValueError(f"Changed {role} review inputs or verdict")
-        if role == "technical":
-            actual = {k: text_digest(v) for k, v in payload["sources"].items()}
-            if actual != manifest["evidence_sha"]:
+        for index in {row["reviewed"] for row in ledger.values()}:
+            if type(index) is not int or not 1 <= index <= int(last.name):
+                raise ValueError("Invalid review round")
+            folder = directory/str(index)
+            _, record = _receipt(folder/role)
+            data = json.loads(record.request["user"])
+            recorded = decoded_response(record)
+            if role == "technical" and data.get("sources") != sources:
                 raise ValueError("Changed technical evidence")
+            if role != "reader" and data.get("article") != article:
+                raise ValueError(f"Changed {role} review inputs")
+            for k, row in ledger.items():
+                if row["reviewed"] != index:
+                    continue
+                if data["views"].get(k) != expected[k] or recorded.get(k) != verdict[k]:
+                    raise ValueError(f"Changed {role} review inputs or verdict")
+                if role != "reader":
+                    plan = data["plans"][k]
+                    if (plan["requirements"] != requirements[k] or
+                            _identity(context, k, plan, expected[k]) != row["fingerprint"]):
+                        raise ValueError("Changed figure review fingerprint")
 
 
 def page_views(root, setting, article, commit, limit):
