@@ -30,6 +30,11 @@ def factory(log, on_review=None):
     def call(role, folder, name):
         def ask(system, data, schema):
             log.append((role, name, data))
+            if name == "source":
+                return {k: dict(scope="호출자", flow="대기", exceptions="실패", blockers=[],
+                                terminals={node:"완료" for node in graph["terminals"]},
+                                evidence=[dict(path="sender.cpp", quote="send();")])
+                        for k,graph in data["graphs"].items()}
             if name == "plan":
                 return {k:dict(kind="sequence", question="누가?", reason="시간 순서") for k in data["order"]}
             if name == "layout":
@@ -44,7 +49,7 @@ def factory(log, on_review=None):
     return call
 
 
-def test_rerender_only_failed_figure_and_check_all_again(tmp_path):
+def test_rerender_and_review_only_changed_figures(tmp_path):
     log = []
     def review(role, folder, result):
         if role == "final" and folder.name == "1":
@@ -53,7 +58,11 @@ def test_rerender_only_failed_figure_and_check_all_again(tmp_path):
     views = auto.generate(article, SOURCES, 2, tmp_path, 2, factory(log, review), lambda svg: None)
     assert [v["kind"] for v in views] == ["sequence", "timeline"]
     assert [d["figure"] for _,n,d in log if n == "layout"] == ["figure_1", "figure_2", "figure_2"]
-    assert [n for r,n,_ in log if r != "writer"] == ["reader", "technical", "final"]*2
+    assert [n for r,n,_ in log if r != "writer"] == ["source"] + ["reader", "technical", "final"]*2
+    assert [list(d["views"]) for _,n,d in log if n == "technical"] == [
+        ["figure_1","figure_2"], ["figure_2"]]
+    ledger = json.loads((tmp_path/"2/decisions.json").read_bytes())
+    assert [v["reviewed"] for v in ledger.values()] == [1,2]
     assert "수명 표현 필요" in [d["feedback"] for _,n,d in log if n == "layout"]
 
 
@@ -96,7 +105,7 @@ def test_geometry_failure_blocks_publication(tmp_path):
         raise ValueError("Overlap")
     with pytest.raises(ValueError, match="Overlap"):
         auto.generate(ARTICLE, SOURCES, 2, tmp_path, 2, factory(log), check)
-    assert [name for _,name,_ in log] == ["plan", "layout", "layout"]
+    assert [name for _,name,_ in log] == ["source", "plan", "layout", "layout"]
     assert log[-1][2]["feedback"] == "Overlap"
     assert not (tmp_path/"views.json").exists()
 
@@ -112,6 +121,63 @@ def test_source_and_limits_checked_before_dispatch(tmp_path):
         auto._normalise({"refs": ["v1","v1"]}, {"v1":"노드"})
 
 
+@pytest.mark.parametrize("reason", ["missing path", "wrong quote"])
+def test_source_gate_blocks_all_planning_and_svg(tmp_path, reason):
+    log = []
+    def call(role, folder, name):
+        ask = factory(log)(role, folder, name)
+        def reject(*args):
+            result = ask(*args)
+            if reason == "missing path":
+                result["figure_1"]["blockers"] = ["missing path"]
+            else:
+                result["figure_1"]["evidence"][0]["quote"] = "never_called()"
+            return result
+        return reject
+    with pytest.raises(ValueError, match="before SVG"):
+        auto.generate(ARTICLE, SOURCES, 2, tmp_path, 2, call, pytest.fail)
+    assert [n for _,n,_ in log] == ["source"]
+    assert log[0][2]["graphs"]["figure_1"]["terminals"] == ["v2"]
+    assert not list(tmp_path.rglob("*.svg"))
+    assert json.loads((tmp_path/"source-review.json").read_bytes())["blocked"]
+
+
+def test_repeated_rejection_cannot_be_rejudged(tmp_path):
+    log = []
+    def review(role, folder, result):
+        if role == "technical" and folder.name == "1":
+            result["figure_1"]["defects"] = ["오류"]
+    with pytest.raises(ValueError, match="prior verdict retained"):
+        auto.generate(ARTICLE, SOURCES, 2, tmp_path, 3, factory(log, review), lambda svg: None)
+    assert [n for _,n,_ in log].count("technical") == 1
+    assert json.loads((tmp_path/"2/decisions.json").read_bytes())["figure_1"]["reviewed"] == 1
+    assert not (tmp_path/"views.json").exists()
+
+
+def test_mixed_round_receipts_must_match_unchanged_and_changed_views(tmp_path, monkeypatch):
+    log, receipts = [], {}
+    def reject(role, folder, result):
+        if role == "final" and folder.name == "1":
+            result["figure_2"].update(defects=["순서"], replace_kind="timeline")
+    def call(role, folder, name):
+        original = factory(log, reject)(role, folder, name)
+        def ask(system, data, schema):
+            response = original(system, data, schema)
+            receipts[folder/name] = SimpleNamespace(request={"user":json.dumps(data)}, raw=json.dumps(response))
+            return response
+        return ask
+    article = ARTICLE+"\n\n"+ARTICLE
+    views = auto.generate(article, SOURCES, 2, tmp_path, 2, call, lambda svg: None)
+    monkeypatch.setattr(auto, "iter_records", lambda path: [receipts[path]])
+    manifest = dict(evidence_sha={k:text_digest(v) for k,v in SOURCES.items()})
+    auto._check_reviews(tmp_path, article, views, manifest, 2)
+    ledger = json.loads((tmp_path/"2/decisions.json").read_bytes())
+    ledger["figure_1"]["reviewed"] = 2
+    save(tmp_path/"2/decisions.json", ledger)
+    with pytest.raises(ValueError, match="review inputs"):
+        auto._check_reviews(tmp_path, article, views, manifest, 2)
+
+
 def test_consumer_rejects_modified_artifacts(tmp_path, monkeypatch):
     log = []
     views = auto.generate(ARTICLE, SOURCES, 2, tmp_path, 1, factory(log), lambda svg: None)
@@ -121,7 +187,10 @@ def test_consumer_rejects_modified_artifacts(tmp_path, monkeypatch):
     svg = auto.render_view(GRAPH, views[0])
     (tmp_path/"1.svg").write_text(svg, "utf8")
     def records(path):
-        data = next(d for role,_,d in log if role == path.name)
+        data = next(d for _,name,d in log if name == path.name)
+        if path.name == "source":
+            verdict = json.loads((tmp_path/"source-review.json").read_bytes())["findings"]
+            return [SimpleNamespace(request={"user":json.dumps(data)}, raw=json.dumps(verdict))]
         verdict = {k:dict(defects=[], reason="검사함", replace_kind="") for k in data["views"]}
         return [SimpleNamespace(request={"user":json.dumps(data)}, raw=json.dumps(verdict))]
     monkeypatch.setattr(auto, "iter_records", records)
