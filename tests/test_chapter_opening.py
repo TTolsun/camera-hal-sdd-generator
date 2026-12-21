@@ -51,9 +51,11 @@ def test_orientation_is_separate_from_solving_the_task(oriented):
             assert set(data) == {"task", "article"} and "oriented" in schema["required"]
             return dict(role="신입", solved=True, answer="-ECANCELED", basis="완료 통지 절",
                         oriented=oriented, orientation="버퍼를 유지하는 주체")
+        assert data["prior_article"] == "이전 예외" and "현재 소스" in system
         return dict(task_1=dict(file="queue.c", outcome="pass", resolved=True, reason="일치", revision=""))
 
-    result = evaluation.evaluate(author.markdown(sample()), {"queue.c": "return -ECANCELED;"}, ["취소 결과"], ask)
+    result = evaluation.evaluate(author.markdown(sample()), {"queue.c": "return -ECANCELED;"}, ["취소 결과"], ask,
+                                 prior_article="이전 예외")
     assert result["passed"] is oriented
     if not oriented:
         assert "장 도입" in result["feedback"] and "sequence" in result["feedback"]

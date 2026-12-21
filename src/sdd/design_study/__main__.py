@@ -264,8 +264,10 @@ def study(args, cfg, review, spec, *, brief=None, prepared=None, revision=None):
     evidence, required, rejected_articles = {}, (), set()
     researched = False
     action = "analyze"
+    prior_article = ""
     if compact and revision:
         draft, knowledge, feedback = revision
+        prior_article = markdown(draft, max_nodes=limit)
         history.append(feedback)
         evidence = sources
         action = "patch" if getattr(args, "source_revision", False) else "repair"
@@ -355,7 +357,7 @@ def study(args, cfg, review, spec, *, brief=None, prepared=None, revision=None):
         save(folder / "draft.json", draft)
         (folder / "article.md").write_text(article, encoding="utf-8", newline="\n")
         reference = json.dumps(refs, ensure_ascii=False) if refs else ""
-        result = evaluate(article, sources, tasks, judge, reference=reference)
+        result = evaluate(article, sources, tasks, judge, reference=reference, prior_article=prior_article)
         save(folder / "evaluation.json", result)
         feedback = result["feedback"]
         if (edited or compact) and feedback:

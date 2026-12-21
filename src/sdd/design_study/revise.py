@@ -95,13 +95,14 @@ def resume(args, out, inputs, sources, draft, knowledge, previous, paragraphs=No
     dest.mkdir(exist_ok=True)
     save(dest / "draft.json", draft)
     save(dest / "knowledge.json", knowledge)
+    prior_article = article
     if feedback:
         article = markdown(draft)
     elif paragraphs is not None:
         save(dest / "paragraphs.json", paragraphs)
     (dest / "article.md").write_text(article, encoding="utf8")
     if feedback:
-        result = review(article, sources, tasks, args, dest)
+        result = review(article, sources, tasks, args, dest, prior_article=prior_article)
     else:
         save(dest / "evaluation.json", result)
     passed = result["passed"] and final_review(args, dest, article, tasks)["passed"]

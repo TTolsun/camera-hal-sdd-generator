@@ -88,7 +88,7 @@ def reanalyze(inputs, goal, generate, style, limit, previous, knowledge, *, allo
             system + "\n" + author.WRITING_RULES + "\n" + style + _RULES +
             "\n원문 전체를 다시 분석하세요. 이전 분석과 원고는 근거가 아닙니다. "
             "knowledge의 findings만 변경분을 씁니다. 기존 번호(1부터)를 유지하고 바뀐 항목만 "
-            "number와 finding으로 반환하세요. 새 근거는 끝에 연속 번호로 추가하세요. "
+            "number와 finding으로 반환하세요. 같은 번호를 다른 사실로 교체하지 마세요. 기존 동작과 예외가 원문에 남아 있다면 보존하고 새 근거는 끝에 연속 번호로 추가하세요. "
             "problem, concepts, unknowns는 수정 후 전체를 반환하세요. "
             "dependents는 기존 근거 번호별 참조 절 번호입니다. 도입도 바뀐 근거와 대조하세요. 수정한 모든 근거의 참조 절을 "
             "빠짐없이 다시 확인하고 그림과 함께 changes에 넣으세요. 각 절은 한 번만 "

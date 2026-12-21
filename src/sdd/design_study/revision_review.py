@@ -67,7 +67,7 @@ def invoke(config, out, role):
     return call
 
 
-def review(article, sources, tasks, args, out, *, grade=None):
+def review(article, sources, tasks, args, out, *, grade=None, prior_article=""):
     def judge(system, data, schema):
         technical = "sources" in data
         if technical and grade:
@@ -76,7 +76,7 @@ def review(article, sources, tasks, args, out, *, grade=None):
         role = "technical" if technical else f"reader-{tasks.index(data['task']) + 1}"
         return invoke(profile, out, role)(system, data, schema)
 
-    result = evaluate(article, sources, tasks, judge)
+    result = evaluate(article, sources, tasks, judge, prior_article=prior_article)
     save(out / "evaluation.json", result)
     return result
 
