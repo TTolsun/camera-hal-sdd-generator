@@ -115,7 +115,7 @@ def _record_links(primary, chapters, commit):
 
 
 def _language(root, lang, pages, rows, commit, asset_version, mermaid, directory, max_nodes, groups,
-              primary=None, record_links=None, guided=False):
+              primary=None, record_links=None, guided=False, views=None):
     english = lang == "en"
     title = "Design book" if english else "설계서"
     if primary:
@@ -142,7 +142,8 @@ def _language(root, lang, pages, rows, commit, asset_version, mermaid, directory
         # The same section in either language should have the same fragment.
         ids = iter(range(1, len(body) + 1))
         body = re.sub(r"^#{2,5} .+$", lambda m: m[0] + " {#section-" + str(next(ids)) + "}", body, flags=re.M)
-        content, toc, tokens = _render(body, rel, set(pages), None, "", commit)
+        content, toc, tokens = _render(body, rel, set(pages), None, "", commit,
+                                       figure_views=(views or {}).get(f"{lang}/{rel}"))
         group = next(g for g, _, href in rows if href == _html_path(rel)) if primary else title
         entries.append((group, heading, rel))
         rendered[rel] = heading, {}, content, toc
@@ -241,10 +242,13 @@ def build_pages(root: Path, cfg, ko: dict[str, str], en: dict[str, str], commit:
     guided = re.findall(r"^## (.+)$", ko["index.md"], re.M) == list(TOPICS.values())
     if guided and len(re.findall(r"^## (.+)$", en["index.md"], re.M)) != len(TOPICS):
         raise ValueError("영문 입문 안내의 목차를 확인하세요.")
+    views = getattr(cfg.site, "figure_views", {})
+    if not isinstance(views, dict) or set(views) - {f"{lang}/{rel}" for lang in ("ko", "en") for rel in expected}:
+        raise ValueError("Figure views must name current language and Markdown page.")
     for lang, texts in (("ko", ko), ("en", en)):
         src = mermaid
         if lang == "en" and not urlsplit(src).scheme and not src.startswith("/"):
             src = "../" + src
         _language(root, lang, {p: texts[p] for p in expected}, nav[lang] if nav else None, commit,
                   version, src, directory, cfg.visuals.max_nodes, edition.groups if edition else {}, primary,
-                  record_links, guided)
+                  record_links, guided, views)

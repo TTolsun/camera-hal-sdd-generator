@@ -96,6 +96,7 @@ class SiteConfig:
     mermaid: str = ''
     undefined_terms: str | None = None
     translation_batch_size: int = 1
+    figure_views: dict = field(default_factory=dict)
     coverage_question_edits: dict = field(default_factory=dict)
     topic_links: dict = field(default_factory=dict)
     reading_checkpoints: dict = field(default_factory=dict)

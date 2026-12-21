@@ -406,6 +406,9 @@ def _heading_search(items, page_title, rel):
 
 def _render_pages(cfg, entries, sections, texts, terms, model, source_url, link_template, *, class_documents=None):
     known = set(texts)
+    views = getattr(cfg.site, "figure_views", {})
+    if not isinstance(views, dict) or set(views) - known:
+        raise ValueError("Figure views must name current Markdown pages.")
     question_edits = cfg.site.coverage_question_edits
     if not isinstance(question_edits, dict) or set(question_edits) - known:
         raise ValueError('Coverage question edits must name current Markdown pages.')
@@ -422,7 +425,8 @@ def _render_pages(cfg, entries, sections, texts, terms, model, source_url, link_
             if source:
                 visual_sources[str(PurePosixPath(rel).with_suffix('')) + '.' + visual['id'] + '.mmd'] = source
         content, toc, tokens = _render(body, rel, known, model, source_url, str(meta.get("source_commit", "")),
-                                       link_template, coverage_question_edits=question_edits.get(rel))
+                                       link_template, coverage_question_edits=question_edits.get(rel),
+                                       figure_views=views.get(rel))
         if sections.get(rel, {}).get('kind') == 'per-package':
             from .index_navigation import index_navigation
             content, symbols = index_navigation(content, _html_path(rel), page_title)
