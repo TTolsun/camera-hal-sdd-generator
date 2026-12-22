@@ -445,11 +445,13 @@ def _restore_figure_calls(prior, out, article, manifest):
         raise ValueError("Cannot resume figures from another article or source")
     rounds = sorted(int(d.name) for d in prior.iterdir()
                     if d.name.isdecimal() and (d/"decisions.json").exists())
-    if not rounds:
-        raise ValueError("No complete figure review to resume")
     isolated = (prior/"review-criteria.json").exists()
+    complete = rounds[-1] if rounds else 0
+    partial = prior/str(complete+1)
+    if not complete and not (isolated and partial.is_dir()):
+        raise ValueError("No complete figure review to resume")
     stages = [prior/"plan"]
-    for n in range(1, rounds[-1]+1):
+    for n in range(1, complete+1):
         folder = prior/str(n)
         stages.extend(folder.glob("figure_*/layout"))
         if (folder/"decisions.json").exists():
@@ -462,13 +464,23 @@ def _restore_figure_calls(prior, out, article, manifest):
                         stages.extend(folder/key/role for role in _REVIEWS)
             elif any(row["reviewed"] == n for row in ledger.values()):
                 stages.extend(folder/role for role in _REVIEWS)
+    if isolated and partial.is_dir():
+        # A worker can time out after its peers have finished. Their individual
+        # receipts are checked by invoke before being used in the new run.
+        for folder in partial.iterdir():
+            if not re.fullmatch(r"figure_[1-9]\d*", folder.name) or not folder.is_dir():
+                continue
+            for name in ("layout", *_REVIEWS):
+                stage = folder/name
+                if (stage/"time.json").is_file() and read_json(stage/"time.json")["returned"]:
+                    stages.append(stage)
     for stage in stages:
         _receipt(stage)
         if not read_json(stage/"time.json")["returned"]:
             raise ValueError("Incomplete figure call")
         shutil.copytree(stage, out/stage.relative_to(prior))
     print("Restored figure calls for request verification:", len(stages), flush=True)
-    return rounds[-1]
+    return complete
 
 
 def _prepare(article, sources, limit, out, repairs, call, legacy=(), downstream=None, recheck_quotes=True):
