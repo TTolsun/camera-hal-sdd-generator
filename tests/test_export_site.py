@@ -503,6 +503,22 @@ def test_메뉴_그룹_순서는_설정이_정한다(tmp_cfg, sample_model):
     assert items[0] == '[시작하기]'
 
 
+def test_vendor_precedes_developer_in_rendered_navigation(tmp_cfg, sample_model):
+    import yaml
+    prepare_groups(tmp_cfg, sample_model)
+    sections = tmp_cfg.sections()
+    for section in sections:
+        if section.get("group") in ("For Vendors", "For Developers"):
+            section["group"] = section["group"][:-1]
+    tmp_cfg.sections_file.write_text(yaml.safe_dump({"sections": sections}), encoding="utf8")
+    for preferred in ([], ["시작하기", "For Developer"], ["For Developer", "For Vendor"]):
+        tmp_cfg.raw["site"]["nav_groups"] = preferred
+        out = export_site(tmp_cfg)
+        for file in ("index.html", "device.html", "pipe.html", "scenarios/open.html"):
+            items = _nav_items((out/file).read_text("utf8"))
+            assert items.index("[For Vendor]") < items.index("[For Developer]")
+
+
 def test_task_sections_group_pages_and_inherit_scenarios_without_changing_manuscripts(tmp_cfg, sample_model):
     import re
     import yaml

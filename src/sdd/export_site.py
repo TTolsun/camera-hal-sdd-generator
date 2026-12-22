@@ -130,14 +130,15 @@ def _grouped(entries: list[tuple[str, str, str]], preferred: list[str] | None = 
 
     같은 그룹의 항목이 목록에서 떨어져 있으면 그룹 제목이 두 번 나온다. 그룹 안의 순서는 섹션
     순서를 그대로 두고 그룹 단위로만 모아서, 문서를 읽는 차례와 메뉴의 분류를 따로 정할 수 있게 한다.
-    설정에 없는 그룹은 처음 나온 순서대로 뒤에 붙인다.
+    설정에 없는 그룹은 처음 나온 순서대로 뒤에 붙인다. 표준 독자 그룹은 고객사 안내를 먼저 둔다.
     """
     present = {group for group, _, _ in entries}
     order: list[str] = [g for g in (preferred or []) if g in present]
     for group, _, _ in entries:
         if group not in order:
             order.append(group)
-    return [e for group in order for e in entries if e[0] == group]
+    from .design_study.reader_groups import reader_order
+    return [e for group in reader_order(order) for e in entries if e[0] == group]
 
 
 def _nav_section(rel: str, sections: dict[str, dict]) -> str:
