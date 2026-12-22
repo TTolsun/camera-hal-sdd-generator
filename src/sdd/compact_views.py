@@ -72,6 +72,12 @@ def schema(spec):
         notes=dict(type="array", items=_short(52), minItems=len(checks) if checks else 1, maxItems=len(checks) if checks else 5))
 
 
+def _split_condition(visual, i):
+    fact = visual.get("facts", {}).get(f"condition_{i+1}")
+    return fact and (fact["when"].endswith(("/", "·", "→", ","))
+                     or fact["effect"].startswith(("/", "·", "→", ",")))
+
+
 def validate(spec, visual):
     errors = list(Draft202012Validator(schema(spec)).iter_errors(visual))
     if errors:
@@ -82,6 +88,8 @@ def validate(spec, visual):
     if any(any(unicodedata.category(c) in {"Cf", "Cc"} for c in t) for t in labels):
         raise ValueError("Hidden control character or truncated caption")
     for i, item in enumerate(spec.get("visual_checks", [])):
+        if _split_condition(visual, i):
+            raise ValueError(f"notes[{i}] 조건 목록이 화살표에서 끊겼습니다. 조건은 모두 when에 넣고 결과만 effect에 쓰세요.")
         missing = _missing(item, visual["notes"][i])
         if missing:
             raise ValueError(f"notes[{i}] missing {missing} for {item['focus']}")
@@ -114,7 +122,7 @@ def _repair_fields(spec, visual):
     paths = [tuple(e.absolute_path) for e in Draft202012Validator(schema(spec)).iter_errors(visual)
              if e.validator in ("maxLength", "pattern") and e.absolute_path]
     for i, item in enumerate(spec.get("visual_checks", [])):
-        if i < len(visual["notes"]) and _missing(item, visual["notes"][i]):
+        if i < len(visual["notes"]) and (_missing(item, visual["notes"][i]) or _split_condition(visual, i)):
             paths.append(("notes", i))
     return {f"field_{i}": list(path) for i, path in enumerate(dict.fromkeys(paths))}
 
@@ -272,6 +280,8 @@ def compose(model, sources, config, directory, previous=None, feedback=None, edi
                             contract["properties"][key]["enum"] = spec["dependencies"]
                 data.update(fields=fields, output="fields에 지정한 항목만 반환하세요. 배열 위치는 0부터 셉니다.")
             instruction = _INSTRUCTION
+            if structured:
+                instruction += "\n생성기가 when과 effect 사이에 →를 넣습니다. 여러 조건은 when에 모두 넣고 결과는 effect에 씁니다. 예시: when=조건A/조건B/조건C 중 하나, effect=함수명 거부 false. 구분자 양옆의 공백을 줄이세요."
             if structured and fields:
                 instruction += "\nfacts의 when은 21자, effect는 28자 이내로 분리합니다. 둘을 합쳐 필수어를 보존하세요. path와 quote는 입력의 실제 경로와 소스 원문 그대로입니다."
             if structured and not fields:

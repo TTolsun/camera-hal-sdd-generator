@@ -98,3 +98,14 @@ def test_chapter_rejection_cannot_be_silently_downgraded(tmp_path, monkeypatch):
     with pytest.raises(ValueError, match="non-figure"):
         compact_views._route_visuals("config", tmp_path, model, report)
     assert len(calls) == 1
+
+
+@pytest.mark.parametrize(("when", "effect"), [("실패 /", "취소 중 하나 → 중단"), ("실패", "/ 취소 중 하나 → 중단")])
+def test_condition_list_cannot_cross_the_result_arrow(when, effect):
+    spec = structured()
+    visual = spec["visual"]
+    visual["facts"]["condition_1"].update(when=when, effect=effect)
+    visual["notes"] = [when + " → " + effect]
+    with pytest.raises(ValueError, match="조건 목록"):
+        projection(spec)
+    assert ["notes", 0] in compact_views._repair_fields(spec, visual).values()
