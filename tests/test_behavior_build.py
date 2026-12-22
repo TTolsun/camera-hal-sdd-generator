@@ -109,3 +109,19 @@ def test_condition_list_cannot_cross_the_result_arrow(when, effect):
     with pytest.raises(ValueError, match="조건 목록"):
         projection(spec)
     assert ["notes", 0] in compact_views._repair_fields(spec, visual).values()
+
+
+def test_model_correction_is_local_and_keeps_obligations(tmp_path):
+    from sdd.behavior_build import _correct_source
+    from sdd.state_io import save
+    save(tmp_path/"source-status.json", {"blocked":{"figure_2":["required_gap"]}})
+    save(tmp_path/"source/response.json", {"figure_2":{"findings":[{"counterexample":"before"}]}})
+    plan = dict(sections=[dict(id=k, checks=["required"], files=[k]) for k in ("one","two")])
+    original = deepcopy(plan)
+    model = dict(sections=[dict(id="two", events=["event"])])
+    _correct_source(plan, tmp_path, model)
+    assert plan["sections"][1].pop("correction")["findings"] == [{"counterexample":"before"}]
+    assert plan == original
+    save(tmp_path/"source/response.json", {"figure_2":{"findings":[]}})
+    with pytest.raises(ValueError, match="counterexample"):
+        _correct_source(plan, tmp_path, model)

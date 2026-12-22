@@ -71,7 +71,24 @@ def _previous(root):
     return accepted, status
 
 
+def _correct_source(plan, views, model):
+    blocked = read_json(views/"source-status.json")["blocked"]
+    review = read_json(views/"source/response.json")
+    tasks = {f"figure_{i}":task for i,task in enumerate(plan["sections"], 1)}
+    if not blocked or not set(blocked) <= tasks.keys():
+        raise ValueError("Unidentified source defect")
+    for key in blocked:
+        task = tasks[key]
+        findings = review[key]["findings"]
+        if not findings:
+            raise ValueError("Missing source counterexample")
+        section = next(s for s in model["sections"] if s["id"] == task["id"])
+        task["correction"] = dict(findings=findings, events=section["events"],
+                                  instruction="소스 반례에 맞게 사건과 간선 조건을 고치세요. 필수 조건과 예외는 유지하세요.")
+
+
 def _build(args):
+    from .figure_repair import ModelRejection
     from . import extract
     cfg = load(Path(args.config).resolve(), require_explicit_cli=True)
     root = args.out
@@ -131,17 +148,31 @@ def _build(args):
         raise ValueError("Mixed extraction and evidence commits")
     prior = previous/"views" if previous else None
     correction = feedback = None
+    draft_source = args.reuse/"round-1/draft" if previous else None
+    draft_plan = root/"plan.json"
+    approved = read_json(prior/"input.json") if previous else None
     for index in range(1, 5):
         work = root/f"round-{index}"
         draft, views, review = work/"draft", work/"views", work/"review"
         print("Building", commit, work.name, flush=True)
         behavior_model.run(Namespace(config=args.config, repo=args.repo, template=args.template,
-            evidence=root/"evidence.json", out=draft, draft_plan=None if correction else root/"plan.json",
+            evidence=root/"evidence.json", out=draft, draft_plan=None if correction else draft_plan,
             model=correction, visual_feedback=feedback,
-            approved=read_json(prior/"input.json") if previous and not correction else None,
-            reuse_drafts=args.reuse/"round-1/draft" if previous and not correction else None))
+            approved=approved if not correction else None,
+            reuse_drafts=draft_source if not correction else None))
+        if not correction:
+            draft_source = draft
         try:
             _views(args, draft, views, prior)
+        except ModelRejection:
+            if index == 4:
+                raise
+            _correct_source(plan, views, read_json(draft/"model.json"))
+            draft_plan = work/"corrected-plan.json"
+            save(draft_plan, plan)
+            correction = feedback = None
+            prior = previous/"views" if previous else None
+            continue
         except auto_views.FigureRejection:
             if index == 4:
                 raise
