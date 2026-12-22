@@ -52,3 +52,29 @@ def test_role_projection_and_titles(tmp_path):
     row["question"] = "누가 알리나요?"
     with pytest.raises(ValueError):
         pages(article, model)
+
+
+def test_reader_and_technical_receive_visible_notes_not_reader_evidence(monkeypatch, tmp_path):
+    from sdd.design_study import revision_review as rr
+
+    views = [dict(title="처리 경계", summary="수락과 완료", rows=[], note="반환까지 입력 유지")]
+    calls = {}
+
+    def ask(profile, out, role):
+        def capture(system, data, schema):
+            calls[role] = data
+        return capture
+
+    def evaluate(article, sources, tasks, judge, **kwargs):
+        judge("read", dict(article=article, task=tasks[0]), {})
+        judge("check", dict(article=article, sources=sources), {})
+        return {}
+
+    monkeypatch.setattr(rr, "invoke", ask)
+    monkeypatch.setattr(rr, "evaluate", evaluate)
+    args = SimpleNamespace(technical="technical", reader="reader")
+    rr.review("guide", {"file":"code"}, ["task"], args, tmp_path, views=views)
+    assert calls["reader-1"] == dict(article="guide", task="task", rendered_views=views)
+    assert calls["technical"]["rendered_views"] == views
+    rr.review("guide", {"file":"code"}, ["task"], args, tmp_path)
+    assert all("rendered_views" not in payload for payload in calls.values())
