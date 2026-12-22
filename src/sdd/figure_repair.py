@@ -162,6 +162,23 @@ def proposal(article, key, issues, sources, original=None):
     return prompt, payload, schema
 
 
+def allow_independent_entry(args, limit):
+    prompt, payload, schema = args
+    nodes = payload["graph"]["nodes"]
+    if len(nodes) >= limit:
+        return args
+    entry = _record(action=_LINE, target=dict(type="string", enum=list(nodes)), condition=_LINE)
+    schema["properties"]["independent"] = dict(_array(entry), maxItems=1)
+    schema["required"].append("independent")
+    return prompt + """
+예외적으로 기존 노드가 서로 독립인 실행 주체의 동작을 함께 담아 잘못된 선후 관계를 만들 때는
+independent에 별도 시작점 하나를 추가할 수 있습니다. 같은 사건을 공유해도 한쪽의 검사가 다른 쪽 동작의
+전제가 아니라면 검사에서 다른 쪽의 결과로 연결하지 마세요. action에는 독립 경로의 실행 주체와 시작 조건,
+target에는 합류할 기존 노드, condition에는 그 경로가 합류에 제공하는 실제 조건을 쓰세요.
+합류 노드에 필요한 조건을 모두 밝히세요. 근거가 없거나 기존 경로로 충분하면 빈 배열을 쓰세요.
+추가 노드 번호는 생성기가 정합니다. 기존 설명에서 과도한 순서 단정도 함께 고치세요.""", payload, schema
+
+
 def _literal(value):
     if not value.strip() or "\n" in value or "\r" in value:
         raise ValueError("Empty or multiline correction")
@@ -197,6 +214,17 @@ def apply_edits(article, key, changes, original=None):
             raise ValueError(f"Cannot withdraw original or unknown edge: {ref}")
         seen.add(ref)
         lines[index[ref]] = None
+    entries = changes.get("independent", [])
+    if len(entries) > 1:
+        raise ValueError("Only one independent entry per repair")
+    for entry in entries:
+        nodes = [ref for ref in index if ">" not in ref]
+        target = entry["target"]
+        if target not in nodes:
+            raise ValueError("Unknown independent entry target")
+        key_id = "v" + str(1 + max(int(node[1:]) for node in nodes))
+        lines.insert(1 + max(index[node] for node in nodes), f'  {key_id}["{_literal(entry["action"])}"]')
+        lines.append(f'  {key_id} -->|"{_literal(entry["condition"])}"| {target}')
     lines = [line for line in lines if line is not None]
     prose = [article[start:block.start()], article[block.end():end]]
     for change in changes["prose"]:
@@ -302,6 +330,8 @@ checks에 적힌 전제와 결과를 보존하세요. 정상 호출과 재진입
 behavior의 checks와 rules는 본문·흐름도·SVG에 공통으로 적용됩니다. refs의 각 경로에서 actor, when, outcome, exception을
 같은 의미로 표현하세요. 이미 정확한 본문은 유지하고 시점·조건이 다른 부분만 자연스럽게 고치세요.
 늦게 복귀하는 기존 호출과 새 호출의 시작 시점을 구분하고, 별도 실행을 같은 화살표로 오해하지 않게 하세요.""", *args[1:])
+                if shared and downstream.get("independent_entries"):
+                    args = allow_independent_entry(args, limit)
                 if shared and downstream["review_policy"] in (4, 5):
                     args = behavior_review.restrict_edits(args, result.get("assessments", {}).get(key))
                 return ask("writer", folder, key, *args)
