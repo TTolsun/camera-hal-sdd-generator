@@ -224,10 +224,12 @@ def test_partial_round_restores_successful_siblings_only(tmp_path, monkeypatch):
     save(prior/"review-criteria.json", {"figure_1": {"checks":["join"]}})
     for name in ("plan", "1/figure_1/layout", "1/figure_1/technical", "1/figure_1/reader"):
         save(prior/name/"time.json", {"returned": not name.endswith("reader")})
+    save(prior/"2/figure_1/layout/time.json", {"returned": True})
     save(prior/"1/technical.json", {"untrusted": True})
     monkeypatch.setattr("sdd.auto_views._receipt", lambda folder: (folder, None))
     assert _restore_figure_calls(prior, new, SECTION, manifest) == 0
     assert (new/"1/figure_1/technical/time.json").exists()
     assert (new/"1/figure_1/layout/time.json").exists()
     assert not (new/"1/figure_1/reader").exists()
+    assert (new/"2/figure_1/layout/time.json").exists()
     assert not (new/"1/technical.json").exists()

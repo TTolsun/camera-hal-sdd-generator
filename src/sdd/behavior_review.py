@@ -107,3 +107,73 @@ def audit(payload, response):
 def definitions(rows):
     return {k: {n: v[n] for n in ("scope", "flow", "exceptions", "terminals", "checks", "rules") if n in v}
             for k, v in rows.items()}
+
+
+def validate(row, graph):
+    """Validate frozen claims against the actual local route IDs before drawing."""
+    checks = row["checks"]
+    if not checks or len(set(checks)) != len(checks) or any(not c.strip() for c in checks):
+        raise ValueError("Missing or duplicate behavior check")
+    if set(row["terminals"]) != set(graph["terminals"]):
+        raise ValueError("Behavior terminal mismatch")
+    known = set(graph["nodes"]) | set(graph["edges"])
+    ids = {f"check_{i}" for i in range(1, len(checks)+1)}
+    seen = set()
+    for rule in row.get("rules", []):
+        refs = rule["refs"]
+        digest = json_digest(rule)
+        if (rule["check"] not in ids or not refs or set(refs) - known or len(set(refs)) != len(refs)
+                or digest in seen or any(not rule[k].strip() for k in ("actor", "when", "outcome", "exception"))):
+            raise ValueError("Duplicate or invalid behavior rule")
+        seen.add(digest)
+
+
+def check_contracts(contracts, graphs, sources):
+    """Validate evidence and partial orders supplied by the project before any CLI work."""
+    from .figure_preflight import topology
+
+    if not isinstance(contracts, dict) or not contracts or contracts.keys() - graphs.keys():
+        raise ValueError("Unknown behavior section")
+    known = set()
+    for key, claims in contracts.items():
+        graph = topology(graphs[key])
+        if not isinstance(claims, list) or not claims:
+            raise ValueError("Empty behavior section")
+        for claim in claims:
+            name = claim["id"]
+            if not name.strip() or name in known:
+                raise ValueError("Missing or duplicate behavior ID")
+            known.add(name)
+            if not all(claim[k].strip() for k in ("actor", "when", "outcome", "quote")):
+                raise ValueError(f"Incomplete behavior {name}")
+            if claim["quote"] not in sources.get(claim["path"], ""):
+                raise ValueError(f"Missing evidence for {name}")
+            refs = claim["refs"]
+            if not refs or len(set(refs)) != len(refs) or set(refs) - (graph["nodes"].keys() | graph["edges"].keys()):
+                raise ValueError(f"Invalid behavior route for {name}")
+            for ref, label in claim.get("required_labels", {}).items():
+                if ref not in refs or not label.strip() or label not in (graph["nodes"] | graph["edges"])[ref]:
+                    raise ValueError(f"Missing required behavior for {name}")
+            for first, relation, second in claim.get("relations", []):
+                if first == second or not {first, second} <= graph["nodes"].keys():
+                    raise ValueError(f"Invalid relation for {name}")
+                if relation == "before":
+                    if f"{first}>{second}" not in graph["edges"]:
+                        raise ValueError(f"Missing ordered edge for {name}")
+                elif relation in ("parallel", "unknown"):
+                    for start, target in ((first, second), (second, first)):
+                        reached, todo = set(), [start]
+                        while todo:
+                            node = todo.pop()
+                            if node not in reached:
+                                reached.add(node)
+                                todo.extend(b for a, b in (edge.split(">") for edge in graph["edges"]) if a == node)
+                        if target in reached:
+                            raise ValueError(f"False order for {name}")
+                else:
+                    raise ValueError(f"Invalid relation for {name}")
+
+
+def needs_routes(row):
+    return any(relation in ("parallel", "unknown")
+               for claim in row.get("contracts", []) for _, relation, _ in claim.get("relations", []))

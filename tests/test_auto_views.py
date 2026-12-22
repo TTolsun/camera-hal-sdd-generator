@@ -368,3 +368,28 @@ def test_verified_layout_requires_same_section_and_fresh_reviews(tmp_path, chang
     assert got == views and len(checked) == 1
     assert (new/"1"/key/"reuse.json").exists() != redraw
     assert [n for _, n, _ in log] == ["plan"] + (["layout"] if redraw else []) + ["technical","reader","final"]
+
+
+def test_duplicate_reference_requires_fresh_routed_layout(tmp_path):
+    log = []
+    normal = factory(log)
+
+    def call(role, folder, name):
+        if name != "layout":
+            return normal(role, folder, name)
+
+        def layout(system, data, schema):
+            if data["plan"]["kind"] == "sequence":
+                value = candidate("sequence")
+                value["rows"][0]["refs"].append("v1")
+                return value
+            assert data["previous"] is None
+            assert "repeated refs" in data["feedback"]
+            return dict(captions={k: dict(label=k, detail="") for k in ("v1", "v2")},
+                        title="분기", summary="", note="결과 확인")
+        return layout
+
+    views = auto.generate(ARTICLE, SOURCES, 2, tmp_path, 2, call, lambda svg: None, route_fallback=True)
+    assert views[0]["routing"] == "source"
+    assert (tmp_path/"1/figure_1/rejection.json").exists()
+    assert len([n for _, n, _ in log if n in ("technical", "reader", "final")]) == 3

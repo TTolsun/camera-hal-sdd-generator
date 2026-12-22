@@ -2,4 +2,10 @@ terms:
   - term: HAL
     full: Hardware Abstraction Layer
     definition: 프레임워크와 하드웨어 구현을 연결하는 계층입니다. 이 예제에서는 카메라 장치의 구성과 요청 처리를 연결합니다.
+  - term: ISP
+    full: Image Signal Processor
+    definition: 영상 신호를 처리하는 단계입니다. 이 예제의 IspPipe는 프레임에 처리 단계만 기록합니다.
+  - term: SAT
+    full: Spatial Alignment Transform
+    definition: 두 카메라의 영상을 정렬하는 단계입니다. 이 예제의 SatPipe는 보조 버퍼가 없으면 오류를 반환합니다.
 common: []
