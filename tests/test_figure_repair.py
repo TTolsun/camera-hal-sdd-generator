@@ -213,3 +213,21 @@ def test_frozen_checks_survive_source_resume(tmp_path, monkeypatch):
         return response
     monkeypatch.setattr(auto, "verified_call", verify)
     auto._seed_rejection(prior, new, manifest, SECTION, {"a":"b"}, 2, None, figures=True)
+
+
+def test_partial_round_restores_successful_siblings_only(tmp_path, monkeypatch):
+    from sdd.state_io import save
+    prior, new = tmp_path/"prior", tmp_path/"new"
+    manifest = {"article_sha": text_digest(SECTION)}
+    save(prior/"input.json", manifest)
+    (prior/"article.md").write_text(SECTION, "utf8")
+    save(prior/"review-criteria.json", {"figure_1": {"checks":["join"]}})
+    for name in ("plan", "1/figure_1/layout", "1/figure_1/technical", "1/figure_1/reader"):
+        save(prior/name/"time.json", {"returned": not name.endswith("reader")})
+    save(prior/"1/technical.json", {"untrusted": True})
+    monkeypatch.setattr("sdd.auto_views._receipt", lambda folder: (folder, None))
+    assert _restore_figure_calls(prior, new, SECTION, manifest) == 0
+    assert (new/"1/figure_1/technical/time.json").exists()
+    assert (new/"1/figure_1/layout/time.json").exists()
+    assert not (new/"1/figure_1/reader").exists()
+    assert not (new/"1/technical.json").exists()
