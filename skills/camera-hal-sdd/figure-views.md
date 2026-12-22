@@ -96,7 +96,7 @@ sdd --config writer.yaml figure-views prior/article.md --repo source.git \
   --final final.yaml --out revised --review-from prior --chapter-review chapter-review
 ```
 
---review-from은 이전 그림 실행 기록을 대조한다. 전체 원고 검토도 있다면 --chapter-review로 해당 폴더를 지정한다. input.json에 manifest, 원본 지문 prior, 독자 과제 tasks가 있어야 하며 reader-N과 technical의 CLI 기록 및 evaluation.json이 필요하다. 다른 원고나 실행 설정의 판정을 섞지 않는다. 이전 반려 의견은 원문과 소스에 다시 대조하고 근거가 확인된 원문 문제만 보완한다. 배치 결함은 그림 검증에서 확인한다. 기존 입력 그대로 중단 지점부터 이어가는 --repair-from과 함께 쓰지 않는다.
+--review-from은 이전 그림 실행 기록을 대조한다. 전체 원고 검토도 있다면 --chapter-review로 해당 폴더를 지정한다. input.json에 manifest, 원본 지문 prior, 독자 과제 tasks가 있어야 하며 reader-N과 technical의 CLI 기록 및 evaluation.json이 필요하다. 다른 원고나 실행 설정의 판정을 섞지 않는다. 이전 반려 의견은 원문과 소스에 다시 대조하고 근거가 확인된 원문 문제만 보완한다. 배치 결함은 그림 검증에서 확인한다. 소스 인용만 불일치하면 원고를 유지하고 해당 항목을 기술 검토에 다시 보낸다. 인용이 끝까지 일치하지 않으면 생성을 중단한다. 기존 입력 그대로 중단 지점부터 이어가는 --repair-from과 함께 쓰지 않는다.
 
 - 호출자의 대기 진입과 내부 스레드 정리의 선후가 정해지지 않았다면 두 동작에 일련번호를 매기지 않는다. 시간축 번호는 렌더러가 표시한다. 대기 시작은 호출자 쪽 노드나 연결에 표시한다. 두 경로가 모두 필요한 합류점에는 내부 종료와 조인 완료 조건을 함께 적는다. 미기동과 정리 실패도 구분한다.
 - 목록 정리 직후와 이후 조회 사이에 새 등록이나 상태 변경이 가능한지 확인한다. 호출 계약과 빌드별 검사 생략을 구별한다. 본문과 그림에서 같은 전제를 적용한다.

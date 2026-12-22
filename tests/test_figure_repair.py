@@ -156,3 +156,21 @@ def test_timeline_no_duplicate_step_numbers(tmp_path):
     plan = dict(kind="timeline", requirements={"boundaries": "join"})
     candidate = _candidate("figure_1", GRAPH, SECTION, {}, plan, None, "", tmp_path, ask)
     assert [r["items"][0]["label"] for r in candidate["rows"]] == ["wait() 진입", "1.5 ms"]
+
+
+@pytest.mark.parametrize("resolved", [True, False])
+def test_missing_quote_only_rechecks_evidence(tmp_path, resolved):
+    def ask(role, folder, name, system, data, schema):
+        assert role == "technical" and data["article"] == SECTION
+        retry = "previous" in data
+        quote = "a();\n\nb();" if retry and resolved else "a();\nb();"
+        return {"figure_1": dict(scope="s", flow="f", exceptions="e", terminals={},
+                                 evidence=[dict(path="a.cpp", quote=quote)], blockers=[])}
+
+    args = (SECTION, {"a.cpp": "a();\n\nb();"}, 2, tmp_path, 1, ask, diagrams)
+    if resolved:
+        assert prepare(*args)[0] == SECTION
+    else:
+        with pytest.raises(ValueError, match="blocked before SVG"):
+            prepare(*args)
+    assert (tmp_path/"repairs/1/changes.diff").read_text("utf8") == ""

@@ -397,10 +397,10 @@ def _restore_figure_calls(prior, out, article, manifest):
     return rounds[-1]
 
 
-def _prepare(article, sources, limit, out, repairs, call, legacy=(), downstream=None):
+def _prepare(article, sources, limit, out, repairs, call, legacy=(), downstream=None, recheck_quotes=True):
     def ask(role, folder, name, system, payload, schema):
         return _checked_call(call(role, folder, name), system, payload, schema)
-    return prepare(article, sources, limit, out, repairs, ask, diagrams, legacy, downstream)
+    return prepare(article, sources, limit, out, repairs, ask, diagrams, legacy, downstream, recheck_quotes)
 
 
 def _prior_feedback(prior):
@@ -457,7 +457,8 @@ def _verify_existing(out, article, sources, configs, limit, rounds, check):
             if (out/"original-input.json").exists():
                 settings = read_json(out/"repair-settings.json")
                 article, requirements = _prepare(article, sources, limit, root, settings["limit"], call,
-                                                 settings.get("legacy", []), settings.get("downstream"))
+                                                 settings.get("legacy", []), settings.get("downstream"),
+                                                 settings.get("recheck_quotes", False))
                 if article != (out/"article.md").read_text("utf8"):
                     raise ValueError("Changed corrected article")
             views = generate(article, sources, limit, root, rounds, call, check, requirements=requirements)
@@ -565,7 +566,9 @@ def run(args):
             legacy = _seed_rejection(args.repair_from, out, manifest, article, sources, cfg.visuals.max_nodes,
                                      configs["technical"].agent, args.resume_repairs, args.resume_figures)
         downstream = _prior_feedback(args.repair_from) if args.repair_from else {}
-        save(out/"repair-settings.json", dict(limit=args.source_repairs, legacy=legacy, downstream=downstream))
+        recheck_quotes = True
+        if args.resume_repairs and (args.repair_from/"repair-settings.json").exists():
+            recheck_quotes = read_json(args.repair_from/"repair-settings.json").get("recheck_quotes", False)
     restored = 0
     def call(role, directory, name):
         if restored:
@@ -590,9 +593,10 @@ def run(args):
         if args.review_from:
             downstream = _downstream(args.review_from, args.chapter_review, article, manifest,
                                      sources, configs, cfg.visuals.max_nodes, check)
-            save(out/"repair-settings.json", dict(limit=args.source_repairs, legacy=legacy, downstream=downstream))
+        save(out/"repair-settings.json", dict(limit=args.source_repairs, legacy=legacy, downstream=downstream,
+                                               recheck_quotes=recheck_quotes))
         article, requirements = _prepare(original, sources, cfg.visuals.max_nodes, out, args.source_repairs,
-                                         call, legacy, downstream)
+                                         call, legacy, downstream, recheck_quotes)
         replace_text(out/"article.md", article)
         updated = dict(manifest, article_sha=text_digest(article))
         save(out/"input.json", updated)
@@ -672,7 +676,8 @@ def _check_reviews(directory, article, views, manifest, limit):
             root = Path(temp)
             settings = read_json(directory/"repair-settings.json")
             corrected, requirements = _prepare(original, sources, limit, root, settings["limit"], recorded,
-                                               settings.get("legacy", []), settings.get("downstream"))
+                                               settings.get("legacy", []), settings.get("downstream"),
+                                               settings.get("recheck_quotes", False))
             if corrected != article or corrected != (directory/"article.md").read_text("utf8"):
                 raise ValueError("Changed corrected article")
             for path in root.rglob("*.json"):

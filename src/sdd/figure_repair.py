@@ -133,7 +133,7 @@ def apply_edits(article, key, changes, original=None):
     return updated
 
 
-def prepare(original, sources, limit, out, repairs, ask, parse, legacy=(), downstream=None):
+def prepare(original, sources, limit, out, repairs, ask, parse, legacy=(), downstream=None, recheck_quotes=True):
     article = original
     graphs = parse(article, limit)
     originals = graphs
@@ -143,9 +143,11 @@ def prepare(original, sources, limit, out, repairs, ask, parse, legacy=(), downs
         folder = out if not attempt else out/"repairs"/str(attempt)
         folder.mkdir(parents=True, exist_ok=True)
         if attempt:
-            print("Correcting", *pending, flush=True)
+            edits = [key for key in pending if not recheck_quotes or findings[key]["blockers"]]
+            if edits:
+                print("Correcting", *edits, flush=True)
             before = article
-            for key in pending:
+            for key in edits:
                 base = None if f"{attempt}/{key}" in legacy else originals[key]
                 args = proposal(article, key, problems[key], sources, base)
                 if downstream is not None:
@@ -154,7 +156,7 @@ def prepare(original, sources, limit, out, repairs, ask, parse, legacy=(), downs
                 article = apply_edits(article, key, changes, originals[key])
             graphs = parse(article, limit)
             pending = {k: graphs[k] for k in pending}
-            if text_digest(article) in history:
+            if edits and text_digest(article) in history:
                 raise ValueError("Repeated rejected source revision")
             replace_text(folder/"article.md", article)
             replace_text(folder/"changes.diff", "".join(difflib.unified_diff(
@@ -164,6 +166,10 @@ def prepare(original, sources, limit, out, repairs, ask, parse, legacy=(), downs
         system, payload = review_context(system, payload, downstream)
         if attempt:
             system += _RECHECK
+            if len(edits) != len(pending):
+                system += """
+인용만 불일치한 그림은 원고를 그대로 유지했습니다. 잘못된 인용을 원고 오류로 간주하지 마세요.
+원문과 소스를 다시 대조하고 evidence에는 공백과 빈 줄도 일치하는 짧은 연속 구절을 각각 인용하세요."""
             payload["previous"] = dict(article=before, blockers=problems)
         print("Checking source", attempt, *pending, flush=True)
         result = audit(payload, ask("technical", folder, "source", system, payload, schema))
