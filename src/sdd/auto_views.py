@@ -20,7 +20,7 @@ from .trial_workspace import reject_symlinks
 from .process_views import _references, render_view, routed_rows
 from .state_io import json_digest, read_json, replace_text, save, text_digest
 from .figure_preflight import audit, preflight, request
-from .figure_repair import prepare
+from .figure_repair import prepare, review_context
 
 _TEXT = {"type": "string", "pattern": r"\S"}
 _STRING = {"type": "string"}
@@ -185,6 +185,10 @@ def _candidate(key, graph, article, sources, plan, previous, feedback, folder, a
     candidate = _checked_call(ask, _CONTEXT + instructions + _RULES[kind],
                               dict(article=article, sources=sources, figure=key, plan=plan, references=refs,
                                    previous=previous, feedback=feedback), schema)
+    if kind == "timeline" and "boundaries" in plan.get("requirements", {}):
+        for row in candidate["rows"]:
+            for item in row["items"]:
+                item["label"] = re.sub(r"^\s*[0-9]+[.)]\s+(?=\S)", "", item["label"])
     save(folder/"candidate.json", candidate)
     return candidate
 
@@ -275,6 +279,12 @@ def _identity(context, key, plan, view):
     return json_digest([context, key, plan["question"], view])
 
 
+class FigureRejection(ValueError):
+    def __init__(self, rounds, feedback):
+        self.feedback = {k: v for k, v in feedback.items() if v}
+        super().__init__(f"Unresolved figure checks after {rounds} rounds: {feedback}")
+
+
 def generate(article, sources, limit, out, rounds, call, check, jobs=1, requirements=None):
     """Only release a complete set after geometry, reader, source and design checks."""
     graphs = diagrams(article, limit)
@@ -350,7 +360,7 @@ def generate(article, sources, limit, out, rounds, call, check, jobs=1, requirem
         if replacements:
             plans.update(replacements)
             save(folder/"replan.json", plans)
-    raise ValueError(f"Unresolved figure checks after {rounds} rounds: {feedback}")
+    raise FigureRejection(rounds, feedback)
 
 
 def _receipt(folder):
@@ -387,10 +397,15 @@ def _restore_figure_calls(prior, out, article, manifest):
     return rounds[-1]
 
 
-def _prepare(article, sources, limit, out, repairs, call, legacy=()):
+def _prepare(article, sources, limit, out, repairs, call, legacy=(), downstream=None):
     def ask(role, folder, name, system, payload, schema):
         return _checked_call(call(role, folder, name), system, payload, schema)
-    return prepare(article, sources, limit, out, repairs, ask, diagrams, legacy)
+    return prepare(article, sources, limit, out, repairs, ask, diagrams, legacy, downstream)
+
+
+def _prior_feedback(prior):
+    settings = prior/"repair-settings.json"
+    return read_json(settings).get("downstream") if settings.exists() else None
 
 
 def _seed_rejection(prior, out, manifest, article, sources, limit, reviewer, resume=False, figures=False):
@@ -400,6 +415,7 @@ def _seed_rejection(prior, out, manifest, article, sources, limit, reviewer, res
         raise ValueError("Expected an independent run with identical source inputs")
     folder, record = _receipt(prior/"source")
     system, payload, schema = request(diagrams(article, limit), article, sources)
+    system, payload = review_context(system, payload, _prior_feedback(prior))
     system = fit_example(revision_prompt("source", system, payload), payload, schema, reviewer)
     result = audit(payload, verified_call(record, folder, reviewer, system, payload, schema))
     if (not result["blocked"] and not figures) or result != read_json(prior/"source-review.json"):
@@ -441,7 +457,7 @@ def _verify_existing(out, article, sources, configs, limit, rounds, check):
             if (out/"original-input.json").exists():
                 settings = read_json(out/"repair-settings.json")
                 article, requirements = _prepare(article, sources, limit, root, settings["limit"], call,
-                                                 settings.get("legacy", []))
+                                                 settings.get("legacy", []), settings.get("downstream"))
                 if article != (out/"article.md").read_text("utf8"):
                     raise ValueError("Changed corrected article")
             views = generate(article, sources, limit, root, rounds, call, check, requirements=requirements)
@@ -456,11 +472,56 @@ def _verify_existing(out, article, sources, configs, limit, rounds, check):
         return 0
 
 
+def _downstream(prior, chapter, article, manifest, sources, configs, limit, check):
+    """Reconstruct rejections from matching calls, never trust copied verdict text."""
+    from .design_study.evaluation import evaluate
+
+    prior = reject_symlinks(prior, recursive=True)
+    if read_json(prior/"input.json") != manifest or (prior/"article.md").read_text("utf8") != article:
+        raise ValueError("Review does not match corrected article and evidence")
+    original = (prior/"original.md").read_text("utf8")
+    if read_json(prior/"original-input.json") != dict(manifest, article_sha=text_digest(original)):
+        raise ValueError("Review does not match original inputs")
+    rounds = max((int(f.name) for f in prior.iterdir() if f.is_dir() and f.name.isdecimal()), default=0)
+    issues = {}
+    try:
+        _verify_existing(prior, original, sources, configs, limit, rounds, check)
+    except FigureRejection as exc:
+        issues["figures"] = exc.feedback
+    if chapter:
+        chapter = reject_symlinks(chapter, recursive=True)
+        record = read_json(chapter/"input.json")
+        if record["manifest"] != manifest or record["prior"] != text_digest(original):
+            raise ValueError("Chapter review input mismatch")
+        tasks = record["tasks"]
+
+        def judge(system, data, schema):
+            tech = "sources" in data
+            name = "technical" if tech else f"reader-{tasks.index(data['task']) + 1}"
+            agent = configs["technical" if tech else "reader"].agent
+            folder, event = _receipt(chapter/name)
+            system = fit_example(revision_prompt(name, system, data), data, schema, agent)
+            return verified_call(event, folder, agent, system, data, schema)
+
+        result = evaluate(article, sources, tasks, judge, prior_article=original)
+        if result != read_json(chapter/"evaluation.json"):
+            raise ValueError("Changed chapter verdict")
+        if not result["passed"]:
+            issues["chapter"] = result["feedback"]
+    if not issues:
+        raise ValueError("No rejected review to reconsider")
+    return issues
+
+
 def run(args):
     try:
         from playwright.sync_api import sync_playwright
     except ImportError as error:
         raise RuntimeError("Install Playwright and Chromium to check static diagrams") from error
+    if args.chapter_review and not args.review_from:
+        raise ValueError("--chapter-review requires --review-from")
+    if args.review_from and (args.repair_from or args.verify_existing):
+        raise ValueError("Use --review-from for a new source review only")
     if args.source_repairs < 0:
         raise ValueError("--source-repairs must be nonnegative")
     if args.resume_repairs and not args.repair_from:
@@ -492,6 +553,9 @@ def run(args):
     initial = "original-input.json"
     diagrams(article, cfg.visuals.max_nodes)
     if not args.verify_existing:
+        for prior in (args.review_from, args.chapter_review):
+            if prior and out.resolve().is_relative_to(prior.resolve()):
+                raise ValueError("Use an independent output directory")
         out.mkdir(parents=True, exist_ok=False)
         save(out/initial, manifest)
         replace_text(out/"original.md", article)
@@ -500,7 +564,8 @@ def run(args):
             print("Verifying prior source review against current inputs", flush=True)
             legacy = _seed_rejection(args.repair_from, out, manifest, article, sources, cfg.visuals.max_nodes,
                                      configs["technical"].agent, args.resume_repairs, args.resume_figures)
-        save(out/"repair-settings.json", dict(limit=args.source_repairs, legacy=legacy))
+        downstream = _prior_feedback(args.repair_from) if args.repair_from else {}
+        save(out/"repair-settings.json", dict(limit=args.source_repairs, legacy=legacy, downstream=downstream))
     restored = 0
     def call(role, directory, name):
         if restored:
@@ -522,7 +587,12 @@ def run(args):
                 raise ValueError("Changed source evidence or commit")
             print("Verifying existing records only (no new reviews)", flush=True)
             return _verify_existing(out, article, sources, configs, cfg.visuals.max_nodes, args.rounds, check)
-        article, requirements = _prepare(original, sources, cfg.visuals.max_nodes, out, args.source_repairs, call, legacy)
+        if args.review_from:
+            downstream = _downstream(args.review_from, args.chapter_review, article, manifest,
+                                     sources, configs, cfg.visuals.max_nodes, check)
+            save(out/"repair-settings.json", dict(limit=args.source_repairs, legacy=legacy, downstream=downstream))
+        article, requirements = _prepare(original, sources, cfg.visuals.max_nodes, out, args.source_repairs,
+                                         call, legacy, downstream)
         replace_text(out/"article.md", article)
         updated = dict(manifest, article_sha=text_digest(article))
         save(out/"input.json", updated)
@@ -547,6 +617,8 @@ def configure(parser):
         parser.add_argument("--"+key, type=Path, required=True)
     parser.add_argument("--rounds", type=int, default=6)
     parser.add_argument("--source-repairs", type=int, default=2, help="Maximum source repair rounds (0 checks only)")
+    parser.add_argument("--review-from", type=Path, help="Recheck prior SVG objections against corrected source")
+    parser.add_argument("--chapter-review", type=Path, help="Include matching chapter reader and technical receipts")
     parser.add_argument("--repair-from", type=Path, help="Verify and reuse a matching source rejection")
     parser.add_argument("--resume-repairs", action="store_true",
                         help="Also verify completed source correction calls in --repair-from")
@@ -600,7 +672,7 @@ def _check_reviews(directory, article, views, manifest, limit):
             root = Path(temp)
             settings = read_json(directory/"repair-settings.json")
             corrected, requirements = _prepare(original, sources, limit, root, settings["limit"], recorded,
-                                               settings.get("legacy", []))
+                                               settings.get("legacy", []), settings.get("downstream"))
             if corrected != article or corrected != (directory/"article.md").read_text("utf8"):
                 raise ValueError("Changed corrected article")
             for path in root.rglob("*.json"):

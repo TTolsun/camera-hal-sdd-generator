@@ -114,3 +114,45 @@ def test_continue_restores_calls_but_not_verdicts(tmp_path, monkeypatch):
     assert (new/"1/figure_1/layout/time.json").exists()
     assert not (new/"1/final.json").exists()
     assert not (new/"1/decisions.json").exists()
+
+
+def test_downstream_review_checks_source_before_editing(tmp_path):
+    issues = {"chapter": "join", "figures": {"figure_2": "concurrent update"}}
+    calls = []
+
+    def ask(role, folder, name, system, data, schema):
+        calls.append(name)
+        if role == "writer":
+            assert name == "figure_2" and data["problems"] == ["missing condition"]
+            assert "조인 완료" in system
+            return PATCH
+        assert data["downstream"] == issues
+        return {key: dict(scope="caller", flow="join", exceptions="none", terminals={},
+                          blockers=["missing condition"] if key == "figure_2" and "previous" not in data else [],
+                          evidence=[]) for key in data["graphs"]}
+
+    article, requirements = prepare(ARTICLE, {}, 2, tmp_path, 1, ask, diagrams, downstream=issues)
+    assert calls == ["source", "figure_2", "source"]
+    assert article.startswith("# 원문\n"+SECTION)
+    assert "대기 진입" in requirements["figure_2"]["boundaries"]
+
+
+def test_downstream_rejects_mismatched_manifest(tmp_path):
+    from sdd.auto_views import _downstream
+    from sdd.state_io import save
+    save(tmp_path/"input.json", {"source_commit": "old"})
+    with pytest.raises(ValueError, match="corrected article"):
+        _downstream(tmp_path, None, ARTICLE, {"source_commit": "new"}, {}, {}, 2, None)
+
+
+def test_timeline_no_duplicate_step_numbers(tmp_path):
+    from sdd.auto_views import _candidate
+
+    def ask(system, payload, schema):
+        return dict(title="wait", summary="join", note="concurrent", rows=[
+            dict(phase="대기", items=[dict(refs=["v1"], label="13. wait() 진입", detail="", tone="")]),
+            dict(phase="완료", items=[dict(refs=["v2", "v1>v2"], label="1.5 ms", detail="", tone="")])])
+
+    plan = dict(kind="timeline", requirements={"boundaries": "join"})
+    candidate = _candidate("figure_1", GRAPH, SECTION, {}, plan, None, "", tmp_path, ask)
+    assert [r["items"][0]["label"] for r in candidate["rows"]] == ["wait() 진입", "1.5 ms"]
