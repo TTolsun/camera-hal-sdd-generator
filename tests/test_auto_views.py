@@ -337,3 +337,34 @@ def test_identical_rejected_figure_is_not_rejudged_in_parallel(tmp_path):
         auto.generate(ARTICLE, SOURCES, 2, tmp_path, 2, call, lambda _: None, jobs=3,
                       requirements={"figure_1": dict(checks=["join"])})
     assert len([1 for _, name, _ in calls if name == "technical"]) == 1
+
+
+@pytest.mark.parametrize("change, redraw", [("", False), ("\n새 조건", True)])
+def test_verified_layout_requires_same_section_and_fresh_reviews(tmp_path, change, redraw):
+    prior = tmp_path/"prior"
+    new = tmp_path/"new"
+    prior.mkdir()
+    new.mkdir()
+    views = auto.generate(ARTICLE, SOURCES, 2, prior, 1, factory([]), lambda _: None)
+    key = "figure_1"
+    retained = {key: dict(view=views[0], section=auto.section_digest(ARTICLE, key),
+                          plan=auto.read_json(prior/"plan.json")[key])}
+    log = []
+    checked = []
+    base = factory(log)
+
+    def call(role, directory, name):
+        run = base(role, directory, name)
+        def ask(system, data, schema):
+            result = run(system, data, schema)
+            if name == "technical":
+                assert data["plans"][key]["requirements"]["scope"] == "new scope"
+                result[key]["coverage"] = {"check_1":"met"}
+            return result
+        return ask
+
+    got = auto.generate(ARTICLE+change, SOURCES, 2, new, 1, call, checked.append,
+                        requirements={key:dict(scope="new scope",checks=["received"])}, drafts=retained)
+    assert got == views and len(checked) == 1
+    assert (new/"1"/key/"reuse.json").exists() != redraw
+    assert [n for _, n, _ in log] == ["plan"] + (["layout"] if redraw else []) + ["technical","reader","final"]
