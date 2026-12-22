@@ -153,7 +153,7 @@ def project(spec, sources, limit):
 
 
 def compile_article(template, model, sources, limit):
-    from .auto_views import diagrams
+    from .figure_preflight import diagrams
     _fields(model, "version sections")
     if type(model["version"]) is not int or model.get("version") != 1 or not isinstance(model.get("sections"), list) or not model["sections"]:
         raise ValueError("Expected behavior model version 1 with sections")

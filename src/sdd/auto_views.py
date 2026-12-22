@@ -19,7 +19,7 @@ from .editorial import revision_prompt
 from .trial_workspace import reject_symlinks
 from .process_views import _references, render_view, routed_rows
 from .state_io import json_digest, read_json, replace_text, save, text_digest
-from .figure_preflight import audit, preflight, request
+from .figure_preflight import audit, diagrams, preflight, request
 from .figure_repair import amend_prose, prepare, review_text, section_digest, source_request
 from . import behavior_model, behavior_review
 
@@ -109,19 +109,6 @@ refs에는 제공한 노드와 연결의 키를 각각 정확히 한 번씩 배�
 조건이 다른 경로를 band로 나누고, 반복 화살표의 시작과 끝이 실제 재시도 조건에 맞는지 확인하세요.
 검토 의견을 원고와 대조하세요. 원고에 없는 동작은 추측하지 말고 해당 그림의 범위를 명시하세요.
 """
-
-
-def diagrams(article, limit):
-    graphs = re.findall(r"^```mermaid\n(.*?)\n```[ \t]*$", article, re.M | re.S)
-    if not graphs:
-        raise ValueError("No supported chapter figures")
-    for graph in graphs:
-        labels = _references(graph)
-        nodes = {ref for ref in labels if ">" not in ref}
-        linked = {v for ref in labels if ">" in ref for v in ref.split(">")}
-        if not 2 <= len(nodes) <= limit or nodes != linked:
-            raise ValueError(f"Invalid graph or node limit exceeded ({limit})")
-    return {f"figure_{i}": graph for i, graph in enumerate(graphs, 1)}
 
 
 def _normalise(value, refs):
