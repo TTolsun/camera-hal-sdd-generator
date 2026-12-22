@@ -135,6 +135,7 @@ def test_bounded_repair_preserves_every_other_caption(tmp_path, monkeypatch):
     calls = []
 
     def writer(config, dest, data, contract, prior, instruction, guidance_stage):
+        assert "기술 검토가 지적한" not in instruction
         calls.append(contract)
         if len(calls) == 1:
             return broken
@@ -172,6 +173,7 @@ def test_rejected_note_repair_has_no_authority_to_rewrite_other_notes(tmp_path, 
     save(tmp_path/"1"/"feedback-history.json", dict(figure_1=["두 번째 조건 수정"]))
 
     def writer(config, dest, data, contract, prior, instruction, guidance_stage):
+        assert "기술 검토가 지적한" in instruction
         assert data["fields"] == {"field_0": ["notes", 1]}
         assert set(contract["properties"]) == {"field_0"}
         return {"field_0": "보완된 조건"}

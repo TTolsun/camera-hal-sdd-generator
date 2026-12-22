@@ -199,8 +199,9 @@ def compose(model, sources, config, directory, previous=None, feedback=None, edi
                 data.update(fields=fields, output="fields에 지정한 항목만 반환하세요. 배열 위치는 0부터 셉니다.")
             instruction = _INSTRUCTION
             if fields:
-                instruction += """
-최우선 과제는 fields의 항목만 다시 쓰는 것입니다. 기술 검토가 지적한 주체와 조건을 명확히 복원하세요. 길이 초과 문장은 원래 길이의 절반을 목표로 하세요.
+                guidance = "기술 검토가 지적한 주체와 조건을 명확히 복원하세요. " if defects else ""
+                instruction += f"""
+최우선 과제는 fields의 항목만 다시 쓰는 것입니다. {guidance}길이 초과 문장은 원래 길이의 절반을 목표로 하세요.
 어미나 조사만 바꾸지 마세요. A 시 B를 반환합니다 → A → B처럼 식으로 바꾸세요.
 여러 반환값은 / 로 묶되 조건과 결과를 뒤집지 마세요. 필수 영문 단어와 전제를 보존합니다."""
             answer = _write(Path(config), dest, data, contract, prior, instruction, guidance_stage="그림")
