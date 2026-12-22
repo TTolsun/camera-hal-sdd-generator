@@ -303,6 +303,9 @@ def run(args):
         else:
             model = read_json(args.model)
         feedback = getattr(args, "visual_feedback", None)
+        fields = getattr(args, "visual_fields", None)
+        if fields and not feedback:
+            raise ValueError("--visual-fields requires --visual-feedback")
         if feedback and plan:
             raise ValueError("Use --model with the rejected visual input")
         compact = feedback or getattr(args, "compact", False) or (plan and "edition" in model)
@@ -314,7 +317,8 @@ def run(args):
                 base = dict(model, sections=[{k: v for k, v in section.items() if k != "visual"}
                                              for section in model["sections"]])
             compile_article(template, base, sources, limit)
-            compose(model, sources, args.config, args.out/"compact", previous, feedback)
+            compose(model, sources, args.config, args.out/"compact", previous, feedback,
+                    read_json(fields) if fields else None)
         if "edition" in model:
             from .behavior_edition import chapter_titles
             template, model = chapter_titles(template, model, config.site.title)

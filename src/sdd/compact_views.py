@@ -112,7 +112,19 @@ def _patch(visual, fields, answer):
     return result
 
 
-def compose(model, sources, config, directory, previous=None, feedback=None):
+def _editable(spec, old, paths):
+    allowed = {("title",), ("summary",)}
+    allowed.update(("notes", i) for i in range(len(old["notes"])))
+    allowed.update(("events", e["id"], key) for e in spec["events"] for key in ("action", "result"))
+    allowed.update(("edges", key) for key in old["edges"])
+    if (not isinstance(paths, list) or not paths or any(
+            not isinstance(path, list) or not all(type(p) in (str, int) for p in path)
+            or tuple(path) not in allowed for path in paths)):
+        raise ValueError("Invalid caption repair path")
+    return {f"field_{i}": path for i, path in enumerate(paths)}
+
+
+def compose(model, sources, config, directory, previous=None, feedback=None, editable=None):
     from .behavior_draft import _write
     from .trial_workspace import reject_symlinks
     if previous:
@@ -142,6 +154,11 @@ def compose(model, sources, config, directory, previous=None, feedback=None):
             raise ValueError("Mismatched rejected behavior model")
         if not any(messages.values()):
             raise ValueError("No rejected figure to repair")
+    if editable is not None:
+        rejected = {item["id"] for i, item in enumerate(model["sections"], 1)
+                    if messages.get(f"figure_{i}")}
+        if not rejected or not isinstance(editable, dict) or set(editable) != rejected:
+            raise ValueError("Select fields for rejected sections only")
     for i, spec in enumerate(model["sections"], 1):
         defects = messages[f"figure_{i}"] if feedback else []
         if feedback and not defects:
@@ -159,7 +176,9 @@ def compose(model, sources, config, directory, previous=None, feedback=None):
             data.update(previous=old, feedback=defects, preserve="기존 사실과 이미 수정한 예외는 모두 보존하세요. "
                         "주석 자리가 부족하면 호출 동작의 결과 칸과 조건 칸으로 나누세요. 긴 영문 코드 이름이 있는 주석은 공백 포함 35자 안으로, 주석 하나에 한 사실만 담으세요. 같은 설명은 다른 상자와 나누세요. "
                         "새 질문에 없는 기존 예외도 삭제하지 마세요.")
-        fields = {}
+        fields = _editable(spec, old, editable[key]) if editable is not None else {}
+        visual = old
+        locked = list(fields.values())
         for attempt in range(3):
             dest = folder if not attempt else folder/"repair"
             dest.mkdir(exist_ok=True)
@@ -175,12 +194,13 @@ def compose(model, sources, config, directory, previous=None, feedback=None):
             contract["properties"]["summary"].pop("maxLength")
             contract["properties"]["notes"]["items"].pop("maxLength")
             if fields:
+                save(dest/"fields.json", fields)
                 contract = _record(**{key: dict(type="string", minLength=1) for key in fields})
                 data.update(fields=fields, output="fields에 지정한 항목만 반환하세요. 배열 위치는 0부터 셉니다.")
             instruction = _INSTRUCTION
             if fields:
                 instruction += """
-최우선 과제는 fields의 항목만 다시 쓰는 것입니다. 길이 초과 문장은 원래 길이의 절반을 목표로 하세요.
+최우선 과제는 fields의 항목만 다시 쓰는 것입니다. 기술 검토가 지적한 주체와 조건을 명확히 복원하세요. 길이 초과 문장은 원래 길이의 절반을 목표로 하세요.
 어미나 조사만 바꾸지 마세요. A 시 B를 반환합니다 → A → B처럼 식으로 바꾸세요.
 여러 반환값은 / 로 묶되 조건과 결과를 뒤집지 마세요. 필수 영문 단어와 전제를 보존합니다."""
             answer = _write(Path(config), dest, data, contract, prior, instruction, guidance_stage="그림")
@@ -193,6 +213,8 @@ def compose(model, sources, config, directory, previous=None, feedback=None):
                 if attempt == 2:
                     raise
                 fields = _repair_fields(spec, visual)
+                if locked and (not fields or any(path not in locked for path in fields.values())):
+                    raise ValueError("Fix requires another caption path") from error
                 data = dict(data, previous=visual, feedback=str(error),
                             fix="지적된 문구만 수정하세요. require와 기술 조건을 유지하고 중복을 줄이세요.")
                 folder = dest

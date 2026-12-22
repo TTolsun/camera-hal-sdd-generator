@@ -213,3 +213,5 @@ sdd --config writer.yaml behavior-review --views views --repo source.git --tasks
 전체 제목은 기본값 `Camera HAL SDD` 또는 설정한 제품 SDD 이름을 사용합니다. For Vendor, For Developer 순서로 두며 각 문서 제목은 제품 이름을 반복하지 않고 주제만 명사구로 씁니다. 제목을 정리한 뒤 본문과 검색 색인을 함께 검증합니다.
 
 절별 `visual_checks`는 한 항목당 주석 한 줄에 대응합니다. `focus`에 확인할 조건을, `require` 배열에 그 줄에서 반드시 보여야 하는 코드명이나 핵심 값을 지정합니다. 항목은 1~5개입니다. 형식 보완 때 문제가 된 칸만 교체하며, 단어 일치와 별도로 실제 의미와 소스를 검토합니다.
+
+기술 검토에서 반려된 문구를 특정할 수 있으면 `--visual-feedback`과 함께 `--visual-fields FILE`을 씁니다. 예시 `{"transfer":[["notes",1],["events","send","result"]]}`는 transfer 절의 두 번째 주석과 send 결과만 고칩니다. 위치는 0부터 세며 반려된 모든 절을 지정합니다. 다른 문구와 동작 정의는 잠그고 다시 검토합니다.

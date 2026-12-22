@@ -158,3 +158,34 @@ def test_invalid_visual_checks_fail_closed(bad):
     spec["visual_checks"] = bad
     with pytest.raises(ValueError):
         projection(spec)
+
+
+def test_rejected_note_repair_has_no_authority_to_rewrite_other_notes(tmp_path, monkeypatch):
+    from sdd import behavior_draft
+    from sdd.state_io import save
+
+    spec = example("sequence")
+    spec["visual"]["notes"].append("원래 조건")
+    old = deepcopy(spec["visual"])
+    model = dict(sections=[spec])
+    save(tmp_path/"original-input.json", dict(behavior_model=model))
+    save(tmp_path/"1"/"feedback-history.json", dict(figure_1=["두 번째 조건 수정"]))
+
+    def writer(config, dest, data, contract, prior, instruction, guidance_stage):
+        assert data["fields"] == {"field_0": ["notes", 1]}
+        assert set(contract["properties"]) == {"field_0"}
+        return {"field_0": "보완된 조건"}
+
+    monkeypatch.setattr(behavior_draft, "_write", writer)
+    compact_views.compose(model, SOURCES, __file__, tmp_path/"new", feedback=tmp_path/"1",
+                          editable={"operation": [["notes", 1]]})
+    old["notes"][1] = "보완된 조건"
+    assert spec["visual"] == old
+
+
+@pytest.mark.parametrize("path", [["notes", True], ["notes", -1], ["events", "emit", "actor"],
+                                 ["edges", "fake"], ["checks"], [], None])
+def test_repair_rejects_paths_outside_visible_captions(path):
+    spec = example("sequence")
+    with pytest.raises(ValueError, match="repair path"):
+        compact_views._editable(spec, spec["visual"], [path])
