@@ -17,6 +17,7 @@ def configure(parser):
         parser.add_argument("--"+name, type=Path, required=True)
     parser.add_argument("--reuse", type=Path, help="Previously verified behavior-build directory")
     parser.add_argument("--verify", type=Path, help="Check an existing edition without new calls")
+    parser.add_argument("--check-render", type=Path, help="Diagnose an exported round without approving it")
     parser.add_argument("--jobs", type=int, default=4)
     parser.add_argument("--skip-clang-uml", action="store_true")
     parser.set_defaults(fn=run)
@@ -92,10 +93,19 @@ def _build(args):
                             read_json(args.tasks), *[text_digest(Path(p).read_text("utf8")) for p in
                             (args.config, args.reader, args.technical, args.final)]])
     previous = None
-    if args.reuse or args.verify:
-        previous, status = _previous(args.reuse or args.verify)
-        if identity != status["identity"]:
-            raise ValueError("Different project, tasks, rules or profiles")
+    if args.reuse or args.verify or args.check_render:
+        if args.check_render:
+            from .site_build import verify_site
+            previous = reject_symlinks(args.check_render, recursive=True)
+            directory = previous.parent
+            verify_site(directory/"site")
+            if (read_json(directory/"plan.json") != plan or read_json(directory/"evidence.json") != evidence
+                    or read_json(previous/"views/input.json")["source_commit"] != commit):
+                raise ValueError("Different rendering inputs")
+        else:
+            previous, status = _previous(args.reuse or args.verify)
+            if identity != status["identity"]:
+                raise ValueError("Different project, tasks, rules or profiles")
         _views(args, previous/"draft", previous/"views", verify=True)
         with tempfile.TemporaryDirectory() as temp:
             replay = Path(temp)/"review"
@@ -104,6 +114,10 @@ def _build(args):
             for file in replay.rglob("*"):
                 if file.is_file() and file.read_bytes() != (previous/"review"/file.relative_to(replay)).read_bytes():
                     raise ValueError(f"Changed chapter result: {file.name}")
+        if args.check_render:
+            _check_site(directory/"site", previous/"views", previous/"review")
+            print("Render diagnostic passed")
+            return 0
         if args.verify:
             if evidence != read_json(args.verify/"evidence.json") or commit != status["source_commit"]:
                 raise ValueError("Changed source revision")
@@ -152,9 +166,10 @@ def run(args):
     if not args.config or args.out.exists() or args.jobs < 1:
         raise ValueError("Use an explicit config, positive jobs and a new output")
     args.out = args.out.resolve()
-    if args.verify and args.reuse:
-        raise ValueError("Use either --verify or --reuse")
-    if any(path and args.out.is_relative_to(path.resolve()) for path in (args.reuse, args.verify)):
+    inputs = (args.reuse, args.verify, args.check_render)
+    if sum(bool(path) for path in inputs) > 1:
+        raise ValueError("Use only one previous input")
+    if any(path and args.out.is_relative_to(path.resolve()) for path in inputs):
         raise ValueError("Use an independent output directory")
     started = time.monotonic()
     args.out.mkdir(parents=True)
@@ -200,6 +215,9 @@ def _check_site(site, views, chapter):
                 page.locator("#zoom-in").click()
                 page.locator("#zoom-fit").click()
                 page.keyboard.press("Escape")
+                page.wait_for_function(
+                    "svg => svg.isConnected && svg.matches('article pre.mermaid[data-ready=true] > svg[data-view]')",
+                    arg=handle)
                 if not element.evaluate("(node,original)=>node===original", handle):
                     raise ValueError("Diagram was not restored")
             page.close()
