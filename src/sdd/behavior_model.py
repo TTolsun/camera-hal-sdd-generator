@@ -319,11 +319,11 @@ def run(args):
             from .behavior_edition import chapter_titles
             template, model = chapter_titles(template, model, config.site.title)
         article, _ = compile_article(template, model, sources, limit)
-        if plan or compact or "edition" in model:
-            save(args.out/"model.json", model)
     except (TypeError, KeyError, AttributeError) as error:
         raise ValueError(f"Malformed behavior model: {error}") from error
     args.out.mkdir(parents=True, exist_ok=bool(plan or compact))
+    if plan or compact or "edition" in model:
+        save(args.out/"model.json", model)
     replace_text(args.out/"article.md", article)
     save(args.out/"input.json", dict(manifest, article_sha=text_digest(article),
                                     behavior_template=template, behavior_model=model))

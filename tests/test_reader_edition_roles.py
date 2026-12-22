@@ -91,3 +91,24 @@ def test_edition_titles_keep_product_in_site_only():
     assert chapter_titles("# OpticsPlus 내부", model, "Other SDD") == ("# OpticsPlus 내부", model)
     with pytest.raises(ValueError, match="topic"):
         chapter_titles("# Optics", model, "Optics SDD")
+
+
+def test_existing_edition_model_creates_new_output(tmp_path, monkeypatch):
+    from sdd import behavior_model, config
+    from sdd.design_study import analysis
+
+    args = SimpleNamespace(config=tmp_path/"config", template=tmp_path/"page.md",
+                           repo=tmp_path, out=tmp_path/"new", evidence=tmp_path/"facts.json",
+                           model=tmp_path/"original.json")
+    args.template.write_text("# Optics 처리 흐름", "utf8")
+    save(args.model, dict(edition=dict(vendor="Optics 연동 조건")))
+    save(args.evidence, dict(source_commit="abc", ranges={}, evidence_sha={}))
+    monkeypatch.setattr(analysis, "corpus", lambda *a, **kw: {})
+    monkeypatch.setattr(config, "load", lambda path: SimpleNamespace(
+        site=SimpleNamespace(title="Optics SDD"), visuals=SimpleNamespace(max_nodes=8)))
+    monkeypatch.setattr(behavior_model, "compile_article", lambda template, *a: (template, {}))
+    behavior_model.run(args)
+    assert (args.out/"article.md").read_text("utf8").strip() == "# 처리 흐름"
+    assert json.loads((args.out/"model.json").read_text("utf8"))["edition"]["vendor"] == "연동 조건"
+    with pytest.raises(ValueError, match="new behavior output"):
+        behavior_model.run(args)
