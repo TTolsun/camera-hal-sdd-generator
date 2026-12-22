@@ -11,10 +11,10 @@ if _ROOT.parent.name == "src" and not _SKILLS.is_dir():
     _SKILLS = _ROOT.parent.parent / "skills"
 
 _STAGES = {
-    "design-storytelling": ("기획", "조사", "집필", "설계", "단문"),
-    "technical-writing": ("집필", "기술", "설계", "단문", "교정"),
-    "korean-editor": ("집필", "독자", "단문", "교정"),
-    "reader-experience": ("집필", "독자", "설계", "번역", "영문 대조", "단문"),
+    "design-storytelling": ("기획", "조사", "진입점", "집필", "설계", "단문"),
+    "technical-writing": ("진입점", "집필", "기술", "설계", "단문", "교정"),
+    "korean-editor": ("진입점", "집필", "독자", "단문", "교정"),
+    "reader-experience": ("진입점", "집필", "독자", "설계", "번역", "영문 대조", "단문"),
 }
 
 

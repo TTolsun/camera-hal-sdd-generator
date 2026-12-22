@@ -12,7 +12,9 @@
   sdd update [--to ref]           새 커밋을 차례로 증분 갱신 (관문에서 멈춤, 게시 없음)
   sdd build                       mkdocs build
   sdd export-site [--out dir]     탐색 메뉴·검색·Mermaid 확대를 갖춘 정적 사이트
+  sdd behavior-model             시나리오별 소스에서 동작 정의와 독자 안내 작성
   sdd figure-views               한 장의 SVG 유형 선택, 배치와 검증
+  sdd behavior-review            독자 과제와 실제 그림을 포함한 장 검토
   sdd fetch-mermaid               Mermaid ESM 배포본을 사내·오프라인 자산으로 준비
   sdd export-html [--out f.html]  SDD 전체를 파일 하나짜리 HTML 로
 """
@@ -501,9 +503,19 @@ def main(argv: list[str] | None = None) -> int:
     from . import auto_views, behavior_model, explore, probe, usage
     s = sub.add_parser("behavior-model", help="소스 근거와 동작 정의로 원문 및 그림 입력 생성")
     s.add_argument("template", type=Path)
-    for key in ("repo", "model", "evidence", "out"):
+    inputs = s.add_mutually_exclusive_group(required=True)
+    inputs.add_argument("--model", type=Path)
+    s.add_argument("--reuse-drafts", type=Path, help="입력과 CLI 영수증이 같은 절의 초안 재사용")
+    inputs.add_argument("--draft-plan", type=Path, help="질문별 소스 범위와 필수 조건에서 CLI로 동작 모델 작성")
+    for key in ("repo", "evidence", "out"):
         s.add_argument("--"+key, type=Path, required=True)
     s.set_defaults(fn=behavior_model.run)
+    from . import behavior_chapter
+    s = sub.add_parser("behavior-review", help="검증된 동작 그림과 원고로 독자 과제와 장 전체를 대조")
+    for key in ("repo", "views", "tasks", "reader", "technical", "final", "out"):
+        s.add_argument("--"+key, type=Path, required=True)
+    s.add_argument("--prior", type=Path, help="기존 예외와 조건을 보존할 이전 그림 디렉터리")
+    s.set_defaults(fn=behavior_chapter.run)
     auto_views.configure(sub.add_parser("figure-views", help="한 장의 흐름도에서 SVG 유형·배치 생성과 검토"))
     s = sub.add_parser("usage", help="보관된 CLI 호출별 입력 중복과 토큰을 집계한다")
     s.add_argument("archive", type=Path)

@@ -70,11 +70,54 @@ def _trace(spec, events, ancestors):
             raise ValueError(f"Unresolved final {trace['kind']} for {resource}")
 
 
+def guide_paragraphs(spec, sources):
+    """Bind each reading stop to one literal source declaration, not a guessed line."""
+    guide = spec["guide"]
+    _fields(guide, "start story tour next", "clarification")
+    if (not re.fullmatch(r"[\w.-]+", spec["id"]) or not isinstance(guide["story"], list)
+            or not isinstance(guide["tour"], list) or len(guide["tour"]) < 2):
+        raise ValueError("Expected an entry and a continuation")
+    seen, covered = set(), set()
+    paragraphs = [_text(guide["start"]), _text(spec["scope"])]
+    for part in guide["story"]:
+        _fields(part, "events text")
+        if not isinstance(part["events"], list) or not part["events"]:
+            raise ValueError("Missing story links")
+        covered.update(part["events"])
+        paragraphs.append(_text(part["text"]))
+    if covered != {event["id"] for event in spec["events"]}:
+        raise ValueError("Story does not cover the execution")
+    if "clarification" in guide:
+        note = guide["clarification"]
+        _fields(note, "text event path quote")
+        if not any((e["id"], e["path"], e["quote"]) == (note["event"], note["path"], note["quote"])
+                   for e in spec["events"]):
+            raise ValueError("Unverified reader clarification")
+        paragraphs.append(_text(note["text"]))
+    links, stops = [], []
+    for i, stop in enumerate(guide["tour"], 1):
+        _fields(stop, "path symbol declaration focus")
+        path, symbol, line, focus = (_text(stop[k]) for k in ("path", "symbol", "declaration", "focus"))
+        if (not re.fullmatch(r"[\w~]+", symbol) or "`" in path or "`" in line or
+                not re.search(r"(?<!\w)" + re.escape(symbol) + r"\s*\(", line) or
+                re.match(r"(?:return\b|//|/\*|#)", line) or
+                re.fullmatch(re.escape(symbol) + r"\s*\([^;]*\)\s*;", line) or
+                [s.strip() for s in sources.get(path, "").splitlines()].count(line) != 1 or
+                (path, line) in seen):
+            raise ValueError(f"Missing, ambiguous or repeated code entry: {path} {symbol}")
+        seen.add((path, line))
+        anchor = f"code-{spec['id']}-{i}"
+        links.append(f"[`{symbol}()`](#{anchor})")
+        stops.append(f"**`{path}`** · `{line}`  \n{focus}\n{{: #{anchor}}}")
+    paragraphs.extend(["**코드 따라가기**  " + " → ".join(links), *stops, _text(guide["next"])])
+    return paragraphs
+
+
 def project(spec, sources, limit):
     from .figure_preflight import topology
     from .behavior_review import validate
     _fields(spec, "id question scope flow exceptions checks events relations edges terminals",
-            "language forks joins traces")
+            "language forks joins traces guide")
     if not isinstance(spec["checks"], list) or not spec["checks"]:
         raise ValueError("Missing independent scenario checks")
     if not isinstance(spec["terminals"], dict) or not isinstance(spec.get("traces", {}), dict):
@@ -126,6 +169,9 @@ def project(spec, sources, limit):
         e = events[key]
         title = f"{e['actor']} · {e['instance']}"
         detail = " ".join([e["when"], e["outcome"], e["exception"], *e["changes"]])
+        note = spec.get("guide", {}).get("clarification")
+        if note and note["event"] == key:
+            detail += " " + _text(note["text"])
         if key in joins:
             title = join + " · " + title
         if key in forks:
@@ -148,13 +194,22 @@ def project(spec, sources, limit):
     validate(row, shape)
     candidate = dict(title=_text(spec["question"]), note=row["exceptions"], summary=row["scope"] + " " + row["flow"],
                      captions=captions)
+    if "guide" in spec:
+        paragraphs = guide_paragraphs(spec, sources)
     block = "\n\n".join([*paragraphs, row["flow"], row["exceptions"], "```mermaid\n"+graph+"\n```"])
     return block, row, candidate
 
 
 def compile_article(template, model, sources, limit):
     from .figure_preflight import diagrams
-    _fields(model, "version sections")
+    _fields(model, "version sections", "overview")
+    markers = list(re.finditer(r"^<!-- reader-overview -->$", template, re.M))
+    if len(markers) != int("overview" in model):
+        raise ValueError("Expected one matching reader overview")
+    if markers:
+        if markers[0].start() > template.find("<!-- behavior:"):
+            raise ValueError("Overview must precede all sections")
+        template = template.replace(markers[0][0], _text(model["overview"]))
     if type(model["version"]) is not int or model.get("version") != 1 or not isinstance(model.get("sections"), list) or not model["sections"]:
         raise ValueError("Expected behavior model version 1 with sections")
     sections = iter(model["sections"])
@@ -201,20 +256,33 @@ def run(args):
     if not args.config:
         raise ValueError("Explicit --config required")
     manifest = read_json(args.evidence)
+    if (not isinstance(manifest, dict) or not isinstance(manifest.get("source_commit"), str)
+            or not isinstance(manifest.get("ranges"), dict) or not isinstance(manifest.get("evidence_sha"), dict)):
+        raise ValueError("Expected source_commit, ranges and evidence_sha")
     ranges = manifest["ranges"]
     sources = corpus(args.repo, manifest["source_commit"], list(ranges), "source", windows=ranges)
     if manifest["evidence_sha"] != {k: text_digest(v) for k, v in sources.items()}:
         raise ValueError("Source fingerprint mismatch")
     template = args.template.read_text("utf8")
-    model = read_json(args.model)
+    plan = getattr(args, "draft_plan", None)
+    previous = getattr(args, "reuse_drafts", None)
+    if previous and not plan:
+        raise ValueError("--reuse-drafts requires --draft-plan")
     limit = load(Path(args.config).resolve()).visuals.max_nodes
+    if args.out.exists():
+        raise ValueError("Use a new behavior output directory")
     try:
+        if plan:
+            from .behavior_draft import draft
+            model = draft(read_json(plan), sources, limit, args.config, args.out/"drafts", project,
+                          args.repo, manifest["source_commit"], previous)
+            save(args.out/"model.json", model)
+        else:
+            model = read_json(args.model)
         article, _ = compile_article(template, model, sources, limit)
     except (TypeError, KeyError, AttributeError) as error:
         raise ValueError(f"Malformed behavior model: {error}") from error
-    if args.out.exists():
-        raise ValueError("Use a new behavior output directory")
-    args.out.mkdir(parents=True)
+    args.out.mkdir(parents=True, exist_ok=bool(plan))
     replace_text(args.out/"article.md", article)
     save(args.out/"input.json", dict(manifest, article_sha=text_digest(article),
                                     behavior_template=template, behavior_model=model))

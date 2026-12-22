@@ -159,3 +159,37 @@ sdd --config writer.yaml figure-views compiled/article.md --repo source.git --ev
 `evidence.json`에는 기존 발췌 기록의 source_commit, ranges, evidence_sha가 필요하다. 설정과 경로는 프로젝트별로 바꾼다. 생성기가 직접 만든 경로형 그림은 배치용 모델 호출을 하지 않는다. 독립 소스 검토와 그림별 독자·기술·설계 검토는 유지한다. 이 단계가 통과해도 장 전체 검토와 사람 승인 상태는 별도로 확인한다.
 
 반려되면 원본 모델과 해당 소스를 대조해 인용과 전제, 실행 관계를 보완한다. 모델에 연결된 문장이나 SVG만 따로 고치지 않는다. 수정한 모델을 새 폴더에 컴파일하고 새 검토에 `--reuse-reviews reviewed`를 추가한다. 기존 반려도 일치하면 재현한다. 전체 소스 요청이 바뀌면 소스 검토를 다시 한다. 요청·설정·증빙이 같은 경우에만 `source-reuse.json`과 그림별 재사용 기록을 남긴다. 검증 기준과 모델을 바꾼 이유, 유지한 예외 및 검토하지 않은 경로를 작업 기록에 남긴다.
+
+## 소스에서 독자 안내와 실행 모델 만들기
+
+고객사에 필요한 첫 연동과 신입이 확인할 첫 코드를 같은 사례로 설명한다. 질문 하나마다 템플릿에 제목과 `<!-- behavior:submit -->` 같은 표시를 둔다. 도입부를 생성하려면 첫 절 앞에 `<!-- reader-overview -->`를 한 번 넣고 계획에 `overview`를 쓴다. 계획에는 검증할 상황을 쓰고 정답표와 이전 독자의 답변은 섞지 않는다.
+
+```json
+{
+  "overview": "이 제품을 적용하기 전에 반환값으로 판단할 수 있는 범위를 알려 주세요.",
+  "sections": [
+    {
+      "id": "submit",
+      "question": "요청 함수가 돌아오면 결과를 써도 될까?",
+      "scenario": "초기화가 끝난 객체에 한 요청을 제출한다. 실패한 경우의 차이도 확인한다.",
+      "files": ["path/to/implementation.cpp"],
+      "checks": ["호출자가 결과를 관찰할 수 있는 시점과 수명 책임을 설명한다."]
+    }
+  ]
+}
+```
+
+경로는 발췌 지문의 실제 파일로 바꾼다. 조건을 먼저 고정하고 기존의 유효한 예외를 뺀 채 새 과제로 바꾸지 않는다. 전제나 투입 시나리오가 다른 실행은 분리한다. 소스에 나타나지 않는 설계 의도는 추정해 채우지 않는다.
+
+```sh
+sdd --config writer.yaml behavior-model template.md --draft-plan plan.json --repo source.git --evidence evidence.json --out compiled
+sdd --config writer.yaml figure-views compiled/article.md --evidence compiled/input.json --repo source.git --reader reader.yaml --technical technical.yaml --final final.yaml --out views
+sdd --config writer.yaml behavior-review --views views --repo source.git --tasks tasks.json --reader reader.yaml --technical technical.yaml --final final.yaml --out chapter
+```
+
+- 첫 명령은 명시한 소스 창을 읽어 집필 CLI로 사건, 상태 전이, 본문, 코드 탐색 순서를 만든다. `--model`과 `--draft-plan`은 하나만 쓴다. 선언 줄 인용과 심볼, 사건 참조를 대조한다. 인용과 이름만으로 호출 관계와 의도가 증명되지는 않으므로 기술 검토에서 실제 관계까지 확인한다.
+- 고객사가 코드를 열지 않아도 첫 입력과 예상 결과를 알 수 있게 한다. 신입은 ‘코드 따라가기’에서 실제 파일과 선언 발췌로 이동한다. 소스 접근이 제한된 독자에게는 공개가 허용된 발췌만 사용한다. 두 사건과 두 함수 이상으로 설명할 수 있는 실행을 대상으로 한다. 근거가 부족하면 세부 동작을 지어내지 않는다.
+- 잘못된 상태 전이 등은 한 차례만 보완하고 다시 검사한다. 실패하면 해당 절의 기록을 확인한다. `--reuse-drafts compiled`로 검증한 이전 집필 호출을 재사용할 수 있다. 그림 검토 기록은 별도로 `--reuse-reviews views`를 사용한다. 각 실행은 새 출력 위치를 쓴다.
+- 기존 사건의 설명만 부족할 때 해당 계획 항목의 `clarify`에 해결할 질문을 넣는다. 같은 사건 ID, 경로와 인용을 확인한 문장을 본문과 해당 그림 행에 함께 넣는다. 기존 동작이 틀렸거나 근거가 부족하다면 보충 문장으로 덮지 않는다. 원인을 수정하고 다시 검토한다.
+- `tasks.json`은 고객사와 신입에게 각각 줄 서로 다른 질문의 JSON 문자열 배열이다. 해답과 채점 근거는 숨긴다. 같은 커밋에 기존 그림 판본이 있으면 마지막 명령에 `--prior 이전그림폴더`를 붙여 이전 설명과 예외를 대조한다. 최종 판정에는 실제 그림의 요약·행·연결·주석이 포함된다. 장 판정은 사람이 실제 사이트를 읽고 확인한 결과와 구분한다.
+- 사이트를 빌드하고 두 역할별로 사용 가능한 첫 진입점, 실제로 읽은 절, 되돌아간 지점, 예상이 바뀐 이유와 다음 질문을 기록한다. 링크가 클릭되는지와 링크가 답을 주는지를 따로 시험한다. 제목이나 도입을 바꿨다면 공통 전제의 영향 범위도 다시 확인한다.
