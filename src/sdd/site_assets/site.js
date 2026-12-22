@@ -230,7 +230,8 @@
   const searchInput = document.querySelector('#search-input');
   const results = document.querySelector('#search-results');
   const count = document.querySelector('#search-count');
-  let index = null;
+  let index = location.protocol === 'file:' && !config.searchIndex && Array.isArray(config.offlineSearch)
+    ? config.offlineSearch : null;
   let searchTrigger = null;
   function search() {
     if (!index) return;

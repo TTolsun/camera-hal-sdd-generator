@@ -1,0 +1,54 @@
+import json
+from types import SimpleNamespace
+
+import pytest
+
+from sdd.behavior_edition import pages, write_pages
+from sdd.design_study.review_checkpoint import check_copies
+from sdd.index_navigation import guide_symbols
+from sdd.state_io import save
+
+
+def test_search_links_only_navigable_guide_entries():
+    link = '<a href="#code-stage-1"><code>handle()</code></a>'
+    target = '<p id="code-stage-1"><code>int handle()</code></p>'
+    assert list(guide_symbols(link*2 + target, "a.html", "API")) == [
+        dict(kind="symbol", title="handle()", page="API", url="a.html#code-stage-1")]
+    assert not list(guide_symbols(link, "a.html", "API"))
+    assert not list(guide_symbols(link + target*2, "a.html", "API"))
+
+
+@pytest.mark.parametrize("name", ["response.json", "001_study.response.md"])
+def test_study_copy_integrity(tmp_path, name):
+    data = dict(passed=False)
+    record = SimpleNamespace(raw=json.dumps(data))
+    save(tmp_path/"response.json", data)
+    (tmp_path/"001_study.response.md").write_text(record.raw + "\n", "utf8")
+    check_copies(record, tmp_path)
+    (tmp_path/name).write_text('{"passed":true}\n', "utf8")
+    with pytest.raises(ValueError, match="response copy"):
+        check_copies(record, tmp_path)
+    (tmp_path/name).unlink()
+    with pytest.raises(ValueError, match="response copy"):
+        check_copies(record, tmp_path)
+
+
+def test_role_projection_and_titles(tmp_path):
+    row = dict(id="notify", question="알림 시점", guide=dict(start="연동", next="조건 변경", story=[dict(text="수명 제약")]),
+               scope="유효 범위", flow="동작", exceptions="예외")
+    model = dict(edition=dict(vendor="기기 연동", introduction="고객사", headings={"notify":"알림 등록"}), sections=[row])
+    article = "# 알림 처리 구조\n\n## 알림 전달\n\n코드 경로"
+    output = pages(article, model)
+    write_pages(tmp_path, output)
+    sections = json.loads((tmp_path/"sections.yaml").read_bytes())["sections"]
+    assert all(section["offline_search"] for section in sections)
+    assert [r[0] for r in output] == ["For Vendor", "For Developer"]
+    assert (tmp_path/"pages/developer.md").read_text("utf8") == article
+    assert "수명 제약" in output[0][2]
+    assert "유효 범위" in output[0][2] and "코드 경로" not in output[0][2]
+    for bad in ("# 알림이 올까?", article + "\n## 어떻게 처리할까?"):
+        with pytest.raises(ValueError):
+            pages(bad, model)
+    row["question"] = "누가 알리나요?"
+    with pytest.raises(ValueError):
+        pages(article, model)

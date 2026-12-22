@@ -82,3 +82,9 @@
 | **`<sdd_dir>/approvals.json`** | 사람 승인 장부. 원고와 함께 버전 관리합니다. |
 
 다음 단계: 처음 적용한다면 [준비물](../inhouse/01-prepare.md)부터 읽습니다.
+
+## 독자별 동작 문서
+
+`behavior-model --draft-plan`의 선택 항목 `edition`은 `overview`와 함께 사용합니다. 예를 들어 `{"vendor":"요청 연동","headings":{"submit":"제출 결과"}}`에서 headings의 키는 절 ID입니다. 개발자용 템플릿과 그림 제목(question)은 명사구로 작성합니다. `behavior-review`가 통과하면 출력 폴더에 두 독자 그룹의 `sections.yaml`과 `pages/*.md`가 생깁니다.
+
+계획에서 `scope_by_files`를 true로 명시하면 집필 요청은 선택한 소스 창 전체와 설정을 기준으로 일치 여부를 판단합니다. 의존 파일을 모두 지정할 수 없으면 기본 커밋 단위로 운용합니다. 다른 커밋의 검토 자료는 `figure-views --changed-source --reuse-reviews 이전폴더`로만 지정합니다. 새 커밋의 소스 검토는 필수이며 모델이 바뀐 절은 다시 검토합니다. 동일한 절도 SVG와 실제 요청, CLI 증빙과 응답 사본이 일치해야 재사용합니다.

@@ -1,0 +1,58 @@
+"""Build a customer guide and the original engineering chapter from one model."""
+import re
+
+from .design_study.concept_titles import concept
+
+
+def pages(article, model):
+    from .design_study.reader_groups import LABELS
+    edition = model["edition"]
+    title = edition["vendor"]
+    headings = edition["headings"]
+    sections = model["sections"]
+    if set(headings) != {s["id"] for s in sections} or not article.startswith("# "):
+        raise ValueError("Expected a vendor heading for every scenario and a chapter title")
+    titles = set()
+    concept(title, titles)
+    developer = article.splitlines()[0][2:]
+    concept(developer, titles)
+    seen = set()
+    for heading in re.findall(r"^#{2,6} (.+)$", article, re.M):
+        concept(heading, seen)
+    figure_titles = set()
+    intro = edition["introduction"]
+    if not isinstance(intro, str) or not intro.strip() or len(intro.splitlines()) != 1:
+        raise ValueError("Expected a vendor introduction")
+    lines = ["# " + title, intro]
+    seen = set()
+    for section in sections:
+        heading = headings[section["id"]]
+        concept(heading, seen)
+        concept(section["question"], figure_titles)
+        guide = section["guide"]
+        lines.extend(["## " + heading, guide["start"], section["scope"],
+                      section["flow"]])
+        # The closing design consequence may carry a caller obligation
+        # (e.g. how long a borrowed input must remain valid).
+        if not guide["story"]:
+            raise ValueError("Missing design explanation")
+        consequence = guide["story"][-1]["text"]
+        if consequence not in (guide["start"], section["flow"], section["exceptions"], guide["next"]):
+            lines.append(consequence)
+        if "clarification" in guide:
+            lines.append(guide["clarification"]["text"])
+        lines.extend([section["exceptions"], guide["next"]])
+    labels = LABELS["ko"]
+    lines.append(f"[{developer}](developer.md)")
+    return [(labels["vendor"], "vendor.md", "\n\n".join(lines) + "\n"),
+            (labels["developer"], "developer.md", article)]
+
+
+def write_pages(root, projected):
+    from .state_io import replace_text, save
+    sections = []
+    for group, path, body in projected:
+        replace_text(root/"pages"/path, body)
+        sections.append(dict(id=path[:-3], group=group, kind="manual", offline_search=True,
+                             title=body.splitlines()[0][2:], output=path))
+    save(root/"sections.yaml", dict(sections=sections))

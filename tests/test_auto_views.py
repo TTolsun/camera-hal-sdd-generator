@@ -154,6 +154,12 @@ def test_repeated_rejection_cannot_be_rejudged(tmp_path):
     assert not (tmp_path/"views.json").exists()
 
 
+def _study_copies(path, record):
+    save(path/"response.json", json.loads(record.raw))
+    (path/"001_study.response.md").write_text(record.raw + "\n", "utf8")
+    return [record]
+
+
 def test_mixed_round_receipts_must_match_unchanged_and_changed_views(tmp_path, monkeypatch):
     log, receipts = [], {}
     def reject(role, folder, result):
@@ -168,7 +174,7 @@ def test_mixed_round_receipts_must_match_unchanged_and_changed_views(tmp_path, m
         return ask
     article = ARTICLE+"\n\n"+ARTICLE
     views = auto.generate(article, SOURCES, 2, tmp_path, 2, call, lambda svg: None)
-    monkeypatch.setattr(auto, "iter_records", lambda path: [receipts[path]])
+    monkeypatch.setattr(auto, "iter_records", lambda path: _study_copies(path, receipts[path]))
     manifest = dict(evidence_sha={k:text_digest(v) for k,v in SOURCES.items()})
     auto._check_reviews(tmp_path, article, views, manifest, 2)
     ledger = json.loads((tmp_path/"2/decisions.json").read_bytes())
@@ -190,9 +196,9 @@ def test_consumer_rejects_modified_artifacts(tmp_path, monkeypatch):
         data = next(d for _,name,d in log if name == path.name)
         if path.name == "source":
             verdict = json.loads((tmp_path/"source-review.json").read_bytes())["findings"]
-            return [SimpleNamespace(request={"user":json.dumps(data)}, raw=json.dumps(verdict))]
+            return _study_copies(path, SimpleNamespace(request={"user":json.dumps(data)}, raw=json.dumps(verdict)))
         verdict = {k:dict(defects=[], reason="검사함", replace_kind="") for k in data["views"]}
-        return [SimpleNamespace(request={"user":json.dumps(data)}, raw=json.dumps(verdict))]
+        return _study_copies(path, SimpleNamespace(request={"user":json.dumps(data)}, raw=json.dumps(verdict)))
     monkeypatch.setattr(auto, "iter_records", records)
     assert page_views(tmp_path, {"generated":"."}, ARTICLE, COMMIT, 2) == views
     for article, commit in [(ARTICLE+"!",COMMIT), (ARTICLE,"b"*40)]:

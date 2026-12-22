@@ -40,10 +40,19 @@ def run(args):
     args.out.mkdir(parents=True)
     save(args.out/"input.json", dict(manifest=manifest, prior=text_digest(prior), tasks=tasks,
                                      behavior=behavior, views_sha=json_digest(views)))
+    projected = None
+    if "edition" in manifest["behavior_model"]:
+        from .behavior_edition import pages
+        projected = pages(article, manifest["behavior_model"])
+        article = "\n\n".join(group + "\n\n" + body for group, _, body in projected)
+        save(args.out/"edition.json", dict(article=article))
     result = review(article, sources, tasks, args, args.out, prior_article=prior, behavior=behavior)
     passed = result["passed"] and final_review(args, args.out, article, tasks, views=views)["passed"]
     save(args.out/"status.json", dict(passed=passed, article_sha=text_digest(article),
                                       views_sha=json_digest(views)))
     if not passed:
         raise ValueError("Chapter review rejected; inspect evaluation.json and design.json")
+    if projected:
+        from .behavior_edition import write_pages
+        write_pages(args.out, projected)
     return 0

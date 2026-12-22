@@ -465,11 +465,14 @@ def generate(article, sources, limit, out, rounds, call, check, jobs=1, requirem
 
 
 def _receipt(folder):
+    original = folder
     while (folder/"retry").is_dir():
         folder = folder/"retry"
     records = list(iter_records(folder))
     if len(records) != 1:
         raise ValueError(f"Expected one completed CLI receipt in {folder}")
+    from .design_study.review_checkpoint import check_copies
+    check_copies(records[0], folder, original)
     return folder, records[0]
 
 
@@ -827,7 +830,10 @@ def run(args):
         recheck_quotes = True
         if args.resume_repairs and (args.repair_from/"repair-settings.json").exists():
             recheck_quotes = read_json(args.repair_from/"repair-settings.json").get("recheck_quotes", False)
+    changed_figures = set()
     prior_reviews = getattr(args, "reuse_reviews", None)
+    if getattr(args, "changed_source", False) and (not prior_reviews or args.verify_existing):
+        raise ValueError("--changed-source requires --reuse-reviews in a new output")
     if not args.verify_existing:
         scope = dict(version=6 if (downstream or {}).get("freeze_checks") else 5, repository=text_digest(str(args.repo.resolve())), commit=commit,
                      profiles={k: text_digest(p.read_text("utf8")) for k,p in profiles.items()})
@@ -836,10 +842,30 @@ def run(args):
             if args.resume_figures:
                 raise ValueError("Cannot combine review reuse with figure resume")
             prior_reviews = reject_symlinks(prior_reviews, recursive=True)
-            if out.resolve().is_relative_to(prior_reviews.resolve()) or read_json(prior_reviews/"review-scope.json") != scope:
+            old_scope = read_json(prior_reviews/"review-scope.json")
+            old_manifest = read_json(prior_reviews/"original-input.json")
+            changed = getattr(args, "changed_source", False)
+            if changed:
+                if not baseline or not old_manifest.get("behavior_model") or old_manifest["source_commit"] != old_scope["commit"]:
+                    raise ValueError("Expected a previous behavior revision")
+                if old_scope["commit"] == commit:
+                    raise ValueError("Use normal review reuse for the same revision")
+                old_scope = dict(old_scope, commit=commit)
+            if out.resolve().is_relative_to(prior_reviews.resolve()) or old_scope != scope:
                 raise ValueError("Different project, commit, profile or review policy")
-            behavior_model.check_revision(read_json(prior_reviews/"original-input.json").get("behavior_model"),
-                                          manifest.get("behavior_model"))
+            if changed:
+                def required(model):
+                    return [(s["id"], s["checks"]) for s in model["sections"]]
+                old = old_manifest["behavior_model"]
+                current = manifest["behavior_model"]
+                if required(old) != required(current):
+                    raise ValueError("Changed mandatory scenario checks")
+                load_result(prior_reviews, (prior_reviews/"article.md").read_text("utf8"),
+                            old_manifest["source_commit"], cfg.visuals.max_nodes)
+                changed_figures = {f"figure_{index}" for index, (a, b) in enumerate(
+                    zip(old["sections"], current["sections"], strict=True), 1) if a != b}
+            else:
+                behavior_model.check_revision(old_manifest.get("behavior_model"), manifest.get("behavior_model"))
     restored = 0
     def call(role, directory, name):
         if restored:
@@ -851,10 +877,11 @@ def run(args):
         ask = invoke(profiles[role], directory, name)
         if prior_reviews and baseline and directory == out and name == "source" and not args.review_from:
             def incremental_source(system, data, schema):
-                _reuse_source(prior_reviews, out, configs[role].agent, system, data, schema)
+                if not getattr(args, "changed_source", False):
+                    _reuse_source(prior_reviews, out, configs[role].agent, system, data, schema)
                 return ask(system, data, schema)
             return incremental_source
-        if not prior_reviews or name not in _REVIEWS:
+        if not prior_reviews or name not in _REVIEWS or directory.name in changed_figures:
             return ask
 
         def incremental(system, data, schema):
@@ -914,6 +941,8 @@ def configure(parser):
         parser.add_argument("--"+key, type=Path, required=True)
     parser.add_argument("--rounds", type=int, default=6)
     parser.add_argument("--source-repairs", type=int, default=2, help="Maximum source repair rounds (0 checks only)")
+    parser.add_argument("--changed-source", action="store_true",
+                        help="Recheck source and reuse only identical per-figure requests across revisions")
     parser.add_argument("--reuse-reviews", type=Path, help="Match independent SVG reviews and exact model source requests from a prior run")
     parser.add_argument("--review-from", type=Path, help="Recheck prior SVG objections against corrected source")
     parser.add_argument("--chapter-review", type=Path, help="Include matching chapter reader and technical receipts")

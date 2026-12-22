@@ -10,6 +10,15 @@ def _text(value: str) -> str:
     return html.unescape(re.sub(r'<[^>]*>', '', value)).strip()
 
 
+def guide_symbols(document, page, title):
+    """Index local code-tour links only when the rendered destination is unique."""
+    targets = re.findall(r'<p id="(code-[\w.-]+)">', document)
+    links = re.findall(r'<a href="#(code-[\w.-]+)"><code>([^<>]+)</code></a>', document)
+    for anchor, label in dict.fromkeys(links):
+        if targets.count(anchor) == 1:
+            yield dict(kind="symbol", title=html.unescape(label), page=title, url=f"{page}#{anchor}")
+
+
 def index_navigation(document: str, page: str, title: str) -> tuple[str, list[dict]]:
     """Only generated class/function tables become searchable symbol entries."""
     entries = []

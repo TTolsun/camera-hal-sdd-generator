@@ -20,6 +20,17 @@ def decoded_response(record):
     return json.loads(record.raw)
 
 
+def check_copies(record, folder, original=None):
+    """A study response has two human-readable copies alongside its CLI receipt."""
+    expected = json.dumps(decoded_response(record), ensure_ascii=False, indent=2) + "\n"
+    if original and original != folder and (original/"response.json").read_text("utf8") != expected:
+        raise ValueError("Changed retry response summary")
+    for name, content in (("response.json", expected), ("001_study.response.md", record.raw + "\n")):
+        path = folder / name
+        if not path.is_file() or path.read_text("utf8") != content.replace("\r\n", "\n"):
+            raise ValueError(f"Changed or missing response copy: {path}")
+
+
 def verified_call(record, review, reviewer, system, payload, schema):
     request = dict(system=system, user=json.dumps(payload, ensure_ascii=False), response_schema=schema)
     if not record or record.request != request:
