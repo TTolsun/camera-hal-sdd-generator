@@ -398,6 +398,13 @@ def generate(article, sources, limit, out, rounds, call, check, jobs=1, requirem
             return _review(role, call(role, folder, role), changed, active, article, sources)
 
         if isolated:
+            # A sibling may have failed geometry in earlier rounds. Bind each review
+            # to the current SVG even if the layout was produced in a previous round.
+            for key in changed:
+                dest = folder/key
+                dest.mkdir(exist_ok=True)
+                if not (dest/"diagram.svg").exists():
+                    replace_text(dest/"diagram.svg", render_view(graphs[key], changed[key]))
             tasks = [(k, role) for role in ("technical", "reader", "final") for k in changed]
             fresh = {role: {} for role in _REVIEWS}
 
@@ -482,7 +489,7 @@ def _restore_figure_calls(prior, out, article, manifest):
                         stages.extend(folder/key/role for role in _REVIEWS)
             elif any(row["reviewed"] == n for row in ledger.values()):
                 stages.extend(folder/role for role in _REVIEWS)
-    if isolated and partial.is_dir():
+    while isolated and partial.is_dir():
         # A worker can time out after its peers have finished. Their individual
         # receipts are checked by invoke before being used in the new run.
         for folder in partial.iterdir():
@@ -492,6 +499,9 @@ def _restore_figure_calls(prior, out, article, manifest):
                 stage = folder/name
                 if (stage/"time.json").is_file() and read_json(stage/"time.json")["returned"]:
                     stages.append(stage)
+        if (partial/"decisions.json").exists():
+            raise ValueError("Missing intermediate figure decisions")
+        partial = prior/str(int(partial.name)+1)
     for stage in stages:
         _receipt(stage)
         if not read_json(stage/"time.json")["returned"]:
