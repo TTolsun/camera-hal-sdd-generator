@@ -25,6 +25,25 @@ _RECHECK = """
 수정으로 생긴 모순이나 남은 오류는 반려하세요. 기존에 정확했던 내용을 취향으로 다시 쓰게 하지 마세요."""
 
 
+_BOUNDARIES = """병행하는 두 경로가 모두 필요한 합류는 도착 노드 자체에 두 조건을 명시하세요.
+호출자 대기 진입과 내부 정리 사이에 순서를 강제하지 마세요. 대기 진입은 호출자 쪽 노드 또는 진입 연결에,
+정리 후 종료는 내부 경로에, 두 조건이 갖춰져야 하는 조인 완료와 반환은 합류 노드에 표시하세요.
+각 입력 화살표만으로 반환이 가능하다고 읽히지 않게 하세요. 비정상 종료와 미기동 분기는 보존하세요.
+조회 결과는 상태 변경 시점부터 관찰 시점까지 새 등록 등 개입이 없다는 전제를 확인하세요.
+계약 위반과 검사 생략 시의 반례를 정상 동작과 구별하세요. SVG에는 임의의 단계 번호를 붙이지 마세요."""
+
+
+def review_context(system, payload, downstream):
+    if downstream is not None:
+        system += "\n" + _BOUNDARIES + """
+downstream은 이전 전체 원고와 그림 검토에서 나온 자료입니다. 해당 지적을 원문과 소스에 대조하세요.
+실제 원문에 남은 문제는 해당 그림의 blockers에 넣고, 배치만의 문제는 flow나 exceptions에 제약을 적으세요.
+수정 전 지적을 그대로 반복하지 마세요. 검토 대상 밖의 그림은 판정하지 마세요."""
+        if downstream:
+            payload["downstream"] = downstream
+    return system, payload
+
+
 def _array(item):
     return {"type": "array", "items": item}
 
@@ -114,7 +133,7 @@ def apply_edits(article, key, changes, original=None):
     return updated
 
 
-def prepare(original, sources, limit, out, repairs, ask, parse, legacy=()):
+def prepare(original, sources, limit, out, repairs, ask, parse, legacy=(), downstream=None, recheck_quotes=True):
     article = original
     graphs = parse(article, limit)
     originals = graphs
@@ -124,24 +143,33 @@ def prepare(original, sources, limit, out, repairs, ask, parse, legacy=()):
         folder = out if not attempt else out/"repairs"/str(attempt)
         folder.mkdir(parents=True, exist_ok=True)
         if attempt:
-            print("Correcting", *pending, flush=True)
+            edits = [key for key in pending if not recheck_quotes or findings[key]["blockers"]]
+            if edits:
+                print("Correcting", *edits, flush=True)
             before = article
-            for key in pending:
+            for key in edits:
                 base = None if f"{attempt}/{key}" in legacy else originals[key]
                 args = proposal(article, key, problems[key], sources, base)
+                if downstream is not None:
+                    args = (args[0] + "\n" + _BOUNDARIES, *args[1:])
                 changes = ask("writer", folder, key, *args)
                 article = apply_edits(article, key, changes, originals[key])
             graphs = parse(article, limit)
             pending = {k: graphs[k] for k in pending}
-            if text_digest(article) in history:
+            if edits and text_digest(article) in history:
                 raise ValueError("Repeated rejected source revision")
             replace_text(folder/"article.md", article)
             replace_text(folder/"changes.diff", "".join(difflib.unified_diff(
                 before.splitlines(True), article.splitlines(True), "previous", "corrected")))
         history[text_digest(article)] = attempt
         system, payload, schema = request(pending, article, sources)
+        system, payload = review_context(system, payload, downstream)
         if attempt:
             system += _RECHECK
+            if len(edits) != len(pending):
+                system += """
+인용만 불일치한 그림은 원고를 그대로 유지했습니다. 잘못된 인용을 원고 오류로 간주하지 마세요.
+원문과 소스를 다시 대조하고 evidence에는 공백과 빈 줄도 일치하는 짧은 연속 구절을 각각 인용하세요."""
             payload["previous"] = dict(article=before, blockers=problems)
         print("Checking source", attempt, *pending, flush=True)
         result = audit(payload, ask("technical", folder, "source", system, payload, schema))
@@ -154,6 +182,9 @@ def prepare(original, sources, limit, out, repairs, ask, parse, legacy=()):
         if not problems:
             requirements = {k: {n: v[n] for n in ("scope", "flow", "exceptions", "terminals")}
                             for k,v in findings.items()}
+            if downstream is not None:
+                for row in requirements.values():
+                    row["boundaries"] = _BOUNDARIES
             return article, requirements
         pending = {k: graphs[k] for k in problems}
     raise ValueError("Source review blocked before SVG: " + ", ".join(problems))
