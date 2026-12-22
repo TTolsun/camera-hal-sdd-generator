@@ -78,3 +78,16 @@ def test_reader_and_technical_receive_visible_notes_not_reader_evidence(monkeypa
     assert calls["technical"]["rendered_views"] == views
     rr.review("guide", {"file":"code"}, ["task"], args, tmp_path)
     assert all("rendered_views" not in payload for payload in calls.values())
+
+
+def test_edition_titles_keep_product_in_site_only():
+    from sdd.behavior_edition import chapter_titles
+    model = dict(edition=dict(vendor="Optics 연결과 확인"))
+    source = "# Optics SDD 처리 흐름\n\nOptics 본문"
+    template, result = chapter_titles(source, model, "Optics SDD")
+    assert template == "# 처리 흐름\n\nOptics 본문"
+    assert result["edition"]["vendor"] == "연결과 확인"
+    assert model["edition"]["vendor"] == "Optics 연결과 확인"
+    assert chapter_titles("# OpticsPlus 내부", model, "Other SDD") == ("# OpticsPlus 내부", model)
+    with pytest.raises(ValueError, match="topic"):
+        chapter_titles("# Optics", model, "Optics SDD")

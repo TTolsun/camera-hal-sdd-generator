@@ -4,6 +4,29 @@ import re
 from .design_study.concept_titles import concept
 
 
+def chapter_titles(template, model, site_title):
+    """Remove a repeated SDD name at word boundaries before review and hashing."""
+    if "edition" not in model or not template.startswith("# "):
+        return template, model
+    site = site_title.strip()
+    product = re.sub(r"(?i)\s+SDD$", "", site)
+
+    def topic(title):
+        for prefix in dict.fromkeys((site, product)):
+            if not prefix:
+                continue
+            if title == prefix:
+                raise ValueError("A chapter title needs a topic after the site name")
+            if title.startswith(prefix + " "):
+                return title[len(prefix):].lstrip()
+        return title
+
+    first, newline, body = template.partition("\n")
+    edition = model["edition"]
+    return ("# " + topic(first[2:]) + newline + body,
+            dict(model, edition=dict(edition, vendor=topic(edition["vendor"]))))
+
+
 def pages(article, model):
     from .design_study.reader_groups import LABELS
     edition = model["edition"]

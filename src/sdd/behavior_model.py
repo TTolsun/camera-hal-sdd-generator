@@ -291,7 +291,8 @@ def run(args):
     previous = getattr(args, "reuse_drafts", None)
     if previous and not plan:
         raise ValueError("--reuse-drafts requires --draft-plan")
-    limit = load(Path(args.config).resolve()).visuals.max_nodes
+    config = load(Path(args.config).resolve())
+    limit = config.visuals.max_nodes
     if args.out.exists():
         raise ValueError("Use a new behavior output directory")
     try:
@@ -307,10 +308,18 @@ def run(args):
         compact = feedback or getattr(args, "compact", False) or (plan and "edition" in model)
         if compact:
             from .compact_views import compose
-            compile_article(template, model, sources, limit)
+            base = model
+            if feedback:
+                # Revalidate the graph even when old labels fail newer wording rules.
+                base = dict(model, sections=[{k: v for k, v in section.items() if k != "visual"}
+                                             for section in model["sections"]])
+            compile_article(template, base, sources, limit)
             compose(model, sources, args.config, args.out/"compact", previous, feedback)
+        if "edition" in model:
+            from .behavior_edition import chapter_titles
+            template, model = chapter_titles(template, model, config.site.title)
         article, _ = compile_article(template, model, sources, limit)
-        if plan or compact:
+        if plan or compact or "edition" in model:
             save(args.out/"model.json", model)
     except (TypeError, KeyError, AttributeError) as error:
         raise ValueError(f"Malformed behavior model: {error}") from error
