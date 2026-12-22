@@ -31,14 +31,24 @@ def draw(d, view, wrap, colors):
         d.text(x, y, edge["condition"], w, 14, muted, 500, True)
         d.add("</g>")
 
+    def effects(r, w, size, x=None, y=None, end=False, center=False):
+        total = 0
+        for i, value in enumerate([r["detail"], *r.get("changes", [])]):
+            font = size if not i else 14
+            if x is not None:
+                color = "white" if end else (green if i else ink)
+                d.text(x, y+total, value, w, font, color, 600 if i else 500, center)
+            total += height(value, w, font)
+        return total
+
     def node(r, x, y, w, actor=False):
         label = (r["actor"] + " · " if actor else "") + r["label"]
-        h = height(label, w-32, 17) + height(r["detail"], w-32, 15) + 16
+        h = height(label, w-32, 17) + effects(r, w-32, 15) + 16
         end = not r["routes"]
         d.bind(r)
         d.box(x, y, w, h, dark if end else soft, line, 12)
         dy = d.text(x+w/2, y+26, label, w-32, 17, "white" if end else dark, 700, True)
-        d.text(x+w/2, dy, r["detail"], w-32, 15, "white" if end else ink, 500, True)
+        effects(r, w-32, 15, x+w/2, dy, end, True)
         d.add("</g>")
         return y+h
 
@@ -101,14 +111,14 @@ def draw(d, view, wrap, colors):
                 time = d.kind == "timeline"
                 x = 82 if time else 24
                 label = r["actor"] + " · " + r["label"]
-                h = max(height(label, 345-(x-24), 17), height(r["detail"], 333, 16))+19
+                h = max(height(label, 345-(x-24), 17), effects(r, 333, 16))+19
                 if time:
                     d.line(f"M48 {y}v{h}")
                     d.add(f'<circle cx="48" cy="{y+h/2}" r="7" fill="{green}"/>')
                 d.bind(r)
                 d.box(x, y, 768-x, h, soft if r["routes"] else dark, line, 10 if time else 19)
                 d.text(x+15, y+27, label, 345-(x-24), 17, dark if r["routes"] else "white", 700)
-                d.text(409, y+27, r["detail"], 333, 16, ink if r["routes"] else "white")
+                effects(r, 333, 16, 409, y+27, not r["routes"])
                 d.add("</g>")
                 d.y += h
             if r["routes"]:

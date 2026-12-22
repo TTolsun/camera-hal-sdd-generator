@@ -35,6 +35,25 @@ def _short(maximum):
     return dict(type="string", minLength=1, maxLength=maximum, pattern=r"^\S(?:[^\r\n]*\S)?$")
 
 
+def _facts(spec):
+    return _record(**{f"condition_{i}": _record(
+        when=_short(30), effect=_short(38), path=dict(type="string", enum=spec["dependencies"]),
+        quote=dict(type="string", minLength=1))
+        for i in range(1, len(spec["visual_checks"])+1)})
+
+
+def evidence_notes(spec, facts, sources):
+    notes = []
+    for key in _facts(spec)["properties"]:
+        fact = facts[key]
+        quote = fact["quote"]
+        if (fact["path"] not in spec["dependencies"] or not quote.strip()
+                or quote not in sources[fact["path"]]):
+            raise ValueError(f"Unverified condition: {key}")
+        notes.append(fact["when"] + " → " + fact["effect"])
+    return notes
+
+
 def schema(spec):
     checks = spec.get("visual_checks")
     if checks is not None:
@@ -46,10 +65,17 @@ def schema(spec):
                     or not isinstance(item["require"], list) or not item["require"]
                     or not all(isinstance(t, str) and t.strip() for t in item["require"])):
                 raise ValueError("Expected a focus and required visible terms")
-    return _record(title=_short(25), summary=_short(58),
+    return _record(**({"facts": _facts(spec)} if "dependencies" in spec else {}),
+        title=_short(25), summary=_short(58),
         events=_record(**{e["id"]: _record(action=_short(21), result=_short(34)) for e in spec["events"]}),
         edges=_record(**{a+">"+b: _short(19) for a,b,_ in spec["edges"]}),
         notes=dict(type="array", items=_short(52), minItems=len(checks) if checks else 1, maxItems=len(checks) if checks else 5))
+
+
+def _split_condition(visual, i):
+    fact = visual.get("facts", {}).get(f"condition_{i+1}")
+    return fact and (fact["when"].endswith(("/", "·", "→", ","))
+                     or fact["effect"].startswith(("/", "·", "→", ",")))
 
 
 def validate(spec, visual):
@@ -62,6 +88,8 @@ def validate(spec, visual):
     if any(any(unicodedata.category(c) in {"Cf", "Cc"} for c in t) for t in labels):
         raise ValueError("Hidden control character or truncated caption")
     for i, item in enumerate(spec.get("visual_checks", [])):
+        if _split_condition(visual, i):
+            raise ValueError(f"notes[{i}] 조건 목록이 화살표에서 끊겼습니다. 조건은 모두 when에 넣고 결과만 effect에 쓰세요.")
         missing = _missing(item, visual["notes"][i])
         if missing:
             raise ValueError(f"notes[{i}] missing {missing} for {item['focus']}")
@@ -92,9 +120,9 @@ def _missing(item, note):
 
 def _repair_fields(spec, visual):
     paths = [tuple(e.absolute_path) for e in Draft202012Validator(schema(spec)).iter_errors(visual)
-             if e.validator == "maxLength"]
+             if e.validator in ("maxLength", "pattern") and e.absolute_path]
     for i, item in enumerate(spec.get("visual_checks", [])):
-        if i < len(visual["notes"]) and _missing(item, visual["notes"][i]):
+        if i < len(visual["notes"]) and (_missing(item, visual["notes"][i]) or _split_condition(visual, i)):
             paths.append(("notes", i))
     return {f"field_{i}": list(path) for i, path in enumerate(dict.fromkeys(paths))}
 
@@ -121,7 +149,49 @@ def _editable(spec, old, paths):
             not isinstance(path, list) or not all(type(p) in (str, int) for p in path)
             or tuple(path) not in allowed for path in paths)):
         raise ValueError("Invalid caption repair path")
+    if "dependencies" in spec:
+        paths = [part for path in paths for part in (
+            [["facts", f"condition_{path[1]+1}", name] for name in ("when", "effect", "path", "quote")]
+            if path[0] == "notes" else [path])]
     return {f"field_{i}": path for i, path in enumerate(paths)}
+
+
+def _select_fields(config, root, data, spec, visual):
+    """Let the reviewer target visible fields, never the graph or evidence scope."""
+    from .behavior_draft import _write
+    paths = [["title"], ["summary"]]
+    paths.extend(["notes", i] for i in range(len(visual["notes"])))
+    paths.extend(["events", e["id"], k] for e in spec["events"] for k in ("action", "result"))
+    paths.extend(["edges", key] for key in visual["edges"])
+    choices = {f"part_{i}": path for i, path in enumerate(paths)}
+    dest = root/"selection"
+    dest.mkdir()
+    answer = _write(Path(config), dest, dict(data, choices=choices),
+                    _record(parts=dict(type="array", minItems=1, items=dict(type="string", enum=list(choices)))),
+                    None, "검토 의견을 해결하는 데 필요한 최소한의 그림 칸을 선택합니다. notes는 facts의 순서와 같고 0부터 셉니다. 관계없는 칸은 고정합니다.",
+                    guidance_stage="그림")
+    save(dest/"targets.json", [choices[k] for k in answer["parts"]])
+    return _editable(spec, visual, [choices[k] for k in dict.fromkeys(answer["parts"])])
+
+
+def _route_visuals(config, directory, model, report):
+    from .behavior_draft import _write
+    messages = {f"figure_{i}":[] for i in range(1, len(model["sections"])+1)}
+    issues = [row for row in report["evaluations"].values() if not row["resolved"]]
+    if report["passed"] or not issues or any(row["outcome"] != "visual" for row in issues):
+        raise ValueError("Resolve non-figure defects before revising labels")
+    labels = {key:section["visual"] for key, section in zip(messages, model["sections"], strict=True)}
+    dest = directory/"routing"
+    dest.mkdir(parents=True)
+    contract = _record(**{str(i): dict(type="array", minItems=1,
+                       items=dict(type="string", enum=list(messages))) for i in range(len(issues))})
+    targets = _write(Path(config), dest, dict(issues=issues, figures=labels), contract, None,
+                     "각 결함을 순서대로 0부터 대응하세요. 직접 지적된 그림만 선택하세요.",
+                     guidance_stage="그림")
+    for i, issue in enumerate(issues):
+        for key in dict.fromkeys(targets[str(i)]):
+            messages[key].append(issue)
+    return messages
 
 
 def compose(model, sources, config, directory, previous=None, feedback=None, editable=None):
@@ -147,6 +217,11 @@ def compose(model, sources, config, directory, previous=None, feedback=None, edi
                 if len(matches) != 1:
                     raise ValueError("Cannot identify a unique rejected figure")
                 messages[f"figure_{matches[0]}"].append(defect)
+        elif (feedback/"evaluation.json").is_file():
+            original = read_json(feedback/"input.json")["manifest"]["behavior_model"]
+            if original != model:
+                raise ValueError("Mismatched rejected behavior model")
+            messages = _route_visuals(config, directory, model, read_json(feedback/"evaluation.json"))
         else:
             original = read_json(feedback.parent/"original-input.json")["behavior_model"]
             messages = read_json(feedback/"feedback-history.json")
@@ -169,7 +244,8 @@ def compose(model, sources, config, directory, previous=None, feedback=None, edi
             raise ValueError("Invalid figure identifier")
         folder = root = directory/key
         folder.mkdir(parents=True)
-        source = {event["path"]: sources[event["path"]] for event in spec["events"]}
+        structured = "dependencies" in spec
+        source = {path: sources[path] for path in spec.get("dependencies", [e["path"] for e in spec["events"]])}
         data = dict(kind=select(spec), section=spec, sources=source,
                     profile=text_digest(Path(config).read_text("utf8")))
         if defects:
@@ -177,9 +253,11 @@ def compose(model, sources, config, directory, previous=None, feedback=None, edi
                         "주석 자리가 부족하면 호출 동작의 결과 칸과 조건 칸으로 나누세요. 긴 영문 코드 이름이 있는 주석은 공백 포함 35자 안으로, 주석 하나에 한 사실만 담으세요. 같은 설명은 다른 상자와 나누세요. "
                         "새 질문에 없는 기존 예외도 삭제하지 마세요.")
         fields = _editable(spec, old, editable[key]) if editable is not None else {}
+        if structured and defects and not fields:
+            fields = _select_fields(config, root, data, spec, old)
         visual = old
         locked = list(fields.values())
-        for attempt in range(3):
+        for attempt in range(5 if structured else 3):
             dest = folder if not attempt else folder/"repair"
             dest.mkdir(exist_ok=True)
             prior = previous/dest.relative_to(directory.parent) if previous else None
@@ -196,8 +274,28 @@ def compose(model, sources, config, directory, previous=None, feedback=None, edi
             if fields:
                 save(dest/"fields.json", fields)
                 contract = _record(**{key: dict(type="string", minLength=1) for key in fields})
+                if structured:
+                    for key, path in fields.items():
+                        if path[0] == "facts" and path[-1] == "path":
+                            contract["properties"][key]["enum"] = spec["dependencies"]
                 data.update(fields=fields, output="fields에 지정한 항목만 반환하세요. 배열 위치는 0부터 셉니다.")
             instruction = _INSTRUCTION
+            if structured:
+                instruction += "\n생성기가 when과 effect 사이에 →를 넣습니다. 여러 조건은 when에 모두 넣고 결과는 effect에 씁니다. 예시: when=조건A/조건B/조건C 중 하나, effect=함수명 거부 false. 구분자 양옆의 공백을 줄이세요."
+            if structured and fields:
+                instruction += "\nfacts의 when은 21자, effect는 28자 이내로 분리합니다. 둘을 합쳐 필수어를 보존하세요. path와 quote는 입력의 실제 경로와 소스 원문 그대로입니다."
+            if structured and not fields:
+                contract["properties"].pop("notes")
+                contract["required"].remove("notes")
+                for fact in contract["properties"]["facts"]["properties"].values():
+                    for field in ("when", "effect"):
+                        fact["properties"][field].pop("maxLength")
+                instruction += """
+notes는 직접 작성하지 않습니다. visual_checks 순서대로 facts 한 항목씩 작성합니다. path와 quote는 근거 파일과 실제 한 줄 그대로입니다.
+when은 조건, effect는 결과로 나눕니다. 두 값을 합쳐 35자 안팎, 공백 포함 최대 49자입니다. when 30자, effect 38자 이내.
+기술 조건이 길면 조건과 효과로 나누고 불필요한 조사와 어미를 덜어내세요. 단어를 자르지 마세요.
+거부와 무관한 비보장·제한 없음은 거부 조건에 섞지 마세요. 여러 호출 중 하나에만 적용되는 조건은 해당 호출로 한정하세요.
+필수 단어는 둘 중 하나에 꼭 넣으세요. 상자에는 traces의 전후 상태가 자동으로 붙습니다. 결과에 이를 반복하지 말고 반환값 또는 효과만 쓰세요."""
             if fields:
                 guidance = "기술 검토가 지적한 주체와 조건을 명확히 복원하세요. " if defects else ""
                 instruction += f"""
@@ -207,13 +305,29 @@ def compose(model, sources, config, directory, previous=None, feedback=None, edi
             answer = _write(Path(config), dest, data, contract, prior, instruction, guidance_stage="그림")
             visual = _patch(visual, fields, answer) if fields else answer
             try:
+                if structured:
+                    visual["notes"] = evidence_notes(spec, visual["facts"], sources)
                 validate(spec, visual)
                 break
             except ValueError as error:
                 save(dest/"rejection.json", dict(reason=str(error)))
-                if attempt == 2:
+                if attempt == (4 if structured else 2):
                     raise
-                fields = _repair_fields(spec, visual)
+                if structured and "notes" not in visual:
+                    fields = {}
+                else:
+                    fields = _repair_fields(spec, visual)
+                if structured:
+                    paths = []
+                    for path in fields.values():
+                        if path[0] == "notes":
+                            paths.extend([["facts", f"condition_{path[1]+1}", field]
+                                          for field in ("when", "effect")])
+                        else:
+                            paths.append(path)
+                    fields = {f"field_{i}": list(p) for i, p in enumerate(dict.fromkeys(map(tuple, paths)))}
+                if not fields and structured and locked:
+                    fields = {f"field_{i}": path for i, path in enumerate(locked)}
                 if locked and (not fields or any(path not in locked for path in fields.values())):
                     raise ValueError("Fix requires another caption path") from error
                 data = dict(data, previous=visual, feedback=str(error),

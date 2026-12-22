@@ -137,6 +137,8 @@ def section_digest(article, key):
 
 
 def review_text(article, key, requirements):
+    if requirements[key].get("model", {}).get("dependencies"):
+        return section_text(article, key)
     if requirements[key].get("policy") != 5:
         return article
     first = _BLOCK.search(article)
@@ -279,6 +281,10 @@ def amend_prose(article, defects, sources, out, ask):
         article = article[:pos]+after+article[pos+len(quote):]
         end = pos
     return article
+
+
+class ModelRejection(ValueError):
+    """Source findings require a new behavior model and full review."""
 
 
 def prepare(original, sources, limit, out, repairs, ask, parse, legacy=(), downstream=None, recheck_quotes=True, jobs=1):
@@ -434,6 +440,6 @@ behavior의 checks와 rules는 본문·흐름도·SVG에 공통으로 적용됩�
                 save(out/"review-criteria.json", requirements)
             return article, requirements
         if locked and any("model" in frozen[k] for k in problems):
-            raise ValueError("Source review blocked; correct the behavior model: " + ", ".join(problems))
+            raise ModelRejection("Source review blocked; correct the behavior model: " + ", ".join(problems))
         pending = {k: graphs[k] for k in problems}
     raise ValueError("Source review blocked before SVG: " + ", ".join(problems))

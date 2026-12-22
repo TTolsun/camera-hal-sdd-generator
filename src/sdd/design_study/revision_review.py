@@ -25,7 +25,7 @@ def _invalid_response(error):
     return False
 
 
-def invoke(config, out, role):
+def invoke(config, out, role, *, verify_only=False):
     agent = load(config, require_explicit_cli=True).agent
     if agent.kind != "cli":
         raise ValueError("CLI 설정 필요")
@@ -48,9 +48,15 @@ def invoke(config, out, role):
                 record, = iter_records(folder)
                 result = verified_call(record, folder, agent, system, data, schema)
                 # Downstream steps read the role summary, never a failed attempt.
-                save(root / "response.json", result)
+                if verify_only:
+                    if read(root/"response.json") != result or read(folder/"response.json") != result:
+                        raise ValueError("Changed chapter review response")
+                else:
+                    save(root / "response.json", result)
                 return result
             folder = folder / "retry"
+        if verify_only:
+            raise ValueError("Missing chapter review receipt")
         folder.mkdir()
         ask = caller(agent, folder)
         info = dict(role=role, runner=agent.runner, model=agent.model,
@@ -79,6 +85,8 @@ def review(article, sources, tasks, args, out, *, grade=None, prior_article="", 
             return grade(system, data, schema)
         profile = args.technical if technical else args.reader
         role = "technical" if technical else f"reader-{tasks.index(data['task']) + 1}"
+        if getattr(args, "verify_chapter", None):
+            return invoke(profile, args.verify_chapter, role, verify_only=True)(system, data, schema)
         return invoke(profile, out, role)(system, data, schema)
 
     result = evaluate(article, sources, tasks, judge, prior_article=prior_article, behavior=behavior)

@@ -501,6 +501,8 @@ def main(argv: list[str] | None = None) -> int:
                    "(기본: 현재 디렉터리에서 위로 sdd.yaml 탐색). 로컬 덮어쓰기는 같은 이름의 .local.yaml")
     sub = p.add_subparsers(dest="cmd", required=True)
     from . import auto_views, behavior_model, explore, probe, usage
+    from . import behavior_build
+    behavior_build.configure(sub.add_parser("behavior-build", help="Build and verify a source-bound reader edition"))
     s = sub.add_parser("behavior-model", help="소스 근거와 동작 정의로 원문 및 그림 입력 생성")
     s.add_argument("template", type=Path)
     inputs = s.add_mutually_exclusive_group(required=True)

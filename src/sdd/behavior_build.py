@@ -1,0 +1,255 @@
+"""Reproducible reader edition build. Only the approved CLI supplies prose."""
+from argparse import Namespace
+from pathlib import Path
+import tempfile
+import time
+
+from . import auto_views, behavior_chapter, behavior_model
+from .config import load
+from .design_study.analysis import corpus
+from .source_git import resolve_commit
+from .state_io import save, read_json, json_digest, text_digest
+from .trial_workspace import reject_symlinks
+
+
+def configure(parser):
+    for name in ("repo", "template", "plan", "tasks", "reader", "technical", "final", "out"):
+        parser.add_argument("--"+name, type=Path, required=True)
+    parser.add_argument("--reuse", type=Path, help="Previously verified behavior-build directory")
+    parser.add_argument("--verify", type=Path, help="Check an existing edition without new calls")
+    parser.add_argument("--check-render", type=Path, help="Diagnose an exported round without approving it")
+    parser.add_argument("--jobs", type=int, default=4)
+    parser.add_argument("--skip-clang-uml", action="store_true")
+    parser.set_defaults(fn=run)
+
+
+def _views(args, draft, directory, prior=None, verify=False):
+    changed = prior and read_json(prior/"input.json")["source_commit"] != read_json(draft/"input.json")["source_commit"]
+    auto_views.run(Namespace(**{**vars(args), "out":directory}, article=draft/"article.md",
+        evidence=draft/"input.json", changed_source=bool(changed), reuse_reviews=prior,
+        verify_existing=verify, rounds=1, source_repairs=0, chapter_review=None,
+        repair_from=None, review_from=None, resume_repairs=False, resume_figures=False))
+
+
+def _publish(cfg, root, views, chapter, commit):
+    from .export_site import export_site
+    page = (chapter/"pages/developer.md").read_text("utf8")
+    accepted = auto_views.load_result(views, page, commit, cfg.visuals.max_nodes)
+    cfg.sdd_dir = chapter/"pages"
+    cfg.paths["sections_file"] = chapter/"sections.yaml"
+    cfg.set_figure_views({"developer.md": accepted})
+    export_site(cfg, root/"site")
+    _check_site(root/"site", views, chapter)
+    return read_json(root/"site/site-manifest.json")["build_id"]
+
+
+def _metrics(root, started):
+    times = list(root.rglob("time.json"))
+    reused = list(root.rglob("*reuse.json"))
+    save(root/"metrics.json", dict(seconds=round(time.monotonic()-started, 3),
+         new=len(times)-len(reused), reused=len(reused),
+         failed=sum(not read_json(t)["returned"] for t in times)))
+
+
+def _previous(root):
+    root = reject_symlinks(root, recursive=True)
+    status = read_json(root/"result.json")
+    index = status["round"]
+    if type(index) is not int or index not in range(1, 5):
+        raise ValueError("Invalid previous round")
+    from .site_build import verify_site
+    verify_site(root/"site")
+    accepted = root/f"round-{index}"
+    manifest = read_json(accepted/"views/input.json")
+    evidence = read_json(root/"evidence.json")
+    if (status["build_id"] != read_json(root/"site/site-manifest.json")["build_id"]
+            or status["source_commit"] != manifest["source_commit"]
+            or evidence != {k:manifest[k] for k in ("source_commit", "ranges", "evidence_sha")}):
+        raise ValueError("Previous edition does not match its evidence")
+    if not read_json(accepted/"review/status.json")["passed"]:
+        raise ValueError("Unapproved previous revision")
+    return accepted, status
+
+
+def _correct_source(plan, views, model):
+    blocked = read_json(views/"source-status.json")["blocked"]
+    review = read_json(views/"source/response.json")
+    tasks = {f"figure_{i}":task for i,task in enumerate(plan["sections"], 1)}
+    if not blocked or not set(blocked) <= tasks.keys():
+        raise ValueError("Unidentified source defect")
+    for key in blocked:
+        task = tasks[key]
+        findings = review[key]["findings"]
+        if not findings:
+            raise ValueError("Missing source counterexample")
+        section = next(s for s in model["sections"] if s["id"] == task["id"])
+        task["correction"] = dict(findings=findings, events=section["events"],
+                                  instruction="소스 반례에 맞게 사건과 간선 조건을 고치세요. 필수 조건과 예외는 유지하세요.")
+
+
+def _build(args):
+    from .figure_repair import ModelRejection
+    from . import extract
+    cfg = load(Path(args.config).resolve(), require_explicit_cli=True)
+    root = args.out
+    plan = read_json(args.plan)
+    if not plan.get("edition") or not plan.get("scope_by_files"):
+        raise ValueError("Expected an edition with explicit section file scopes")
+    files = sorted({name for item in plan["sections"] for name in item["files"]})
+    for item in plan["sections"]:
+        item["projection"] = True
+        if not item.get("visual_checks"):
+            raise ValueError("Specify visual_checks for every scenario")
+    save(root/"plan.json", plan)
+    commit = resolve_commit(args.repo, "HEAD")
+    sources = corpus(args.repo, commit, files, "source")
+    evidence = dict(source_commit=commit, ranges={k:[[0,len(v)]] for k,v in sources.items()},
+                    evidence_sha={k:text_digest(v) for k,v in sources.items()})
+    save(root/"evidence.json", evidence)
+    identity = json_digest([plan, str(args.repo.resolve()), args.template.read_text("utf8"),
+                            read_json(args.tasks), *[text_digest(Path(p).read_text("utf8")) for p in
+                            (args.config, args.reader, args.technical, args.final)]])
+    previous = None
+    if args.reuse or args.verify or args.check_render:
+        if args.check_render:
+            from .site_build import verify_site
+            previous = reject_symlinks(args.check_render, recursive=True)
+            directory = previous.parent
+            verify_site(directory/"site")
+            if (read_json(directory/"plan.json") != plan or read_json(directory/"evidence.json") != evidence
+                    or read_json(previous/"views/input.json")["source_commit"] != commit):
+                raise ValueError("Different rendering inputs")
+        else:
+            previous, status = _previous(args.reuse or args.verify)
+            if identity != status["identity"]:
+                raise ValueError("Different project, tasks, rules or profiles")
+        _views(args, previous/"draft", previous/"views", verify=True)
+        with tempfile.TemporaryDirectory() as temp:
+            replay = Path(temp)/"review"
+            behavior_chapter.run(Namespace(**{**vars(args), "out":replay}, prior=None,
+                                          views=previous/"views", verify_chapter=previous/"review"))
+            for file in replay.rglob("*"):
+                if file.is_file() and file.read_bytes() != (previous/"review"/file.relative_to(replay)).read_bytes():
+                    raise ValueError(f"Changed chapter result: {file.name}")
+        if args.check_render:
+            _check_site(directory/"site", previous/"views", previous/"review")
+            print("Render diagnostic passed")
+            return 0
+        if args.verify:
+            if evidence != read_json(args.verify/"evidence.json") or commit != status["source_commit"]:
+                raise ValueError("Changed source revision")
+            _check_site(args.verify/"site", previous/"views", previous/"review")
+            save(root/"verified.json", status)
+            print("Verified complete edition without new CLI calls")
+            return 0
+    cfg.facts_dir = root/"facts"
+    extract.run(cfg, skip_comments=False, skip_clang_uml=args.skip_clang_uml)
+    if read_json(cfg.facts_path)["meta"]["source_commit"] != commit:
+        raise ValueError("Mixed extraction and evidence commits")
+    prior = previous/"views" if previous else None
+    correction = feedback = None
+    draft_source = args.reuse/"round-1/draft" if previous else None
+    draft_plan = root/"plan.json"
+    approved = read_json(prior/"input.json") if previous else None
+    for index in range(1, 5):
+        work = root/f"round-{index}"
+        draft, views, review = work/"draft", work/"views", work/"review"
+        print("Building", commit, work.name, flush=True)
+        behavior_model.run(Namespace(config=args.config, repo=args.repo, template=args.template,
+            evidence=root/"evidence.json", out=draft, draft_plan=None if correction else draft_plan,
+            model=correction, visual_feedback=feedback,
+            approved=approved if not correction else None,
+            reuse_drafts=draft_source if not correction else None))
+        if not correction:
+            draft_source = draft
+        try:
+            _views(args, draft, views, prior)
+        except ModelRejection:
+            if index == 4:
+                raise
+            _correct_source(plan, views, read_json(draft/"model.json"))
+            draft_plan = work/"corrected-plan.json"
+            save(draft_plan, plan)
+            correction = feedback = None
+            prior = previous/"views" if previous else None
+            continue
+        except auto_views.FigureRejection:
+            if index == 4:
+                raise
+            correction, prior, feedback = draft/"model.json", views, views/"1"
+            continue
+        try:
+            behavior_chapter.run(Namespace(**{**vars(args), "out":review}, prior=None, views=views))
+        except behavior_chapter.ChapterRejection:
+            if index == 4:
+                raise
+            correction, prior, feedback = draft/"model.json", views, review
+            continue
+        if resolve_commit(args.repo, "HEAD") != commit:
+            raise ValueError("Source changed during build")
+        site = _publish(cfg, root, views, review, commit)
+        save(root/"result.json", dict(identity=identity, round=index, source_commit=commit, build_id=site))
+        print("Verified", root/"site", flush=True)
+        return 0
+
+
+def run(args):
+    if not args.config or args.out.exists() or args.jobs < 1:
+        raise ValueError("Use an explicit config, positive jobs and a new output")
+    args.out = args.out.resolve()
+    inputs = (args.reuse, args.verify, args.check_render)
+    if sum(bool(path) for path in inputs) > 1:
+        raise ValueError("Use only one previous input")
+    if any(path and args.out.is_relative_to(path.resolve()) for path in inputs):
+        raise ValueError("Use an independent output directory")
+    started = time.monotonic()
+    args.out.mkdir(parents=True)
+    try:
+        return _build(args)
+    finally:
+        _metrics(args.out, started)
+
+
+def _check_site(site, views, chapter):
+    from xml.etree import ElementTree
+    from playwright.sync_api import sync_playwright
+    from .design_study.reader_groups import LABELS
+
+    records = read_json(views/"views.json")
+    with sync_playwright() as engine:
+        browser = engine.chromium.launch()
+        for width in (390, 1366):
+            page = browser.new_page(viewport={"width":width, "height":900})
+            page.set_default_timeout(5000)
+            for role in ("vendor", "developer"):
+                page.goto((site/(role+".html")).resolve().as_uri())
+                expected = (chapter/"pages"/(role+".md")).read_text("utf8").splitlines()[0][2:]
+                groups = page.locator("details.nav-group > summary").all_text_contents()
+                if (page.locator("h1").first.inner_text().strip() != expected
+                        or groups.index(LABELS["ko"]["vendor"]) >= groups.index(LABELS["ko"]["developer"])):
+                    raise ValueError("Incorrect published reader titles or order")
+            nodes = page.locator("article pre.mermaid[data-ready=true] > svg[data-view]")
+            if nodes.count() != len(records):
+                raise ValueError("Missing inline SVG")
+            for i, view in enumerate(records):
+                element = nodes.nth(i)
+                root = ElementTree.parse(views/f"{i+1}.svg").getroot()
+                texts = [e.text or "" for e in root.iter() if e.tag.endswith("}text")]
+                if (element.get_attribute("data-view") != view["kind"]
+                        or element.locator("text").all_text_contents() != texts):
+                    raise ValueError("Published SVG differs from reviewed diagram")
+                handle = element.element_handle()
+                element.click()
+                dialog = page.locator("#diagram-dialog[open] #diagram-canvas > svg")
+                if not dialog.evaluate("(node,original)=>node===original", handle):
+                    raise ValueError("Incorrect expanded diagram")
+                page.locator("#zoom-in").click()
+                page.locator("#zoom-fit").click()
+                page.keyboard.press("Escape")
+                page.wait_for_function(
+                    "svg => svg.isConnected && svg.matches('article pre.mermaid[data-ready=true] > svg[data-view]')",
+                    arg=handle)
+                if not element.evaluate("(node,original)=>node===original", handle):
+                    raise ValueError("Diagram was not restored")
+            page.close()
+        browser.close()

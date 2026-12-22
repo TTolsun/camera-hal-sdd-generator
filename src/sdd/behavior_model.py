@@ -117,7 +117,7 @@ def project(spec, sources, limit):
     from .figure_preflight import topology
     from .behavior_review import validate
     _fields(spec, "id question scope flow exceptions checks events relations edges terminals",
-            "language forks joins traces guide visual visual_checks")
+            "language forks joins traces guide visual visual_checks dependencies")
     if not isinstance(spec["checks"], list) or not spec["checks"]:
         raise ValueError("Missing independent scenario checks")
     if not isinstance(spec["terminals"], dict) or not isinstance(spec.get("traces", {}), dict):
@@ -149,6 +149,14 @@ def project(spec, sources, limit):
                 raise ValueError(f"False order between {a} and {b}")
         else:
             raise ValueError("Unknown execution relation")
+    if "dependencies" in spec:
+        deps = spec["dependencies"]
+        if (not isinstance(deps, list) or not deps or len(deps) != len(set(deps))
+                or not set(deps) <= sources.keys() or not spec.get("traces")
+                or not spec.get("visual_checks")
+                or any(e["path"] not in deps for e in events.values())
+                or any(t["path"] not in deps for t in spec.get("guide", {}).get("tour", []))):
+            raise ValueError("Incomplete local dependencies or mandatory facts")
     _trace(spec, events, ancestors)
     forks = {key for key, count in Counter(a for a, _ in routes).items() if count > 1}
     joins = {key for key, count in Counter(b for _, b in routes).items() if count > 1}
@@ -198,6 +206,10 @@ def project(spec, sources, limit):
         from .compact_views import select, validate as validate_visual
         visual = spec["visual"]
         validate_visual(spec, visual)
+        if "dependencies" in spec:
+            from .compact_views import evidence_notes
+            if evidence_notes(spec, visual["facts"], sources) != visual["notes"]:
+                raise ValueError("Unbound mandatory condition")
         from .design_study.concept_titles import concept
         concept(visual["title"], set())
         def action(key):
@@ -214,8 +226,21 @@ def project(spec, sources, limit):
                          conditions={f"{ids[a]}>{ids[b]}": visual["edges"][f"{a}>{b}"] for a,b in routes},
                          captions={ids[k]: dict(actor=events[k]["actor"], label=action(k),
                                                 detail=visual["events"][k]["result"]) for k in order})
+        if "dependencies" in spec:
+            for key, event in events.items():
+                candidate["captions"][ids[key]]["changes"] = event["changes"]
     if "guide" in spec:
         paragraphs = guide_paragraphs(spec, sources)
+    if "dependencies" in spec and "visual" in spec:
+        from html import escape
+        details = []
+        for i in range(len(spec["visual_checks"])):
+            fact = spec["visual"]["facts"][f"condition_{i+1}"]
+            line = escape(spec["visual"]["notes"][i])
+            source = escape(fact["path"] + " · " + fact["quote"])
+            details.append(f"<li>{line}<br><code>{source}</code></li>")
+        paragraphs.append("<details><summary>조건별 결과와 소스 근거</summary><ul>" +
+                          "".join(details) + "</ul></details>")
     block = "\n\n".join([*paragraphs, row["flow"], row["exceptions"], "```mermaid\n"+graph+"\n```"])
     return block, row, candidate
 
@@ -273,6 +298,24 @@ def bind(article, manifest, sources, limit):
     return baseline
 
 
+def carry(model, approved, manifest):
+    if not approved:
+        return model
+    old = approved
+    sections = {s["id"]: s for s in old["behavior_model"]["sections"]}
+    pending = []
+    for current in model["sections"]:
+        original = sections.get(current["id"], {})
+        deps = current.get("dependencies")
+        if (deps and {k:v for k,v in original.items() if k != "visual"} == current
+                and all(old["evidence_sha"].get(k) == manifest["evidence_sha"][k] for k in deps)):
+            current["visual"] = original["visual"]
+            print("Verified previous projection", current["id"], flush=True)
+        else:
+            pending.append(current)
+    return dict(model, sections=pending)
+
+
 def run(args):
     from .config import load
     from .design_study.analysis import corpus
@@ -317,8 +360,10 @@ def run(args):
                 base = dict(model, sections=[{k: v for k, v in section.items() if k != "visual"}
                                              for section in model["sections"]])
             compile_article(template, base, sources, limit)
-            compose(model, sources, args.config, args.out/"compact", previous, feedback,
-                    read_json(fields) if fields else None)
+            pending = carry(model, getattr(args, "approved", None), manifest)
+            if pending["sections"]:
+                compose(pending, sources, args.config, args.out/"compact", previous, feedback,
+                        read_json(fields) if fields else None)
         if "edition" in model:
             from .behavior_edition import chapter_titles
             template, model = chapter_titles(template, model, config.site.title)

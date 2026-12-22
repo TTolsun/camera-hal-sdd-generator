@@ -10,6 +10,10 @@ from .state_io import json_digest, read_json, save, text_digest
 from .trial_workspace import reject_symlinks
 
 
+class ChapterRejection(ValueError):
+    """All required chapter checks must pass before publication."""
+
+
 def run(args):
     if not args.config or args.out.exists():
         raise ValueError("Use an explicit config and a new output directory")
@@ -47,11 +51,19 @@ def run(args):
         article = "\n\n".join(group + "\n\n" + body for group, _, body in projected)
         save(args.out/"edition.json", dict(article=article))
     result = review(article, sources, tasks, args, args.out, prior_article=prior, behavior=behavior, views=views)
-    passed = result["passed"] and final_review(args, args.out, article, tasks, views=views)["passed"]
+    replay = getattr(args, "verify_chapter", None)
+    if replay:
+        from .design_study.revision_review import invoke
+        verdict = final_review(args, args.out, article, tasks, views=views,
+                               replay=invoke(args.final, replay, "design", verify_only=True))
+        save(args.out/"design.json", verdict)
+        passed = result["passed"] and verdict["passed"]
+    else:
+        passed = result["passed"] and final_review(args, args.out, article, tasks, views=views)["passed"]
     save(args.out/"status.json", dict(passed=passed, article_sha=text_digest(article),
                                       views_sha=json_digest(views)))
     if not passed:
-        raise ValueError("Chapter review rejected; inspect evaluation.json and design.json")
+        raise ChapterRejection("Chapter review rejected; inspect evaluation.json and design.json")
     if projected:
         from .behavior_edition import write_pages
         write_pages(args.out, projected)

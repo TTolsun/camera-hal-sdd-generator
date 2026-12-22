@@ -339,6 +339,9 @@ class Config:
     def site(self) -> SiteConfig:
         return _settings(SiteConfig, self._option('site') or {})
 
+    def set_figure_views(self, views: dict) -> None:
+        self.raw["site"] = {**(self._option("site") or {}), "figure_views": views}
+
     @property
     def first_run_inputs(self) -> bool:
         value = self._option("first_run_inputs", False)
