@@ -48,7 +48,7 @@ site:
   enabled: true
   title: mini-hal 설계 문서 (예제)
   # 왼쪽 메뉴의 그룹 순서. sections.yaml 의 group 값과 맞춘다.
-  nav_groups: ["시작하기", "For Developer"]
+  nav_groups: ["시작하기", "For Vendor", "For Developer"]
 
 diagrams:
   enabled: true
