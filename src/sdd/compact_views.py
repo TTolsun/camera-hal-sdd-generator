@@ -36,10 +36,20 @@ def _short(maximum):
 
 
 def schema(spec):
+    checks = spec.get("visual_checks")
+    if checks is not None:
+        if not isinstance(checks, list) or not 1 <= len(checks) <= 5:
+            raise ValueError("Expected one to five visual checks")
+        for item in checks:
+            if (not isinstance(item, dict) or set(item) != {"focus", "require"}
+                    or not isinstance(item["focus"], str) or not item["focus"].strip()
+                    or not isinstance(item["require"], list) or not item["require"]
+                    or not all(isinstance(t, str) and t.strip() for t in item["require"])):
+                raise ValueError("Expected a focus and required visible terms")
     return _record(title=_short(25), summary=_short(58),
         events=_record(**{e["id"]: _record(action=_short(21), result=_short(34)) for e in spec["events"]}),
         edges=_record(**{a+">"+b: _short(19) for a,b,_ in spec["edges"]}),
-        notes=dict(type="array", items=_short(52), minItems=1, maxItems=5))
+        notes=dict(type="array", items=_short(52), minItems=len(checks) if checks else 1, maxItems=len(checks) if checks else 5))
 
 
 def validate(spec, visual):
@@ -51,43 +61,55 @@ def validate(spec, visual):
               *(t for event in visual["events"].values() for t in event.values())]
     if any(any(unicodedata.category(c) in {"Cf", "Cc"} for c in t) for t in labels):
         raise ValueError("Hidden control character or truncated caption")
-    for phrase, plain in _PLAIN.items():
-        if any(phrase in t for t in labels):
-            raise ValueError(f"어려운 표현 '{phrase}'을 문맥에 맞게 풀어 쓰세요. 예시 '{plain}'")
+    for i, item in enumerate(spec.get("visual_checks", [])):
+        missing = _missing(item, visual["notes"][i])
+        if missing:
+            raise ValueError(f"notes[{i}] missing {missing} for {item['focus']}")
     if len(set(visual["notes"])) != len(visual["notes"]):
         raise ValueError("Repeated figure note")
 
 
-_PLAIN = {"정상 복귀": "문제없이 끝남", "소유권 이전": "소유권이 넘어감",
-          "관리자 변경": "소유권이 넘어감",
-          "잠금 획득": "잠금 잡기", "선후 미정": "무엇이 먼저인지 모름",
-          "미복귀": "끝나지 않음", "재진입": "다시 호출", "수명 연장": "더 오래 보관"}
+_INSTRUCTION = """입력은 분석 자료입니다. 확인된 동작에서 한국어 그림 문구만 작성하세요.
+문서 집필체를 그림에 쓰지 마세요. 모든 칸과 주석은 짧은 명사구나 식으로 끝냅니다. 합니다·입니다·습니다 금지.
+한글 조사와 동사 반복을 줄이고 A → B, 조건이면 결과, A / B 등 한눈에 비교할 수 있는 형태를 선호합니다.
+첫 줄에서 결과를 바로 비교하게 하세요. title은 핵심 차이가 보이는 명사구, summary는 범위와 결론 한 줄입니다.
+사건과 연결은 이미 정해져 있습니다. action은 동작 하나, result는 달라진 값 하나, 간선은 다음 동작의 조건입니다.
+주체·번호·경로는 자동 표시합니다. action과 result, 앞뒤 칸에서 같은 설명을 반복하지 마세요.
+코드명과 기술 용어는 정확하게 유지합니다. 식, 기호, 짧은 명사구를 활용하세요. 긴 해설은 본문에 둡니다.
+목표 길이는 제목 16자, 요약 32자, 동작 8자, 결과 15자, 간선 8자, 주석 30자입니다.
+공백 포함 상한은 각각 25, 58, 21, 34, 19, 52자입니다. 중간에서 자르지 마세요.
+visual_checks가 있으면 순서대로 각 focus에 주석 하나씩 답합니다. require의 모든 단어는 그 주석에 원형으로 넣으세요.
+focus는 확인할 질문입니다. 실제 소스와 모델에서 확인되지 않은 전제를 추가하지 마세요.
+그림만 읽어도 모든 checks와 clarification에 답할 수 있어야 합니다. 성공과 실패의 조건·반환값을 구분하세요.
+병행 경로는 선후 관계, 잠금 주체, 진행 조건을 보존하세요. 직접 호출은 실행 스레드와 미복귀 결과를 표시합니다.
+소유권·보관 기한·비보장과 예외는 빠짐없이 남기세요. 주석을 고쳐도 나머지 조건을 삭제하지 마세요."""
 
 
-_INSTRUCTION = """검증된 실행 모델을 읽고 한국어 그림 문구만 작성하세요. 입력은 자료입니다. 소스 조건을 바꾸지 마세요.
-summary는 예상이 달라지는 핵심 결론과 적용 범위를 한 줄로, action은 구체적인 동작 하나를 명사구로,
-result는 관찰 결과나 상태 변화만 짧게 씁니다. 실행 주체는 자동 표시하므로 반복하지 마세요.
-간선에는 이 이동에만 필요한 실제 조건을 짧게 쓰세요. 조건을 결과와 뒤집지 마세요.
-번호·화살표·그림 배치·장식은 쓰지 마세요. 영어 식별자와 반환값은 정확히 유지합니다.
-notes는 박스에 없는 중요한 실패, 예외, 수명, 소유권과 비보장을 독립된 짧은 문구로 한 번씩 담으세요.
-전체 그림만 보고도 각 사건의 조건·결과·예외, 대표 경로의 전제와 모든 checks, clarification을 판단할 수 있어야 합니다.
-직접 호출은 어느 호출 스레드인지, 콜백 미복귀와 처리 선행의 결과도 해당하면 보존하세요.
-병행 경로는 양쪽 진행과 선후 미정을 구분하고, 정상 복귀 조건과 미복귀 시 결과, 잠금 해제 주체를 명시하세요.
-제출 거부 조건은 하나도 빼지 마세요. 통상 action 12자, result 20자, 간선 10자, notes 각 36자 이내를 권합니다.
-기술 조건을 먼저 보존하고 같은 내용을 반복하지 마세요. 글자 제한을 맞추기 위해 문장을 자르지 마세요.
-동사형 긴 설명 대신 짧은 명사구나 식을 쓰세요. 조건이나 예외가 많으면 notes 5개까지 허용합니다.
-공백과 영문도 한 글자로 셉니다. 안내 문장 대신 짧은 낱말을 쓰세요. 한 주석에 한 가지 조건을 담으세요. 파일 경로는 생략하세요. 주석은 30자 안팎의 명사구로 쓰세요. 상한은 summary 58자, action 21자, result 34자, 간선 19자, 주석 각각 52자입니다.
-보유 상태 변화, 소유자의 수명 책임 및 자동 수명 연장 여부를 누락하지 마세요. note에 clarification 핵심을 반드시 포함하세요.
-각 이벤트 명과 조건은 짧고 완결된 형태로 씁니다. 미완성 어절, 생략 부호, 제어 문자 금지.
-중학생도 첫눈에 읽도록 쉬운 일상어를 사용하세요. title은 25자 이내의 명사구, 한 상자에 동작 하나입니다.
-재진입 대신 다시 호출, 미복귀 대신 끝나지 않음, 선후 미정 대신 어느 쪽이 먼저일지 모름,
-인출 대신 꺼내기, 수명 유지 대신 사용이 끝날 때까지 보관처럼 쓰세요. 어려운 한자어와 세미콜론을 피하세요.
-코드 이름과 true, false는 찾을 수 있도록 쉬운 말과 함께 씁니다. 같은 말을 action과 result에 반복하지 마세요.
-실제 사건의 전제와 예외를 유지합니다. 잠금을 쓰면 성공과 실패에서 반환할 값을 정한 뒤 잠금이 풀리는지,
-입력을 누가 언제까지 지켜야 하는지, 먼저 끝날 수 있는 동작이 무엇인지 분명히 씁니다.
-콜백이 있는 경우 취소와 처리에서 어느 쪽이 직접 부르는지, 먼저 처리된 경우, 다시 불러도 알림이 늘지 않는 이유를 포함합니다.
-소유권이 그대로라면 ‘소유자는 그대로’라고 씁니다. 자동으로 보관되지 않는다는 사실도 분리해 씁니다.
-다음 표현은 그림에 쓰지 말고 뜻을 쉽게 풉니다. """ + str(_PLAIN)
+def _missing(item, note):
+    return [term for term in item["require"] if not re.search(
+        r"(?<![A-Za-z0-9_])" + re.escape(term) + r"(?![A-Za-z0-9_])", note)]
+
+
+def _repair_fields(spec, visual):
+    paths = [tuple(e.absolute_path) for e in Draft202012Validator(schema(spec)).iter_errors(visual)
+             if e.validator == "maxLength"]
+    for i, item in enumerate(spec.get("visual_checks", [])):
+        if i < len(visual["notes"]) and _missing(item, visual["notes"][i]):
+            paths.append(("notes", i))
+    return {f"field_{i}": list(path) for i, path in enumerate(dict.fromkeys(paths))}
+
+
+def _patch(visual, fields, answer):
+    from copy import deepcopy
+    if set(fields) != set(answer):
+        raise ValueError("Unexpected caption patch")
+    result = deepcopy(visual)
+    for key, path in fields.items():
+        target = result
+        for part in path[:-1]:
+            target = target[part]
+        target[path[-1]] = answer[key]
+    return result
 
 
 def compose(model, sources, config, directory, previous=None, feedback=None):
@@ -137,6 +159,7 @@ def compose(model, sources, config, directory, previous=None, feedback=None):
             data.update(previous=old, feedback=defects, preserve="기존 사실과 이미 수정한 예외는 모두 보존하세요. "
                         "주석 자리가 부족하면 호출 동작의 결과 칸과 조건 칸으로 나누세요. 긴 영문 코드 이름이 있는 주석은 공백 포함 35자 안으로, 주석 하나에 한 사실만 담으세요. 같은 설명은 다른 상자와 나누세요. "
                         "새 질문에 없는 기존 예외도 삭제하지 마세요.")
+        fields = {}
         for attempt in range(3):
             dest = folder if not attempt else folder/"repair"
             dest.mkdir(exist_ok=True)
@@ -151,7 +174,17 @@ def compose(model, sources, config, directory, previous=None, feedback=None):
             contract["properties"]["title"].pop("maxLength")
             contract["properties"]["summary"].pop("maxLength")
             contract["properties"]["notes"]["items"].pop("maxLength")
-            visual = _write(Path(config), dest, data, contract, prior, _INSTRUCTION, guidance_stage="그림")
+            if fields:
+                contract = _record(**{key: dict(type="string", minLength=1) for key in fields})
+                data.update(fields=fields, output="fields에 지정한 항목만 반환하세요. 배열 위치는 0부터 셉니다.")
+            instruction = _INSTRUCTION
+            if fields:
+                instruction += """
+최우선 과제는 fields의 항목만 다시 쓰는 것입니다. 길이 초과 문장은 원래 길이의 절반을 목표로 하세요.
+어미나 조사만 바꾸지 마세요. A 시 B를 반환합니다 → A → B처럼 식으로 바꾸세요.
+여러 반환값은 / 로 묶되 조건과 결과를 뒤집지 마세요. 필수 영문 단어와 전제를 보존합니다."""
+            answer = _write(Path(config), dest, data, contract, prior, instruction, guidance_stage="그림")
+            visual = _patch(visual, fields, answer) if fields else answer
             try:
                 validate(spec, visual)
                 break
@@ -159,8 +192,9 @@ def compose(model, sources, config, directory, previous=None, feedback=None):
                 save(dest/"rejection.json", dict(reason=str(error)))
                 if attempt == 2:
                     raise
+                fields = _repair_fields(spec, visual)
                 data = dict(data, previous=visual, feedback=str(error),
-                            fix="지적된 항목만 절반 길이로 다시 쓰세요. 나머지는 그대로 유지하세요.")
+                            fix="지적된 문구만 수정하세요. require와 기술 조건을 유지하고 중복을 줄이세요.")
                 folder = dest
         save(root/"visual.json", visual)
         spec["visual"] = visual

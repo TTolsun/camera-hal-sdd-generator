@@ -64,6 +64,8 @@ def section(task, answer):
     if answer["missing"].strip():
         raise ValueError("Insufficient evidence: " + answer["missing"])
     result = {k: task[k] for k in ("id", "question", "checks")}
+    if "visual_checks" in task:
+        result["visual_checks"] = task["visual_checks"]
     result.update({k: answer[k] for k in ("scope", "flow", "exceptions", "events")})
     # Preserve the original receipt. Indentation is not part of the quoted fragment.
     result["events"] = [dict(e, quote=e["quote"].strip(" \t")) for e in answer["events"]]

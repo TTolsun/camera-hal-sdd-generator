@@ -63,7 +63,7 @@ def test_automatic_view_preserves_graph(kind):
     lambda v:v["events"].pop("emit"),
     lambda v:v["edges"].clear(),
     lambda v:v.update(notes=[]),
-    lambda v:v.update(notes=["작업 완료 후 정상 복귀"]),
+    lambda v:v.update(notes=["중복", "중복"]),
     lambda v:v.update(title="어떻게 처리할까?"),
     lambda v:v.update(summary="이름" + chr(0x200c)),
     lambda v:v["events"]["emit"].update(action="x"*45),
@@ -108,3 +108,53 @@ def test_chapter_repair_targets_only_rejected_figure(tmp_path, monkeypatch):
     second["question"] = "변경"
     with pytest.raises(ValueError, match="Mismatched"):
         compact_views.compose(model, SOURCES, __file__, tmp_path/"wrong", feedback=tmp_path)
+
+
+def test_reviewed_terms_stay_in_their_own_notes():
+    spec = example("state")
+    spec["visual_checks"] = [dict(focus="실패", require=["false"]),
+                             dict(focus="소유자", require=["Frame"])]
+    spec["visual"]["notes"] = ["실패 시 false", "Frame 소유자는 그대로"]
+    projection(spec)
+    for bad in (["실패 시 false"], ["Frame", "false"], ["falsePositive", "Frame"]):
+        spec["visual"]["notes"] = bad
+        with pytest.raises(ValueError):
+            projection(spec)
+
+
+def test_bounded_repair_preserves_every_other_caption(tmp_path, monkeypatch):
+    from sdd import behavior_draft
+
+    spec = example("state")
+    spec["visual_checks"] = [dict(focus="실패", require=["false"])]
+    baseline = spec.pop("visual")
+    baseline["notes"] = ["실패 시 false"]
+    broken = deepcopy(baseline)
+    broken["events"]["emit"]["result"] = "X"*40
+    broken["notes"] = ["falsePositive"]
+    calls = []
+
+    def writer(config, dest, data, contract, prior, instruction, guidance_stage):
+        calls.append(contract)
+        if len(calls) == 1:
+            return broken
+        assert set(contract["properties"]) == set(data["fields"])
+        assert len(data["fields"]) == 2
+        return {k: ("성공" if path[0] == "events" else "실패 시 false")
+                for k, path in data["fields"].items()}
+
+    monkeypatch.setattr(behavior_draft, "_write", writer)
+    compact_views.compose(dict(sections=[spec]), SOURCES, __file__, tmp_path/"new")
+    assert len(calls) == 2
+    assert spec["visual"] == baseline
+    assert broken["notes"] == ["falsePositive"]
+    with pytest.raises(ValueError, match="Unexpected"):
+        compact_views._patch(baseline, {}, {"bad": "replace"})
+
+
+@pytest.mark.parametrize("bad", [[], {}, [{"focus": "실패", "require": []}]])
+def test_invalid_visual_checks_fail_closed(bad):
+    spec = example("state")
+    spec["visual_checks"] = bad
+    with pytest.raises(ValueError):
+        projection(spec)
