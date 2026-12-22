@@ -269,3 +269,71 @@ def test_timeline_join_requires_both_predecessors():
     with pytest.raises(ValueError, match="v2>v3"):
         auto._check_timeline(rows, ["v1>v3", "v2>v3"])
     auto._check_timeline(rows, ["v1>v3", "v2>v3", "v3>v2"])
+
+
+def test_scoped_review_keeps_checks_and_all_earlier_defects(tmp_path):
+    log = []
+    mock = factory(log)
+    criteria = {f"figure_{i}": dict(scope="caller", checks=["join", "notify"]) for i in (1, 2)}
+
+    def call(role, folder, name):
+        ask = mock(role, folder, name)
+        def answer(system, data, schema):
+            result = ask(system, data, schema)
+            if name == "layout":
+                result["note"] = f"시도 {folder.parent.name}"
+            if name in ("technical", "reader", "final"):
+                assert list(data["views"]) == [folder.name]
+            if name == "technical":
+                key = folder.name
+                assert data["plans"][key]["requirements"] == criteria[key]
+                n = int(folder.parent.name)
+                result[key]["coverage"] = dict(check_1="met", check_2="met")
+                if key == "figure_2" and n < 3:
+                    result[key]["coverage"][f"check_{n}"] = "missing"
+                    result[key]["defects"] = [f"fix {n}"]
+            return result
+        return answer
+
+    auto.generate(ARTICLE+"\n"+ARTICLE, SOURCES, 2, tmp_path, 3, call, lambda _: None,
+                  requirements=criteria, jobs=2)
+    layouts = [data for _, name, data in log if name == "layout"]
+    assert layouts[-1]["feedback"].splitlines() == ["fix 1", "fix 2"]
+    ledger = auto.read_json(tmp_path/"3/decisions.json")
+    assert [r["reviewed"] for r in ledger.values()] == [1, 3]
+    assert len([1 for _, name, _ in log if name == "technical"]) == 4
+
+
+def test_technical_review_cannot_pass_unmet_condition():
+    def ask(*args):
+        return {"figure_1": dict(defects=[], reason="good", replace_kind="", coverage={"check_1":"missing"})}
+    plans = {"figure_1": dict(requirements=dict(checks=["join"]))}
+    with pytest.raises(ValueError, match="unmet check"):
+        auto._review("technical", ask, {"figure_1": {}}, plans, ARTICLE, SOURCES)
+
+
+def test_review_evidence_can_only_grow_by_new_files():
+    previous = dict(source_commit=COMMIT, article_sha="abc", ranges={"old":[[0,1]]}, evidence_sha={"old":"1"})
+    manifest = dict(previous, ranges={"old":[[0,1]], "new":[[1,2]]}, evidence_sha={"old":"1", "new":"2"})
+    sources = {"old":"a", "new":"b"}
+    assert auto._prior_sources(previous, manifest, sources) == {"old":"a"}
+    for changes in (dict(source_commit="other"), dict(article_sha="new"),
+                    dict(ranges={"old":[[0,2]], "new":[[1,2]]}), dict(evidence_sha={"old":"x","new":"2"})):
+        with pytest.raises(ValueError, match="does not match"):
+            auto._prior_sources(previous, dict(manifest, **changes), sources)
+
+
+def test_identical_rejected_figure_is_not_rejudged_in_parallel(tmp_path):
+    calls = []
+    def call(role, folder, name):
+        base = factory(calls)(role, folder, name)
+        def ask(system, data, schema):
+            value = base(system, data, schema)
+            if role == "technical":
+                value["figure_1"].update(coverage={"check_1":"incorrect"}, defects=["wrong"])
+            return value
+        return ask
+    with pytest.raises(ValueError, match="Repeated rejected layout"):
+        auto.generate(ARTICLE, SOURCES, 2, tmp_path, 2, call, lambda _: None, jobs=3,
+                      requirements={"figure_1": dict(checks=["join"])})
+    assert len([1 for _, name, _ in calls if name == "technical"]) == 1

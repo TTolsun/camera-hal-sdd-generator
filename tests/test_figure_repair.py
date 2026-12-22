@@ -97,12 +97,16 @@ def test_only_added_routes_can_be_withdrawn():
         apply_edits(draft, "figure_1", dict(patch, withdraw=["v1>v2"]), GRAPH)
 
 
-def test_continue_restores_calls_but_not_verdicts(tmp_path, monkeypatch):
+@pytest.mark.parametrize("isolated", [False, True])
+def test_continue_restores_calls_but_not_verdicts(tmp_path, monkeypatch, isolated):
     from sdd.state_io import save
     prior, new = tmp_path/"prior", tmp_path/"new"
     save(prior/"input.json", {"article_sha": text_digest(SECTION)})
     (prior/"article.md").write_text(SECTION, "utf8")
-    for name in ["plan", "1/figure_1/layout", "1/technical", "1/reader", "1/final"]:
+    prefix = "1/figure_1" if isolated else "1"
+    if isolated:
+        save(prior/"review-criteria.json", {"figure_1":{"checks":["join"]}})
+    for name in ["plan", "1/figure_1/layout", f"{prefix}/technical", f"{prefix}/reader", f"{prefix}/final"]:
         save(prior/name/"time.json", {"returned":True})
     save(prior/"1/decisions.json", {"figure_1":{"reviewed":1}})
     save(prior/"1/final.json", {"untrusted": True})
@@ -112,6 +116,7 @@ def test_continue_restores_calls_but_not_verdicts(tmp_path, monkeypatch):
         _restore_figure_calls(prior, new, SECTION+"!", manifest)
     assert _restore_figure_calls(prior, new, SECTION, manifest) == 1
     assert (new/"1/figure_1/layout/time.json").exists()
+    assert (new/prefix/"technical/time.json").exists()
     assert not (new/"1/final.json").exists()
     assert not (new/"1/decisions.json").exists()
 
@@ -174,3 +179,37 @@ def test_missing_quote_only_rechecks_evidence(tmp_path, resolved):
         with pytest.raises(ValueError, match="blocked before SVG"):
             prepare(*args)
     assert (tmp_path/"repairs/1/changes.diff").read_text("utf8") == ""
+
+
+def test_frozen_checks_survive_source_resume(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    from sdd import auto_views as auto
+    from sdd.state_io import save
+    prior, new = tmp_path/"prior", tmp_path/"new"
+    prior.mkdir()
+    (prior/"source").mkdir()
+    manifest = {"article_sha": text_digest(SECTION)}
+    save(prior/"original-input.json", manifest)
+    feedback = {"review_policy": 1}
+    save(prior/"repair-settings.json", dict(downstream=feedback))
+    original = []
+    response = {"figure_1": dict(scope="caller", flow="join", exceptions="none",
+                                 terminals={"v2":"done"}, checks=["join"], blockers=[],
+                                 evidence=[dict(path="a", quote="b")])}
+
+    def ask(role, folder, name, system, data, schema):
+        original.append((system, data, schema))
+        return response
+
+    _, expected = prepare(SECTION, {"a":"b"}, 2, prior, 0, ask, diagrams, downstream=feedback)
+    assert read_json(prior/"review-criteria.json") == expected
+    assert "checks" in original[0][2]["properties"]["figure_1"]["required"]
+    monkeypatch.setattr(auto, "_receipt", lambda folder: (folder, SimpleNamespace()))
+    monkeypatch.setattr(auto, "revision_prompt", lambda name, system, payload: system)
+    monkeypatch.setattr(auto, "fit_example", lambda system, *args: system)
+
+    def verify(record, folder, agent, system, data, schema):
+        assert original == [(system, data, schema)]
+        return response
+    monkeypatch.setattr(auto, "verified_call", verify)
+    auto._seed_rejection(prior, new, manifest, SECTION, {"a":"b"}, 2, None, figures=True)
