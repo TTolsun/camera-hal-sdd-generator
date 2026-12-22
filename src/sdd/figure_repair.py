@@ -43,7 +43,18 @@ scope에 호출 주체·동시 호출 수·수명과 정상 종료 전제를 구
 
 
 def scoped(downstream):
-    return bool(downstream and downstream.get("review_policy") == 1)
+    return bool(downstream and downstream.get("review_policy") in (1, 2))
+
+
+_ROUTES = """화살표의 도착점이 실제 결과와 일치해야 합니다. 연결 설명만 읽고 판정하지 마세요.
+대기에서 돌아오지 못하는 경우나 완료되지 않는 경우를 성공·전달 완료 노드에 연결하지 마세요.
+자기 자신으로 돌아오는 화살표는 실제로 같은 동작을 재시도할 때만 씁니다. 자기 대기나 경합은 재시도가 아닙니다.
+기존 노드가 부족하면 시작 노드 설명 안에서 정상 진행과 멈추는 예외를 구분해 적으세요. 진행하는 조건만 화살표에 둡니다.
+신호를 보낸 측과 처리하는 측, 큐에 남은 경우와 폐기된 경우를 구분하세요. 조건 검사와 조건 성립을 혼동하지 마세요."""
+
+
+def _routes(downstream):
+    return (downstream or {}).get("review_policy") == 2
 
 
 def review_context(system, payload, schema, downstream):
@@ -55,7 +66,9 @@ downstream은 이전 전체 원고와 그림 검토에서 나온 자료입니다
         if scoped(downstream):
             system += "\n" + _SCOPE
         if downstream:
-            payload["downstream"] = downstream
+            payload["downstream"] = {k: v for k,v in downstream.items() if k not in ("layouts", "original_graphs")}
+        if _routes(downstream):
+            system += "\n" + _ROUTES
         if scoped(downstream):
             for item in schema["properties"].values():
                 item["properties"]["checks"] = dict(type="array", minItems=1, items=_LINE)
@@ -78,6 +91,16 @@ def _parts(article, number):
     if any(start <= b.start() < end and b != block for b in blocks):
         start, end = block.start(), block.end()
     return start, block, end
+
+
+def section_digest(article, key):
+    _, block, _ = _parts(article, int(key.split("_")[1])-1)
+    # Include headings and neighboring diagrams when a section has multiple figures.
+    heads = list(re.finditer(r"^#{1,6} ", article[:block.start()], re.M))
+    start = heads[-1].start() if heads else 0
+    following = re.search(r"^#{1,6} ", article[block.end():], re.M)
+    end = block.end()+following.start() if following else len(article)
+    return text_digest(article[start:end])
 
 
 def proposal(article, key, issues, sources, original=None):
@@ -156,6 +179,13 @@ def prepare(original, sources, limit, out, repairs, ask, parse, legacy=(), downs
     article = original
     graphs = parse(article, limit)
     originals = graphs
+    if _routes(downstream) and downstream.get("original_graphs"):
+        originals = downstream["original_graphs"]
+        if set(originals) != set(graphs) or any(
+                set(topology(originals[k])["nodes"]) != set(topology(g)["nodes"])
+                or not set(topology(originals[k])["edges"]) <= set(topology(g)["edges"])
+                for k, g in graphs.items()):
+            raise ValueError("Earlier source graph does not match current graph")
     pending = graphs
     findings, checked, history = {}, {}, {}
     for attempt in range(repairs+1):
@@ -176,6 +206,8 @@ def prepare(original, sources, limit, out, repairs, ask, parse, legacy=(), downs
                     args = (args[0] + """
 checks에 적힌 전제와 결과를 보존하세요. 정상 호출과 재진입·계약 위반을 구분하고, 소스에서 보장하지 않는 반환을 약속하지 마세요.
 신호를 방출한다고 쓰지 말고 누가 누구에게 무엇을 알리는지 쓰세요. 기존 긴 설명을 반복하지 마세요.""", *args[1:])
+                if _routes(downstream):
+                    args = (args[0] + "\n" + _ROUTES, *args[1:])
                 changes = ask("writer", folder, key, *args)
                 article = apply_edits(article, key, changes, originals[key])
             graphs = parse(article, limit)

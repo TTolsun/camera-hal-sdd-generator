@@ -20,7 +20,7 @@ from .trial_workspace import reject_symlinks
 from .process_views import _references, render_view, routed_rows
 from .state_io import json_digest, read_json, replace_text, save, text_digest
 from .figure_preflight import audit, preflight, request
-from .figure_repair import prepare, review_context
+from .figure_repair import prepare, review_context, section_digest
 
 _TEXT = {"type": "string", "pattern": r"\S"}
 _STRING = {"type": "string"}
@@ -313,7 +313,7 @@ class FigureRejection(ValueError):
         super().__init__(f"Unresolved figure checks after {rounds} rounds: {feedback}")
 
 
-def generate(article, sources, limit, out, rounds, call, check, jobs=1, requirements=None):
+def generate(article, sources, limit, out, rounds, call, check, jobs=1, requirements=None, drafts=None):
     """Only release a complete set after geometry, reader, source and design checks."""
     graphs = diagrams(article, limit)
     if requirements is None:
@@ -324,8 +324,24 @@ def generate(article, sources, limit, out, rounds, call, check, jobs=1, requirem
                           dict(article=article, order=list(graphs), requirements=requirements), plan_schema)
     for key, plan in plans.items():
         plan["requirements"] = requirements[key]
-    save(out/"plan.json", plans)
     views, previous, feedback = {}, {}, {}
+    for key, draft in (drafts or {}).items():
+        if key not in graphs or section_digest(article, key) != draft["section"]:
+            continue
+        view = draft["view"]
+        if view["sha256"] != text_digest(graphs[key]):
+            raise ValueError("Layout does not match the unchanged graph")
+        svg = render_view(graphs[key], view)
+        check(svg)
+        dest = out/"1"/key
+        dest.mkdir(parents=True, exist_ok=True)
+        replace_text(dest/"diagram.svg", svg)
+        save(dest/"view.json", view)
+        save(dest/"reuse.json", dict(section=draft["section"], svg=text_digest(svg)))
+        views[key] = previous[key] = view
+        plans[key] = dict(draft["plan"], requirements=requirements[key])
+        print("Retained layout for fresh review", key, flush=True)
+    save(out/"plan.json", plans)
     decisions = {}
     isolated = all("checks" in row for row in requirements.values())
     history = {k: [] for k in graphs}
@@ -512,6 +528,7 @@ def _verify_existing(out, article, sources, configs, limit, rounds, check):
             return verify
         try:
             requirements = None
+            settings = {}
             if (out/"original-input.json").exists():
                 settings = read_json(out/"repair-settings.json")
                 article, requirements = _prepare(article, sources, limit, root, settings["limit"], call,
@@ -519,7 +536,8 @@ def _verify_existing(out, article, sources, configs, limit, rounds, check):
                                                  settings.get("recheck_quotes", False))
                 if article != (out/"article.md").read_text("utf8"):
                     raise ValueError("Changed corrected article")
-            views = generate(article, sources, limit, root, rounds, call, check, requirements=requirements)
+            views = generate(article, sources, limit, root, rounds, call, check, requirements=requirements,
+                             drafts=(settings.get("downstream") or {}).get("layouts"))
         finally:
             for path in root.rglob("*.json"):
                 if read_json(path) != read_json(out/path.relative_to(root)):
@@ -543,6 +561,27 @@ def _prior_sources(previous, manifest, sources):
             evidence_sha={k: manifest["evidence_sha"][k] for k in keys}):
         raise ValueError("Review does not match corrected article and evidence")
     return {k: sources[k] for k in previous["ranges"]}
+
+
+def _accepted_layouts(prior, article, rounds):
+    """Only after verified replay. Retain layout data, never acceptance or raw SVG."""
+    last = prior/str(rounds)
+    if not (last/"decisions.json").exists():
+        return {}
+    layouts = {}
+    verdicts = [read_json(last/f"{role}.json") for role in _REVIEWS]
+    for key, row in read_json(last/"decisions.json").items():
+        if any(v[key]["defects"] for v in verdicts):
+            continue
+        folder = prior/str(row["reviewed"])
+        if (prior/"review-criteria.json").exists():
+            folder /= key
+        _, event = _receipt(folder/"technical")
+        data = json.loads(event.request["user"])
+        plan = data["plans"][key]
+        layouts[key] = dict(section=section_digest(article, key), view=data["views"][key],
+                            plan={n: plan[n] for n in ("kind", "question", "reason")})
+    return layouts
 
 
 def _downstream(prior, chapter, article, manifest, sources, configs, limit, check):
@@ -587,7 +626,9 @@ def _downstream(prior, chapter, article, manifest, sources, configs, limit, chec
             issues["chapter"] = result["feedback"]
     if not issues:
         raise ValueError("No rejected review to reconsider")
-    return dict(issues, review_policy=1, added_evidence=added)
+    old = (_prior_feedback(prior) or {}).get("original_graphs") or diagrams(original, limit)
+    return dict(issues, review_policy=2, added_evidence=added,
+                layouts=_accepted_layouts(prior, article, rounds), original_graphs=old)
 
 
 def run(args):
@@ -641,7 +682,7 @@ def run(args):
             print("Verifying prior source review against current inputs", flush=True)
             legacy = _seed_rejection(args.repair_from, out, manifest, article, sources, cfg.visuals.max_nodes,
                                      configs["technical"].agent, args.resume_repairs, args.resume_figures)
-        downstream = _prior_feedback(args.repair_from) if args.repair_from else {"review_policy": 1}
+        downstream = _prior_feedback(args.repair_from) if args.repair_from else {"review_policy": 2}
         recheck_quotes = True
         if args.resume_repairs and (args.repair_from/"repair-settings.json").exists():
             recheck_quotes = read_json(args.repair_from/"repair-settings.json").get("recheck_quotes", False)
@@ -679,7 +720,7 @@ def run(args):
         if args.resume_figures:
             restored = _restore_figure_calls(args.repair_from, out, article, updated)
         views = generate(article, sources, cfg.visuals.max_nodes, out, args.rounds, call, check,
-                         jobs=args.jobs, requirements=requirements)
+                         jobs=args.jobs, requirements=requirements, drafts=(downstream or {}).get("layouts"))
     _render(article, args.article.name, set(), None, "", commit, figure_views=views)
     for i,(graph,view) in enumerate(zip(diagrams(article, cfg.visuals.max_nodes).values(), views, strict=True),1):
         replace_text(out/f"{i}.svg", render_view(graph, view))
