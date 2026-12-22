@@ -117,7 +117,7 @@ def project(spec, sources, limit):
     from .figure_preflight import topology
     from .behavior_review import validate
     _fields(spec, "id question scope flow exceptions checks events relations edges terminals",
-            "language forks joins traces guide visual")
+            "language forks joins traces guide visual visual_checks")
     if not isinstance(spec["checks"], list) or not spec["checks"]:
         raise ValueError("Missing independent scenario checks")
     if not isinstance(spec["terminals"], dict) or not isinstance(spec.get("traces", {}), dict):
@@ -303,6 +303,9 @@ def run(args):
         else:
             model = read_json(args.model)
         feedback = getattr(args, "visual_feedback", None)
+        fields = getattr(args, "visual_fields", None)
+        if fields and not feedback:
+            raise ValueError("--visual-fields requires --visual-feedback")
         if feedback and plan:
             raise ValueError("Use --model with the rejected visual input")
         compact = feedback or getattr(args, "compact", False) or (plan and "edition" in model)
@@ -314,7 +317,8 @@ def run(args):
                 base = dict(model, sections=[{k: v for k, v in section.items() if k != "visual"}
                                              for section in model["sections"]])
             compile_article(template, base, sources, limit)
-            compose(model, sources, args.config, args.out/"compact", previous, feedback)
+            compose(model, sources, args.config, args.out/"compact", previous, feedback,
+                    read_json(fields) if fields else None)
         if "edition" in model:
             from .behavior_edition import chapter_titles
             template, model = chapter_titles(template, model, config.site.title)

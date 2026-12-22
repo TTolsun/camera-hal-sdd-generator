@@ -505,6 +505,7 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("template", type=Path)
     inputs = s.add_mutually_exclusive_group(required=True)
     inputs.add_argument("--model", type=Path)
+    s.add_argument("--visual-fields", type=Path, help="JSON map of rejected section IDs to editable caption paths")
     s.add_argument("--visual-feedback", type=Path, help="Revise compact labels using a rejected figure-views round directory")
     s.add_argument("--compact", action="store_true", help="Generate concise event and transition labels using the selected CLI")
     s.add_argument("--reuse-drafts", type=Path, help="입력과 CLI 영수증이 같은 절의 초안 재사용")
