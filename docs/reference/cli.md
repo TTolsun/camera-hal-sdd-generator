@@ -2,6 +2,16 @@
 
 **모든 명령은 생성기 저장소 루트에서 `uv run sdd --config <설정>/sdd.yaml <명령>`으로 실행합니다.** 아래 표에서는 앞부분을 줄여 `sdd <명령>`으로 적습니다. 옵션 전체는 `sdd <명령> --help`로 봅니다.
 
+## 독자 안내와 실행 모델
+
+[실행 모델과 역할별 검토 절차](../../skills/camera-hal-sdd/figure-views.md#소스에서-독자-안내와-실행-모델-만들기)에서 계획 예시와 전체 명령을 확인하세요. 각 단계는 별도 출력 디렉터리를 사용합니다.
+
+| 명령 | 입력과 결과 |
+|---|---|
+| `sdd behavior-model` | `--model`로 준비된 모델을 사용하거나 `--draft-plan`으로 발췌 범위에서 CLI 초안을 만듭니다. `--reuse-drafts`는 후자에서만 사용합니다. |
+| `sdd figure-views` | 같은 커밋의 원고와 근거를 검토하고 그림을 만듭니다. `--reuse-reviews`로 요청이 동일한 판정을 복원합니다. |
+| `sdd behavior-review` | `--views`로 검증한 모델 그림 폴더를, `--tasks`로 독자 과제 목록을 지정합니다. `--prior`는 같은 커밋의 이전 판본입니다. 전체 설계 판정은 `status.json`에서 확인합니다. |
+
 ## 설치된 가상 환경에서 실행
 
 보조 Python 스크립트에서 설정·facts·원고를 읽거나 쓸 때는 `encoding='utf-8'`을 지정합니다. Windows의 기본 코드 페이지로 UTF-8 파일을 읽지 않습니다.
