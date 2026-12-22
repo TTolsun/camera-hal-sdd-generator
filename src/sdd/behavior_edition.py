@@ -46,6 +46,6 @@ def write_pages(root, projected):
     sections = []
     for group, path, body in projected:
         replace_text(root/"pages"/path, body)
-        sections.append(dict(id=path[:-3], group=group, kind="manual",
+        sections.append(dict(id=path[:-3], group=group, kind="manual", offline_search=True,
                              title=body.splitlines()[0][2:], output=path))
     save(root/"sections.yaml", dict(sections=sections))

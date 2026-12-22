@@ -562,7 +562,7 @@ def _pagination_html(entries, sections, index, rel, current):
 
 
 def _write_pages(cfg, out, entries, sections, rendered_pages, approval_states, ledger, diagram_sources,
-                 mermaid_src, *, title, asset_version, terms_version, selected_pages=None, transform=None):
+                 mermaid_src, *, title, asset_version, terms_version, selected_pages=None, transform=None, offline_search=None):
     if selected_pages is not None:
         selected_pages = set(selected_pages)
         if selected_pages - {entry[2] for entry in entries}:
@@ -624,6 +624,8 @@ def _write_pages(cfg, out, entries, sections, rendered_pages, approval_states, l
             status += (f'<span class="generation-method">작성: {html.escape(reader_label(str(meta.get("generation_method", ""))))}</span>'
                        '<a class="state-help" href="#page-evidence">상태 설명 ↓</a>')
         page_config = {"root": root, "mermaid": mermaid_src}
+        if offline_search is not None and sections.get(rel, {}).get("offline_search"):
+            page_config["offlineSearch"] = offline_search
         if sections.get(rel, {}).get('kind') == 'per-package':
             page_config['index'] = True
         if any(entry[2] == glossary.PAGE for entry in entries) and rel != glossary.PAGE:
@@ -688,9 +690,10 @@ def _render_site(cfg: Config, out: Path | None = None, mermaid_src: str | None =
     rendered_pages, search, diagram_sources, visual_sources = _render_pages(
         cfg, entries, sections, texts, terms, model, source_url, link_template)
     asset_version, terms_version = _write_assets(cfg, out, mermaid_dir, visual_sources, terms)
-    _write_pages(cfg, out, entries, sections, rendered_pages, approval_states, ledger, diagram_sources,
-                 mermaid_src, title=title, asset_version=asset_version, terms_version=terms_version)
     _write_search(out, rendered_pages, search, terms)
+    _write_pages(cfg, out, entries, sections, rendered_pages, approval_states, ledger, diagram_sources,
+                 mermaid_src, title=title, asset_version=asset_version, terms_version=terms_version,
+                 offline_search=search)
     task_reports, product_reports = {}, {}
     for rel, section in sections.items():
         if section.get('reader_scope'):

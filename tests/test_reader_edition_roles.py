@@ -40,6 +40,8 @@ def test_role_projection_and_titles(tmp_path):
     article = "# 알림 처리 구조\n\n## 알림 전달\n\n코드 경로"
     output = pages(article, model)
     write_pages(tmp_path, output)
+    sections = json.loads((tmp_path/"sections.yaml").read_bytes())["sections"]
+    assert all(section["offline_search"] for section in sections)
     assert [r[0] for r in output] == ["For Vendor", "For Developer"]
     assert (tmp_path/"pages/developer.md").read_text("utf8") == article
     assert "유효 범위" in output[0][2] and "코드 경로" not in output[0][2]
