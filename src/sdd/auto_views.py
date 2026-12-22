@@ -697,11 +697,18 @@ def _downstream(prior, chapter, article, manifest, sources, configs, limit, chec
     if not issues:
         raise ValueError("No rejected review to reconsider")
     old = (_prior_feedback(prior) or {}).get("original_graphs") or diagrams(original, limit)
+    if (_prior_feedback(prior) or {}).get("independent_entries"):
+        # Protect the enlarged graph after replay has verified its source review.
+        current = diagrams(article, limit)
+        for key, graph in current.items():
+            previous_refs = _references(old[key])
+            if any(">" not in ref and ref not in previous_refs for ref in _references(graph)):
+                old[key] = graph
     if (prior/"review-criteria.json").exists() and not added:
         issues["baseline"] = behavior_review.definitions(read_json(prior/"review-criteria.json"))
     if chapter:
         issues["tasks"] = tasks
-    return dict(issues, review_policy=5, added_evidence=added,
+    return dict(issues, review_policy=5, independent_entries=True, added_evidence=added,
                 layouts=_accepted_layouts(prior, article, rounds), original_graphs=old)
 
 
@@ -785,7 +792,7 @@ def run(args):
             print("Verifying prior source review against current inputs", flush=True)
             legacy = _seed_rejection(args.repair_from, out, manifest, article, sources, cfg.visuals.max_nodes,
                                      configs["technical"].agent, args.resume_repairs, args.resume_figures, cfg.agent)
-        downstream = _prior_feedback(args.repair_from) if args.repair_from else {"review_policy": 5}
+        downstream = _prior_feedback(args.repair_from) if args.repair_from else {"review_policy": 5, "independent_entries": True}
         recheck_quotes = True
         if args.resume_repairs and (args.repair_from/"repair-settings.json").exists():
             recheck_quotes = read_json(args.repair_from/"repair-settings.json").get("recheck_quotes", False)

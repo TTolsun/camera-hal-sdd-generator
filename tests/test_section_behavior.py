@@ -78,3 +78,40 @@ def test_design_edits_preserve_graph_and_unrelated_text(tmp_path):
     defects[0]["quote"] = "Buffer."
     with pytest.raises(ValueError, match="Ambiguous"):
         amend_prose(ARTICLE, defects, {}, tmp_path, ask)
+
+
+def test_retired_edge_keeps_verified_claim_and_original_record():
+    from sdd.behavior_review import active_rules
+    graph = topology(GRAPH)
+    rule = dict(check="check_1", refs=["v1", "v2>v1"], actor="owner", when="cancel",
+                outcome="return once", exception="no automatic retry")
+    updated, = active_rules([rule], graph, {"v2>v1": {"v1"}})
+    assert updated == dict(rule, refs=["v1"])
+    assert rule["refs"] == ["v1", "v2>v1"]
+    with pytest.raises(ValueError, match="edited endpoint"):
+        active_rules([rule], graph, {"v2>v1": {"v2"}})
+    with pytest.raises(ValueError, match="edited endpoint"):
+        active_rules([dict(rule, refs=["v2>v1"])], graph, {"v2>v1": {"v1"}})
+    with pytest.raises(ValueError, match="invalid behavior"):
+        validate(dict(checks=["return"], terminals={"v2": "done"},
+                      rules=active_rules([rule], graph, {})), graph)
+
+
+def test_independent_entry_does_not_serialize_sibling():
+    from sdd.figure_repair import allow_independent_entry, apply_edits, proposal
+    article = "# Contract\n" + SECTION
+    args = proposal(article, "figure_1", ["independent caller"], {"a.cpp": "hold()"})
+    assert "independent" not in allow_independent_entry(args, 2)[2]["required"]
+    assert "independent" in allow_independent_entry(args, 3)[2]["required"]
+    changes = dict(labels=[], additions=[], prose=[],
+                   independent=[dict(action="worker", target="v2", condition="finished")])
+    edited = apply_edits(article, "figure_1", changes)
+    graph = topology(diagrams(edited, 3)["figure_1"])
+    assert graph["entries"] == ["v1", "v3"]
+    assert graph["joins"] == ["v2"]
+    assert set(graph["edges"]) == {"v1>v2", "v3>v2"}
+    with pytest.raises(ValueError, match="limit"):
+        diagrams(edited, 2)
+    changes["independent"][0]["target"] = "v9"
+    with pytest.raises(ValueError, match="target"):
+        apply_edits(article, "figure_1", changes)
