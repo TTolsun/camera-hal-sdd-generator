@@ -66,3 +66,15 @@ def test_contract_mutations(mutation):
         claims.append(rule)
     with pytest.raises(ValueError):
         check_contracts({"task": claims}, {"task": graph}, sources)
+
+
+def test_design_edits_preserve_graph_and_unrelated_text(tmp_path):
+    from sdd.figure_repair import amend_prose
+    defects = [dict(kind="prose", quote="Shared.", reason="Clarify lifetime")]
+    def ask(*args):
+        return {"edit_0": "Keep the buffer alive."}
+    updated = amend_prose(ARTICLE, defects, {}, tmp_path, ask)
+    assert updated == ARTICLE.replace("Shared.", "Keep the buffer alive.")
+    defects[0]["quote"] = "Buffer."
+    with pytest.raises(ValueError, match="Ambiguous"):
+        amend_prose(ARTICLE, defects, {}, tmp_path, ask)

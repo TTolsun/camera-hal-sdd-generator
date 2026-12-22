@@ -12,7 +12,7 @@ from jsonschema import Draft202012Validator, ValidationError
 from .call_records import iter_records
 from .config import load
 from .design_study.analysis import _record, corpus
-from .design_study.revision_review import invoke
+from .design_study.revision_review import final_review, invoke
 from .design_study.review_checkpoint import decoded_response, verified_call
 from .design_study.study_io import fit_example
 from .editorial import revision_prompt
@@ -20,7 +20,7 @@ from .trial_workspace import reject_symlinks
 from .process_views import _references, render_view, routed_rows
 from .state_io import json_digest, read_json, replace_text, save, text_digest
 from .figure_preflight import audit, preflight, request
-from .figure_repair import prepare, review_text, section_digest, source_request
+from .figure_repair import amend_prose, prepare, review_text, section_digest, source_request
 from . import behavior_review
 
 _TEXT = {"type": "string", "pattern": r"\S"}
@@ -320,7 +320,7 @@ class FigureRejection(ValueError):
         super().__init__(f"Unresolved figure checks after {rounds} rounds: {feedback}")
 
 
-def generate(article, sources, limit, out, rounds, call, check, jobs=1, requirements=None, drafts=None):
+def generate(article, sources, limit, out, rounds, call, check, jobs=1, requirements=None, drafts=None, route_fallback=False):
     """Only release a complete set after geometry, reader, source and design checks."""
     graphs = diagrams(article, limit)
     if requirements is None:
@@ -378,6 +378,11 @@ def generate(article, sources, limit, out, rounds, call, check, jobs=1, requirem
                 feedback[key] = ""
             else:
                 views.pop(key, None)
+                if (route_fallback and error.startswith("Missing refs") and
+                        plans[key]["kind"] not in ("state", "branch")):
+                    plans[key] = dict(plans[key], kind="branch", reason=error)
+                    previous.pop(key, None)
+                    save(folder/key/"route-fallback.json", plans[key])
                 feedback[key] = "\n".join(dict.fromkeys(filter(None, (feedback.get(key, ""), error))))
         if len(views) != len(graphs):
             continue
@@ -507,14 +512,26 @@ def _prior_feedback(prior):
     return read_json(settings).get("downstream") if settings.exists() else None
 
 
-def _seed_rejection(prior, out, manifest, article, sources, limit, reviewer, resume=False, figures=False):
+def _seed_rejection(prior, out, manifest, article, sources, limit, reviewer, resume=False, figures=False, writer=None):
     prior = reject_symlinks(prior, recursive=True)
     initial = "original-input.json" if (prior/"original-input.json").exists() else "input.json"
     if read_json(prior/initial) != manifest or out.resolve().is_relative_to(prior.resolve()):
         raise ValueError("Expected an independent run with identical source inputs")
+    downstream = _prior_feedback(prior) or {}
+    if downstream.get("design_edits"):
+        def replay_edits(role, root, name, system, data, schema):
+            stage, event = _receipt(prior/name)
+            prompt = fit_example(revision_prompt(name, system, data), data, schema, writer)
+            return verified_call(event, stage, writer, prompt, data, schema)
+        with TemporaryDirectory() as temp:
+            article = amend_prose(article, downstream["design_edits"], sources, Path(temp), replay_edits)
+        shutil.copytree(prior/"design-edits", out/"design-edits")
     folder, record = _receipt(prior/"source")
     system, payload, schema = request(diagrams(article, limit), article, sources)
     system, payload, schema = source_request(system, payload, schema, _prior_feedback(prior))
+    if "contracts" in manifest:
+        payload["contracts"] = manifest["contracts"]
+        system += "\ncontracts의 근거와 조건, 경로를 대조하고 독립 경로를 순차 실행으로 바꾸지 마세요."
     system = fit_example(revision_prompt("source", system, payload), payload, schema, reviewer)
     judge = behavior_review.audit if "behavior" in payload else audit
     result = judge(payload, verified_call(record, folder, reviewer, system, payload, schema))
@@ -563,7 +580,8 @@ def _verify_existing(out, article, sources, configs, limit, rounds, check):
                 if article != (out/"article.md").read_text("utf8"):
                     raise ValueError("Changed corrected article")
             views = generate(article, sources, limit, root, rounds, call, check, requirements=requirements,
-                             drafts=(settings.get("downstream") or {}).get("layouts"))
+                             drafts=(settings.get("downstream") or {}).get("layouts"),
+                             route_fallback=settings.get("route_fallback", False))
         finally:
             for path in root.rglob("*.json"):
                 if read_json(path) != read_json(out/path.relative_to(root)):
@@ -653,6 +671,19 @@ def _downstream(prior, chapter, article, manifest, sources, configs, limit, chec
             raise ValueError("Changed chapter verdict")
         if not result["passed"]:
             issues["chapter"] = result["feedback"]
+        elif (chapter/"design.json").exists():
+            def replay(system, data, schema):
+                folder, event = _receipt(chapter/"design")
+                agent = configs["final"].agent
+                prompt = fit_example(revision_prompt("design", system, data), data, schema, agent)
+                return verified_call(event, folder, agent, prompt, data, schema)
+
+            design = final_review(None, chapter, article, tasks, replay=replay)
+            if design != read_json(chapter/"design.json"):
+                raise ValueError("Changed final design review")
+            if not design["passed"]:
+                issues["chapter"] = design["defects"]
+                issues["design_edits"] = design["defects"]
     if not issues:
         raise ValueError("No rejected review to reconsider")
     old = (_prior_feedback(prior) or {}).get("original_graphs") or diagrams(original, limit)
@@ -677,6 +708,8 @@ def _reuse_review(prior, directory, role, agent, system, data, schema):
         if not (stage/"time.json").is_file() or not (old/"diagram.svg").is_file():
             continue
         if (old/"diagram.svg").read_bytes() != (directory/"diagram.svg").read_bytes():
+            continue
+        if not read_json(stage/"time.json")["returned"]:
             continue
         folder, event = _receipt(stage)
         if event.request != expected:
@@ -741,7 +774,7 @@ def run(args):
         if args.repair_from:
             print("Verifying prior source review against current inputs", flush=True)
             legacy = _seed_rejection(args.repair_from, out, manifest, article, sources, cfg.visuals.max_nodes,
-                                     configs["technical"].agent, args.resume_repairs, args.resume_figures)
+                                     configs["technical"].agent, args.resume_repairs, args.resume_figures, cfg.agent)
         downstream = _prior_feedback(args.repair_from) if args.repair_from else {"review_policy": 5}
         recheck_quotes = True
         if args.resume_repairs and (args.repair_from/"repair-settings.json").exists():
@@ -790,7 +823,10 @@ def run(args):
                                      sources, configs, cfg.visuals.max_nodes, check)
         if "contracts" in manifest:
             downstream = dict(downstream or {}, contracts=manifest["contracts"])
+        route_fallback = (not args.resume_figures or
+                          read_json(args.repair_from/"repair-settings.json").get("route_fallback", False))
         save(out/"repair-settings.json", dict(limit=args.source_repairs, legacy=legacy, downstream=downstream,
+                                               route_fallback=route_fallback,
                                                recheck_quotes=recheck_quotes))
         article, requirements = _prepare(original, sources, cfg.visuals.max_nodes, out, args.source_repairs,
                                          call, legacy, downstream, recheck_quotes, args.jobs)
@@ -800,7 +836,8 @@ def run(args):
         if args.resume_figures:
             restored = _restore_figure_calls(args.repair_from, out, article, updated)
         views = generate(article, sources, cfg.visuals.max_nodes, out, args.rounds, call, check,
-                         jobs=args.jobs, requirements=requirements, drafts=(downstream or {}).get("layouts"))
+                         jobs=args.jobs, requirements=requirements, drafts=(downstream or {}).get("layouts"),
+                         route_fallback=route_fallback)
     _render(article, args.article.name, set(), None, "", commit, figure_views=views)
     for i,(graph,view) in enumerate(zip(diagrams(article, cfg.visuals.max_nodes).values(), views, strict=True),1):
         replace_text(out/f"{i}.svg", render_view(graph, view))
