@@ -46,7 +46,7 @@ def run(args):
         projected = pages(article, manifest["behavior_model"])
         article = "\n\n".join(group + "\n\n" + body for group, _, body in projected)
         save(args.out/"edition.json", dict(article=article))
-    result = review(article, sources, tasks, args, args.out, prior_article=prior, behavior=behavior)
+    result = review(article, sources, tasks, args, args.out, prior_article=prior, behavior=behavior, views=views)
     passed = result["passed"] and final_review(args, args.out, article, tasks, views=views)["passed"]
     save(args.out/"status.json", dict(passed=passed, article_sha=text_digest(article),
                                       views_sha=json_digest(views)))

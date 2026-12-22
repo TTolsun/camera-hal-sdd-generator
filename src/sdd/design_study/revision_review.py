@@ -67,8 +67,13 @@ def invoke(config, out, role):
     return call
 
 
-def review(article, sources, tasks, args, out, *, grade=None, prior_article="", behavior=None):
+def review(article, sources, tasks, args, out, *, grade=None, prior_article="", behavior=None, views=None):
     def judge(system, data, schema):
+        if views is not None:
+            system += ("\nrendered_views는 독자에게 표시된 그림입니다. 흐름도만으로 판단하지 말고 "
+                       "각 그림의 title, summary, rows의 동작과 연결, note의 조건과 예외를 함께 읽으세요. "
+                       "그림과 본문이 모순되면 해당 문구와 동작을 구체적으로 지적하세요.")
+            data = dict(data, rendered_views=views)
         technical = "sources" in data
         if technical and grade:
             return grade(system, data, schema)
