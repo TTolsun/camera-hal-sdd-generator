@@ -20,7 +20,7 @@ from .trial_workspace import reject_symlinks
 from .process_views import _references, render_view, routed_rows
 from .state_io import json_digest, read_json, replace_text, save, text_digest
 from .figure_preflight import audit, preflight, request
-from .figure_repair import prepare, section_digest, source_request
+from .figure_repair import prepare, review_text, section_digest, source_request
 from . import behavior_review
 
 _TEXT = {"type": "string", "pattern": r"\S"}
@@ -303,6 +303,12 @@ def _context(article, sources, requirements):
                             rules=_RULES, reviews=_REVIEWS, routing=_ROUTED))
 
 
+def _contexts(article, sources, requirements):
+    shared = _context(article, sources, requirements)
+    return {k: (_context(review_text(article, k, requirements), sources, {k: row})
+                if row.get("policy") == 5 else shared) for k, row in requirements.items()}
+
+
 def _identity(context, key, plan, view):
     # A different explanation for choosing the same layout is not a revision.
     return json_digest([context, key, plan["question"], view])
@@ -325,11 +331,15 @@ def generate(article, sources, limit, out, rounds, call, check, jobs=1, requirem
                           dict(article=article, order=list(graphs), requirements=requirements), plan_schema)
     for key, plan in plans.items():
         plan["requirements"] = requirements[key]
+        if behavior_review.needs_routes(requirements[key]):
+            plan["kind"] = "branch"
     views, previous, feedback = {}, {}, {}
     for key, draft in (drafts or {}).items():
         if key not in graphs or section_digest(article, key) != draft["section"]:
             continue
         view = draft["view"]
+        if behavior_review.needs_routes(requirements[key]) and view.get("routing") != "source":
+            continue
         if view["sha256"] != text_digest(graphs[key]):
             raise ValueError("Layout does not match the unchanged graph")
         svg = render_view(graphs[key], view)
@@ -346,7 +356,7 @@ def generate(article, sources, limit, out, rounds, call, check, jobs=1, requirem
     decisions = {}
     isolated = all("checks" in row for row in requirements.values())
     history = {k: [] for k in graphs}
-    context = _context(article, sources, requirements)
+    contexts = _contexts(article, sources, requirements)
     for attempt in range(1, rounds+1):
         folder = out/str(attempt)
         folder.mkdir(exist_ok=True)
@@ -356,7 +366,7 @@ def generate(article, sources, limit, out, rounds, call, check, jobs=1, requirem
             print(attempt, key, plans[key]["kind"], flush=True)
             dest = folder/key
             dest.mkdir(exist_ok=True)
-            return _candidate(key, graphs[key], article, sources, plans[key], previous.get(key), feedback.get(key, ""),
+            return _candidate(key, graphs[key], review_text(article, key, requirements), sources, plans[key], previous.get(key), feedback.get(key, ""),
                               dest, call("writer", dest, "layout"))
 
         # Playwright belongs to the calling thread. Only CLI work runs in workers.
@@ -374,7 +384,7 @@ def generate(article, sources, limit, out, rounds, call, check, jobs=1, requirem
         ordered = {key: views[key] for key in graphs}
         feedback = {key: "" for key in graphs}
         replacements = {}
-        fingerprints = {k: _identity(context, k, plans[k], v) for k,v in ordered.items()}
+        fingerprints = {k: _identity(contexts[k], k, plans[k], v) for k,v in ordered.items()}
         changed = {k: v for k,v in ordered.items() if fingerprints[k] not in decisions}
         active = {k: plans[k] for k in changed}
 
@@ -392,7 +402,7 @@ def generate(article, sources, limit, out, rounds, call, check, jobs=1, requirem
                 dest.mkdir(exist_ok=True)
                 print(attempt, key, role, flush=True)
                 return _review(role, call(role, dest, role), {key: changed[key]}, {key: active[key]},
-                               article, sources)
+                               review_text(article, key, requirements), sources)
 
             for (key, role), result in zip(tasks, _batch(tasks, inspect_one, jobs), strict=True):
                 fresh[role][key] = result[key]
@@ -411,6 +421,8 @@ def generate(article, sources, limit, out, rounds, call, check, jobs=1, requirem
                     raise ValueError("Empty review defect")
                 feedback[key] = "\n".join(filter(None, (feedback[key], defects)))
                 replacement = review["replace_kind"]
+                if replacement and behavior_review.needs_routes(requirements[key]) and replacement not in ("branch", "state"):
+                    raise ValueError("An unordered path requires a routed view")
                 if replacement:
                     if not defects or replacement == plans[key]["kind"]:
                         raise ValueError("A layout change needs a defect and a different kind")
@@ -648,8 +660,33 @@ def _downstream(prior, chapter, article, manifest, sources, configs, limit, chec
         issues["baseline"] = behavior_review.definitions(read_json(prior/"review-criteria.json"))
     if chapter:
         issues["tasks"] = tasks
-    return dict(issues, review_policy=4, added_evidence=added,
+    return dict(issues, review_policy=5, added_evidence=added,
                 layouts=_accepted_layouts(prior, article, rounds), original_graphs=old)
+
+
+def _reuse_review(prior, directory, role, agent, system, data, schema):
+    """Match the exact independent request, SVG and CLI receipt, never a verdict summary."""
+    key = directory.name
+    if not re.fullmatch(r"figure_[1-9]\d*", key):
+        return False
+    prompt = fit_example(revision_prompt(role, system, data), data, schema, agent)
+    expected = dict(system=prompt, user=json.dumps(data, ensure_ascii=False), response_schema=schema)
+    for attempt in sorted((p for p in prior.iterdir() if p.name.isdecimal()), key=lambda p: -int(p.name)):
+        old = attempt/key
+        stage = old/role
+        if not (stage/"time.json").is_file() or not (old/"diagram.svg").is_file():
+            continue
+        if (old/"diagram.svg").read_bytes() != (directory/"diagram.svg").read_bytes():
+            continue
+        folder, event = _receipt(stage)
+        if event.request != expected:
+            continue
+        verified_call(event, folder, agent, prompt, data, schema)
+        shutil.copytree(stage, directory/role)
+        save(directory/f"{role}-reuse.json", dict(previous=attempt.name, request=json_digest(expected)))
+        print("Verified previous review", key, role, flush=True)
+        return True
+    return False
 
 
 def run(args):
@@ -690,7 +727,9 @@ def run(args):
     out = args.out
     original = article
     initial = "original-input.json"
-    diagrams(article, cfg.visuals.max_nodes)
+    graphs = diagrams(article, cfg.visuals.max_nodes)
+    if "contracts" in manifest:
+        behavior_review.check_contracts(manifest["contracts"], graphs, sources)
     if not args.verify_existing:
         for prior in (args.review_from, args.chapter_review):
             if prior and out.resolve().is_relative_to(prior.resolve()):
@@ -703,10 +742,21 @@ def run(args):
             print("Verifying prior source review against current inputs", flush=True)
             legacy = _seed_rejection(args.repair_from, out, manifest, article, sources, cfg.visuals.max_nodes,
                                      configs["technical"].agent, args.resume_repairs, args.resume_figures)
-        downstream = _prior_feedback(args.repair_from) if args.repair_from else {"review_policy": 4}
+        downstream = _prior_feedback(args.repair_from) if args.repair_from else {"review_policy": 5}
         recheck_quotes = True
         if args.resume_repairs and (args.repair_from/"repair-settings.json").exists():
             recheck_quotes = read_json(args.repair_from/"repair-settings.json").get("recheck_quotes", False)
+    prior_reviews = getattr(args, "reuse_reviews", None)
+    if not args.verify_existing:
+        scope = dict(version=5, repository=text_digest(str(args.repo.resolve())), commit=commit,
+                     profiles={k: text_digest(p.read_text("utf8")) for k,p in profiles.items()})
+        save(out/"review-scope.json", scope)
+        if prior_reviews:
+            if args.resume_figures:
+                raise ValueError("Cannot combine review reuse with figure resume")
+            prior_reviews = reject_symlinks(prior_reviews, recursive=True)
+            if out.resolve().is_relative_to(prior_reviews.resolve()) or read_json(prior_reviews/"review-scope.json") != scope:
+                raise ValueError("Different project, commit, profile or review policy")
     restored = 0
     def call(role, directory, name):
         if restored:
@@ -715,7 +765,14 @@ def run(args):
                 raise ValueError("Cannot replace missing figure review history")
         if load(profiles[role], require_explicit_cli=True).agent != configs[role].agent:
             raise ValueError(f"Profile changed during run: {role}")
-        return invoke(profiles[role], directory, name)
+        ask = invoke(profiles[role], directory, name)
+        if not prior_reviews or name not in _REVIEWS:
+            return ask
+
+        def incremental(system, data, schema):
+            _reuse_review(prior_reviews, directory, name, configs[role].agent, system, data, schema)
+            return ask(system, data, schema)
+        return incremental
     with sync_playwright() as pw:
         page = None
         def check(svg):
@@ -731,6 +788,8 @@ def run(args):
         if args.review_from:
             downstream = _downstream(args.review_from, args.chapter_review, article, manifest,
                                      sources, configs, cfg.visuals.max_nodes, check)
+        if "contracts" in manifest:
+            downstream = dict(downstream or {}, contracts=manifest["contracts"])
         save(out/"repair-settings.json", dict(limit=args.source_repairs, legacy=legacy, downstream=downstream,
                                                recheck_quotes=recheck_quotes))
         article, requirements = _prepare(original, sources, cfg.visuals.max_nodes, out, args.source_repairs,
@@ -759,6 +818,7 @@ def configure(parser):
         parser.add_argument("--"+key, type=Path, required=True)
     parser.add_argument("--rounds", type=int, default=6)
     parser.add_argument("--source-repairs", type=int, default=2, help="Maximum source repair rounds (0 checks only)")
+    parser.add_argument("--reuse-reviews", type=Path, help="Match independent SVG review receipts from a prior run")
     parser.add_argument("--review-from", type=Path, help="Recheck prior SVG objections against corrected source")
     parser.add_argument("--chapter-review", type=Path, help="Include matching chapter reader and technical receipts")
     parser.add_argument("--repair-from", type=Path, help="Verify and reuse a matching source rejection")
@@ -831,7 +891,7 @@ def _check_reviews(directory, article, views, manifest, limit):
             raise ValueError("Missing, changed or blocked source review")
         requirements = {k: {field: row[field] for field in ("scope", "flow", "exceptions", "terminals")}
                         for k, row in findings.items()}
-    context = _context(article, sources, requirements)
+    contexts = _contexts(article, sources, requirements)
     ledger = read_json(last/"decisions.json")
     if set(ledger) != set(expected):
         raise ValueError("Incomplete review ledger")
@@ -852,7 +912,7 @@ def _check_reviews(directory, article, views, manifest, limit):
             recorded = decoded_response(record)
             if role == "technical" and data.get("sources") != sources:
                 raise ValueError("Changed technical evidence")
-            if role != "reader" and data.get("article") != article:
+            if role != "reader" and data.get("article") != review_text(article, k, requirements):
                 raise ValueError(f"Changed {role} review inputs")
             if "checks" in requirements[k]:
                 if set(data["views"]) != {k}:
@@ -865,7 +925,7 @@ def _check_reviews(directory, article, views, manifest, limit):
             if role != "reader":
                 plan = data["plans"][k]
                 if (plan["requirements"] != requirements[k] or
-                        _identity(context, k, plan, expected[k]) != row["fingerprint"]):
+                        _identity(contexts[k], k, plan, expected[k]) != row["fingerprint"]):
                     raise ValueError("Changed figure review fingerprint")
 
 
