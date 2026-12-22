@@ -47,7 +47,15 @@ def run(args):
         article = "\n\n".join(group + "\n\n" + body for group, _, body in projected)
         save(args.out/"edition.json", dict(article=article))
     result = review(article, sources, tasks, args, args.out, prior_article=prior, behavior=behavior, views=views)
-    passed = result["passed"] and final_review(args, args.out, article, tasks, views=views)["passed"]
+    replay = getattr(args, "verify_chapter", None)
+    if replay:
+        from .design_study.revision_review import invoke
+        verdict = final_review(args, args.out, article, tasks, views=views,
+                               replay=invoke(args.final, replay, "design", verify_only=True))
+        save(args.out/"design.json", verdict)
+        passed = result["passed"] and verdict["passed"]
+    else:
+        passed = result["passed"] and final_review(args, args.out, article, tasks, views=views)["passed"]
     save(args.out/"status.json", dict(passed=passed, article_sha=text_digest(article),
                                       views_sha=json_digest(views)))
     if not passed:

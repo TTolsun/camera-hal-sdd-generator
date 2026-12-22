@@ -214,7 +214,10 @@ def _projected_view(graph, candidate, kind="branch"):
         kind = candidate["kind"]
         data.update(compact=True, notes=candidate["notes"])
         for row in rows:
-            row["actor"] = candidate["captions"][row["refs"]]["actor"]
+            caption = candidate["captions"][row["refs"]]
+            row["actor"] = caption["actor"]
+            if caption.get("changes"):
+                row["changes"] = caption["changes"]
             for edge in row["routes"]:
                 edge["condition"] = candidate["conditions"][edge["refs"]]
         if kind in ("swimlane", "sequence"):
@@ -256,6 +259,8 @@ def _review(role, ask, views, plans, article, sources):
                "화살표는 routes 조건에 따라 target 사건으로 이어집니다. "
                "서로 다른 실행 주체의 열은 같은 시간축이 아닙니다. 분기 후 두 경로 모두 진행하며 선후 미정입니다. "
                "notes는 그림 아래에 표시되며 note는 이 문구를 합친 값입니다.") if compact else _ROUTED
+    if any("changes" in row for view in views.values() for row in view.get("rows", [])):
+        context += " changes는 해당 사건의 결과 아래에 한 줄씩 표시되는 자원별 상태 전이(이전 → 이후)입니다."
     payload = dict(views=views, layouts={} if compact else _RULES, routing=context)
     if role != "reader":
         payload.update(article=article, plans=plans)
@@ -311,9 +316,14 @@ def _context(article, sources, requirements):
                             rules=_RULES, reviews=_REVIEWS, routing=_ROUTED))
 
 
+def _local_sources(sources, row):
+    files = row.get("model", {}).get("dependencies")
+    return {name: sources[name] for name in files} if files else sources
+
+
 def _contexts(article, sources, requirements):
     shared = _context(article, sources, requirements)
-    return {k: (_context(review_text(article, k, requirements), sources, {k: row})
+    return {k: (_context(review_text(article, k, requirements), _local_sources(sources, row), {k: row})
                 if row.get("policy") == 5 else shared) for k, row in requirements.items()}
 
 
@@ -438,7 +448,7 @@ def generate(article, sources, limit, out, rounds, call, check, jobs=1, requirem
                 dest.mkdir(exist_ok=True)
                 print(attempt, key, role, flush=True)
                 return _review(role, call(role, dest, role), {key: changed[key]}, {key: active[key]},
-                               review_text(article, key, requirements), sources)
+                               review_text(article, key, requirements), _local_sources(sources, requirements[key]))
 
             for (key, role), result in zip(tasks, _batch(tasks, inspect_one, jobs), strict=True):
                 fresh[role][key] = result[key]
@@ -1066,7 +1076,7 @@ def _check_reviews(directory, article, views, manifest, limit):
             _, record = _receipt(folder/role)
             data = json.loads(record.request["user"])
             recorded = decoded_response(record)
-            if role == "technical" and data.get("sources") != sources:
+            if role == "technical" and data.get("sources") != _local_sources(sources, requirements[k]):
                 raise ValueError("Changed technical evidence")
             if role != "reader" and data.get("article") != review_text(article, k, requirements):
                 raise ValueError(f"Changed {role} review inputs")

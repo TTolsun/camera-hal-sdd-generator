@@ -137,6 +137,8 @@ def section_digest(article, key):
 
 
 def review_text(article, key, requirements):
+    if requirements[key].get("model", {}).get("dependencies"):
+        return section_text(article, key)
     if requirements[key].get("policy") != 5:
         return article
     first = _BLOCK.search(article)

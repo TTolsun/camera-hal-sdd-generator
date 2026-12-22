@@ -66,6 +66,12 @@ def section(task, answer):
     result = {k: task[k] for k in ("id", "question", "checks")}
     if "visual_checks" in task:
         result["visual_checks"] = task["visual_checks"]
+    if task.get("projection"):
+        result["dependencies"] = task["files"]
+        result["checks"] = [part for check in task["checks"]
+                            for part in re.split(r"(?<=[.!?]) +", check.strip())]
+        if not answer["traces"]:
+            raise ValueError("Missing required transitions")
     result.update({k: answer[k] for k in ("scope", "flow", "exceptions", "events")})
     # Preserve the original receipt. Indentation is not part of the quoted fragment.
     result["events"] = [dict(e, quote=e["quote"].strip(" \t")) for e in answer["events"]]
@@ -138,7 +144,13 @@ def draft(plan, sources, limit, config, directory, validate, repo, commit, previ
         folder = directory/key
         folder.mkdir(parents=True)
         contract = schema(selected, limit)
+        if task.get("projection"):
+            contract["properties"]["traces"]["minItems"] = 1
         scenario = {k: v for k, v in task.items() if k != "clarify"}
+        if task.get("projection"):
+            scenario["projection"] = ("상태·소유권·수명 전후 값을 traces로 선언하세요. 각 상태는 그림에 직접 쓰므로 "
+                                      "한 자원씩 짧은 값으로 씁니다. initial부터 final까지 연속이어야 합니다. "
+                                      "각 visual_checks의 조건과 결과도 본문에서 명확히 답하세요.")
         data = dict(scenario=scenario, sources=selected, max_events=limit)
         data["identity"] = identity
         prior = previous/"drafts"/key if previous else None

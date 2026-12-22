@@ -101,3 +101,16 @@
 절별 `visual_checks`는 한 항목당 주석 한 줄에 대응합니다. `focus`에 확인할 조건을, `require` 배열에 그 줄에서 반드시 보여야 하는 코드명이나 핵심 값을 지정합니다. 항목은 1~5개입니다. 형식 보완 때 문제가 된 칸만 교체하며, 단어 일치와 별도로 실제 의미와 소스를 검토합니다.
 
 기술 검토에서 반려된 문구를 특정할 수 있으면 `--visual-feedback`과 함께 `--visual-fields FILE`을 씁니다. 예시 `{"transfer":[["notes",1],["events","send","result"]]}`는 transfer 절의 두 번째 주석과 send 결과만 고칩니다. 위치는 0부터 세며 반려된 모든 절을 지정합니다. 다른 문구와 동작 정의는 잠그고 다시 검토합니다.
+
+## 독자별 통합 빌드
+
+```sh
+sdd --config writer.yaml behavior-build --repo . --template chapter.md --plan plan.json --tasks tasks.json --reader reader.yaml --technical technical.yaml --final final.yaml --out build/first
+```
+
+승인된 CLI, 컴파일 데이터베이스, Playwright와 Chromium을 준비합니다. 클래스 그림 추출이 필요 없는 환경에서는 `--skip-clang-uml`을 추가합니다. 소스는 커밋된 HEAD를 사용합니다. 새 결과 경로를 사용하세요. 계획의 `edition`, `scope_by_files: true`, 절별 `files`와 `visual_checks`가 필요합니다. 공통 헤더와 조건에 영향을 주는 파일을 해당하는 모든 절에 넣으세요. 공통 정책이나 필수 검증 조건이 바뀌면 새 기준판을 만듭니다.
+
+- 같은 명령에 `--verify build/first`를 추가하고 `--out`을 새 경로로 바꾸면 새 모델 호출 없이 기존 그림과 판정, 독자별 문서 및 사이트를 확인합니다.
+- 변경을 커밋한 뒤 `--reuse build/first`와 새 출력 경로를 사용합니다. 이전 그림의 검토 입력과 영수증을 다시 검사합니다. 절별 규칙과 근거가 같은 경우에만 이전 투영과 판정을 사용합니다. 전체 소스와 두 문서는 다시 검토합니다.
+- 모델은 사건별 전후 값과 조건별 원문 인용을 생성합니다. 생성기가 순서와 인용을 검사하고 상태 변화와 조건별 결과를 그림과 상세 근거에 직접 표시합니다. 형식 보완은 해당 칸에 한정하고 기술 검토에서 그림을 반려하면 수정할 칸을 다시 선택합니다. 보완 한도를 넘거나 원고·근거가 틀리면 실패합니다.
+- `metrics.json`에는 실제 시간과 새 호출, 재사용, 실패를 남깁니다. `result.json`이 있는 성공판의 `site`를 열어 보세요. 자동 통과와 별도 사람 승인을 구분합니다.
