@@ -2,7 +2,7 @@
 name: camera-hal-sdd
 description: camera-hal-sdd-generator의 반입 릴리스로 사내 Camera HAL을 셋업하거나 SDD를 갱신할 때 사용합니다. 패키지 무결성, 승인된 CLI, 제품 빌드 설정, 소스에 근거한 계약 작성과 항목별 문서·사이트 검증을 수행합니다. 사람 승인이나 실기기 시험 결과를 대신 만들지 않습니다.
 metadata:
-  version: "19"
+  version: "20"
   repository: camera-hal-sdd-generator
 ---
 

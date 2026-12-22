@@ -81,7 +81,7 @@ def section(task, answer):
     return result
 
 
-def _write(config, folder, data, contract, prior, instruction=_PROMPT):
+def _write(config, folder, data, contract, prior, instruction=_PROMPT, *, guidance_stage='진입점'):
     from .call_records import iter_records
     from .config import load
     from .design_study.review_checkpoint import verified_call
@@ -90,7 +90,7 @@ def _write(config, folder, data, contract, prior, instruction=_PROMPT):
     import json
     import shutil
 
-    prompt = with_guidance(instruction, "진입점")
+    prompt = with_guidance(instruction, guidance_stage)
     if prior and (prior/"write"/"time.json").is_file():
         stage = prior/"write"
         while (stage/"retry").is_dir():

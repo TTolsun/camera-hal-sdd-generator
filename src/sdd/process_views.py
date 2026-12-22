@@ -301,12 +301,18 @@ class _Drawing:
         if self.kind in ("swimlane", "sequence"):
             if len(view["lanes"]) != 2 or any(len(_wrap(t, 216, 17)) != 1 for t in view["lanes"]):
                 raise ValueError("Expected two short lane names")
-        methods[self.kind](view)
+        if view.get("compact"):
+            from .compact_drawing import draw
+            draw(self, view, _wrap, (INK, GREEN, MUTED, SOFT, LINE, DARK))
+        else:
+            methods[self.kind](view)
         if self.used != Counter(self.labels.keys()):
             raise ValueError("Figure must cover each node and edge exactly once")
-        self.y += 6
-        self.line(f"M24 {self.y}H768", LINE)
-        bottom = self.text(24, self.y+30, view["note"], 742, 16, DARK, 600)
+        bottom = self.y
+        if not view.get("compact"):
+            self.y += 6
+            self.line(f"M24 {self.y}H768", LINE)
+            bottom = self.text(24, self.y+30, view["note"], 742, 16, DARK, 600)
         height = bottom+6
         background = f'<rect width="792" height="{height}" fill="white"/>'
         return _svg(792, height, [background, *self.parts]).replace(
