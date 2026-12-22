@@ -6,18 +6,13 @@ from types import SimpleNamespace
 from ..cli_schema import validate_original
 from ..site_build import verify_site, write_manifest, digest
 from .analysis import _record
+from .reader_groups import LABELS
 from .book_downloads import build_downloads
 from .book_pages import build_pages
 from .book_translation import translate
 from .concept_titles import check_article, concept
 from .concept_volume import edit_volume
 from .entry_guide import EN_TITLE, TITLE, generate
-
-
-LABELS = {
-    "ko": dict(start="시작하기", vendor="For Vendor", developer="For Developer"),
-    "en": dict(start="Introduction", vendor="For Vendor", developer="For Developer"),
-}
 
 
 def classify(ko, ask):

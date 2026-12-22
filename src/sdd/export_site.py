@@ -439,6 +439,8 @@ def _render_pages(cfg, entries, sections, texts, terms, model, source_url, link_
         search.append({"title": page_title, "page": page_title, "url": _html_path(rel)})
 
         search.extend(_heading_search(tokens, page_title, rel))
+        from .index_navigation import guide_symbols
+        search.extend(guide_symbols(content, _html_path(rel), page_title))
     from .reading_cleanup import class_targets, link_related_classes
     declarations = dict(class_documents or {})
     declarations.update({_html_path(rel): page[2] for rel, page in rendered_pages.items()

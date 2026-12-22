@@ -202,7 +202,10 @@ def project(spec, sources, limit):
 
 def compile_article(template, model, sources, limit):
     from .figure_preflight import diagrams
-    _fields(model, "version sections", "overview")
+    _fields(model, "version sections", "overview edition")
+    if "edition" in model:
+        from .behavior_edition import pages
+        pages(template, model)
     markers = list(re.finditer(r"^<!-- reader-overview -->$", template, re.M))
     if len(markers) != int("overview" in model):
         raise ValueError("Expected one matching reader overview")
