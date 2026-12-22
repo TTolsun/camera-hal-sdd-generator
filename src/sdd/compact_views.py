@@ -166,6 +166,26 @@ def _select_fields(config, root, data, spec, visual):
     return _editable(spec, visual, [choices[k] for k in dict.fromkeys(answer["parts"])])
 
 
+def _route_visuals(config, directory, model, report):
+    from .behavior_draft import _write
+    messages = {f"figure_{i}":[] for i in range(1, len(model["sections"])+1)}
+    issues = [row for row in report["evaluations"].values() if not row["resolved"]]
+    if report["passed"] or not issues or any(row["outcome"] != "visual" for row in issues):
+        raise ValueError("Resolve non-figure defects before revising labels")
+    labels = {key:section["visual"] for key, section in zip(messages, model["sections"], strict=True)}
+    dest = directory/"routing"
+    dest.mkdir(parents=True)
+    contract = _record(**{str(i): dict(type="array", minItems=1,
+                       items=dict(type="string", enum=list(messages))) for i in range(len(issues))})
+    targets = _write(Path(config), dest, dict(issues=issues, figures=labels), contract, None,
+                     "각 결함을 순서대로 0부터 대응하세요. 직접 지적된 그림만 선택하세요.",
+                     guidance_stage="그림")
+    for i, issue in enumerate(issues):
+        for key in dict.fromkeys(targets[str(i)]):
+            messages[key].append(issue)
+    return messages
+
+
 def compose(model, sources, config, directory, previous=None, feedback=None, editable=None):
     from .behavior_draft import _write
     from .trial_workspace import reject_symlinks
@@ -189,6 +209,11 @@ def compose(model, sources, config, directory, previous=None, feedback=None, edi
                 if len(matches) != 1:
                     raise ValueError("Cannot identify a unique rejected figure")
                 messages[f"figure_{matches[0]}"].append(defect)
+        elif (feedback/"evaluation.json").is_file():
+            original = read_json(feedback/"input.json")["manifest"]["behavior_model"]
+            if original != model:
+                raise ValueError("Mismatched rejected behavior model")
+            messages = _route_visuals(config, directory, model, read_json(feedback/"evaluation.json"))
         else:
             original = read_json(feedback.parent/"original-input.json")["behavior_model"]
             messages = read_json(feedback/"feedback-history.json")

@@ -116,14 +116,14 @@ def _build(args):
     if read_json(cfg.facts_path)["meta"]["source_commit"] != commit:
         raise ValueError("Mixed extraction and evidence commits")
     prior = previous/"views" if previous else None
-    correction = None
+    correction = feedback = None
     for index in range(1, 5):
         work = root/f"round-{index}"
         draft, views, review = work/"draft", work/"views", work/"review"
         print("Building", commit, work.name, flush=True)
         behavior_model.run(Namespace(config=args.config, repo=args.repo, template=args.template,
             evidence=root/"evidence.json", out=draft, draft_plan=None if correction else root/"plan.json",
-            model=correction, visual_feedback=prior/"1" if correction else None,
+            model=correction, visual_feedback=feedback,
             approved=read_json(prior/"input.json") if previous and not correction else None,
             reuse_drafts=args.reuse/"round-1/draft" if previous and not correction else None))
         try:
@@ -131,9 +131,15 @@ def _build(args):
         except auto_views.FigureRejection:
             if index == 4:
                 raise
-            correction, prior = draft/"model.json", views
+            correction, prior, feedback = draft/"model.json", views, views/"1"
             continue
-        behavior_chapter.run(Namespace(**{**vars(args), "out":review}, prior=None, views=views))
+        try:
+            behavior_chapter.run(Namespace(**{**vars(args), "out":review}, prior=None, views=views))
+        except behavior_chapter.ChapterRejection:
+            if index == 4:
+                raise
+            correction, prior, feedback = draft/"model.json", views, review
+            continue
         if resolve_commit(args.repo, "HEAD") != commit:
             raise ValueError("Source changed during build")
         site = _publish(cfg, root, views, review, commit)

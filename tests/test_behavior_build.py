@@ -78,3 +78,23 @@ def test_reuse_projection_requires_unchanged_evidence_and_semantics():
         pending = behavior_model.carry(dict(sections=[entry]), old, manifest)
         assert bool(pending["sections"]) == (changed != "other")
         assert ("visual" in entry) == (changed == "other")
+
+
+def test_chapter_rejection_cannot_be_silently_downgraded(tmp_path, monkeypatch):
+    from sdd import behavior_draft
+    calls = []
+
+    def route(config, dest, data, contract, *args, **kwargs):
+        calls.append(data)
+        return {"0": ["figure_2"]}
+
+    monkeypatch.setattr(behavior_draft, "_write", route)
+    model = dict(sections=[structured(), structured()])
+    issue = dict(resolved=False, outcome="visual", reason="missing condition")
+    report = dict(passed=False, evaluations=dict(task_1=issue, task_2=dict(resolved=True)))
+    actual = compact_views._route_visuals("config", tmp_path, model, report)
+    assert actual == {"figure_1": [], "figure_2": [issue]}
+    issue["outcome"] = "technical"
+    with pytest.raises(ValueError, match="non-figure"):
+        compact_views._route_visuals("config", tmp_path, model, report)
+    assert len(calls) == 1
