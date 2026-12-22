@@ -78,3 +78,20 @@ def test_design_edits_preserve_graph_and_unrelated_text(tmp_path):
     defects[0]["quote"] = "Buffer."
     with pytest.raises(ValueError, match="Ambiguous"):
         amend_prose(ARTICLE, defects, {}, tmp_path, ask)
+
+
+def test_retired_edge_keeps_verified_claim_and_original_record():
+    from sdd.behavior_review import active_rules
+    graph = topology(GRAPH)
+    rule = dict(check="check_1", refs=["v1", "v2>v1"], actor="owner", when="cancel",
+                outcome="return once", exception="no automatic retry")
+    updated, = active_rules([rule], graph, {"v2>v1": {"v1"}})
+    assert updated == dict(rule, refs=["v1"])
+    assert rule["refs"] == ["v1", "v2>v1"]
+    with pytest.raises(ValueError, match="edited endpoint"):
+        active_rules([rule], graph, {"v2>v1": {"v2"}})
+    with pytest.raises(ValueError, match="edited endpoint"):
+        active_rules([dict(rule, refs=["v2>v1"])], graph, {"v2>v1": {"v1"}})
+    with pytest.raises(ValueError, match="invalid behavior"):
+        validate(dict(checks=["return"], terminals={"v2": "done"},
+                      rules=active_rules([rule], graph, {})), graph)

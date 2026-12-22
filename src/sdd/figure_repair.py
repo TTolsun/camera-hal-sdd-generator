@@ -275,6 +275,7 @@ def prepare(original, sources, limit, out, repairs, ask, parse, legacy=(), downs
             original.splitlines(True), article.splitlines(True), "previous", "corrected")))
     pending = graphs
     findings, checked, history = {}, {}, {}
+    withdrawals = {k: {} for k in graphs}
     for attempt in range(repairs+1):
         folder = out if not attempt else out/"repairs"/str(attempt)
         folder.mkdir(parents=True, exist_ok=True)
@@ -312,6 +313,15 @@ behavior의 checks와 rules는 본문·흐름도·SVG에 공통으로 적용됩�
                 patches = map(rewrite, edits)
             for key, changes in zip(edits, patches, strict=True):
                 article = apply_edits(article, key, changes, originals[key])
+                if changes.get("withdraw"):
+                    before_nodes = topology(graphs[key])["nodes"]
+                    _, block, _ = _parts(article, int(key.split("_")[1])-1)
+                    after_nodes = topology(block[1])["nodes"]
+                    rewritten = {k for k in before_nodes if before_nodes[k] != after_nodes[k]}
+                    for edge in changes["withdraw"]:
+                        withdrawals[key][edge] = rewritten.intersection(edge.split(">"))
+                for item in changes["additions"]:
+                    withdrawals[key].pop(item["start"] + ">" + item["end"], None)
             graphs = parse(article, limit)
             if contracts is not None:
                 behavior_review.check_contracts(contracts, graphs, sources)
@@ -368,7 +378,10 @@ behavior의 checks와 rules는 본문·흐름도·SVG에 공통으로 적용됩�
                         row["policy"] = 5
                         if contracts and key in contracts:
                             row["contracts"] = contracts[key]
-                        behavior_review.validate(row, topology(graphs[key]))
+                        graph = topology(graphs[key])
+                        if "rules" in row and withdrawals[key]:
+                            row["rules"] = behavior_review.active_rules(row["rules"], graph, withdrawals[key])
+                        behavior_review.validate(row, graph)
                 save(out/"review-criteria.json", requirements)
             return article, requirements
         pending = {k: graphs[k] for k in problems}

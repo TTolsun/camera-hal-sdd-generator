@@ -177,3 +177,22 @@ def check_contracts(contracts, graphs, sources):
 def needs_routes(row):
     return any(relation in ("parallel", "unknown")
                for claim in row.get("contracts", []) for _, relation, _ in claim.get("relations", []))
+
+
+def active_rules(rules, graph, withdrawals):
+    """Keep accepted claims on explicitly cited, rewritten endpoints only.
+
+    The repair history retains the full rejected route. Never infer a new anchor
+    from proximity, or discard a check when its sole reference disappears.
+    """
+    result = []
+    for rule in rules:
+        refs = rule["refs"]
+        retired = {ref for ref in refs if ref in withdrawals and ref not in graph["edges"]}
+        if not retired:
+            result.append(rule)
+            continue
+        if any(not withdrawals[ref].intersection(refs) for ref in retired):
+            raise ValueError("Withdrawn behavior edge needs an explicitly cited, edited endpoint")
+        result.append(dict(rule, refs=[ref for ref in refs if ref not in retired]))
+    return result
