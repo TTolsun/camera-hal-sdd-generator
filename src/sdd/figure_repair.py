@@ -2,6 +2,9 @@
 import difflib
 import re
 import textwrap
+from concurrent.futures import ThreadPoolExecutor
+
+from . import behavior_review
 
 from .design_study.analysis import _record
 from .figure_preflight import audit, request, topology
@@ -43,7 +46,7 @@ scope에 호출 주체·동시 호출 수·수명과 정상 종료 전제를 구
 
 
 def scoped(downstream):
-    return bool(downstream and downstream.get("review_policy") in (1, 2))
+    return bool(downstream and downstream.get("review_policy") in (1, 2, 3, 4))
 
 
 _ROUTES = """화살표의 도착점이 실제 결과와 일치해야 합니다. 연결 설명만 읽고 판정하지 마세요.
@@ -54,7 +57,7 @@ _ROUTES = """화살표의 도착점이 실제 결과와 일치해야 합니다. 
 
 
 def _routes(downstream):
-    return (downstream or {}).get("review_policy") == 2
+    return (downstream or {}).get("review_policy") in (2, 3, 4)
 
 
 def review_context(system, payload, schema, downstream):
@@ -74,6 +77,16 @@ downstream은 이전 전체 원고와 그림 검토에서 나온 자료입니다
                 item["properties"]["checks"] = dict(type="array", minItems=1, items=_LINE)
                 item["required"].append("checks")
     return system, payload, schema
+
+
+def source_request(system, payload, schema, downstream, frozen=None):
+    if (downstream or {}).get("review_policy") in (3, 4):
+        baseline = frozen or downstream.get("baseline")
+        if baseline:
+            payload["context"] = {k: downstream[k] for k in ("tasks", "chapter", "figures") if k in downstream}
+            prompt, payload, schema = behavior_review.request(payload, baseline, downstream["review_policy"] == 4)
+            return prompt + "\n" + _ROUTES, payload, schema
+    return review_context(system, payload, schema, downstream)
 
 
 def _array(item):
@@ -175,7 +188,7 @@ def apply_edits(article, key, changes, original=None):
     return updated
 
 
-def prepare(original, sources, limit, out, repairs, ask, parse, legacy=(), downstream=None, recheck_quotes=True):
+def prepare(original, sources, limit, out, repairs, ask, parse, legacy=(), downstream=None, recheck_quotes=True, jobs=1):
     article = original
     graphs = parse(article, limit)
     originals = graphs
@@ -186,6 +199,10 @@ def prepare(original, sources, limit, out, repairs, ask, parse, legacy=(), downs
                 or not set(topology(originals[k])["edges"]) <= set(topology(g)["edges"])
                 for k, g in graphs.items()):
             raise ValueError("Earlier source graph does not match current graph")
+    shared = (downstream or {}).get("review_policy") in (3, 4)
+    frozen = downstream.get("baseline") if shared else None
+    if frozen:
+        save(out/"behavior-initial.json", frozen)
     pending = graphs
     findings, checked, history = {}, {}, {}
     for attempt in range(repairs+1):
@@ -196,9 +213,9 @@ def prepare(original, sources, limit, out, repairs, ask, parse, legacy=(), downs
             if edits:
                 print("Correcting", *edits, flush=True)
             before = article
-            for key in edits:
+            def rewrite(key):
                 base = None if f"{attempt}/{key}" in legacy else originals[key]
-                args = proposal(article, key, problems[key], sources, base)
+                args = proposal(before if shared else article, key, problems[key], sources, base)
                 if downstream is not None:
                     args = (args[0] + "\n" + _BOUNDARIES, *args[1:])
                 if scoped(downstream):
@@ -208,7 +225,22 @@ checks에 적힌 전제와 결과를 보존하세요. 정상 호출과 재진입
 신호를 방출한다고 쓰지 말고 누가 누구에게 무엇을 알리는지 쓰세요. 기존 긴 설명을 반복하지 마세요.""", *args[1:])
                 if _routes(downstream):
                     args = (args[0] + "\n" + _ROUTES, *args[1:])
-                changes = ask("writer", folder, key, *args)
+                if shared:
+                    args[1]["behavior"] = frozen[key]
+                    args = (args[0] + """
+behavior의 checks와 rules는 본문·흐름도·SVG에 공통으로 적용됩니다. refs의 각 경로에서 actor, when, outcome, exception을
+같은 의미로 표현하세요. 이미 정확한 본문은 유지하고 시점·조건이 다른 부분만 자연스럽게 고치세요.
+늦게 복귀하는 기존 호출과 새 호출의 시작 시점을 구분하고, 별도 실행을 같은 화살표로 오해하지 않게 하세요.""", *args[1:])
+                if shared and downstream["review_policy"] == 4:
+                    args = behavior_review.restrict_edits(args, result.get("assessments", {}).get(key))
+                return ask("writer", folder, key, *args)
+
+            if shared and jobs > 1 and len(edits) > 1:
+                with ThreadPoolExecutor(max_workers=min(jobs, len(edits))) as pool:
+                    patches = list(pool.map(rewrite, edits))
+            else:
+                patches = map(rewrite, edits)
+            for key, changes in zip(edits, patches, strict=True):
                 article = apply_edits(article, key, changes, originals[key])
             graphs = parse(article, limit)
             pending = {k: graphs[k] for k in pending}
@@ -219,7 +251,7 @@ checks에 적힌 전제와 결과를 보존하세요. 정상 호출과 재진입
                 before.splitlines(True), article.splitlines(True), "previous", "corrected")))
         history[text_digest(article)] = attempt
         system, payload, schema = request(pending, article, sources)
-        system, payload, schema = review_context(system, payload, schema, downstream)
+        system, payload, schema = source_request(system, payload, schema, downstream, frozen)
         if attempt:
             system += _RECHECK
             if scoped(downstream):
@@ -228,11 +260,20 @@ checks에 적힌 전제와 결과를 보존하세요. 정상 호출과 재진입
                 system += """
 인용만 불일치한 그림은 원고를 그대로 유지했습니다. 잘못된 인용을 원고 오류로 간주하지 마세요.
 원문과 소스를 다시 대조하고 evidence에는 공백과 빈 줄도 일치하는 짧은 연속 구절을 각각 인용하세요."""
-            payload["previous"] = dict(article=before, blockers=problems)
+            if shared:
+                payload["previous"] = dict(changes=(folder/"changes.diff").read_text("utf8"), blockers=problems)
+            else:
+                payload["previous"] = dict(article=before, blockers=problems)
         print("Checking source", attempt, *pending, flush=True)
-        result = audit(payload, ask("technical", folder, "source", system, payload, schema))
+        judge = behavior_review.audit if "behavior" in payload else audit
+        result = judge(payload, ask("technical", folder, "source", system, payload, schema))
         save(folder/"source-review.json", result)
         findings.update(result["findings"])
+        if shared:
+            if not frozen:
+                save(out/"behavior-initial.json", behavior_review.definitions(findings))
+            frozen = behavior_review.definitions(findings)
+            save(folder/"behavior.json", frozen)
         checked.update(dict.fromkeys(pending, attempt))
         problems = result["blocked"]
         save(out/"source-status.json", dict(original=text_digest(original), article=text_digest(article),
@@ -246,6 +287,8 @@ checks에 적힌 전제와 결과를 보존하세요. 정상 호출과 재진입
             if scoped(downstream):
                 for key, row in requirements.items():
                     row["checks"] = findings[key]["checks"]
+                    if shared and "rules" in frozen[key]:
+                        row["rules"] = frozen[key]["rules"]
                 save(out/"review-criteria.json", requirements)
             return article, requirements
         pending = {k: graphs[k] for k in problems}

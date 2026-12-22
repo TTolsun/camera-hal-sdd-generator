@@ -37,7 +37,7 @@ def cited_paths(value, sources):
 
 
 def evaluate(article: str, sources: dict[str, str], tasks: list[str], ask, *,
-             reference: str = "", prior_article: str = "") -> dict:
+             reference: str = "", prior_article: str = "", behavior=None) -> dict:
     """Run each task in a fresh reader call. Never feed the benchmark back to drafting."""
     validate_tasks(tasks)
     if not article.strip() or not sources:
@@ -70,6 +70,12 @@ basis에 판단을 바꾼 대목이나 막힌 이유를 쓰세요. 함수 이름
         retention = ("\nprior_article은 이전 원고이며 근거가 아닙니다. 이전 본문과 그림에서 조건·예외·수명 규칙을 "
                      "찾아 현재 소스와 대조하세요. 지금도 유효한 예외가 새 원고에서 사라졌으면 explanation으로 "
                      "판정하고 revision에 빠진 조건과 결과를 적으세요. 소스가 달라져 무효가 된 설명은 복원하지 마세요.")
+    if behavior is not None:
+        evidence["behavior"] = behavior
+        retention += ("\nbehavior는 본문과 그림에 공통인 검증 기준입니다. 소스 자체를 근거로 판정하세요. "
+                      "동작별로 주체, 호출 시점, 전제, 예외와 도착점을 비교하세요. 필수 누락, 기존 예외 소실, "
+                      "사실 오류와 모순은 반려하고 어느 조건인지 밝히세요. 새 반례가 단정을 뒤집으면 소스와 경로를 "
+                      "쓰세요. 적용 범위 밖의 추가 과제나 취향을 결함으로 간주하지 마세요.")
     evaluations = _call(ask, """독자 답변과 원고·그림 전체를 소스와 대조하세요. 과제별로 핵심 조건·예외에 답했는지 resolved에 기록하세요.
 독자가 판단할 수 있고 오류·근거 없는 단정이 없어야 pass입니다. 부수적 조사 한계는 허용합니다.
 근거 부족·분석 오류는 analysis, 답이나 설명 누락은 explanation, 순서는 sequence, 그림은 visual입니다.

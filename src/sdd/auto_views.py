@@ -20,7 +20,8 @@ from .trial_workspace import reject_symlinks
 from .process_views import _references, render_view, routed_rows
 from .state_io import json_digest, read_json, replace_text, save, text_digest
 from .figure_preflight import audit, preflight, request
-from .figure_repair import prepare, review_context, section_digest
+from .figure_repair import prepare, section_digest, source_request
+from . import behavior_review
 
 _TEXT = {"type": "string", "pattern": r"\S"}
 _STRING = {"type": "string"}
@@ -483,10 +484,10 @@ def _restore_figure_calls(prior, out, article, manifest):
     return complete
 
 
-def _prepare(article, sources, limit, out, repairs, call, legacy=(), downstream=None, recheck_quotes=True):
+def _prepare(article, sources, limit, out, repairs, call, legacy=(), downstream=None, recheck_quotes=True, jobs=1):
     def ask(role, folder, name, system, payload, schema):
         return _checked_call(call(role, folder, name), system, payload, schema)
-    return prepare(article, sources, limit, out, repairs, ask, diagrams, legacy, downstream, recheck_quotes)
+    return prepare(article, sources, limit, out, repairs, ask, diagrams, legacy, downstream, recheck_quotes, jobs)
 
 
 def _prior_feedback(prior):
@@ -501,9 +502,10 @@ def _seed_rejection(prior, out, manifest, article, sources, limit, reviewer, res
         raise ValueError("Expected an independent run with identical source inputs")
     folder, record = _receipt(prior/"source")
     system, payload, schema = request(diagrams(article, limit), article, sources)
-    system, payload, schema = review_context(system, payload, schema, _prior_feedback(prior))
+    system, payload, schema = source_request(system, payload, schema, _prior_feedback(prior))
     system = fit_example(revision_prompt("source", system, payload), payload, schema, reviewer)
-    result = audit(payload, verified_call(record, folder, reviewer, system, payload, schema))
+    judge = behavior_review.audit if "behavior" in payload else audit
+    result = judge(payload, verified_call(record, folder, reviewer, system, payload, schema))
     if (not result["blocked"] and not figures) or result != read_json(prior/"source-review.json"):
         raise ValueError("Expected an identical rejected source review")
     shutil.copytree(prior/"source", out/"source")
@@ -631,7 +633,10 @@ def _downstream(prior, chapter, article, manifest, sources, configs, limit, chec
             system = fit_example(revision_prompt(name, system, data), data, schema, agent)
             return verified_call(event, folder, agent, system, data, schema)
 
-        result = evaluate(article, sources, tasks, judge, prior_article=original)
+        behavior = record.get("behavior")
+        if behavior is not None and behavior != behavior_review.definitions(read_json(prior/"review-criteria.json")):
+            raise ValueError("Chapter behavior definition mismatch")
+        result = evaluate(article, sources, tasks, judge, prior_article=original, behavior=behavior)
         if result != read_json(chapter/"evaluation.json"):
             raise ValueError("Changed chapter verdict")
         if not result["passed"]:
@@ -639,7 +644,11 @@ def _downstream(prior, chapter, article, manifest, sources, configs, limit, chec
     if not issues:
         raise ValueError("No rejected review to reconsider")
     old = (_prior_feedback(prior) or {}).get("original_graphs") or diagrams(original, limit)
-    return dict(issues, review_policy=2, added_evidence=added,
+    if (prior/"review-criteria.json").exists() and not added:
+        issues["baseline"] = behavior_review.definitions(read_json(prior/"review-criteria.json"))
+    if chapter:
+        issues["tasks"] = tasks
+    return dict(issues, review_policy=4, added_evidence=added,
                 layouts=_accepted_layouts(prior, article, rounds), original_graphs=old)
 
 
@@ -694,7 +703,7 @@ def run(args):
             print("Verifying prior source review against current inputs", flush=True)
             legacy = _seed_rejection(args.repair_from, out, manifest, article, sources, cfg.visuals.max_nodes,
                                      configs["technical"].agent, args.resume_repairs, args.resume_figures)
-        downstream = _prior_feedback(args.repair_from) if args.repair_from else {"review_policy": 2}
+        downstream = _prior_feedback(args.repair_from) if args.repair_from else {"review_policy": 4}
         recheck_quotes = True
         if args.resume_repairs and (args.repair_from/"repair-settings.json").exists():
             recheck_quotes = read_json(args.repair_from/"repair-settings.json").get("recheck_quotes", False)
@@ -725,7 +734,7 @@ def run(args):
         save(out/"repair-settings.json", dict(limit=args.source_repairs, legacy=legacy, downstream=downstream,
                                                recheck_quotes=recheck_quotes))
         article, requirements = _prepare(original, sources, cfg.visuals.max_nodes, out, args.source_repairs,
-                                         call, legacy, downstream, recheck_quotes)
+                                         call, legacy, downstream, recheck_quotes, args.jobs)
         replace_text(out/"article.md", article)
         updated = dict(manifest, article_sha=text_digest(article))
         save(out/"input.json", updated)
