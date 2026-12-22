@@ -117,7 +117,7 @@ def project(spec, sources, limit):
     from .figure_preflight import topology
     from .behavior_review import validate
     _fields(spec, "id question scope flow exceptions checks events relations edges terminals",
-            "language forks joins traces guide")
+            "language forks joins traces guide visual")
     if not isinstance(spec["checks"], list) or not spec["checks"]:
         raise ValueError("Missing independent scenario checks")
     if not isinstance(spec["terminals"], dict) or not isinstance(spec.get("traces", {}), dict):
@@ -194,6 +194,26 @@ def project(spec, sources, limit):
     validate(row, shape)
     candidate = dict(title=_text(spec["question"]), note=row["exceptions"], summary=row["scope"] + " " + row["flow"],
                      captions=captions)
+    if "visual" in spec:
+        from .compact_views import select, validate as validate_visual
+        visual = spec["visual"]
+        validate_visual(spec, visual)
+        from .design_study.concept_titles import concept
+        concept(visual["title"], set())
+        def action(key):
+            prefix = ""
+            if select(spec) == "branch":
+                if key in joins:
+                    prefix += "모두 끝난 뒤 · "
+                if key in forks:
+                    prefix += "모든 길로 진행 · "
+            return prefix + visual["events"][key]["action"]
+
+        candidate.update(kind=select(spec), title=visual["title"], summary=visual["summary"], notes=visual["notes"],
+                         note=" · ".join(visual["notes"]), compact=True,
+                         conditions={f"{ids[a]}>{ids[b]}": visual["edges"][f"{a}>{b}"] for a,b in routes},
+                         captions={ids[k]: dict(actor=events[k]["actor"], label=action(k),
+                                                detail=visual["events"][k]["result"]) for k in order})
     if "guide" in spec:
         paragraphs = guide_paragraphs(spec, sources)
     block = "\n\n".join([*paragraphs, row["flow"], row["exceptions"], "```mermaid\n"+graph+"\n```"])
@@ -279,13 +299,22 @@ def run(args):
             from .behavior_draft import draft
             model = draft(read_json(plan), sources, limit, args.config, args.out/"drafts", project,
                           args.repo, manifest["source_commit"], previous)
-            save(args.out/"model.json", model)
         else:
             model = read_json(args.model)
+        feedback = getattr(args, "visual_feedback", None)
+        if feedback and plan:
+            raise ValueError("Use --model with the rejected visual input")
+        compact = feedback or getattr(args, "compact", False) or (plan and "edition" in model)
+        if compact:
+            from .compact_views import compose
+            compile_article(template, model, sources, limit)
+            compose(model, sources, args.config, args.out/"compact", previous, feedback)
         article, _ = compile_article(template, model, sources, limit)
+        if plan or compact:
+            save(args.out/"model.json", model)
     except (TypeError, KeyError, AttributeError) as error:
         raise ValueError(f"Malformed behavior model: {error}") from error
-    args.out.mkdir(parents=True, exist_ok=bool(plan))
+    args.out.mkdir(parents=True, exist_ok=bool(plan or compact))
     replace_text(args.out/"article.md", article)
     save(args.out/"input.json", dict(manifest, article_sha=text_digest(article),
                                     behavior_template=template, behavior_model=model))
