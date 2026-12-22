@@ -32,6 +32,13 @@ def pages(article, model):
         guide = section["guide"]
         lines.extend(["## " + heading, guide["start"], section["scope"],
                       section["flow"]])
+        # The closing design consequence may carry a caller obligation
+        # (e.g. how long a borrowed input must remain valid).
+        if not guide["story"]:
+            raise ValueError("Missing design explanation")
+        consequence = guide["story"][-1]["text"]
+        if consequence not in (guide["start"], section["flow"], section["exceptions"], guide["next"]):
+            lines.append(consequence)
         if "clarification" in guide:
             lines.append(guide["clarification"]["text"])
         lines.extend([section["exceptions"], guide["next"]])

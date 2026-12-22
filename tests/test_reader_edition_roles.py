@@ -34,7 +34,7 @@ def test_study_copy_integrity(tmp_path, name):
 
 
 def test_role_projection_and_titles(tmp_path):
-    row = dict(id="notify", question="알림 시점", guide=dict(start="연동", next="조건 변경"),
+    row = dict(id="notify", question="알림 시점", guide=dict(start="연동", next="조건 변경", story=[dict(text="수명 제약")]),
                scope="유효 범위", flow="동작", exceptions="예외")
     model = dict(edition=dict(vendor="기기 연동", introduction="고객사", headings={"notify":"알림 등록"}), sections=[row])
     article = "# 알림 처리 구조\n\n## 알림 전달\n\n코드 경로"
@@ -44,6 +44,7 @@ def test_role_projection_and_titles(tmp_path):
     assert all(section["offline_search"] for section in sections)
     assert [r[0] for r in output] == ["For Vendor", "For Developer"]
     assert (tmp_path/"pages/developer.md").read_text("utf8") == article
+    assert "수명 제약" in output[0][2]
     assert "유효 범위" in output[0][2] and "코드 경로" not in output[0][2]
     for bad in ("# 알림이 올까?", article + "\n## 어떻게 처리할까?"):
         with pytest.raises(ValueError):
