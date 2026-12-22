@@ -498,7 +498,12 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--config", help="설정 파일 경로. 이름은 sdd.yaml 이 아니어도 된다 "
                    "(기본: 현재 디렉터리에서 위로 sdd.yaml 탐색). 로컬 덮어쓰기는 같은 이름의 .local.yaml")
     sub = p.add_subparsers(dest="cmd", required=True)
-    from . import auto_views, explore, probe, usage
+    from . import auto_views, behavior_model, explore, probe, usage
+    s = sub.add_parser("behavior-model", help="소스 근거와 동작 정의로 원문 및 그림 입력 생성")
+    s.add_argument("template", type=Path)
+    for key in ("repo", "model", "evidence", "out"):
+        s.add_argument("--"+key, type=Path, required=True)
+    s.set_defaults(fn=behavior_model.run)
     auto_views.configure(sub.add_parser("figure-views", help="한 장의 흐름도에서 SVG 유형·배치 생성과 검토"))
     s = sub.add_parser("usage", help="보관된 CLI 호출별 입력 중복과 토큰을 집계한다")
     s.add_argument("archive", type=Path)

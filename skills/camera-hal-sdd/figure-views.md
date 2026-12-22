@@ -137,3 +137,25 @@ sdd --config writer.yaml figure-views prior/article.md --repo source.git \
 자동으로 추가한 연결을 반례에 따라 철회하면 원래 근거와 검토 기록은 그대로 둔다. 같은 조건에 이미 인용된 끝점의 설명을 실제로 수정하고 소스 재검토를 통과한 경우에만 현재 그림의 참조에서 그 연결을 제외한다. 남은 참조가 없거나 다른 노드를 새 근거로 추정해야 하는 경우에는 생성을 중단한다.
 
 두 주체가 독립적으로 진행한 뒤 합류하는데 기존 노드만으로는 잘못된 순서가 생기면, 원문 보완 한 회차에 시작점 하나를 추가할 수 있다. independent에는 실행 주체와 출발 조건, 합류할 기존 노드, 합류에 필요한 결과를 적는다. 선후 관계를 모른다는 이유만으로 병행 실행을 가정하지 않는다. 기존 번호와 노드 한도를 지키고 합류점에는 필요한 모든 조건을 표시한다. 변경한 절은 소스와 다시 대조한다.
+
+## 실행별 동작 정의
+
+**판정 기준을 먼저 기록한다.** 소스 커밋과 발췌 지문, 독자가 판단할 결과, 기존 필수 조건과 예외를 모은다. 조건을 줄여 반려를 피하지 않는다. 일반 원고는 최초 소스 검토에서 조건을 정한다. 동작 모델을 사용할 때는 검토 전에 조건이 정해진다. 새 실행의 `obligations.json`에 적용 범위와 조건을 보관한다. 소스 반례는 `source-review.json`의 `revisions`와 동작 정의의 `counterexamples`에 보존한다. 반례는 해소될 때까지 발행을 막는다. 소스 인용이 일치하지 않아도 발행을 멈춘다. 기술적으로 맞는 추가 과제는 `notes`에 남긴다.
+
+**한 실행을 정한다.** 승인된 집필 CLI로 소스 발췌를 해석해 아래 JSON을 작성한다. 실제 코드에 없는 스레드, 동기화, 소유권 이전은 넣지 않는다. 정상, 실패, 취소와 재시도에서 적용 전제가 다르면 실행을 나눈다. 같은 함수가 두 번 실행되면 별도 이벤트 ID와 호출 인스턴스를 부여한다. 단순한 도식은 기존 figure-views 입력으로도 검토할 수 있다.
+
+- 템플릿에는 절 제목 아래에 한 줄로 `<!-- behavior:release -->`처럼 고유 표시를 쓴다. 모든 그림을 표시로 대체한다. 모델 최상위에는 `version` 1과 표시 순서대로 `sections` 배열을 둔다.
+- 각 절에는 표시와 같은 `id`, 질문 `question`, 전제 `scope`, 실행 요약 `flow`, 보장 한계 `exceptions`, 별도 필수 조건 문자열 배열 `checks`를 쓴다. 한국어는 기본값이고 영어는 `language`를 `en`으로 정한다. 전제에는 신청과 처리 사이에 다른 호출이 끼어들 수 있는지도 적는다.
+- `events` 배열의 각 항목은 `id, actor, instance, when, outcome, exception, path, quote`를 갖는다. 마지막 두 필드는 발췌 경로와 그 안에 있는 한 줄의 연속 인용이다. when과 outcome은 이어 읽을 수 있게 쓴다. exception에는 실패 후 책임이나 보장되지 않는 결과를 적는다. 인용의 존재는 기계가, 인용이 주장을 뒷받침하는지는 독립 기술 검토가 확인한다.
+- `edges`는 [출발 ID, 도착 ID, 조건]의 배열이다. `relations`에는 소스에서 별도로 확인한 [선행 ID, 관계, 후행 ID]를 넣는다. before는 간접 선행도 허용한다. parallel은 병행 가능, unknown은 순서 미확정이다. 두 경우 모두 연결을 따라 어느 한쪽이 다른 쪽에 선행하면 반려한다. 반복은 검토할 횟수만큼 다른 이벤트로 푼다. 무한 반복 전체에 대한 증명으로 해석하지 않는다.
+- `forks`와 `joins`는 각각 여러 후속 경로를 여는 ID와 여러 선행 경로를 기다리는 ID를 키로, `"all"`을 값으로 쓴다. 한쪽만 실행되는 선택지는 별도 실행으로 나눈다. `terminals`에는 모든 종점 ID별 종료 근거 또는 다음 실행의 재개 조건을 넣는다.
+- 자원마다 `traces`에 이름과 전이 기록을 넣는다. 예를 들어 `{"slot":{"kind":"owner","initial":"pool","steps":[["take","pool","worker"],["give","worker","pool"]],"final":"pool"}}`처럼 쓴다. kind는 owner, state, lifetime 중 하나다. 각 전이의 이벤트가 실제 경로에서 순서대로 실행되는지, 이전 결과와 다음 입력 및 최종 상태가 맞는지 확인한다. 한 자원에 동시 접근이 있으면 선후를 지어내지 말고 보호 조건을 조사한다.
+
+```sh
+sdd --config writer.yaml behavior-model template.md --model model.json --repo source.git --evidence evidence.json --out compiled
+sdd --config writer.yaml figure-views compiled/article.md --repo source.git --evidence compiled/input.json --reader reader.yaml --technical technical.yaml --final final.yaml --out reviewed
+```
+
+`evidence.json`에는 기존 발췌 기록의 source_commit, ranges, evidence_sha가 필요하다. 설정과 경로는 프로젝트별로 바꾼다. 생성기가 직접 만든 경로형 그림은 배치용 모델 호출을 하지 않는다. 독립 소스 검토와 그림별 독자·기술·설계 검토는 유지한다. 이 단계가 통과해도 장 전체 검토와 사람 승인 상태는 별도로 확인한다.
+
+반려되면 원본 모델과 해당 소스를 대조해 인용과 전제, 실행 관계를 보완한다. 모델에 연결된 문장이나 SVG만 따로 고치지 않는다. 수정한 모델을 새 폴더에 컴파일하고 새 검토에 `--reuse-reviews reviewed`를 추가한다. 기존 반려도 일치하면 재현한다. 전체 소스 요청이 바뀌면 소스 검토를 다시 한다. 요청·설정·증빙이 같은 경우에만 `source-reuse.json`과 그림별 재사용 기록을 남긴다. 검증 기준과 모델을 바꾼 이유, 유지한 예외 및 검토하지 않은 경로를 작업 기록에 남긴다.

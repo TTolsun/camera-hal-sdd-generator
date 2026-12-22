@@ -96,6 +96,11 @@ def source_request(system, payload, schema, downstream, frozen=None):
         if baseline:
             payload["context"] = {k: downstream[k] for k in ("tasks", "chapter", "figures") if k in downstream}
             prompt, payload, schema = behavior_review.request(payload, baseline, downstream["review_policy"] in (4, 5))
+            if downstream.get("freeze_checks"):
+                payload["freeze_checks"] = True
+                prompt += """
+counterexamples는 재발 여부를 확인할 소스 반례 이력입니다. 기존 checks와 rules를 수정하거나 늘리지 마세요.
+새로 확인한 사실 오류는 new로 보고하세요. 원문에 남은 오류는 반드시 반려하고 범위 밖 제안은 notes로만 남기세요."""
             return prompt + "\n" + _ROUTES + ("\n" + _GENERAL if downstream["review_policy"] == 5 else ""), payload, schema
     return review_context(system, payload, schema, downstream)
 
@@ -292,6 +297,7 @@ def prepare(original, sources, limit, out, repairs, ask, parse, legacy=(), downs
             raise ValueError("Earlier source graph does not match current graph")
     shared = (downstream or {}).get("review_policy") in (3, 4, 5)
     frozen = downstream.get("baseline") if shared else None
+    locked = (downstream or {}).get("freeze_checks", False)
     if frozen:
         save(out/"behavior-initial.json", frozen)
     if (downstream or {}).get("design_edits"):
@@ -301,6 +307,8 @@ def prepare(original, sources, limit, out, repairs, ask, parse, legacy=(), downs
             raise ValueError("Design prose changed headings or graphs")
         replace_text(out/"design-changes.diff", "".join(difflib.unified_diff(
             original.splitlines(True), article.splitlines(True), "previous", "corrected")))
+    if locked and frozen and set(frozen) != set(graphs):
+        raise ValueError("Frozen sections do not match source graphs")
     pending = graphs
     findings, checked, history = {}, {}, {}
     withdrawals = {k: {} for k in graphs}
@@ -388,6 +396,12 @@ behavior의 checks와 rules는 본문·흐름도·SVG에 공통으로 적용됩�
             if not frozen:
                 save(out/"behavior-initial.json", behavior_review.definitions(findings))
             frozen = behavior_review.definitions(findings)
+            if locked:
+                if not attempt:
+                    initial = behavior_review.obligations(downstream.get("baseline") or frozen)
+                    save(out/"obligations.json", initial)
+                if behavior_review.obligations(frozen) != initial:
+                    raise ValueError("Frozen review obligations changed")
             save(folder/"behavior.json", frozen)
         checked.update(dict.fromkeys(pending, attempt))
         problems = result["blocked"]
@@ -406,6 +420,11 @@ behavior의 checks와 rules는 본문·흐름도·SVG에 공통으로 적용됩�
                         row["rules"] = frozen[key]["rules"]
                     if downstream["review_policy"] == 5:
                         row["policy"] = 5
+                        if locked:
+                            row["freeze_checks"] = True
+                            for field in ("counterexamples", "model"):
+                                if field in frozen[key]:
+                                    row[field] = frozen[key][field]
                         if contracts and key in contracts:
                             row["contracts"] = contracts[key]
                         graph = topology(graphs[key])
@@ -414,5 +433,7 @@ behavior의 checks와 rules는 본문·흐름도·SVG에 공통으로 적용됩�
                         behavior_review.validate(row, graph)
                 save(out/"review-criteria.json", requirements)
             return article, requirements
+        if locked and any("model" in frozen[k] for k in problems):
+            raise ValueError("Source review blocked; correct the behavior model: " + ", ".join(problems))
         pending = {k: graphs[k] for k in problems}
     raise ValueError("Source review blocked before SVG: " + ", ".join(problems))

@@ -65,9 +65,16 @@ def request(payload, definitions, joint=False):
 def audit(payload, response):
     """Return another version only for substantiated defects, never for notes."""
     rows = deepcopy(payload["behavior"])
+    locked = payload.get("freeze_checks", False)
+    if locked and rows.keys() != response.keys():
+        raise ValueError("Incomplete frozen review")
     blocked, revisions = {}, {}
     for key, result in response.items():
         row = rows[key]
+        if locked:
+            expected = {f"check_{i}" for i in range(1, len(row["checks"])+1)}
+            if result["coverage"].keys() != expected:
+                raise ValueError(f"Changed frozen coverage: {key}")
         if any(set(pair.values()) == {"covered_elsewhere"} for pair in result["coverage"].values()):
             raise ValueError(f"Neither prose nor graph covers condition in {key}")
         missing = {i for i, pair in result["coverage"].items() if "defect" in pair.values()}
@@ -81,12 +88,18 @@ def audit(payload, response):
                 continue
             fact = {k: item[k] for k in ("refs", "actor", "when", "outcome", "exception")}
             statement = " ".join(fact[k] for k in ("actor", "when", "outcome", "exception"))
-            if ref == "new":
+            if locked:
+                # Preserve all evidence without turning a witness into a new obligation.
+                # A witness still blocks, including one outside the original check list.
+                if item not in row.setdefault("counterexamples", []):
+                    row["counterexamples"].append(deepcopy(item))
+                    revisions.setdefault(key, []).append(dict(evidence=item))
+            elif ref == "new":
                 if statement not in row["checks"]:
                     row["checks"].append(statement)
                 ref = f"check_{row['checks'].index(statement)+1}"
             rule = dict(check=ref, **fact)
-            if rule not in row.setdefault("rules", []):
+            if not locked and rule not in row.setdefault("rules", []):
                 row["rules"].append(rule)
                 revisions.setdefault(key, []).append(dict(rule=rule, evidence=item))
             problems.append(f"{ref} {', '.join(item['refs'])} {item['counterexample']} → {statement}")
@@ -104,8 +117,13 @@ def audit(payload, response):
                 assessments=response, revisions=revisions)
 
 
+def obligations(rows):
+    return {k: {f: v for f, v in row.items() if f != "counterexamples"}
+            for k, row in rows.items()}
+
+
 def definitions(rows):
-    return {k: {n: v[n] for n in ("scope", "flow", "exceptions", "terminals", "checks", "rules") if n in v}
+    return {k: {n: v[n] for n in ("scope", "flow", "exceptions", "terminals", "checks", "rules", "counterexamples", "model") if n in v}
             for k, v in rows.items()}
 
 
@@ -175,7 +193,7 @@ def check_contracts(contracts, graphs, sources):
 
 
 def needs_routes(row):
-    return any(relation in ("parallel", "unknown")
+    return "model" in row or any(relation in ("parallel", "unknown")
                for claim in row.get("contracts", []) for _, relation, _ in claim.get("relations", []))
 
 
