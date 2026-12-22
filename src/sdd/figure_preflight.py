@@ -1,4 +1,6 @@
 """Freeze the source-level obligations before any visual planning or rendering."""
+import re
+
 from .design_study.analysis import _record
 from .process_views import _references
 from .state_io import json_digest, save
@@ -16,6 +18,19 @@ terminals의 각 노드에 종료 근거나 재개 조건을 적으세요. evide
 필수 경로 누락, 틀린 조건·순서, 근거가 부족한 주장은 blockers에 해당 노드, 반례와 원고 수정 방향을 구체적으로 적으세요.
 소스에 근거가 있어도 원고의 경계를 벗어난 추가 과제, 단순한 표현 취향은 제외하세요. 종료로 오해할 수 있는
 대기 지점에서 필수 복귀 연결이 빠지면 반드시 반려하세요. 문제가 없으면 blockers는 빈 배열입니다. 원고 언어로 답하세요."""
+
+
+def diagrams(article, limit):
+    graphs = re.findall(r"^```mermaid\n(.*?)\n```[ \t]*$", article, re.M | re.S)
+    if not graphs:
+        raise ValueError("No supported chapter figures")
+    for graph in graphs:
+        labels = _references(graph)
+        nodes = {ref for ref in labels if ">" not in ref}
+        linked = {v for ref in labels if ">" in ref for v in ref.split(">")}
+        if not 2 <= len(nodes) <= limit or nodes != linked:
+            raise ValueError(f"Invalid graph or node limit exceeded ({limit})")
+    return {f"figure_{i}": graph for i, graph in enumerate(graphs, 1)}
 
 
 def topology(graph):

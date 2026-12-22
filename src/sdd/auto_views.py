@@ -19,9 +19,9 @@ from .editorial import revision_prompt
 from .trial_workspace import reject_symlinks
 from .process_views import _references, render_view, routed_rows
 from .state_io import json_digest, read_json, replace_text, save, text_digest
-from .figure_preflight import audit, preflight, request
+from .figure_preflight import audit, diagrams, preflight, request
 from .figure_repair import amend_prose, prepare, review_text, section_digest, source_request
-from . import behavior_review
+from . import behavior_model, behavior_review
 
 _TEXT = {"type": "string", "pattern": r"\S"}
 _STRING = {"type": "string"}
@@ -109,19 +109,6 @@ refs에는 제공한 노드와 연결의 키를 각각 정확히 한 번씩 배�
 조건이 다른 경로를 band로 나누고, 반복 화살표의 시작과 끝이 실제 재시도 조건에 맞는지 확인하세요.
 검토 의견을 원고와 대조하세요. 원고에 없는 동작은 추측하지 말고 해당 그림의 범위를 명시하세요.
 """
-
-
-def diagrams(article, limit):
-    graphs = re.findall(r"^```mermaid\n(.*?)\n```[ \t]*$", article, re.M | re.S)
-    if not graphs:
-        raise ValueError("No supported chapter figures")
-    for graph in graphs:
-        labels = _references(graph)
-        nodes = {ref for ref in labels if ">" not in ref}
-        linked = {v for ref in labels if ">" in ref for v in ref.split(">")}
-        if not 2 <= len(nodes) <= limit or nodes != linked:
-            raise ValueError(f"Invalid graph or node limit exceeded ({limit})")
-    return {f"figure_{i}": graph for i, graph in enumerate(graphs, 1)}
 
 
 def _normalise(value, refs):
@@ -219,18 +206,22 @@ def _check_timeline(rows, refs):
             raise ValueError(f"Timeline {start}>{end}: move {end} after {start} and all its prerequisites")
 
 
+def _projected_view(graph, candidate, kind="branch"):
+    refs = _references(graph.replace(" <br/>", " "))
+    rows = routed_rows(refs, candidate["captions"])
+    data = {k: candidate[k] for k in ("title", "summary", "note") if candidate[k]}
+    return dict(data, routing="source", rows=rows, kind=kind, sha256=text_digest(graph))
+
+
 def _draw(candidate, graph, kind, folder, check):
     try:
         if kind in ("state", "branch"):
-            refs = _references(graph.replace(" <br/>", " "))
-            rows = routed_rows(refs, candidate["captions"])
-            data = {k: candidate[k] for k in ("title", "summary", "note") if candidate[k]}
-            data.update(routing="source", rows=rows)
+            view = _projected_view(graph, candidate, kind)
         else:
             data = _normalise(candidate, _references(graph))
             if kind == "timeline":
                 _check_timeline(data["rows"], _references(graph))
-        view = dict(data, kind=kind, sha256=text_digest(graph))
+            view = dict(data, kind=kind, sha256=text_digest(graph))
         svg = render_view(graph, view)
         check(svg)
     except ValueError as error:
@@ -327,8 +318,14 @@ def generate(article, sources, limit, out, rounds, call, check, jobs=1, requirem
         requirements = preflight(graphs, article, sources, out,
                                  lambda *args: _checked_call(call("technical", out, "source"), *args))
     plan_schema = _record(**{k: _record(kind=_enum(*_KINDS), question=_TEXT, reason=_TEXT) for k in graphs})
-    plans = _checked_call(call("writer", out, "plan"), _PLAN,
-                          dict(article=article, order=list(graphs), requirements=requirements), plan_schema)
+    modeled = all("model" in row for row in requirements.values())
+    if modeled:
+        drafts = {}
+        plans = {k: dict(kind="branch", question=row["model"]["question"], reason="source model")
+                 for k, row in requirements.items()}
+    else:
+        plans = _checked_call(call("writer", out, "plan"), _PLAN,
+                              dict(article=article, order=list(graphs), requirements=requirements), plan_schema)
     for key, plan in plans.items():
         plan["requirements"] = requirements[key]
         if behavior_review.needs_routes(requirements[key]):
@@ -366,6 +363,10 @@ def generate(article, sources, limit, out, rounds, call, check, jobs=1, requirem
             print(attempt, key, plans[key]["kind"], flush=True)
             dest = folder/key
             dest.mkdir(exist_ok=True)
+            if modeled:
+                _, _, candidate = behavior_model.project(requirements[key]["model"], sources, limit)
+                save(dest/"candidate.json", candidate)
+                return candidate
             return _candidate(key, graphs[key], review_text(article, key, requirements), sources, plans[key], previous.get(key), feedback.get(key, ""),
                               dest, call("writer", dest, "layout"))
 
@@ -377,6 +378,8 @@ def generate(article, sources, limit, out, rounds, call, check, jobs=1, requirem
                 views[key] = view
                 feedback[key] = ""
             else:
+                if modeled:
+                    raise ValueError(f"Correct the behavior model for {key}: {error}")
                 views.pop(key, None)
                 if (route_fallback and error.startswith("Missing refs") and
                         plans[key]["kind"] not in ("state", "branch")):
@@ -433,6 +436,10 @@ def generate(article, sources, limit, out, rounds, call, check, jobs=1, requirem
                     raise ValueError("Empty review defect")
                 feedback[key] = "\n".join(filter(None, (feedback[key], defects)))
                 replacement = review["replace_kind"]
+                if modeled and defects:
+                    # A layout suggestion cannot override a projected execution graph.
+                    # Keep the objection and all role records for the model revision.
+                    continue
                 if replacement and behavior_review.needs_routes(requirements[key]) and replacement not in ("branch", "state"):
                     raise ValueError("An unordered path requires a routed view")
                 if replacement:
@@ -447,6 +454,8 @@ def generate(article, sources, limit, out, rounds, call, check, jobs=1, requirem
             save(folder/"feedback-history.json", history)
         if not any(feedback.values()):
             return list(ordered.values())
+        if modeled:
+            raise FigureRejection(attempt, feedback)
         if not changed:
             raise ValueError(f"Repeated rejected layout; prior verdict retained: {feedback}")
         if replacements:
@@ -475,7 +484,7 @@ def _restore_figure_calls(prior, out, article, manifest):
     partial = prior/str(complete+1)
     if not complete and not (isolated and partial.is_dir()):
         raise ValueError("No complete figure review to resume")
-    stages = [prior/"plan"]
+    stages = [] if "behavior_model" in manifest else [prior/"plan"]
     for n in range(1, complete+1):
         folder = prior/str(n)
         stages.extend(folder.glob("figure_*/layout"))
@@ -704,12 +713,31 @@ def _downstream(prior, chapter, article, manifest, sources, configs, limit, chec
             previous_refs = _references(old[key])
             if any(">" not in ref and ref not in previous_refs for ref in _references(graph)):
                 old[key] = graph
-    if (prior/"review-criteria.json").exists() and not added:
+    if (prior/"review-criteria.json").exists():
         issues["baseline"] = behavior_review.definitions(read_json(prior/"review-criteria.json"))
     if chapter:
         issues["tasks"] = tasks
-    return dict(issues, review_policy=5, independent_entries=True, added_evidence=added,
+    return dict(issues, review_policy=5, freeze_checks=True, independent_entries=True, added_evidence=added,
                 layouts=_accepted_layouts(prior, article, rounds), original_graphs=old)
+
+
+def _reuse_source(prior, out, agent, system, data, schema):
+    """Replay the entire frozen source request, including rejections, never a status file."""
+    stage = prior/"source"
+    if (out/"source").exists() or not (stage/"time.json").is_file():
+        return False
+    if not read_json(stage/"time.json")["returned"]:
+        return False
+    folder, event = _receipt(stage)
+    prompt = fit_example(revision_prompt("source", system, data), data, schema, agent)
+    expected = dict(system=prompt, user=json.dumps(data, ensure_ascii=False), response_schema=schema)
+    if event.request != expected:
+        return False
+    verified_call(event, folder, agent, prompt, data, schema)
+    shutil.copytree(stage, out/"source")
+    save(out/"source-reuse.json", dict(request=json_digest(expected)))
+    print("Verified previous source review", flush=True)
+    return True
 
 
 def _reuse_review(prior, directory, role, agent, system, data, schema):
@@ -778,6 +806,9 @@ def run(args):
     original = article
     initial = "original-input.json"
     graphs = diagrams(article, cfg.visuals.max_nodes)
+    baseline = None
+    if "behavior_model" in manifest or "behavior_template" in manifest:
+        baseline = behavior_model.bind(article, manifest, sources, cfg.visuals.max_nodes)
     if "contracts" in manifest:
         behavior_review.check_contracts(manifest["contracts"], graphs, sources)
     if not args.verify_existing:
@@ -792,13 +823,13 @@ def run(args):
             print("Verifying prior source review against current inputs", flush=True)
             legacy = _seed_rejection(args.repair_from, out, manifest, article, sources, cfg.visuals.max_nodes,
                                      configs["technical"].agent, args.resume_repairs, args.resume_figures, cfg.agent)
-        downstream = _prior_feedback(args.repair_from) if args.repair_from else {"review_policy": 5, "independent_entries": True}
+        downstream = _prior_feedback(args.repair_from) if args.repair_from else {"review_policy": 5, "freeze_checks": True, "independent_entries": True}
         recheck_quotes = True
         if args.resume_repairs and (args.repair_from/"repair-settings.json").exists():
             recheck_quotes = read_json(args.repair_from/"repair-settings.json").get("recheck_quotes", False)
     prior_reviews = getattr(args, "reuse_reviews", None)
     if not args.verify_existing:
-        scope = dict(version=5, repository=text_digest(str(args.repo.resolve())), commit=commit,
+        scope = dict(version=6 if (downstream or {}).get("freeze_checks") else 5, repository=text_digest(str(args.repo.resolve())), commit=commit,
                      profiles={k: text_digest(p.read_text("utf8")) for k,p in profiles.items()})
         save(out/"review-scope.json", scope)
         if prior_reviews:
@@ -807,6 +838,8 @@ def run(args):
             prior_reviews = reject_symlinks(prior_reviews, recursive=True)
             if out.resolve().is_relative_to(prior_reviews.resolve()) or read_json(prior_reviews/"review-scope.json") != scope:
                 raise ValueError("Different project, commit, profile or review policy")
+            behavior_model.check_revision(read_json(prior_reviews/"original-input.json").get("behavior_model"),
+                                          manifest.get("behavior_model"))
     restored = 0
     def call(role, directory, name):
         if restored:
@@ -816,6 +849,11 @@ def run(args):
         if load(profiles[role], require_explicit_cli=True).agent != configs[role].agent:
             raise ValueError(f"Profile changed during run: {role}")
         ask = invoke(profiles[role], directory, name)
+        if prior_reviews and baseline and directory == out and name == "source" and not args.review_from:
+            def incremental_source(system, data, schema):
+                _reuse_source(prior_reviews, out, configs[role].agent, system, data, schema)
+                return ask(system, data, schema)
+            return incremental_source
         if not prior_reviews or name not in _REVIEWS:
             return ask
 
@@ -840,6 +878,10 @@ def run(args):
                                      sources, configs, cfg.visuals.max_nodes, check)
         if "contracts" in manifest:
             downstream = dict(downstream or {}, contracts=manifest["contracts"])
+        if baseline:
+            downstream = dict(downstream or {}, baseline=baseline, freeze_checks=True)
+            if downstream.get("design_edits"):
+                raise ValueError("Correct the behavior model and regenerate the article before review")
         route_fallback = (not args.resume_figures or
                           read_json(args.repair_from/"repair-settings.json").get("route_fallback", False))
         save(out/"repair-settings.json", dict(limit=args.source_repairs, legacy=legacy, downstream=downstream,
@@ -872,7 +914,7 @@ def configure(parser):
         parser.add_argument("--"+key, type=Path, required=True)
     parser.add_argument("--rounds", type=int, default=6)
     parser.add_argument("--source-repairs", type=int, default=2, help="Maximum source repair rounds (0 checks only)")
-    parser.add_argument("--reuse-reviews", type=Path, help="Match independent SVG review receipts from a prior run")
+    parser.add_argument("--reuse-reviews", type=Path, help="Match independent SVG reviews and exact model source requests from a prior run")
     parser.add_argument("--review-from", type=Path, help="Recheck prior SVG objections against corrected source")
     parser.add_argument("--chapter-review", type=Path, help="Include matching chapter reader and technical receipts")
     parser.add_argument("--repair-from", type=Path, help="Verify and reuse a matching source rejection")
@@ -912,6 +954,16 @@ def _check_reviews(directory, article, views, manifest, limit):
     sources = payload["sources"]
     if {k:text_digest(v) for k,v in sources.items()} != manifest["evidence_sha"]:
         raise ValueError("Changed technical evidence")
+    if "behavior_model" in manifest or "behavior_template" in manifest:
+        bound = behavior_model.bind(article, manifest, sources, limit)
+        projected_graphs = diagrams(article, limit)
+        for key, row in bound.items():
+            _, _, candidate = behavior_model.project(row["model"], sources, limit)
+            graph = projected_graphs[key]
+            if expected[key] != _projected_view(graph, candidate):
+                raise ValueError("Figure differs from behavior projection")
+        if read_json(directory/"repair-settings.json")["downstream"].get("baseline") != bound:
+            raise ValueError("Changed behavior model baseline")
     if (directory/"original-input.json").exists():
         initial = read_json(directory/"original-input.json")
         original = (directory/"original.md").read_text("utf8")
