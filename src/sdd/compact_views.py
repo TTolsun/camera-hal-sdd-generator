@@ -58,6 +58,12 @@ def evidence_notes(spec, facts, sources):
 
 
 def schema(spec):
+    title = _short(25)
+    if "example_title" in spec:
+        value = spec["example_title"]
+        if not Draft202012Validator(title).is_valid(value) or not value.isprintable():
+            raise ValueError("Invalid example title")
+        title["enum"] = [value]
     checks = spec.get("visual_checks")
     if checks is not None:
         if not isinstance(checks, list) or not 1 <= len(checks) <= 5:
@@ -69,7 +75,7 @@ def schema(spec):
                     or not all(isinstance(t, str) and t.strip() for t in item["require"])):
                 raise ValueError("Expected a focus and required visible terms")
     return _record(**({"facts": _facts(spec)} if "dependencies" in spec else {}),
-        title=_short(25), summary=_short(58),
+        title=title, summary=_short(58),
         events=_record(**{e["id"]: _record(action=_short(21), result=_short(34)) for e in spec["events"]}),
         edges=_record(**{a+">"+b: _short(19) for a,b,_ in spec["edges"]}),
         notes=dict(type="array", items=_short(52), minItems=len(checks) if checks else 1, maxItems=len(checks) if checks else 5))
@@ -285,6 +291,9 @@ def compose(model, sources, config, directory, previous=None, feedback=None, edi
                             contract["properties"][key]["enum"] = spec["dependencies"]
                 data.update(fields=fields, output="fields에 지정한 항목만 반환하세요. 배열 위치는 0부터 셉니다.")
             instruction = _INSTRUCTION
+            if "example_title" in spec:
+                instruction += ("\nexample_title은 실제로 일어난 한 실행 예의 범위입니다. 제목을 그대로 쓰세요. "
+                                "이 예에서 선택한 행동과 모든 경우에 필수인 조건을 구분하고 생략 가능한 행동의 대안도 분명히 쓰세요.")
             if "uml" in spec:
                 instruction += ("\n제목은 한눈에 읽히는 자연스러운 명사구입니다. 억지로 줄인 조어와 한자어를 피하세요. "
                                 "반환 성공을 요약하면 필수 선행 상태와 정상 복귀 조건도 함께 쓰세요. "

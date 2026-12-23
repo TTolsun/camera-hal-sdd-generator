@@ -64,6 +64,8 @@ def section(task, answer):
     if answer["missing"].strip():
         raise ValueError("Insufficient evidence: " + answer["missing"])
     result = {k: task[k] for k in ("id", "question", "checks")}
+    if "example_title" in task:
+        result["example_title"] = task["example_title"]
     if "visual_checks" in task:
         result["visual_checks"] = task["visual_checks"]
     if task.get("projection"):

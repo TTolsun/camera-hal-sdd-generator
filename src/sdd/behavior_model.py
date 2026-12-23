@@ -117,7 +117,7 @@ def project(spec, sources, limit):
     from .figure_preflight import topology
     from .behavior_review import validate
     _fields(spec, "id question scope flow exceptions checks events relations edges terminals",
-            "language forks joins traces guide visual visual_checks dependencies uml")
+            "language forks joins traces guide visual visual_checks dependencies uml example_title")
     if not isinstance(spec["checks"], list) or not spec["checks"]:
         raise ValueError("Missing independent scenario checks")
     if not isinstance(spec["terminals"], dict) or not isinstance(spec.get("traces", {}), dict):
