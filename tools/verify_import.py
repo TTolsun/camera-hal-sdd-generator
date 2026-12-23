@@ -11,6 +11,14 @@ def verify(root):
     if manifest.get("schema") != 1 or not isinstance(manifest.get("files"), dict) or not manifest["files"]:
         raise ValueError("Invalid import manifest")
     failures = []
+    if "startup" in manifest:
+        startup = manifest["startup"]
+        if not isinstance(startup, dict) or set(startup) != {"START.md", "START_PROMPT.txt"}:
+            raise ValueError("Invalid startup file list")
+        for name, expected in startup.items():
+            path = root.parent / name
+            if path.is_symlink() or not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != expected:
+                failures.append(name)
     for name, expected in manifest["files"].items():
         relative = PurePosixPath(name)
         if relative.is_absolute() or ".." in relative.parts or "\\" in name or ":" in name:

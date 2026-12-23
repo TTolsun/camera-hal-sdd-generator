@@ -35,7 +35,9 @@ def start_prompt(guide):
     return prompt.encode()
 
 
-RUNTIME_TOOLS = {"tools/run_sdd.py", "tools/verify_import.py", "tools/evaluate_visuals.py"}
+START_FILES = {"START.md": "tools/inhouse-start/START.md.in",
+               "START_PROMPT.txt": "tools/inhouse-start/START_PROMPT.txt"}
+RUNTIME_TOOLS = {"tools/run_sdd.py", "tools/verify_import.py", "tools/evaluate_visuals.py", *START_FILES.values()}
 RUNTIME_DIRS = {"src", "config", "prompts", "skills", "style", "templates"}
 
 
@@ -150,6 +152,7 @@ def build(repo, output, ref="HEAD", public_repo=PUBLIC_REPO, *, profile="develop
                 "src/sdd/generated_visuals.py", "tools/evaluate_visuals.py",
                 "src/sdd/evaluate_pipeline.py", "src/sdd/provenance.py", "src/sdd/design_replay.py",
                 "src/sdd/cli.py", "tools/verify_import.py", "tools/run_sdd.py", "uv.lock"}
+    required.update(START_FILES.values())
     if runtime:
         required.update({"src/sdd/weekly.py", "docs/inhouse/weekly.md", "examples/inhouse-template/weekly.yaml",
                          "examples/mini-hal/config/reader-sections.yaml", "pyproject.toml", "LICENSE",
@@ -175,12 +178,16 @@ def build(repo, output, ref="HEAD", public_repo=PUBLIC_REPO, *, profile="develop
             files[name], rewritten[name] = text.encode("utf-8"), count
     if missing := required - files.keys():
         raise ValueError(f"Missing committed package inputs: {sorted(missing)}")
+    startup = {name: files.pop(path) for name, path in START_FILES.items()}
+    if any(not data.strip() for data in startup.values()):
+        raise ValueError("Empty startup document")
     files["AGENTS.md"] = files.pop("docs/inhouse/import-agent.md")
     files["START_PROMPT.txt"] = start_prompt(files["docs/inhouse/package.md"].decode("utf-8"))
     files["START_HERE.md"] = ("# 사내 에이전트 반입 패키지\n\n"
         "**[시작 안내](docs/inhouse/package.md)를 여세요.** 시작 프롬프트, 실행 순서, 합격 기준, 복구 절차가 한 곳에 있습니다.\n\n"
         "먼저 `python tools/verify_import.py`로 반입 파일을 검증하세요. 의존성과 제품 툴체인은 별도 준비합니다.\n\n"
-        "검증 후 `START_PROMPT.txt`에 사내 경로와 사용할 CLI, 승인된 설정을 적어 에이전트에게 전달하세요.\n").encode()
+        "첫 실행은 ZIP 최상위의 `START.md`를 읽고 그 옆의 `START_PROMPT.txt`를 복사해 전달하세요. "
+        "이 폴더의 긴 프롬프트는 상세 참고용입니다. 원본 파일은 편집하지 마세요.\n").encode()
     files["requirements-inhouse.txt"] = requirements(files["uv.lock"], developer=not runtime)
     if runtime:
         files["START_HERE.md"] += (
@@ -204,13 +211,21 @@ def build(repo, output, ref="HEAD", public_repo=PUBLIC_REPO, *, profile="develop
         manifest["generated"]["requirements-inhouse.txt"] = "uv.lock runtime/pdf dependency closure"
     if profile == "weekly":
         manifest["excluded"].extend(trials)
+    guide = startup["START.md"].decode("utf-8")
+    for token, value in (("{{REVISION}}", revision), ("{{COUNT}}", str(len(files)))):
+        if guide.count(token) != 1:
+            raise ValueError(f"Expected one {token} in startup guide")
+        guide = guide.replace(token, value)
+    startup["START.md"] = guide.encode()
+    manifest["startup"] = {name: hashlib.sha256(data).hexdigest() for name, data in startup.items()}
     files["IMPORT-MANIFEST.json"] = (json.dumps(manifest, ensure_ascii=False, indent=2) + "\n").encode()
     output.parent.mkdir(parents=True, exist_ok=True)
     if output.exists() or output.with_suffix(output.suffix + ".sha256").exists():
         raise ValueError(f"Output already exists: {output}")
     with zipfile.ZipFile(output, "x", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as target:
-        for name, data in sorted(files.items()):
-            entry = zipfile.ZipInfo(PREFIX + name, (2020, 1, 1, 0, 0, 0))
+        entries = {**startup, **{PREFIX + name: data for name, data in files.items()}}
+        for name, data in sorted(entries.items()):
+            entry = zipfile.ZipInfo(name, (2020, 1, 1, 0, 0, 0))
             entry.compress_type = zipfile.ZIP_DEFLATED
             entry.create_system = 3
             entry.external_attr = 0o100644 << 16
