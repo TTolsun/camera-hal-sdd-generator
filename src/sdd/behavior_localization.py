@@ -81,6 +81,16 @@ def repair_targets(strings, issues):
 
 
 def repair_english(args, catalog, commit):
+    from .state_io import save
+    changes = []
+    for i, rejected in enumerate(args.repair_english):
+        prior = (args.repair_english[i+1] if i+1 < len(args.repair_english)
+                 else getattr(args, "verify_english", None))
+        changes.extend(_repair_round(args, catalog, commit, rejected, prior, i))
+    save(args.out/"corrected-units.json", changes)
+
+
+def _repair_round(args, catalog, commit, rejected, prior, index):
     from argparse import Namespace
     from .trial_workspace import reject_symlinks
     from .review_impact import blockers
@@ -88,12 +98,11 @@ def repair_english(args, catalog, commit):
     from .translation_context import for_source
     from .design_study.revision_review import invoke
     from .design_study.analysis import _record
-    from .state_io import save
-    rejected = reject_symlinks(args.repair_english, recursive=True)
+    rejected = reject_symlinks(rejected, recursive=True)
     original = read_json(rejected/"english-catalog.json")
     if original["strings"] != catalog["strings"] or original["source_commit"] != commit:
         raise ValueError("Wrong rejected English catalog")
-    audit = args.out/"rejected-review"
+    audit = args.out/f"rejected-review-{index+1}"
     audit.mkdir()
     frozen = Namespace(**{**vars(args), "out":audit, "verify_english":rejected})
     review_english(frozen, rejected/"private-preview", catalog["strings"], commit, rejected=True)
@@ -101,7 +110,6 @@ def repair_english(args, catalog, commit):
     targets = repair_targets(catalog["strings"], issues)
     rows = {f"unit_{i}": dict(source=k, previous=catalog["strings"][k],
             context=for_source(catalog, k), findings=v) for i, (k,v) in enumerate(targets.items())}
-    prior = getattr(args, "verify_english", None)
     if prior:
         prior = reject_symlinks(prior, recursive=True)
     result = invoke(args.prepare_english, prior or args.out, "repair", verify_only=bool(prior))(
@@ -113,7 +121,7 @@ def repair_english(args, catalog, commit):
         if result[k] == row["previous"]:
             raise ValueError("Unresolved English translation defect")
         catalog["strings"][row["source"]] = _validate_text(row["source"], result[k])
-    save(args.out/"corrected-units.json", list(targets))
+    return list(targets)
 
 
 def review_english(args, preview, strings, commit, *, rejected=False):

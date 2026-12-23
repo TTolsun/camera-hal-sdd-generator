@@ -8,6 +8,24 @@ from sdd.figure_repair import review_text
 from test_compact_views import example, projection, SOURCES, render_view
 
 
+def test_english_repair_chain_replays_previous_changes_before_new_calls(tmp_path, monkeypatch):
+    from argparse import Namespace
+    from sdd import behavior_localization as loc
+    rounds = [tmp_path/"first", tmp_path/"second"]
+    args = Namespace(out=tmp_path, repair_english=rounds, verify_english=None)
+    calls = []
+    def step(args, catalog, commit, rejected, prior, index):
+        calls.append((rejected, prior, index))
+        return [str(index)]
+    monkeypatch.setattr(loc, "_repair_round", step)
+    loc.repair_english(args, {}, "sha")
+    assert calls == [(rounds[0], rounds[1], 0), (rounds[1], None, 1)]
+    args.verify_english = tmp_path/"accepted"
+    calls.clear()
+    loc.repair_english(args, {}, "sha")
+    assert calls == [(rounds[0], rounds[1], 0), (rounds[1], args.verify_english, 1)]
+
+
 def test_english_repair_targets_do_not_change_a_quoted_heading():
     from sdd.behavior_localization import repair_targets
     strings = {"제목": "Heading", "{{0}}  요청": "{{0}}  Pending request"}

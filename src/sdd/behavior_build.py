@@ -24,7 +24,8 @@ def configure(parser):
                         help="Revalidate a private English catalog against original translation receipts")
     parser.add_argument("--english-review", type=Path, help="Independent English review CLI profile")
     parser.add_argument("--verify-english", type=Path, help="Reproduce a reviewed bilingual build without new calls")
-    parser.add_argument("--repair-english", type=Path, help="Use blocking findings from a rejected English review")
+    parser.add_argument("--repair-english", type=Path, action="append",
+                        help="Use a rejected English review, repeating in chronological order")
     parser.add_argument("--verify", type=Path, help="Check an existing edition without new calls")
     parser.add_argument("--check-render", type=Path, help="Diagnose an exported round without approving it")
     parser.add_argument("--resume-publication", type=Path,
@@ -382,7 +383,7 @@ def run(args):
     if getattr(args, "repair_english", None):
         if not args.english_review or not args.review_catalog:
             raise ValueError("--repair-english requires --english-review and --review-catalog")
-        if args.out.resolve().is_relative_to(args.repair_english.resolve()):
+        if any(args.out.resolve().is_relative_to(folder.resolve()) for folder in args.repair_english):
             raise ValueError("Use an independent English repair directory")
     if getattr(args, "verify_english", None):
         if not args.english_review or not args.review_catalog:
