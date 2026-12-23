@@ -86,6 +86,16 @@ def test_parallel_work_keeps_order_and_errors():
         ordered([1,0],lambda n:1/n,2)
 
 
+def test_abstract_notation_is_in_review_and_cannot_be_dropped():
+    view = uml_atlas.build(*evidence(),8)[1]
+    root = ElementTree.fromstring(render(view))
+    assert uml_atlas.class_notation(view, root)["abstract_operation"] == "send() : void"
+    labels = [e for e in root.iter() if e.tag.endswith("}text")]
+    labels[2].attrib.pop("font-style")
+    with pytest.raises(ValueError, match="abstract"):
+        uml_atlas.class_notation(view, root)
+
+
 def test_atlas_glossary_checks_visible_text_only():
     from sdd.glossary import Glossary, undefined
     views = uml_atlas.build(*evidence(),8)

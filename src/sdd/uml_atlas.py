@@ -63,7 +63,7 @@ def _hierarchy(item,sources,limit):
         if not re.search(r"\bvoid\s+"+op+r"\s*\(\s*\)\s*override\s*;",_body(text,_label(name,True))):
             raise ValueError("Missing override in selected hierarchy")
     return dict(kind="class",title="공통 계약과 개별 구현",base=base,operation=op,rows=children,
-                summary=f'{base}는 {op}()를 순수 가상 함수로 선언합니다. 하위 클래스는 같은 함수의 구현을 각각 제공합니다. 빈 삼각형이 가리키는 쪽이 기반 클래스입니다.')
+                summary=f'{base}는 {op}()를 순수 가상 함수로 선언합니다. 하위 클래스는 같은 함수의 구현을 각각 제공합니다. 빈 삼각형은 기반 클래스를 가리키고, 기울임꼴은 추상 클래스와 추상 연산을 나타냅니다.')
 
 
 def _runtime(item, sources, limit):
@@ -111,6 +111,16 @@ def build(config, sources, limit):
     return result
 
 
+def class_notation(view, root):
+    labels = [e for e in root.iter() if e.tag.endswith("}text")]
+    italic = [i for i,e in enumerate(labels) if e.get("font-style") == "italic"]
+    if (italic != [1, 2] or labels[1].text != view["base"]
+            or labels[2].text != view["operation"]+"() : void"):
+        raise ValueError("Missing or misplaced abstract UML notation")
+    return dict(abstract_class=labels[1].text, abstract_operation=labels[2].text,
+                italic_text_indices=italic, concrete_operations="upright")
+
+
 def project(args, config, commit, limit):
     from .atlas_drawing import render
     files = [u[k] for u in config.get("components",[]) for k in ("header","source") if k in u]
@@ -133,6 +143,8 @@ def project(args, config, commit, limit):
     for i,v in enumerate(views,1):
         svg = render(v)
         v["visible_text"] = [e.text for e in ElementTree.fromstring(svg).iter() if e.tag.endswith("}text")]
+        if v["kind"] == "class":
+            v["uml"]["notation"] = class_notation(v, ElementTree.fromstring(svg))
         replace_text(root/f"{i}.svg",svg)
         refs = ", ".join(escape(p) for p in v["evidence"])
         parts.extend(["## "+v["title"],escape(v["summary"]),f"<!-- uml-{i} -->",

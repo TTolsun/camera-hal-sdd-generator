@@ -237,6 +237,11 @@ def _check_site(site, views, chapter):
                 raise ValueError("Published SVG differs from reviewed diagram")
             notation = view.get("uml", {}).get("type")
             if notation and notation != "dependency":
+                if notation == "class":
+                    italic = element.locator("text").evaluate_all(
+                        "nodes => nodes.flatMap((n,i) => getComputedStyle(n).fontStyle === 'italic' ? [i] : [])")
+                    if italic != view["uml"]["notation"]["italic_text_indices"]:
+                        raise ValueError("Published UML abstract notation differs from reviewed SVG")
                 expected_shapes = _uml_shapes(root, notation)
                 published = element.locator(f'g[data-uml="{notation}"]')
                 if published.count() != 1:
