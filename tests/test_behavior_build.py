@@ -36,6 +36,28 @@ def test_english_repair_targets_do_not_change_a_quoted_heading():
         repair_targets({**strings, "다른 요청": "Pending request"}, issues)
 
 
+def test_guard_repair_requires_a_unique_complete_label():
+    from sdd.behavior_localization import repair_targets
+    issue = {"location": '"[Acquire lock]"', "reason": "actor"}
+    assert repair_targets({"획득": "Acquire lock"}, [issue]) == {"획득": ["actor"]}
+    for strings in ({"획득": "Acquire lock", "조건": "[Acquire lock]"},
+                    {"획득": "Acquire lock now"}):
+        with pytest.raises(ValueError, match="exact translation"):
+            repair_targets(strings, [issue])
+
+
+def test_reader_success_keeps_technical_blocker(tmp_path):
+    from sdd.behavior_build import _chapter_route
+    from sdd.behavior_chapter import ChapterRejection
+    from sdd.state_io import save, read_json
+    issue = {"resolved": True, "outcome": "sequence", "reason": "wrong order"}
+    save(tmp_path/"evaluation.json", {"evaluations": {
+        "first": issue, "second": {"resolved": True, "outcome": "pass"}}})
+    with pytest.raises(ChapterRejection, match="revise-chapter"):
+        _chapter_route(tmp_path)
+    assert read_json(tmp_path/"revision.json")["blockers"] == [issue]
+
+
 def test_nonfigure_major_stops_before_visual_repair(tmp_path):
     from sdd.behavior_build import _chapter_route
     from sdd.behavior_chapter import ChapterRejection
