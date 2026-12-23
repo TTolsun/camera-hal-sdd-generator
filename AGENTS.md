@@ -10,6 +10,10 @@
 
 생성기와 스킬을 개선할 때는 [독자 중심 SDD 작업 지시서](docs/concepts/sdd-reader-brief.md)를 참고합니다.
 
+## 문서 디자인 기본값
+
+Camera HAL SDD는 [Svelte 디자인](DESIGN.md#svelte-기본-테마)을 기본으로 사용합니다. 별도 선택이 없으면 밝은 `svelte`를 적용하고 검은 화면에는 `svelte-dark`를 사용합니다. 테마는 생성기에서 적용하며 기존 프로젝트에서 명시한 선택은 존중합니다. For Vendor를 For Developer보다 앞에 둡니다.
+
 ## 적용 대상과 운영 기준
 
 최종 적용 대상은 **사내 Camera HAL**입니다. libcamera는 집에서 파이프라인을 검증하기 위한 공개 테스트 대상이며, 제품의 최종 대상이 아닙니다.

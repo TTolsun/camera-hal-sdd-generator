@@ -457,7 +457,7 @@ def _render_pages(cfg, entries, sections, texts, terms, model, source_url, link_
 
 def _write_assets(cfg, out, mermaid_dir, visual_sources, terms):
     out.mkdir(parents=True, exist_ok=True)
-    theme = getattr(cfg.site, "theme", "mintlify")
+    theme = getattr(cfg.site, "theme", "svelte")
     themes = {"mintlify": (), "svelte": ("svelte.css",), "svelte-dark": ("svelte.css", "svelte-dark.css")}
     if not isinstance(theme, str) or theme not in themes:
         raise ValueError("Unknown site.theme, expected mintlify, svelte or svelte-dark")

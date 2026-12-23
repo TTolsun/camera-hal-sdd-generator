@@ -104,7 +104,7 @@ class SiteConfig:
     full_document: bool = True
     pdf_downloads: bool = False
     public_url: str = ''
-    theme: str = 'mintlify'
+    theme: str = 'svelte'
 
     @classmethod
     def from_mapping(cls, values):
