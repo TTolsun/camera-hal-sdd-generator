@@ -55,6 +55,8 @@ def kit_repo(tmp_path):
         "docs/inhouse/records/old/log.txt": "HISTORICAL LOG",
         "docs/inhouse/history.md": "[log](records/old/log.txt) [archive](../libcamera/records/old/run.zip)",
     }
+    for path in builder.START_FILES.values():
+        files[path] = (ROOT / path).read_text(encoding="utf-8")
     for tool in ("verify_import.py", "run_sdd.py"):
         files[f"tools/{tool}"] = (ROOT / "tools" / tool).read_text(encoding="utf-8")
     files["uv.lock"] = (ROOT / "uv.lock").read_text(encoding="utf-8")
@@ -79,7 +81,7 @@ def test_package_is_committed_allowlisted_deterministic_and_relocatable(kit_repo
     moved = tmp_path / "moved import with spaces"
     with zipfile.ZipFile(first) as archive:
         names = archive.namelist()
-        assert all(n.startswith(builder.PREFIX) for n in names)
+        assert sorted(n for n in names if not n.startswith(builder.PREFIX)) == ["START.md", "START_PROMPT.txt"]
         assert not any("/records/old/" in name for name in names)
         assert not any(name.lower().endswith((".tar.gz", ".zip", ".log")) for name in names)
         history = archive.read(builder.PREFIX + "docs/inhouse/history.md").decode()
@@ -101,6 +103,25 @@ def test_package_is_committed_allowlisted_deterministic_and_relocatable(kit_repo
     assert result.returncode == 7, result.stderr
     with pytest.raises(ValueError, match="already exists"):
         builder.build(kit_repo, first)
+
+
+@pytest.mark.parametrize("name", ["START.md", "START_PROMPT.txt"])
+def test_startup_files_are_committed_and_verified(kit_repo, tmp_path, name):
+    (kit_repo / builder.START_FILES[name]).write_text("PRIVATE EDIT", encoding="utf-8")
+    archive = tmp_path / "kit.zip"
+    builder.build(kit_repo, archive)
+    with zipfile.ZipFile(archive) as source:
+        source.extractall(tmp_path)
+    root = tmp_path / builder.PREFIX
+    path = tmp_path / name
+    assert b"PRIVATE EDIT" not in path.read_bytes()
+    verifier.verify(root)
+    path.write_bytes(b"changed")
+    with pytest.raises(ValueError, match=name):
+        verifier.verify(root)
+    path.unlink()
+    with pytest.raises(ValueError, match=name):
+        verifier.verify(root)
 
 
 def test_import_rejects_modified_missing_and_added_files_then_recovers(kit_repo, tmp_path):
@@ -157,7 +178,8 @@ def test_real_package_has_no_relative_links_to_excluded_records(tmp_path):
     info = builder.build(ROOT, archive)
     with zipfile.ZipFile(archive) as kit:
         manifest = json.loads(kit.read(builder.PREFIX + "IMPORT-MANIFEST.json"))
-        docs = {n[len(builder.PREFIX):]: kit.read(n).decode("utf-8") for n in kit.namelist() if n.endswith(".md")}
+        docs = {n[len(builder.PREFIX):]: kit.read(n).decode("utf-8") for n in kit.namelist()
+                if n.startswith(builder.PREFIX) and n.endswith(".md")}
     archived = set(subprocess.check_output(["git", "-C", str(ROOT), "ls-tree", "-r", "--name-only",
                                             info["source_commit"]], text=True).splitlines())
     for name, text in docs.items():
@@ -198,6 +220,11 @@ def test_real_import_runs_task_navigation(tmp_path, profile):
     with zipfile.ZipFile(archive) as source:
         source.extractall(tmp_path / 'import')
     kit = tmp_path / 'import/camera-hal-sdd-generator'
+    guide = (kit.parent / "START.md").read_text(encoding="utf-8")
+    assert info["source_commit"] in guide and f"verified_files = {info['payload_files']}" in guide
+    assert "START.md" in (kit.parent / "START_PROMPT.txt").read_text(encoding="utf-8")
+    for link in builder.LINK.finditer(guide):
+        assert (kit.parent / link.group(2)).is_file(), link.group(2)
     assert not (kit / '.git').exists()
     for rel in ('src/sdd/generated_visuals.py', 'tools/evaluate_visuals.py', 'examples/inhouse-template/config/visuals.yaml'):
         assert (kit / rel).is_file()
