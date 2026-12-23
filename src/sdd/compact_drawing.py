@@ -17,7 +17,7 @@ def draw(d, view, wrap, colors):
     if view["note"] != " · ".join(view["notes"]):
         raise ValueError("Changed figure notes")
     lanes = view.get("lanes", [])
-    if lanes and lanes != list(dict.fromkeys(r["actor"] for r in rows)):
+    if lanes and view.get("uml", {}).get("type") != "sequence" and lanes != list(dict.fromkeys(r["actor"] for r in rows)):
         raise ValueError("Changed lane order")
 
     def height(text, w, size):
@@ -59,7 +59,10 @@ def draw(d, view, wrap, colors):
             d.text(x+180, d.y+26, actor, 330, 17, "white", 700, True)
         d.y += 52
 
-    if d.kind == "swimlane":
+    if "uml" in view and d.kind != "branch":
+        from .uml_drawing import draw as draw_uml
+        draw_uml(d, view, wrap, colors, incoming)
+    elif d.kind == "swimlane":
         lane_header()
         bottom = {}
         for r in rows:

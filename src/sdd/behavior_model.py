@@ -117,7 +117,7 @@ def project(spec, sources, limit):
     from .figure_preflight import topology
     from .behavior_review import validate
     _fields(spec, "id question scope flow exceptions checks events relations edges terminals",
-            "language forks joins traces guide visual visual_checks dependencies")
+            "language forks joins traces guide visual visual_checks dependencies uml")
     if not isinstance(spec["checks"], list) or not spec["checks"]:
         raise ValueError("Missing independent scenario checks")
     if not isinstance(spec["terminals"], dict) or not isinstance(spec.get("traces", {}), dict):
@@ -170,6 +170,10 @@ def project(spec, sources, limit):
                "en": ("All paths proceed in unspecified order", "After all incoming events")}
     fork, join = markers[spec.get("language", "ko")]
     ids = {key: f"v{i}" for i, key in enumerate(order, 1)}
+    notation = None
+    if "uml" in spec:
+        from .uml_views import plan
+        notation = plan(spec, ids)
     graph = ["flowchart TB"]
     paragraphs = [_text(spec["scope"])]
     captions, rules, checks = {}, [], []
@@ -226,6 +230,8 @@ def project(spec, sources, limit):
                          conditions={f"{ids[a]}>{ids[b]}": visual["edges"][f"{a}>{b}"] for a,b in routes},
                          captions={ids[k]: dict(actor=events[k]["actor"], label=action(k),
                                                 detail=visual["events"][k]["result"]) for k in order})
+        if notation:
+            candidate["uml"] = notation
         if "dependencies" in spec:
             for key, event in events.items():
                 candidate["captions"][ids[key]]["changes"] = event["changes"]
@@ -282,7 +288,7 @@ def check_revision(previous, current):
     def obligations(model):
         if not model:
             return None
-        return [(row["id"], row["checks"], row["relations"], row.get("traces", {}),
+        return [(row["id"], row["checks"], row["relations"], row.get("traces", {}), row.get("uml"),
                  [(e["id"], e["instance"]) for e in row["events"]]) for row in model["sections"]]
     if obligations(previous) != obligations(current):
         raise ValueError("Changed execution obligations require a fresh baseline without review reuse")

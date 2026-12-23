@@ -75,6 +75,8 @@ def section(task, answer):
     result.update({k: answer[k] for k in ("scope", "flow", "exceptions", "events")})
     # Preserve the original receipt. Indentation is not part of the quoted fragment.
     result["events"] = [dict(e, quote=e["quote"].strip(" \t")) for e in answer["events"]]
+    if task.get("uml"):
+        result["uml"] = {e["id"]: {k:e.pop(k) for k in ("phase","peer","message")} for e in result["events"]}
     result["guide"] = {k: answer[k] for k in ("start", "story", "tour", "next")}
     result["guide"]["tour"] = [dict(t, declaration=t["declaration"].strip(" \t")) for t in answer["tour"]]
     result["terminals"] = {k: v["reason"] for k, v in _index(answer["terminals"], "event").items()}
@@ -144,6 +146,11 @@ def draft(plan, sources, limit, config, directory, validate, repo, commit, previ
         folder = directory/key
         folder.mkdir(parents=True)
         contract = schema(selected, limit)
+        if task.get("uml"):
+            event = contract["properties"]["events"]["items"]
+            event["properties"].update(phase=dict(type="string"), peer=dict(type="string"),
+                                       message=dict(type="string", enum=["none", "call", "signal", "reply"]))
+            event["required"].extend(["phase", "peer", "message"])
         if task.get("projection"):
             contract["properties"]["traces"]["minItems"] = 1
         scenario = {k: v for k, v in task.items() if k != "clarify"}
@@ -151,6 +158,13 @@ def draft(plan, sources, limit, config, directory, validate, repo, commit, previ
             scenario["projection"] = ("상태·소유권·수명 전후 값을 traces로 선언하세요. 각 상태는 그림에 직접 쓰므로 "
                                       "한 자원씩 짧은 값으로 씁니다. initial부터 final까지 연속이어야 합니다. "
                                       "각 visual_checks의 조건과 결과도 본문에서 명확히 답하세요.")
+        if task.get("uml"):
+            scenario["uml"] = ("각 사건 직후 실행 상태를 phase에 짧고 서로 구별되는 명사구로 씁니다. "
+                "예: 요청 대기 중, 응답 처리 중. 상태를 알 수 없으면 빈 문자열입니다. "
+                "message 기본값은 none, peer는 빈 문자열입니다. 실제 송신 사건이면 actor가 발신자, peer가 수신자이고 "
+                "소스로 확인한 동기 호출 call, 비동기 신호 signal, 명시적 응답 reply만 씁니다. "
+                "내부 동작, 선행 관계, 스레드 실행을 메시지로 추측하지 마세요. "
+                "상태 전이는 자원별 짧은 값으로 분리하세요. 콜백과 호출자의 복귀는 각각의 실제 조건에 연결하세요.")
         data = dict(scenario=scenario, sources=selected, max_events=limit)
         data["identity"] = identity
         prior = previous/"drafts"/key if previous else None
