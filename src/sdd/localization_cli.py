@@ -43,7 +43,8 @@ def diagram_translations(directory):
 
 @locked('translation')
 @staged
-def prepare_catalog(config, destination: Path, *, translate: bool = False, replay_http: bool = False) -> dict:
+def prepare_catalog(config, destination: Path, *, translate: bool = False, replay_http: bool = False,
+                    figure_labels=(), recover_batches=False) -> dict:
     """Prepare through the same path in CLI runs and isolated pipeline trials."""
     import copy
     import tempfile
@@ -68,7 +69,7 @@ def prepare_catalog(config, destination: Path, *, translate: bool = False, repla
         model = KnowledgeModel.load(cfg.facts_path)
         source_loader = git_loader(cfg.source_root, str(model.meta.get('source_commit', '')))
         contexts, source_contexts = {}, {}
-        pages, units = {}, set()
+        pages, units = {}, set(figure_labels)
         for path in sorted(out.rglob('*.html')):
             document = path.read_text(encoding='utf-8')
             pages[path.relative_to(out).as_posix()] = source_hash(document)
@@ -162,6 +163,13 @@ def prepare_catalog(config, destination: Path, *, translate: bool = False, repla
             from .config import load
             call_cfg.agent = load(profile).agent
         from .translation import translate_missing
+        if recover_batches:
+            from .translation_provenance import verified_catalog_units
+            recovered = verified_catalog_units(call_cfg.agent, catalog,
+                [cfg.build_dir/'translation-prompts/calls'], batch_only=True, allow_other_values=True)
+            for key, proof in recovered.items():
+                catalog["strings"][key] = proof["reused_value"]
+            print(f"Verified {len(recovered)} archived translation units", flush=True)
         if replay_http:
             from .llm import Agent
             from .design_replay import Archive

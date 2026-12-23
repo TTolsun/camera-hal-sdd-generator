@@ -16,6 +16,16 @@ def configure(parser):
     for name in ("repo", "template", "plan", "tasks", "reader", "technical", "final", "out"):
         parser.add_argument("--"+name, type=Path, required=True)
     parser.add_argument("--reuse", type=Path, help="Previously verified behavior-build directory")
+    parser.add_argument("--revise-chapter", type=Path,
+                        help="Recheck drafts and figure reviews from a rejected chapter round")
+    parser.add_argument("--prepare-english", type=Path, metavar="CLI_PROFILE",
+                        help="With --reuse, translate the verified edition into a private review catalog")
+    parser.add_argument("--review-catalog", type=Path,
+                        help="Revalidate a private English catalog against original translation receipts")
+    parser.add_argument("--english-review", type=Path, help="Independent English review CLI profile")
+    parser.add_argument("--verify-english", type=Path, help="Reproduce a reviewed bilingual build without new calls")
+    parser.add_argument("--repair-english", type=Path, action="append",
+                        help="Use a rejected English review, repeating in chronological order")
     parser.add_argument("--verify", type=Path, help="Check an existing edition without new calls")
     parser.add_argument("--check-render", type=Path, help="Diagnose an exported round without approving it")
     parser.add_argument("--resume-publication", type=Path,
@@ -34,16 +44,119 @@ def _views(args, draft, directory, prior=None, verify=False):
         repair_from=None, review_from=None, resume_repairs=False, resume_figures=False))
 
 
-def _publish(cfg, root, views, chapter, commit):
-    from .export_site import export_site
+def _configure_pages(cfg, views, chapter, commit):
     page = (chapter/"pages/developer.md").read_text("utf8")
     accepted = auto_views.load_result(views, page, commit, cfg.visuals.max_nodes)
     cfg.sdd_dir = chapter/"pages"
     cfg.paths["sections_file"] = chapter/"sections.yaml"
     cfg.set_figure_views({"developer.md": accepted})
+
+
+def _publish(cfg, root, views, chapter, commit):
+    from .export_site import export_site
+    _configure_pages(cfg, views, chapter, commit)
     export_site(cfg, root/"site", include_source_commit=False)
     _check_site(root/"site", views, chapter)
     return read_json(root/"site/site-manifest.json")["build_id"]
+
+
+def _prepare_english(args, cfg, previous, commit):
+    from .localization_cli import prepare_catalog
+    profile = args.prepare_english.resolve()
+    translator = load(profile, require_explicit_cli=True)
+    if translator.agent.kind != "cli":
+        raise ValueError("English translation requires a CLI profile")
+    _configure_pages(cfg, previous/"views", previous/"review", commit)
+    cfg.set_translation_preview(profile, translator)
+    target = args.out/"english-catalog.json"
+    from .behavior_localization import labels, figures
+    source = getattr(args, "review_catalog", None)
+    units = labels(previous, cfg.visuals.max_nodes)
+    archive = cfg.build_dir/"translation-prompts/cli"
+    before = set(archive.glob("*.stdout.txt"))
+    started = time.monotonic()
+    try:
+        report = prepare_catalog(cfg, target, translate=not source, figure_labels=units,
+                                 recover_batches=bool(translator.review.cli_checkpoint and not source))
+    finally:
+        attempts = set(archive.glob("*.stdout.txt")) - before
+        save(args.out/"translation-metrics.json", dict(seconds=round(time.monotonic()-started, 3),
+             new=len(attempts), failed=sum(p.with_name(p.name.replace(".stdout.txt", ".failure.json")).exists()
+                                           for p in attempts)))
+    if source:
+        from .translation_provenance import verified_catalog_units
+        from .translation import fixed_translation
+        original = read_json(source)
+        current = read_json(target)
+        for key in ("pages", "source_commit", "translation_contexts", "source_contexts"):
+            if current[key] != original[key]:
+                raise ValueError("Different translation inputs: " + key)
+        proof = verified_catalog_units(translator.agent, current | {"strings": original["strings"]},
+                                       [cfg.build_dir/"translation-prompts/calls"])
+        if current["strings"].keys() != original["strings"].keys():
+            raise ValueError("Different translation units")
+        for key, value in original["strings"].items():
+            if not value or (key not in proof and value != fixed_translation(key)):
+                raise ValueError("Unverified English translation: " + key[:80])
+        current["strings"] = original["strings"]
+        if getattr(args, "repair_english", None):
+            from .behavior_localization import repair_english
+            repair_english(args, current, commit)
+        save(target, current)
+        report.update(missing_translations=0, verified_units=len(proof))
+    if (report["missing_translations"] or read_json(target)["source_commit"] != commit
+            or resolve_commit(args.repo, "HEAD") != commit):
+        raise ValueError("Incomplete translation or changed source revision")
+    from .site_localization import KOREAN
+    strings = read_json(target)["strings"]
+    def translate(value):
+        return strings[value.strip()] if KOREAN.search(value) else value
+    review = args.out/"english-figures"
+    review.mkdir()
+    localized = {}
+    for i, (page, svg) in enumerate(figures(previous, cfg.visuals.max_nodes, translate), 1):
+        if KOREAN.search(svg):
+            raise ValueError("Untranslated English SVG")
+        (review/f"{page}-{i}.svg").write_text(svg, encoding="utf8")
+        localized.setdefault(page+".html", []).append(svg)
+    if not localized and getattr(args, "english_review", None):
+        raise ValueError("Missing English figure projections")
+    if localized:
+        from .export_site import _render_site
+        from .behavior_edition import check_public_files
+        cfg.set_translation_preview(profile, translator, target)
+        preview = _render_site(cfg, args.out/"private-preview", full_document=True,
+                               include_source_commit=False, localized_figures=localized)
+        check_public_files(preview, read_json(previous/"views/input.json"), previous/"review/atlas/views.json")
+        if getattr(args, "english_review", None):
+            from .behavior_localization import review_english
+            review_english(args, preview, strings, commit)
+            if getattr(args, "verify_english", None):
+                from .behavior_browser import verify
+                from .export_site import export_site
+                if resolve_commit(args.repo, "HEAD") != commit:
+                    raise ValueError("Source changed before bilingual export")
+                from .site_build import digest, verify_site
+                staged = args.out/"candidate"
+                export_site(cfg, staged, include_source_commit=False, localized_figures=localized)
+                check_public_files(staged, read_json(previous/"views/input.json"),
+                                   previous/"review/atlas/views.json")
+                def payload(path):
+                    return {p.relative_to(path):digest(p) for p in path.rglob("*")
+                            if p.is_file() and p != path/"site-manifest.json"}
+                if payload(staged) != payload(preview):
+                    raise ValueError("Bilingual export differs from reviewed preview")
+                verify(staged, args.out/"browser")
+                verify_site(staged)
+                if resolve_commit(args.repo, "HEAD") != commit:
+                    raise ValueError("Source changed during browser checks")
+                staged.rename(args.out/"site")
+                print("Verified bilingual site and English review receipts", flush=True)
+    save(args.out/"translation.json", dict(report, source_commit=commit,
+         catalog_sha=json_digest(read_json(target)), profile_sha=text_digest(profile.read_text("utf8"))))
+    if not getattr(args, "verify_english", None):
+        print("Prepared private English review materials. No publication.", flush=True)
+    return 0
 
 
 def _metrics(root, started):
@@ -51,9 +164,13 @@ def _metrics(root, started):
     reused = list(root.rglob("*reuse.json"))
     if (root/"verified.json").exists() and (root/"result.json").exists():
         reused = times
+    extra = root/"translation-metrics.json"
+    translation = read_json(extra) if extra.exists() else {"new": 0, "failed": 0}
+    replay = root/"english-review/replay.json"
+    replay_count = read_json(replay)["calls"] if replay.exists() else 0
     save(root/"metrics.json", dict(seconds=round(time.monotonic()-started, 3),
-         new=len(times)-len(reused), reused=len(reused),
-         failed=sum(not read_json(t)["returned"] for t in times)))
+         new=len(times)-len(reused)+translation["new"], reused=len(reused)+replay_count,
+         failed=sum(not read_json(t)["returned"] for t in times)+translation["failed"]))
 
 
 def _previous(root):
@@ -90,6 +207,21 @@ def _correct_source(plan, views, model):
         section = next(s for s in model["sections"] if s["id"] == task["id"])
         task["correction"] = dict(findings=findings, events=section["events"],
                                   instruction="소스 반례에 맞게 사건과 간선 조건을 고치세요. 필수 조건과 예외는 유지하세요.")
+
+
+def _chapter_route(review):
+    design = review/"design.json"
+    if design.exists():
+        issues = read_json(design)["defects"]
+        visual = issues and all(issue["kind"] == "figure" for issue in issues)
+    else:
+        issues = [r for r in read_json(review/"evaluation.json")["evaluations"].values()
+                  if not r["resolved"]]
+        visual = issues and all(issue["outcome"] == "visual" for issue in issues)
+    if not visual:
+        save(review/"revision.json", dict(target="chapter", blockers=issues))
+        raise behavior_chapter.ChapterRejection(
+            "Revise the chapter plan or text using revision.json, then use --revise-chapter with this round")
 
 
 def _build(args):
@@ -169,6 +301,10 @@ def _build(args):
     extract.run(cfg, skip_comments=False, skip_clang_uml=args.skip_clang_uml)
     if read_json(cfg.facts_path)["meta"]["source_commit"] != commit:
         raise ValueError("Mixed extraction and evidence commits")
+    if getattr(args, "prepare_english", None):
+        if commit != status["source_commit"] or evidence != read_json(args.reuse/"evidence.json"):
+            raise ValueError("Prepare English only from an identical reviewed source revision")
+        return _prepare_english(args, cfg, previous, commit)
     prior = previous/"views" if previous else None
     if previous and commit == status["source_commit"]:
         # Replay has independently reconstructed the approved decisions.
@@ -190,6 +326,14 @@ def _build(args):
         return 0
     correction = feedback = None
     draft_source = args.reuse/"round-1/draft" if previous else None
+    if getattr(args, "revise_chapter", None):
+        rejected = reject_symlinks(args.revise_chapter, recursive=True)
+        if (read_json(rejected/"review/status.json")["passed"] is not False
+                or read_json(rejected.parent/"evidence.json") != evidence):
+            raise ValueError("Expected a rejected chapter on the same source")
+        draft_source = rejected/"draft"
+        prior = rejected/"views"
+        _views(args, draft_source, prior, verify=True)
     draft_plan = root/"plan.json"
     approved = read_json(prior/"input.json") if previous else None
     for index in range(1, 5):
@@ -222,6 +366,7 @@ def _build(args):
         try:
             behavior_chapter.run(Namespace(**{**vars(args), "out":review}, prior=None, views=views))
         except behavior_chapter.ChapterRejection:
+            _chapter_route(review)
             if index == 4:
                 raise
             correction, prior, feedback = draft/"model.json", views, review
@@ -235,10 +380,27 @@ def _build(args):
 
 
 def run(args):
+    if getattr(args, "repair_english", None):
+        if not args.english_review or not args.review_catalog:
+            raise ValueError("--repair-english requires --english-review and --review-catalog")
+        if any(args.out.resolve().is_relative_to(folder.resolve()) for folder in args.repair_english):
+            raise ValueError("Use an independent English repair directory")
+    if getattr(args, "verify_english", None):
+        if not args.english_review or not args.review_catalog:
+            raise ValueError("--verify-english requires --english-review and --review-catalog")
+        if args.out.resolve().is_relative_to(args.verify_english.resolve()):
+            raise ValueError("Use an independent English verification directory")
+    if getattr(args, "english_review", None) and not getattr(args, "prepare_english", None):
+        raise ValueError("--english-review requires --prepare-english")
+    if getattr(args, "review_catalog", None) and not getattr(args, "prepare_english", None):
+        raise ValueError("--review-catalog requires --prepare-english")
+    if getattr(args, "prepare_english", None) and not args.reuse:
+        raise ValueError("--prepare-english requires --reuse of a reviewed edition")
     if not args.config or args.out.exists() or args.jobs < 1:
         raise ValueError("Use an explicit config, positive jobs and a new output")
     args.out = args.out.resolve()
-    inputs = (args.reuse, args.verify, args.check_render, getattr(args, "resume_publication", None))
+    inputs = (args.reuse, args.verify, args.check_render, getattr(args, "resume_publication", None),
+              getattr(args, "revise_chapter", None))
     if sum(bool(path) for path in inputs) > 1:
         raise ValueError("Use only one previous input")
     if (any(path and args.out.is_relative_to(path.resolve()) for path in inputs)

@@ -82,6 +82,35 @@ uv run sdd --config examples/libcamera/sdd.yaml verify-site
 Git push는 생성 명령에 포함하지 않습니다. 검증된 출력 디렉터리를 `libcamera-sdd/docs`로 지정해 만들고 해당 저장소에서 커밋·push하면 기존 Pages가 게시합니다. 생성기 CI는 push/PR마다 Windows·Linux, Python 3.11·3.14에서 회귀 검사를 실행하도록 구성했습니다. 원격 CI 통과 여부는 실제 실행 결과로 확인해야 합니다.
 
 
+## 동작 설계서의 영어판 검토와 재검증
+
+먼저 한국어판을 `behavior-build`로 검증합니다. 고객사 문서에서 설명이 빠졌다면 `review/revision.json`을 확인하고 원고 계획을 수정합니다. 이미 검토한 그림의 주석을 고객사에게도 보여 주려면 `edition.vendor_conditions`에 해당 절의 `visual_checks.focus`를 지정합니다. 반려된 회차를 `--revise-chapter <출력/round-N>`으로 넘기면 같은 소스에서 입력이 일치하는 초안과 그림만 재사용합니다.
+
+아래 예에서 `$common`은 한국어판을 만들 때 사용한 설정, `behavior-build` 명령, 소스와 계획, 독자 과제와 검토 설정을 담은 PowerShell 인자 배열입니다. 각 실행에 새 출력 폴더를 사용합니다.
+
+```powershell
+python tools/run_sdd.py @common --reuse build/ko --prepare-english translate.yaml --english-review english-review.yaml --out build/review-en
+python tools/run_sdd.py @common --reuse build/ko --prepare-english translate.yaml --english-review english-review.yaml --review-catalog build/review-en/english-catalog.json --verify-english build/review-en --out build/verified
+```
+
+첫 명령은 번역용 CLI로 문구를 번역하고 모델의 사건과 연결을 유지해 영어 SVG를 다시 그립니다. 별도 독자에게 영문 과제와 영문 문서만 보여 줍니다. 언어와 최종 설계 검토에서 Critical이나 Major가 나오면 발행을 중단합니다. 중간본은 `private-preview`에 남습니다. 번역 프로필의 `review.cli_checkpoint`를 켜면 실행을 재개할 때 기존 배치의 원문·문맥·프롬프트·모델·응답 기록을 대조합니다.
+
+두 번째 명령은 번역과 검토 영수증을 검증하고 재구성한 화면이 검토본과 일치하는지 대조합니다. 로컬 HTTP에서 Chromium으로 언어 전환과 검색, 그림, 다운로드를 검사합니다. 브라우저가 인쇄 화면을 열면 자동 시험은 Chromium의 PDF 출력으로 저장합니다. 이 시험에는 Playwright Chromium과 PDF 의존성이 필요합니다. 통과한 `site`만 전달 후보입니다. 사람 승인과 외부 배포 확인은 별도로 기록합니다.
+
+영문 검토에서 원문과 번역의 의미가 다르다는 판정이 나오면 반려된 출력과 호출 기록을 보존합니다. 원문 또는 잘못 번역된 문구가 검토 위치의 마지막 큰따옴표 안에 있고 한 항목에만 대응하면 다음처럼 다시 번역할 수 있습니다.
+
+```powershell
+$repair = @('--reuse', 'build/ko', '--prepare-english', 'translate.yaml',
+    '--english-review', 'english-review.yaml', '--review-catalog', 'build/review-en/english-catalog.json',
+    '--repair-english', 'build/review-en')
+python tools/run_sdd.py @common @repair --out build/corrected
+python tools/run_sdd.py @common @repair --verify-english build/corrected --out build/verified-correction
+```
+
+검증 시에도 최초 카탈로그와 반려된 검토를 지정합니다. 생성기가 기존 번역과 반려 사유를 대조한 뒤 수정 호출과 후속 검토를 재검증합니다. 한 문구에 여러 지적이 있으면 묶어서 한 번만 고칩니다. 대상이 모호하거나 수정 결과가 그대로면 중단합니다.
+
+다음 검토에서 별개의 차단 사유가 발견되면 `--repair-english build/corrected`를 기존 인자 뒤에 추가하고 새 출력 경로를 지정합니다. 반려된 순서대로 각 회차를 한 번씩 전달합니다. 최초 카탈로그는 그대로 두고, 이전 수정 호출을 모두 대조한 다음 마지막 회차에서 지적된 문구만 새로 번역합니다.
+
 ## 실행 중 진행 기록을 감시하기
 
 장시간 작업은 별도 프로세스에서 30초마다 확인합니다. 시작 전에 기록이 멈춰 있던 시간은 정체 판정에서 뺍니다. 채팅이나 진행 파일만 10분 동안 바뀌지 않으면 상태를 알 수 없다는 뜻으로 `unknown`을 표준 오류와 JSONL에 남깁니다. 이때는 화면에 알림을 띄우지 않습니다.

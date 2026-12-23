@@ -8,6 +8,7 @@ from .config import AgentConfig
 from .state_io import json_digest, text_digest as _digest
 from .cli_agent import RUNNERS, build_prompt as assemble_prompt, decode_response, arguments as invocation_arguments
 from .cli_schema import schema_hash, validate_original
+from .cli_agent import verify_claude_model
 from .trial_workspace import is_link
 from .validation_stage import read_bytes
 
@@ -110,6 +111,7 @@ def verify_cli_receipt(request: dict, response: str, receipt: dict, calls: Path,
             or _digest(decoded) != receipt.get('response_sha256')
             or provider != metadata.get('provider')):
         raise ValueError('CLI decoded response or provider metadata mismatch')
+    verify_claude_model(expected, provider)
     if expected.runner == 'claude' and getattr(expected, 'claude_schema', 'native') == 'local':
         validate_original(decoded, request['response_schema'])
     if expected.runner == 'codex':

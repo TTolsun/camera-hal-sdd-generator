@@ -630,6 +630,37 @@ class _Markdown:
             found = re.search(r'language-(\S+)', code.attrs.get('class', '')) if code else None
             language = found[1] if found else ''
         value = self.plain_text(node).rstrip('\n')
+        if language == 'mermaid' and not value.strip():
+            # An atlas or translated projection may have no Mermaid source.
+            # Preserve its visible labels in reading order, never an empty fence.
+            svg = next((c for c in node.children if isinstance(c, _Node)
+                        and c.tag == 'svg' and c.attrs.get('data-view')), None)
+            if svg is not None:
+                lines = [self.escape(self.plain_text(t)) for t in _find(svg, 'text')]
+                if not lines:
+                    raise ValueError("Empty figure in Markdown export")
+                kind = svg.attrs['data-view']
+                if kind == 'component':
+                    for i in range(2, len(lines)-4, 4):
+                        lines.append(f'{lines[i]} → {lines[i+4]} · {lines[i+2]}')
+                elif kind == 'class':
+                    lines.extend([f'{child} ──▷ {lines[1]}' for child in lines[3::2]])
+                elif kind == 'deployment':
+                    lines.append(f'{lines[1]} {lines[2]} ⊃ {lines[3]} {lines[4]}')
+                elif kind == 'timing':
+                    levels = {float(t.attrs['y'])-5: self.plain_text(t) for t in _find(svg, 'text')
+                              if t.attrs.get('x') == '74'}
+                    stamps = {float(t.attrs['x']): self.plain_text(t) for t in _find(svg, 'text')
+                              if t.attrs.get('y') == str(int(max(levels))+47)}
+                    for dot in _find(svg, 'circle'):
+                        x, y = float(dot.attrs['cx']), float(dot.attrs['cy'])
+                        lines.append(f'{stamps.get(x, "…")} → {levels[y]}')
+                else:
+                    for group in _find(svg, 'g'):
+                        if ref := group.attrs.get('data-refs'):
+                            title = next(_find(group, 'title'))
+                            lines.append(ref.replace('>', ' → ') + ' · ' + self.escape(self.plain_text(title)))
+                return '> ' + '  \n> '.join(lines)
         run = max((len(m) for m in re.findall(r'`{3,}', value)), default=2)
         fence = '`' * (run + 1)
         return f'{fence}{language}\n{value}\n{fence}'

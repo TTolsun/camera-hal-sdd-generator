@@ -8,6 +8,30 @@ from test_compact_views import example, projection, render_view
 from test_behavior_build import structured
 
 
+@pytest.mark.parametrize("kind", ["state", "swimlane", "sequence", "timeline", "branch"])
+def test_english_projection_reflows_without_changing_references(kind, tmp_path, monkeypatch):
+    from sdd import behavior_localization as loc
+    from sdd.state_io import save
+    graph, view = projection(scenario(kind))
+    save(tmp_path/"views/views.json", [view])
+    pages = tmp_path/"review/pages"
+    pages.mkdir(parents=True)
+    (pages/"developer.md").write_text("fixture")
+    monkeypatch.setattr(loc.auto_views, "diagrams", lambda *args: {"figure": graph})
+    units = loc.labels(tmp_path, 16)
+    lookup = {text: f"Label {i}" for i, text in enumerate(sorted(units))}
+    (_, svg), = loc.figures(tmp_path, 16, lambda s: lookup.get(s.strip(), s))
+    assert not loc.KOREAN.search(svg)
+    def refs(source):
+        return [e.get("data-refs") for e in ElementTree.fromstring(source).iter() if e.get("data-refs")]
+    assert refs(svg) == refs(render_view(graph, view))
+    from sdd.full_document import to_markdown
+    md = to_markdown('<pre class="mermaid">'+svg+'</pre>')
+    for ref in refs(svg):
+        if ">" in ref:
+            assert ref.replace(">", " → ") in md
+
+
 def scenario(kind):
     spec = structured() if kind == "state" else example(kind)
     spec["uml"] = {e["id"]: dict(phase="단계 "+str(i), message="none", peer="")

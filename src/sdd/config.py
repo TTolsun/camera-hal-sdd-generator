@@ -346,6 +346,16 @@ class Config:
     def set_figure_views(self, views: dict) -> None:
         self.raw["site"] = {**(self._option("site") or {}), "figure_views": views}
 
+    def set_translation_preview(self, profile: Path, translator: Config, catalog: Path | None = None) -> None:
+        """Keep the original manuscript profile and use a separate translator."""
+        self.paths["translation_profile"] = profile
+        options = self.raw
+        options["review"] = {**(self._option("review") or {}),
+                             "cli_checkpoint": translator.review.cli_checkpoint}
+        options["site"] = {**(self._option("site") or {}),
+                           "translation_batch_size": translator.site.batch_size(),
+                           "english_catalog": str(catalog) if catalog else None}
+
     @property
     def first_run_inputs(self) -> bool:
         value = self._option("first_run_inputs", False)
