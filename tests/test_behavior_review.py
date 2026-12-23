@@ -98,3 +98,19 @@ def test_only_rejected_side_can_change(side):
     assert payload["editable"] == [side]
     for name, spec in edit["properties"].items():
         assert (spec.get("maxItems") == 0) == ((name == "prose") != (side == "prose"))
+
+
+def test_minor_and_query_do_not_hide_a_source_blocker():
+    payload = dict(graphs={"a": dict(nodes=["v1","v2"], edges=["v1>v2"])},
+                   sources={"a.cpp":"wait();"})
+    _, data, schema = behavior.request(payload, {"a":dict(BASE, model=dict(uml={}))}, joint=True)
+    notes = [dict(impact="question", reason="another case?"), dict(impact="spacing", reason="space")]
+    for kind, level in [(None,None), ("required_gap","Major"), ("false_claim","Critical")]:
+        value = {"a":dict(response(dict(ISSUE,kind=kind) if kind else None), notes=notes)}
+        Draft202012Validator(schema).validate(value)
+        result = behavior.audit(data, value)
+        assert bool(result["blocked"]) == bool(kind)
+        assert [r["severity"] for r in result["severity"]["a"]] == (
+            ([level] if level else []) + ["Query","Minor"])
+        if not kind:
+            assert not result["revisions"]

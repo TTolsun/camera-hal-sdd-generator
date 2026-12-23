@@ -48,7 +48,9 @@ def test_bilingual_routes_search_sources_and_repeatability(tmp_cfg, sample_model
     assert 'lang="en"' in single and 'href="../../../nested/detail.html"' in single
     assert 'href="../../../../assets/reading.css?v=' in single
     assert 'human review pending' in en
-    assert 'class="language-selector"' in en
+    assert en.count('class="language-selector"') == 1
+    assert 'aria-disabled="true">English' not in en
+    assert (out / 'device.html').read_text(encoding='utf-8').count('class="language-selector"') == 1
     assert 'href="en/device.html"' in (out / 'device.html').read_text(encoding='utf-8')
     assert (out / 'en/device.mmd').read_text() == english_diagram((out / 'device.mmd').read_text(encoding='utf-8'))
     search = json.loads((out / 'en/assets/search.json').read_text())

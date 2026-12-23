@@ -5,6 +5,8 @@ import unicodedata
 
 from .mermaid_text import _ENTITIES
 
+BRAND, HIGHLIGHT = "#ff3e00", "#fff4ef"
+
 _LITERAL = {entity: char for char, entity in _ENTITIES.items()}
 _NODE = re.compile(r'  (v[1-9]\d*)\["([^"]+)"\]')
 _EDGE = re.compile(r'  (v[1-9]\d*) -->(?:\|"([^"]+)"\|)? (v[1-9]\d*)')

@@ -6,11 +6,11 @@ libcamera는 Linux 카메라의 장치별 제어를 공통 API로 묶습니다. 
 
 <div class="reader-start">
 <section>
-<h3 id="for-vendor">For Vendor</h3>
+<h3 id="for-vendor">For Vendors</h3>
 <a href="#vendor가-먼저-확인할-내용">우리 장치에서 무엇을 검증해야 하는가?</a>
 </section>
 <section>
-<h3 id="for-developer">For Developer</h3>
+<h3 id="for-developer">For Developers</h3>
 <a href="#처음-읽는-개발자의-순서">취소 상태를 어느 코드에서 확인하는가?</a>
 </section>
 </div>

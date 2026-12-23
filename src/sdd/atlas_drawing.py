@@ -1,14 +1,14 @@
 """Render a validated relation or measurement. No authored SVG or external fonts."""
 from html import escape
-from .process_svg import _svg
-from .process_views import _wrap
-
-INK, MUTED, LINE, SOFT, ACCENT = "#0a0a0a","#52565c","#d4dad8","#fafafa","#00b48a"
+from .process_svg import BRAND, _svg
+from .process_views import INK, MUTED, LINE, SOFT, ACCENT, _wrap
 
 
 def render(view):
     kind, rows = view["kind"],view["rows"]
-    if kind not in {"component","class","deployment","timing"}:
+    from .uml_views import ATLAS
+    if (not any(kind in kinds for kinds in ATLAS.values())
+            or view.get("uml", {}).get("type", kind) != kind):
         raise ValueError("Unsupported UML diagram")
     parts = [f'<g data-uml="{kind}">']
     add = parts.append
@@ -26,7 +26,7 @@ def render(view):
         style = ' font-style="italic"' if italic else ""
         add(f'<g class="node"><text x="{x}" y="{y}" font-size="{size}" font-weight="{weight}" fill="{color}"{style}>{escape(str(s))}</text></g>')
 
-    rect(24,25,7,7,ACCENT,ACCENT)
+    rect(24,25,7,7,BRAND,BRAND)
     add(f'<text x="42" y="33" text-anchor="start" fill="{MUTED}" font-family="Consolas,monospace" font-size="13">UML / {kind.title()}</text>')
     if kind=="component":
         for i,row in enumerate(rows):
@@ -38,7 +38,7 @@ def render(view):
             if i+1<len(rows):
                 path(f"M396 {y+102}v54",dash=True)
                 path(f"M390 {y+147}l6 9 6 -9")
-                text(502,y+134,row["operation"]+"()",15,"#006b50",width=180)
+                text(502,y+134,row["operation"]+"()",15,ACCENT,width=180)
         height = 56+158*len(rows)-28
     elif kind=="class":
         n = len(rows)
@@ -76,7 +76,7 @@ def render(view):
             raise ValueError("Timing samples too close to distinguish")
         path(f"M136 {xy[0][1]}"+"".join(f"H{x}V{y}" for x,y in xy),INK)
         for x,y in xy:
-            add(f'<circle cx="{x}" cy="{y}" r="4" fill="{ACCENT}"/>')
+            add(f'<circle cx="{x}" cy="{y}" r="4" fill="{BRAND}"/>')
         path(f"M136 91V{bottom+22}H755m-7 -5l7 5 -7 5")
         last = -100
         for x,t in zip([p[0] for p in xy],[p[0] for p in rows]):

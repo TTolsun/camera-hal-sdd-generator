@@ -25,7 +25,8 @@ def test_facts_are_projected_and_visible():
     svg = render_view(graph, view)
     assert "실패 → 중단" in svg and "item · A → B" in svg
     body, _, _ = behavior_model.project(spec, SOURCES, 4)
-    assert "<details>" in body and "source · wait();" in body
+    assert "조건별 결과" in body and "실패 → 중단" in body
+    assert "wait();" not in body and "소스 근거" not in body
 
 
 @pytest.mark.parametrize("damage", [
@@ -125,3 +126,27 @@ def test_model_correction_is_local_and_keeps_obligations(tmp_path):
     save(tmp_path/"source/response.json", {"figure_2":{"findings":[]}})
     with pytest.raises(ValueError, match="counterexample"):
         _correct_source(plan, tmp_path, model)
+
+
+@pytest.mark.parametrize("name", ["index.html","assets/search.json","download/full.md","figure.svg"])
+def test_source_leaks_are_blocked_in_reader_artifacts(tmp_path, name):
+    from sdd.behavior_edition import check_public_files
+    section = dict(guide=dict(tour=[dict(declaration="bool start() {")]),
+                   events=[dict(quote="return stop();")], visual=dict(facts={}))
+    manifest = dict(ranges={"src/a.cpp":[]}, behavior_model=dict(sections=[section]))
+    target = tmp_path/name
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text("start()", encoding="utf8")
+    check_public_files(tmp_path, manifest, tmp_path/"missing")
+    if name.endswith(".html"):
+        from sdd.full_document import SCRIPT
+        section["events"].append(dict(quote="return true;"))
+        target.write_text(f"<script>{SCRIPT}</script>", encoding="utf8")
+        check_public_files(tmp_path, manifest, tmp_path/"missing")
+        target.write_text("<script>return true;</script>", encoding="utf8")
+        with pytest.raises(ValueError, match="Source evidence"):
+            check_public_files(tmp_path, manifest, tmp_path/"missing")
+    for leaked in ["src%2Fa.cpp", "return stop();", "bool start() {", "소스 근거"]:
+        target.write_text(leaked, encoding="utf8")
+        with pytest.raises(ValueError, match="Source evidence"):
+            check_public_files(tmp_path, manifest, tmp_path/"missing")

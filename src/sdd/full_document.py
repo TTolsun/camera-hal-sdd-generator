@@ -60,10 +60,20 @@ STYLE = (
     'font-size:14px}.full-contents ol ol{padding-left:20px}'
     '.full-page{border-top:2px solid var(--line);margin-top:56px;padding-top:8px}.full-page>.breadcrumb{margin-bottom:0}'
     # Printing never hides content: long code wraps and wide diagrams shrink to the page.
+    '@page{size:A4;margin:12mm}'
     '@media print{.full-document-bar{display:none}.full-document main{padding:0;max-width:none}'
+    '.full-document{background:white;color:#222;print-color-adjust:exact}'
+    '.full-document :is(h1,h2,h3,h4,summary,.breadcrumb){break-after:avoid}'
+    '.full-document :is(p,li){orphans:2;widows:2;overflow-wrap:anywhere}'
+    '.full-document p:has(+ .mermaid){break-after:avoid}'
+    '.full-document details,.full-document tr{break-inside:avoid}.full-document thead{display:table-header-group}'
+    '.full-document :is(td,th,code){overflow-wrap:anywhere;white-space:normal}'
+    '.full-document pre code{white-space:pre-wrap}'
+    '.full-document img{max-width:100%;max-height:230mm;object-fit:contain}'
     '.full-cover{break-after:page}.full-page{break-before:page;border:0;margin:0;padding:0}'
     'pre{white-space:pre-wrap;overflow:visible}pre code{overflow-wrap:anywhere}'
-    '.mermaid{overflow:visible;break-inside:avoid}.mermaid svg{max-width:100%!important;height:auto!important}'
+    '.mermaid{overflow:visible;break-inside:avoid;min-height:0;padding:2mm;margin:3mm auto}'
+    '.mermaid svg{max-width:100%!important;max-height:230mm!important;height:auto!important;width:var(--print-width)!important}'
     '.full-page details>summary{list-style:none}.full-page details>summary::-webkit-details-marker{display:none}}'
 )
 
@@ -79,7 +89,15 @@ SCRIPT = """(() => {
   const status = document.querySelector('#print-status');
   const diagrams = [...document.querySelectorAll('.mermaid')];
   button.addEventListener('click', () => window.print());
-  function finish(failed) {
+  async function finish(failed) {
+    await document.fonts.ready;
+    await Promise.all(Array.from(document.images, image => image.decode().catch(() => {})));
+    for (const svg of document.querySelectorAll('.mermaid svg')) {
+      const {width, height} = svg.viewBox.baseVal;
+      if (width > 0 && height > 0) {
+        svg.style.setProperty('--print-width', 'min(100%, ' + width + 'px, ' + (230 * width / height) + 'mm)');
+      }
+    }
     button.disabled = false;
     status.textContent = failed
       ? t(`그림 ${failed}개를 그리지 못해 Mermaid 원문으로 표시합니다. 원문도 PDF에 포함됩니다.`,
@@ -290,8 +308,11 @@ def _combined(pages, *, english, site_title, source_commit, public_url):
     commit = (f'<dt>{text["commit"]}</dt><dd><code>{html.escape(source_commit)}</code></dd>' if source_commit else '')
     heading = f'{html.escape(site_title)} · {text["heading"]}'
     name = download_name(site_title, english)
+    notice = text["notice"] if source_commit else (
+        "This copy reflects the documentation at export time. Automated checks do not imply human approval."
+        if english else "저장 시점의 문서입니다. 자동 검사 통과와 사람의 검토 승인은 별개입니다.")
     content = (f'<section class="full-cover"><h1>{heading}</h1><p>{text["pages"].format(count=len(pages))}</p>'
-               f'<dl>{commit}{site_link}</dl><p class="full-notice">{html.escape(text["notice"])}</p>'
+               f'<dl>{commit}{site_link}</dl><p class="full-notice">{html.escape(notice)}</p>'
                f'<nav class="full-contents" aria-labelledby="full-contents-title"><h2 id="full-contents-title">'
                f'{text["contents"]}</h2><ol>{"".join(contents)}</ol></nav></section>' + ''.join(sections))
     back = posixpath.relpath('en/index.html' if english else 'index.html', directory)

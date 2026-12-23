@@ -9,11 +9,11 @@ body{font-family:var(--ui)}
 .site-header{min-height:60px;height:auto;background:white;backdrop-filter:none;border-bottom:1px solid #ddd}
 .brand{font-family:var(--heading);font-size:21px;font-weight:700;letter-spacing:-.025em}
 .brand-mark{color:var(--brand)}
-button,#search-open,.reader-start>section,.pagination a{
+button,#search-open,.reader-start>section{
   background:#fff;color:var(--ink);border:1px solid #ccc;border-width:1px 2px 2px 1px;
   border-radius:4px;box-shadow:none
 }
-button:hover,#search-open:hover,.pagination a:hover,.reader-start>section:hover{border-color:var(--accent);color:var(--accent)}
+button:hover,#search-open:hover,.reader-start>section:hover{border-color:var(--accent);color:var(--accent)}
 button:active,#search-open:active{background:#f2f2f2}
 #search-open kbd{border-radius:2px;background:var(--soft)}
 #sidebar{background:#fdfdfd}
@@ -42,6 +42,14 @@ main:has(article :is(.reader-start,#문서-목록))>h1{border-radius:3px;backgro
 code,kbd,pre:not(.mermaid){font-family:"Fira Mono","Cascadia Mono",Consolas,monospace}
 .sidebar-resizer::after{background:#ccc}
 .sidebar-resizer:hover::after,.sidebar-resizer:focus-visible::after{background:var(--accent);box-shadow:0 0 0 4px #fff4ef}
+.pagination a{display:block;padding:.5rem 0;border:0;border-radius:0;background:none;color:var(--ink);font-weight:600;overflow-wrap:anywhere}
+.pagination a:hover,.pagination a:focus-visible{color:var(--accent);text-decoration:underline;text-underline-offset:4px}
+.pagination small{font-size:13px;font-weight:400}
+.language-selector summary{list-style:none}
+.language-selector summary::-webkit-details-marker{display:none}
+.language-selector nav{background:var(--paper,#fff);border-color:var(--line);color:var(--ink)}
+.language-selector nav [aria-current]{background:var(--soft);color:var(--accent)}
+.language-selector nav [aria-disabled]{display:block;padding:.4rem .65rem;color:var(--muted);white-space:nowrap}
 /* Keep UML geometry and text metrics identical in the article and dialog. */
 .sdd-process [fill="#00b48a"]{fill:#ff3e00}
 .sdd-process [stroke="#00b48a"]{stroke:#ff3e00}

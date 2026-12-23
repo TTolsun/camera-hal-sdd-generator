@@ -791,9 +791,12 @@ def _edition(out, edition, prefix, raw, *, bilingual, figures=None):
         documents[current], report[current] = _canonical(out, edition, page, selections[current], raw, trees, prefix,
                                                           routes, relocation, old_ids)
     if not bilingual:
+        from .site_localization import selector
         # No English artifacts or alternate links are created for a monolingual source build.
-        documents = {key: re.sub(r'<details class="language-selector">.*?</details>|<link rel="alternate"[^>]*>',
-                                 '', value, flags=re.S) for key, value in documents.items()}
+        for key, value in documents.items():
+            original = re.sub(r'<details class="language-selector">.*?</details>|<link rel="alternate"[^>]*>',
+                              '', value, flags=re.S)
+            documents[key] = selector(original, key, False, bilingual=False)
     _write_html(out, documents)
     _search(out, edition, selections, prefix, routes, archives, old_ids)
     return report, archives, origins

@@ -108,7 +108,7 @@ def guide_paragraphs(spec, sources):
         seen.add((path, line))
         anchor = f"code-{spec['id']}-{i}"
         links.append(f"[`{symbol}()`](#{anchor})")
-        stops.append(f"**`{path}`** · `{line}`  \n{focus}\n{{: #{anchor}}}")
+        stops.append(f"**`{symbol}()`**  \n{focus}\n{{: #{anchor}}}")
     paragraphs.extend(["**코드 따라가기**  " + " → ".join(links), *stops, _text(guide["next"])])
     return paragraphs
 
@@ -239,14 +239,9 @@ def project(spec, sources, limit):
         paragraphs = guide_paragraphs(spec, sources)
     if "dependencies" in spec and "visual" in spec:
         from html import escape
-        details = []
-        for i in range(len(spec["visual_checks"])):
-            fact = spec["visual"]["facts"][f"condition_{i+1}"]
-            line = escape(spec["visual"]["notes"][i])
-            source = escape(fact["path"] + " · " + fact["quote"])
-            details.append(f"<li>{line}<br><code>{source}</code></li>")
-        paragraphs.append("<details><summary>조건별 결과와 소스 근거</summary><ul>" +
-                          "".join(details) + "</ul></details>")
+        details = "".join(f"<li>{escape(note)}</li>" for note in spec["visual"]["notes"])
+        paragraphs.append("<details><summary>조건별 결과</summary><ul>" +
+                          details + "</ul></details>")
     block = "\n\n".join([*paragraphs, row["flow"], row["exceptions"], "```mermaid\n"+graph+"\n```"])
     return block, row, candidate
 

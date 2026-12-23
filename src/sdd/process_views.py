@@ -6,7 +6,7 @@ import unicodedata
 
 from .process_svg import _lines, _NODE, _EDGE, _svg
 
-INK, GREEN, MUTED = "#0a0a0a", "#006b50", "#52565c"
+INK, ACCENT, MUTED = "#0a0a0a", "#c22e09", "#52565c"
 SOFT, LINE, DARK = "#fafafa", "#d4dad8", "#0a0a0a"
 
 
@@ -92,7 +92,7 @@ class _Drawing:
             y += size+11
         return y
 
-    def line(self, path, color=GREEN, dashed=False):
+    def line(self, path, color=ACCENT, dashed=False):
         dash = ' stroke-dasharray="5 5"' if dashed else ""
         self.add(f'<path d="{path}" stroke="{color}" fill="none" stroke-width="2" '
                  f'stroke-linejoin="round" stroke-linecap="round"{dash}/>')
@@ -120,7 +120,7 @@ class _Drawing:
         self.bind(item)
         strong = item.get("tone") == "accent"
         soft = item.get("tone") == "soft"
-        fill = GREEN if strong else SOFT if soft else "white"
+        fill = ACCENT if strong else SOFT if soft else "white"
         self.box(x, y, w, h, fill, LINE, 20 if self.kind == "state" else 9)
         end = self.text(x+16, y+27, item["label"], w-32, 17,
                         "white" if strong else DARK if soft else INK, 700)
@@ -159,11 +159,11 @@ class _Drawing:
                 y = self.text(396, y+10, row["detail"], 476, 16, MUTED, 500, True)-10
             for rail in (140, 652):
                 self.line(f"M{rail} {self.y-10}V{y+15}", LINE, True)
-            self.box(x-5, y-5, 10, 10, GREEN, r=5)
+            self.box(x-5, y-5, 10, 10, ACCENT, r=5)
             if row.get("local"):
                 self.line(f"M{x} {y-18}h{-d*34}v18h{d*34}m{-d*7} -5l{d*7} 5 {-d*7} 5")
             else:
-                self.line(f"M{x} {y}h{d*512}m{-d*8} -6l{d*8} 6 {-d*8} 6", GREEN, reverse)
+                self.line(f"M{x} {y}h{d*512}m{-d*8} -6l{d*8} 6 {-d*8} 6", ACCENT, reverse)
             self.add("</g>")
             self.y = y+25
 
@@ -244,7 +244,7 @@ class _Drawing:
                     self.text(split+83, top+24, route["condition"], right, 16, INK)
                 target = route["target"]
                 self.line(f"M676 {mid}h26m-6 -5l6 5 -6 5")
-                self.box(710, mid-17, 48, 32, GREEN, r=7 if branch else 16)
+                self.box(710, mid-17, 48, 32, ACCENT, r=7 if branch else 16)
                 self.text(734, mid+5, numbers[target], 44, 16, "white", 700, True)
                 self.add("</g>")
                 top += h
@@ -256,7 +256,7 @@ class _Drawing:
             self.cards(row["items"], 182)
             if i < len(view["rows"]):
                 self.line(f"M41 {y+23}V{self.y+23}", LINE)
-            self.box(25, y+7, 32, 32, GREEN, r=16)
+            self.box(25, y+7, 32, 32, ACCENT, r=16)
             self.text(41, y+29, str(i), 30, 16, "white", 700, True)
             if len(_wrap(row["phase"], 108, 16)) != 1:
                 raise ValueError("Shorten the time marker")
@@ -303,7 +303,7 @@ class _Drawing:
                 raise ValueError("Expected two short lane names")
         if view.get("compact"):
             from .compact_drawing import draw
-            draw(self, view, _wrap, (INK, GREEN, MUTED, SOFT, LINE, DARK))
+            draw(self, view, _wrap, (INK, ACCENT, MUTED, SOFT, LINE, DARK))
         else:
             methods[self.kind](view)
         if self.used != Counter(self.labels.keys()):

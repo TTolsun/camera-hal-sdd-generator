@@ -6,10 +6,10 @@
   #sidebar{background:#151517}
   .brand,h1,article h2,article h3{color:#faf7f4}
   article>p:first-child{color:#efecea}
-  article details,.mobile-toc,article table th,.reader-start>section,.pagination a,button,#search-open,input,select,.review-state,#search-open kbd{
+  article details,.mobile-toc,article table th,.reader-start>section,button,#search-open,input,select,.review-state,#search-open kbd{
     background:#1c1c20;color:var(--ink);border-color:#424247
   }
-  button:hover,button:active,#search-open:hover,.reader-start>section:hover,.pagination a:hover{background:#2a211f;color:var(--accent);border-color:var(--accent)}
+  button:hover,button:active,#search-open:hover,.reader-start>section:hover{background:#2a211f;color:var(--accent);border-color:var(--accent)}
   #sidebar a[aria-current=page],#sidebar a[aria-current=location],#sidebar a:hover,.nav-group>summary:hover,tr[id^="symbol-"]:target{
     color:#ff9879;background:#34201c
   }
@@ -25,15 +25,15 @@
   article .mermaid:hover{border-color:var(--accent)}
   .sdd-process[data-view] [fill="white"]{fill:#171719}
   .sdd-process [fill="#fafafa"]{fill:#222225}
-  .sdd-process [fill="#ecfdf6"]{fill:#35231f}
+  .sdd-process [fill="#ecfdf6"], .sdd-process [fill="#fff4ef"]{fill:#35231f}
   .sdd-process [fill="#0a0a0a"]{fill:#f5f2f0}
   .sdd-process [stroke="#0a0a0a"]{stroke:#d9d7d5}
   .sdd-process [fill="#52565c"]{fill:#c4c1c1}
   .sdd-process [stroke="#52565c"]{stroke:#999499}
   .sdd-process [stroke="#d4dad8"]{stroke:#47474b}
-  .sdd-process [fill="#006b50"]{fill:#ff9675}
-  .sdd-process [stroke="#006b50"]{stroke:#ff9675}
-  .sdd-process [fill="#00b48a"]{fill:#ff683a}
-  .sdd-process [stroke="#00b48a"]{stroke:#ff683a}
+  .sdd-process [fill="#006b50"], .sdd-process [fill="#c22e09"]{fill:#ff9675}
+  .sdd-process [stroke="#006b50"], .sdd-process [stroke="#c22e09"]{stroke:#ff9675}
+  .sdd-process [fill="#00b48a"], .sdd-process [fill="#ff3e00"]{fill:#ff683a}
+  .sdd-process [stroke="#00b48a"], .sdd-process [stroke="#ff3e00"]{stroke:#ff683a}
   .mermaid svg:not(.sdd-process),#diagram-canvas svg:not(.sdd-process){background:#fff;color:#262626}
 }

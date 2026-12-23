@@ -194,3 +194,32 @@ def test_pdf_table_ids_follow_reading_order_with_reversed_browser_ids():
         assert list(cell.A.Headers) == [h.ID for h in headers]
         stable = pdf_lib.NameTree(pdf.Root.StructTreeRoot.IDTree)
         assert stable['header-00000000'].objgen == headers[0].objgen
+
+
+def test_on_demand_print_fits_a_tall_diagram_before_opening_the_dialog(tmp_path):
+    from sdd.full_document import STYLE, SCRIPT
+    pw = pytest.importorskip("playwright.sync_api")
+    with pw.sync_playwright() as engine:
+        try:
+            browser = engine.chromium.launch()
+        except pw.Error as exc:
+            if "Executable doesn't exist" not in str(exc):
+                raise
+            pytest.skip("Requires Playwright Chromium")
+        page = browser.new_page()
+        page.emulate_media(media="print")
+        path = tmp_path/"print.html"
+        path.write_text(f"""<!doctype html><style>{STYLE}</style>
+        <body class="full-document"><button id="print-document" disabled></button>
+        <output id="print-status"></output><main><pre class="mermaid"><svg class="sdd-process"
+        width="792" viewBox="0 0 792 1600"><text y="40">상태 변화</text></svg></pre></main>
+        <script type="application/json" id="site-config">{{"root":"./"}}</script>
+        <script>window.print = () => window.shape = document.querySelector('svg').getBoundingClientRect()</script>
+        <script>{SCRIPT}</script>""", encoding="utf8")
+        page.goto(path.as_uri()+"?print")
+        page.wait_for_function("!!window.shape", timeout=5000)
+        width, height = page.evaluate("[shape.width,shape.height]")
+        assert 0 < height <= 230*96/25.4 + 1
+        assert width/height == pytest.approx(792/1600, abs=0.001)
+        assert page.pdf(format="A4", prefer_css_page_size=True).startswith(b"%PDF")
+        browser.close()

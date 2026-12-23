@@ -28,7 +28,7 @@ sections:
     - id: all-features
       reason: 전체 기능·모든 하드웨어 조합의 참조서는 이 개요의 목적이 아닙니다.
     removed_requirements: []
-  group: For Vendor
+  group: For Vendors
   nav_section: 도입 판단
   title: 제품 개요
   output: vendor-overview.md
@@ -74,7 +74,7 @@ sections:
     link: vendor-contract.md
   design_generation: llm
 - id: vendor-contract
-  group: For Vendor
+  group: For Vendors
   nav_section: 연동 구현
   title: 연동 가이드
   output: vendor-contract.md
@@ -198,7 +198,7 @@ sections:
     link: vendor-assurance.md
   design_generation: llm
 - id: vendor-assurance
-  group: For Vendor
+  group: For Vendors
   nav_section: 도입 판단
   title: 지원 범위와 검증
   output: vendor-assurance.md
@@ -244,7 +244,7 @@ sections:
     link: overview.md
   design_generation: llm
 - id: team-overview
-  group: For Developer
+  group: For Developers
   nav_section: 구조 이해
   title: 타팀이 확인할 역할과 책임
   kind: prose
@@ -347,7 +347,7 @@ sections:
     - id: all-features
       reason: 전체 기능·모든 하드웨어 조합의 참조서는 이 개요의 목적이 아닙니다.
     removed_requirements: []
-  group: For Developer
+  group: For Developers
   nav_section: 구조 이해
   title: 시스템 개요
   output: overview.md
@@ -446,7 +446,7 @@ sections:
     enabled: false
   design_generation: llm
 - id: components
-  group: For Developer
+  group: For Developers
   nav_section: 코드 탐색
   title: 컴포넌트 구조와 책임
   output: components.md
@@ -479,7 +479,7 @@ sections:
     title: 핵심 시나리오 시퀀스
     link: scenarios/index.md
 - id: scenarios
-  group: For Developer
+  group: For Developers
   nav_section: 동작 추적과 문제 진단
   title: 핵심 시나리오
   output: scenarios/index.md
@@ -498,7 +498,7 @@ sections:
     title: Feature flag 매트릭스
     link: feature-flags.md
 - id: feature-flags
-  group: For Developer
+  group: For Developers
   nav_section: 동작 추적과 문제 진단
   title: Feature flag 매트릭스
   output: feature-flags.md
@@ -520,7 +520,7 @@ sections:
     title: 스레드와 큐 모델
     link: threading.md
 - id: threading
-  group: For Developer
+  group: For Developers
   nav_section: 구조 이해
   title: 스레드와 큐 모델
   output: threading.md
@@ -547,7 +547,7 @@ sections:
     title: 변경 시 지켜야 할 제약
     link: constraints.md
 - id: constraints
-  group: For Developer
+  group: For Developers
   nav_section: 변경 검토
   title: 변경 시 지켜야 할 제약
   output: constraints.md
@@ -556,7 +556,7 @@ sections:
     title: 설계 결정 기록
     link: decisions.md
 - id: decisions
-  group: For Developer
+  group: For Developers
   nav_section: 변경 검토
   title: 설계 결정 기록
   output: decisions.md

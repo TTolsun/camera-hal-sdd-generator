@@ -20,7 +20,7 @@
 1. **ndk-build compile DB 자동 정규화**와 커밋마다 DB 재생성(`ndk_build`의 `project_dir`·`args`를 그대로 씁니다).
 2. **구성 요소 색인**(`components` 섹션): 빌드한 모든 클래스·함수를 모델 없이 표로 싣습니다.
 3. **Mermaid 동봉**. 사람 승인 없는 문서의 게시 차단(`site.require_approval`)은 첫 실행 뒤 게시 전에 켭니다.
-4. **독자 → 수행할 작업 → 문서 메뉴**. `For Vendor`·`For Developer`는 `group`으로 유지하고 작업 소분류는 `config/sections.yaml`의 `nav_section`으로 지정합니다. `generate`·`export-site`가 같은 공통 생성기를 사용하므로 HTML을 따로 편집하지 않습니다.
+4. **독자 → 수행할 작업 → 문서 메뉴**. `For Vendors`·`For Developers`는 `group`으로 유지하고 작업 소분류는 `config/sections.yaml`의 `nav_section`으로 지정합니다. `generate`·`export-site`가 같은 공통 생성기를 사용하므로 HTML을 따로 편집하지 않습니다.
 
 NDK-build가 아닌 제품의 설정은 [환경별 선택](../../docs/inhouse/agent.md#1-환경과-데이터-경계)을 따릅니다.
 
