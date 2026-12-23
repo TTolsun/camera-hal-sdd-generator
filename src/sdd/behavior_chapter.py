@@ -48,6 +48,15 @@ def run(args):
     if "edition" in manifest["behavior_model"]:
         from .behavior_edition import pages
         projected = pages(article, manifest["behavior_model"])
+        atlas = read_json(args.plan).get("atlas") if getattr(args,"plan",None) else None
+        if atlas is not None:
+            from .uml_atlas import project
+            page, extra, evidence = project(args,atlas,commit,limit)
+            if any(k in sources and sources[k]!=v for k,v in evidence.items()):
+                raise ValueError("Inconsistent architecture sources")
+            sources.update(evidence)
+            views = [*views,*extra]
+            projected.append((projected[-1][0],"architecture.md",page))
         article = "\n\n".join(group + "\n\n" + body for group, _, body in projected)
         save(args.out/"edition.json", dict(article=article))
     result = review(article, sources, tasks, args, args.out, prior_article=prior, behavior=behavior, views=views)
@@ -66,5 +75,9 @@ def run(args):
         raise ChapterRejection("Chapter review rejected; inspect evaluation.json and design.json")
     if projected:
         from .behavior_edition import write_pages
+        if atlas is not None:
+            from .uml_atlas import embed
+            group, slug, body = projected[-1]
+            projected[-1] = group, slug, embed(body,args.out/"atlas",extra)
         write_pages(args.out, projected)
     return 0

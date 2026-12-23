@@ -119,3 +119,24 @@ sdd --config writer.yaml behavior-build --repo . --template chapter.md --plan pl
 ### UML 다이어그램
 
 `behavior-build`는 새 동작 모델에 UML 선택 근거를 포함합니다. [표기 선택과 검토 기준](../../skills/camera-hal-sdd/figure-views.md#uml-우선-선택)을 참고하세요. 실제 SVG에서 `data-uml`로 상태 머신, 활동도, 시퀀스를 구별할 수 있습니다. 기존 원고와 이전 검토 결과는 그대로 보존하고, UML이 적용된 새 기준판을 별도 경로에 생성한 뒤 그 판부터 증분 검증하세요.
+
+### 구조와 실행 환경 추가
+
+계획의 선택 항목 `atlas`에 다음과 같이 프로젝트별 입력을 지정합니다. 경로는 입력 저장소 기준입니다. 각 항목은 독립적으로 생략할 수 있습니다. [지원 범위와 판정 기준](../../skills/camera-hal-sdd/figure-views.md#구조와-실행-환경)을 먼저 확인하세요.
+
+```json
+{
+  "atlas": {
+    "components": [
+      {"name":"Sender","role":"제출","header":"src/Sender.h","source":"src/Sender.cpp","member":"port","operation":"send"},
+      {"name":"Port","role":"전달","header":"src/Port.h"}
+    ],
+    "hierarchy":{"header":"src/Port.h","base":"Port","operation":"send"},
+    "runtime":{"record":"run.txt","inputs":["src/Sender.cpp","probe.cpp"],"signal":"대기 건수","scope":"시험 프로그램이 제출 직후 기록한 표본입니다."}
+  }
+}
+```
+
+`run.txt`는 UTF-8 JSON입니다. `environment`와 `artifact`는 실제 실행 환경과 파일 이름입니다. `inputs`는 지정된 경로를 키로, Git blob 본문에 대한 SHA-256 소문자 64자 값을 값으로 갖는 객체입니다. `samples`는 [경과 마이크로초, 상태값] 쌍의 배열입니다. 노드 한도 이내에서 2~32개 표본과 최대 8가지 상태를 지원합니다. 화면에서 구별할 수 없을 정도로 시각이 가까우면 범위를 좁혀 다시 측정하세요.
+
+독립적인 절의 집필과 그림 문구 작성에는 `--jobs` 한도를 적용합니다. 순차 실행이 필요한 환경에서는 `--jobs 1`을 지정하세요. 실행 순서와 관계없이 계획의 순서대로 조합하고 전체 문서를 대조합니다.

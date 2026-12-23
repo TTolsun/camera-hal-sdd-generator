@@ -191,3 +191,15 @@ def test_repair_rejects_paths_outside_visible_captions(path):
     spec = example("sequence")
     with pytest.raises(ValueError, match="repair path"):
         compact_views._editable(spec, spec["visual"], [path])
+
+
+def test_example_scope_survives_compaction():
+    spec = example("state")
+    spec["example_title"] = "실패 후 다시 보낸 예"
+    with pytest.raises(ValueError, match="title"):
+        projection(spec)
+    spec["visual"]["title"] = spec["example_title"]
+    projection(spec)
+    spec["example_title"] = "X"*26
+    with pytest.raises(ValueError, match="Invalid example title"):
+        projection(spec)

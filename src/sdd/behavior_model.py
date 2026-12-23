@@ -117,7 +117,7 @@ def project(spec, sources, limit):
     from .figure_preflight import topology
     from .behavior_review import validate
     _fields(spec, "id question scope flow exceptions checks events relations edges terminals",
-            "language forks joins traces guide visual visual_checks dependencies uml")
+            "language forks joins traces guide visual visual_checks dependencies uml example_title")
     if not isinstance(spec["checks"], list) or not spec["checks"]:
         raise ValueError("Missing independent scenario checks")
     if not isinstance(spec["terminals"], dict) or not isinstance(spec.get("traces", {}), dict):
@@ -348,7 +348,7 @@ def run(args):
         if plan:
             from .behavior_draft import draft
             model = draft(read_json(plan), sources, limit, args.config, args.out/"drafts", project,
-                          args.repo, manifest["source_commit"], previous)
+                          args.repo, manifest["source_commit"], previous, getattr(args, "jobs", 1))
         else:
             model = read_json(args.model)
         feedback = getattr(args, "visual_feedback", None)
@@ -365,11 +365,14 @@ def run(args):
                 # Revalidate the graph even when old labels fail newer wording rules.
                 base = dict(model, sections=[{k: v for k, v in section.items() if k != "visual"}
                                              for section in model["sections"]])
+            # Vendor conditions reference notes that are not available until compose().
+            if "vendor_conditions" in base.get("edition", {}):
+                base = dict(base, edition={k:v for k,v in base["edition"].items() if k != "vendor_conditions"})
             compile_article(template, base, sources, limit)
             pending = carry(model, getattr(args, "approved", None), manifest)
             if pending["sections"]:
                 compose(pending, sources, args.config, args.out/"compact", previous, feedback,
-                        read_json(fields) if fields else None)
+                        read_json(fields) if fields else None, jobs=getattr(args, "jobs", 1))
         if "edition" in model:
             from .behavior_edition import chapter_titles
             template, model = chapter_titles(template, model, config.site.title)

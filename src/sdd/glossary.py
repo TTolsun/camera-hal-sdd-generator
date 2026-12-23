@@ -100,6 +100,12 @@ def prose(markdown: str) -> str:
     text = "\n".join(line for line in text.splitlines()
                      if not re.match(r"( {4}|\t)", line) or re.match(r"\s*([-*+]|\d+\.)\s+\S", line))
     text = re.sub(r"<!--.*?-->", "", text, flags=re.S)
+    # Keep visible SVG labels, never path commands, font names or CSS tokens.
+    def labels(match):
+        from xml.etree import ElementTree
+        root = ElementTree.fromstring(match.group())
+        return " " + " ".join(root.itertext()) + " "
+    text = re.sub(r'<svg\b[^>]*\bclass="sdd-process"[^>]*>.*?</svg>', labels, text, flags=re.S)
     # Source URLs and English alternatives live in generated HTML attributes.
     # Keep their visible link/label text when scanning the Korean manuscript.
     text = re.sub(r'<(?:a data-sdd-caption-source|span data-sdd-label-en)="[^"]*"[^>]*>', '', text)

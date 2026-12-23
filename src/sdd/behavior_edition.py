@@ -46,6 +46,9 @@ def pages(article, model):
     intro = edition["introduction"]
     if not isinstance(intro, str) or not intro.strip() or len(intro.splitlines()) != 1:
         raise ValueError("Expected a vendor introduction")
+    required = edition.get("vendor_conditions", {})
+    if not isinstance(required, dict) or set(required) - set(headings):
+        raise ValueError("Unknown vendor condition section")
     lines = ["# " + title, intro]
     seen = set()
     for section in sections:
@@ -55,6 +58,15 @@ def pages(article, model):
         guide = section["guide"]
         lines.extend(["## " + heading, guide["start"], section["scope"],
                       section["flow"]])
+        if section["id"] in required:
+            selected = required[section["id"]]
+            checks = [v["focus"] for v in section.get("visual_checks", [])]
+            notes = section.get("visual", {}).get("notes", [])
+            if (not isinstance(selected, list) or not selected or len(notes) != len(checks)
+                    or any(not isinstance(k, str) or checks.count(k) != 1 for k in selected)
+                    or len(set(selected)) != len(selected)):
+                raise ValueError("Missing or ambiguous vendor condition")
+            lines.extend("**연동 조건**  " + notes[checks.index(k)] for k in selected)
         # The closing design consequence may carry a caller obligation
         # (e.g. how long a borrowed input must remain valid).
         if not guide["story"]:

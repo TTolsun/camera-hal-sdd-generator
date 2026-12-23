@@ -156,7 +156,7 @@ def _build(args):
         work = root/f"round-{index}"
         draft, views, review = work/"draft", work/"views", work/"review"
         print("Building", commit, work.name, flush=True)
-        behavior_model.run(Namespace(config=args.config, repo=args.repo, template=args.template,
+        behavior_model.run(Namespace(jobs=args.jobs, config=args.config, repo=args.repo, template=args.template,
             evidence=root/"evidence.json", out=draft, draft_plan=None if correction else draft_plan,
             model=correction, visual_feedback=feedback,
             approved=approved if not correction else None,
@@ -224,9 +224,59 @@ def _check_site(site, views, chapter):
     from playwright.sync_api import sync_playwright
     from .design_study.reader_groups import LABELS
 
+    def inspect_page(page, records, views):
+        nodes = page.locator("article pre.mermaid[data-ready=true] > svg[data-view]")
+        if nodes.count() != len(records):
+            raise ValueError("Missing inline SVG")
+        for i, view in enumerate(records):
+            element = nodes.nth(i)
+            root = ElementTree.parse(views/f"{i+1}.svg").getroot()
+            texts = [e.text or "" for e in root.iter() if e.tag.endswith("}text")]
+            if (element.get_attribute("data-view") != view["kind"]
+                    or element.locator("text").all_text_contents() != texts):
+                raise ValueError("Published SVG differs from reviewed diagram")
+            notation = view.get("uml", {}).get("type")
+            if notation and notation != "dependency":
+                if notation == "class":
+                    italic = element.locator("text").evaluate_all(
+                        "nodes => nodes.flatMap((n,i) => getComputedStyle(n).fontStyle === 'italic' ? [i] : [])")
+                    if italic != view["uml"]["notation"]["italic_text_indices"]:
+                        raise ValueError("Published UML abstract notation differs from reviewed SVG")
+                expected_shapes = _uml_shapes(root, notation)
+                published = element.locator(f'g[data-uml="{notation}"]')
+                if published.count() != 1:
+                    raise ValueError("Missing published UML notation")
+                shapes = published.evaluate("""g => Array.from(g.querySelectorAll('path,circle,rect'),
+                    e => [e.localName, Object.fromEntries(Array.from(e.attributes, a => [a.name,a.value]))])""")
+                if shapes != expected_shapes:
+                    raise ValueError("Published UML symbols differ from the reviewed SVG")
+            handle = element.element_handle()
+            element.click()
+            dialog = page.locator("#diagram-dialog[open] #diagram-canvas > svg")
+            if not dialog.evaluate("(node,original)=>node===original", handle):
+                raise ValueError("Incorrect expanded diagram")
+            if notation and notation != "dependency":
+                term = dialog.locator(".node text").first.text_content()
+                page.locator("#node-search").fill(term)
+                dialog.locator(".node.is-match").first.wait_for()
+                page.locator("#node-search").fill("")
+            page.locator("#zoom-in").click()
+            page.locator("#zoom-fit").click()
+            page.keyboard.press("Escape")
+            page.wait_for_function(
+                "svg => svg.isConnected && svg.matches('article pre.mermaid[data-ready=true] > svg[data-view]')",
+                arg=handle)
+            if not element.evaluate("(node,original)=>node===original", handle):
+                raise ValueError("Diagram was not restored")
+
     records = read_json(views/"views.json")
     with sync_playwright() as engine:
         browser = engine.chromium.launch()
+        if (chapter/"atlas").exists():
+            geometry = browser.new_page()
+            for svg in (chapter/"atlas").glob("*.svg"):
+                auto_views._check_svg(geometry,svg.read_text("utf8"))
+            geometry.close()
         for width in (390, 1366):
             page = browser.new_page(viewport={"width":width, "height":900})
             page.set_default_timeout(5000)
@@ -237,38 +287,9 @@ def _check_site(site, views, chapter):
                 if (page.locator("h1").first.inner_text().strip() != expected
                         or groups.index(LABELS["ko"]["vendor"]) >= groups.index(LABELS["ko"]["developer"])):
                     raise ValueError("Incorrect published reader titles or order")
-            nodes = page.locator("article pre.mermaid[data-ready=true] > svg[data-view]")
-            if nodes.count() != len(records):
-                raise ValueError("Missing inline SVG")
-            for i, view in enumerate(records):
-                element = nodes.nth(i)
-                root = ElementTree.parse(views/f"{i+1}.svg").getroot()
-                texts = [e.text or "" for e in root.iter() if e.tag.endswith("}text")]
-                if (element.get_attribute("data-view") != view["kind"]
-                        or element.locator("text").all_text_contents() != texts):
-                    raise ValueError("Published SVG differs from reviewed diagram")
-                notation = view.get("uml", {}).get("type")
-                if notation and notation != "dependency":
-                    expected_shapes = _uml_shapes(root, notation)
-                    published = element.locator(f'g[data-uml="{notation}"]')
-                    if published.count() != 1:
-                        raise ValueError("Missing published UML notation")
-                    shapes = published.evaluate("""g => Array.from(g.querySelectorAll('path,circle,rect'),
-                        e => [e.localName, Object.fromEntries(Array.from(e.attributes, a => [a.name,a.value]))])""")
-                    if shapes != expected_shapes:
-                        raise ValueError("Published UML symbols differ from the reviewed SVG")
-                handle = element.element_handle()
-                element.click()
-                dialog = page.locator("#diagram-dialog[open] #diagram-canvas > svg")
-                if not dialog.evaluate("(node,original)=>node===original", handle):
-                    raise ValueError("Incorrect expanded diagram")
-                page.locator("#zoom-in").click()
-                page.locator("#zoom-fit").click()
-                page.keyboard.press("Escape")
-                page.wait_for_function(
-                    "svg => svg.isConnected && svg.matches('article pre.mermaid[data-ready=true] > svg[data-view]')",
-                    arg=handle)
-                if not element.evaluate("(node,original)=>node===original", handle):
-                    raise ValueError("Diagram was not restored")
+            inspect_page(page, records, views)
+            if (chapter/"atlas").exists():
+                page.goto((site/"architecture.html").resolve().as_uri())
+                inspect_page(page, read_json(chapter/"atlas/views.json"),chapter/"atlas")
             page.close()
         browser.close()

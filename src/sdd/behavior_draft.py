@@ -64,6 +64,8 @@ def section(task, answer):
     if answer["missing"].strip():
         raise ValueError("Insufficient evidence: " + answer["missing"])
     result = {k: task[k] for k in ("id", "question", "checks")}
+    if "example_title" in task:
+        result["example_title"] = task["example_title"]
     if "visual_checks" in task:
         result["visual_checks"] = task["visual_checks"]
     if task.get("projection"):
@@ -119,7 +121,15 @@ def _write(config, folder, data, contract, prior, instruction=_PROMPT, *, guidan
     return invoke(config, folder, "write")(prompt, data, contract)
 
 
-def draft(plan, sources, limit, config, directory, validate, repo, commit, previous=None):
+def ordered(items, process, jobs):
+    from concurrent.futures import ThreadPoolExecutor
+    if jobs <= 1 or len(items) < 2:
+        return list(map(process, items))
+    with ThreadPoolExecutor(max_workers=min(jobs, len(items))) as pool:
+        return list(pool.map(process, items))
+
+
+def draft(plan, sources, limit, config, directory, validate, repo, commit, previous=None, jobs=1):
     from .trial_workspace import reject_symlinks
     if previous:
         previous = reject_symlinks(previous, recursive=True)
@@ -135,8 +145,8 @@ def draft(plan, sources, limit, config, directory, validate, repo, commit, previ
     items = plan["sections"]
     if not items or not isinstance(items, list):
         raise ValueError("Missing scenario questions")
-    sections = []
-    for key, task in _index(items, "id").items():
+    def write_section(entry):
+        key, task = entry
         if not re.fullmatch(r"[a-zA-Z0-9][\w.-]*", key) or not task["files"]:
             raise ValueError("Invalid scenario ID or empty evidence")
         if (not isinstance(task["files"], list) or not isinstance(task["checks"], list)
@@ -204,7 +214,12 @@ def draft(plan, sources, limit, config, directory, validate, repo, commit, previ
             spec["guide"]["clarification"] = {k: note[k] for k in ("text", "event", "path", "quote")}
             validate(spec, selected, limit)
         save(folder/"section.json", spec)
-        sections.append(spec)
+        return spec
+
+    indexed = _index(items, "id")
+    if len({key.casefold() for key in indexed}) != len(indexed):
+        raise ValueError("Conflicting section directories")
+    sections = ordered(list(indexed.items()), write_section, jobs)
     model = dict(version=1, sections=sections)
     if "overview" in plan:
         intro = directory/"_intro"
@@ -216,7 +231,7 @@ newcomer에는 신입 개발자가 첫 그림에서 어떤 경계를 왜 추적�
 각 문장에 해당 독자를 주어로 명시하세요. scope에는 사례 간 관계와 적용 한계를 설명하세요. 서로 독립인 사례를 연결하지 마세요.
 아직 구현을 모르는 독자도 이해할 수 있게 익숙한 현상과 그 결과를 바꾸는 전제로 시작하세요.
 본문에 코드 위치와 구현이 이어집니다. 독자나 자료, 작성 과정에 대해 말하지 마세요. 코드에서 확인되는 첫 확인 지점과 이유를 자연스럽게 설명하세요.
-각 필드는 줄바꿈 없이 자연스러운 한국어 한 문장으로 제한하세요.
+각 필드는 90자 이내를 목표로 하고 줄바꿈 없이 마침표로 끝나는 완전한 한국어 한 문장으로 제한하세요. 함수 나열을 피하세요.
 세부 조건, 소스 경로, 입력 목록과 반환값 설명은 본문에 있으니 되풀이하지 마세요."""
         data = dict(goal=plan["overview"], identity=identity, sources={p: sources[p] for t in items for p in t["files"]},
                     sections=[dict(question=s["question"], scope=s["scope"], flow=s["flow"], tour=s["guide"]["tour"])
