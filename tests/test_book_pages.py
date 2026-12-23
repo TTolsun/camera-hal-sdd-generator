@@ -38,6 +38,8 @@ def test_chapter_records(tmp_path, cfg, monkeypatch, repo):
     for folder, label in ((root, "설계 근거 자료"), (root / "en", "Design records")):
         assert label not in (folder / "index.html").read_text(encoding="utf-8")
         doc = (folder / "chapter-01.html").read_text(encoding="utf-8")
+        assert doc.count('class="language-selector"') == 1
+        assert 'aria-disabled="true">English' not in doc
         assert doc.index("</article>") < doc.index('id="page-evidence"') < doc.index(label)
         assert doc.count("<code>" + previous[:12] + "</code>") == 1
         assert "docs/Queue &amp; API.md" in doc
