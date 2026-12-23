@@ -88,3 +88,9 @@
 ## 문서와 UML의 색상 체계
 
 [Mintlify 디자인 참고안](https://getdesign.md/mintlify/design-md)을 적용한다. 데스크톱은 좌측 탐색, 흰 본문, 우측 목차의 3열로 구성한다. 본문은 Inter와 로컬 한글 대체 글꼴, 코드는 Geist Mono 계열이다. 민트 그린은 현재 위치와 관측점에 쓰고 작은 글자에는 대비가 높은 짙은 초록을 쓴다. 안내 화면에서만 옅은 하늘색과 크림색을 사용한다. 모바일에서는 목차를 접고 그림 확대와 검색을 유지한다. 외부 글꼴 다운로드는 요구하지 않는다.
+
+## 선택형 Svelte 테마
+
+기본값은 Mintlify다. [Svelte 디자인 참고안](https://getdesign.md/svelte/design-md)을 적용하려면 `site.theme`을 `svelte`로 설정한다. 기존 판정으로 별도 화면을 만들 때는 설정 파일 변경 없이 `behavior-build --reuse <통과한 출력> --theme svelte --out <새 경로>`를 기존 입력 인자와 함께 사용한다. 원고와 SVG 구조는 그대로 두고 스타일만 바꾼다. 게시할 때는 선택한 CSS가 포함된 자산 버전을 계산하고 브라우저로 검증한다.
+
+제목은 DM Serif Display, 본문은 Georgia와 Noto Serif KR, 탐색은 Fira Sans 계열의 로컬 대체 글꼴을 쓴다. 활성 메뉴, 링크와 관측점은 주홍색으로 구분한다. 버튼은 오른쪽과 아래쪽 경계를 강조하고, 모바일에서는 제목이 자연스럽게 줄을 바꾸도록 한다. 별도 글꼴 서버가 필요하지 않다.

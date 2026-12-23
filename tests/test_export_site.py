@@ -37,6 +37,25 @@ def prepare(cfg, model):
         '[Device](../device.md#evidence)\n', encoding='utf-8')
 
 
+def test_reading_theme_changes_asset_version_and_preserves_content(tmp_cfg, sample_model):
+    prepare(tmp_cfg, sample_model)
+    def rendered():
+        out = export_site(tmp_cfg)
+        html = (out / "device.html").read_text("utf8")
+        return (out / "assets/reading.css").read_bytes(), html.split("reading.css?v=")[1][:10], html.split("<article>")[1].split("</article>")[0]
+
+    mint = rendered()
+    tmp_cfg.set_site_theme("svelte")
+    paper = rendered()
+    assert b"DM Serif Display" in paper[0] and b"DM Serif Display" not in mint[0]
+    assert paper[1] != mint[1] and paper[2] == mint[2]
+    tmp_cfg.set_site_theme("mintlify")
+    assert rendered() == mint
+    tmp_cfg.set_site_theme("../external")
+    with pytest.raises(ValueError, match="site.theme"):
+        export_site(tmp_cfg)
+
+
 def test_site_preserves_verdicts_and_links_nested_pages(tmp_cfg, sample_model):
     prepare(tmp_cfg, sample_model)
     originals = {p: p.read_bytes() for p in tmp_cfg.sdd_dir.rglob('*.md')}
