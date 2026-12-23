@@ -500,7 +500,7 @@ def test_메뉴는_설정한_그룹으로_나뉜다(tmp_cfg, sample_model):
     prepare_groups(tmp_cfg, sample_model)
     out = export_site(tmp_cfg)
     items = _nav_items((out / 'device.html').read_text(encoding='utf-8'))
-    assert items.index('[For Developers]') < items.index('[For Vendors]')
+    assert items.index('[For Vendors]') < items.index('[For Developers]')
     assert items.count('[For Developers]') == 1 and items.count('[For Vendors]') == 1
     assert items[items.index('[For Vendors]') + 1] == 'Pipe'
 
@@ -540,7 +540,11 @@ def test_vendor_precedes_developer_in_rendered_navigation(tmp_cfg, sample_model)
         out = export_site(tmp_cfg)
         for file in ("index.html", "device.html", "pipe.html", "scenarios/open.html"):
             items = _nav_items((out/file).read_text("utf8"))
-            assert items.index("[For Vendor]") < items.index("[For Developer]")
+            assert items.index("[시작하기]") < items.index("[For Vendors]") < items.index("[For Developers]")
+            assert "[For Vendor]" not in items and "[For Developer]" not in items
+            page = (out/file).read_text("utf8")
+            assert page.count('class="language-selector"') == 1
+            assert 'aria-disabled="true">English' in page and 'hreflang="en"' not in page
 
 
 def test_task_sections_group_pages_and_inherit_scenarios_without_changing_manuscripts(tmp_cfg, sample_model):
@@ -609,8 +613,8 @@ def test_task_sections_end_before_unclassified_pages_and_reader_groups(tmp_cfg, 
     tasks = _nav_folds(doc, 'nav-section')
     assert len(tasks) == 2
     assert all(task['summary'] == 'Shared task' for task in tasks)
-    assert [link['href'] for link in tasks[0]['links']] == ['device.html']
-    assert [link['href'] for link in tasks[1]['links']] == ['pipe.html']
+    assert [link['href'] for link in tasks[0]['links']] == ['pipe.html']
+    assert [link['href'] for link in tasks[1]['links']] == ['device.html']
     assert not any(task['children'] for task in tasks)
     assert tasks[0]['data-nav-id'] != tasks[1]['data-nav-id']
     assert 'scenarios/index.html' in nav and _nav_folds(doc, 'nav-branch')

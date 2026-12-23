@@ -18,6 +18,8 @@ def configure(parser):
     parser.add_argument("--reuse", type=Path, help="Previously verified behavior-build directory")
     parser.add_argument("--verify", type=Path, help="Check an existing edition without new calls")
     parser.add_argument("--check-render", type=Path, help="Diagnose an exported round without approving it")
+    parser.add_argument("--resume-publication", type=Path,
+                        help="Replay a reviewed round and regenerate the site after an export check failed")
     parser.add_argument("--theme", choices=("mintlify", "svelte", "svelte-dark"), help="Override the site theme for this build")
     parser.add_argument("--jobs", type=int, default=4)
     parser.add_argument("--skip-clang-uml", action="store_true")
@@ -118,10 +120,11 @@ def _build(args):
                             read_json(args.tasks), *[text_digest(Path(p).read_text("utf8")) for p in
                             (args.config, args.reader, args.technical, args.final)]])
     previous = None
-    if args.reuse or args.verify or args.check_render:
-        if args.check_render:
+    resume = getattr(args, "resume_publication", None)
+    if args.reuse or args.verify or args.check_render or resume:
+        if args.check_render or resume:
             from .site_build import verify_site
-            previous = reject_symlinks(args.check_render, recursive=True)
+            previous = reject_symlinks(args.check_render or resume, recursive=True)
             directory = previous.parent
             verify_site(directory/"site")
             if (read_json(directory/"plan.json") != plan or read_json(directory/"evidence.json") != evidence
@@ -139,6 +142,18 @@ def _build(args):
             for file in replay.rglob("*"):
                 if file.is_file() and file.read_bytes() != (previous/"review"/file.relative_to(replay)).read_bytes():
                     raise ValueError(f"Changed chapter result: {file.name}")
+        if resume:
+            # Never bless the failed export. Rebuild it in a fresh directory
+            # only after reproducing the source, figure and chapter reviews.
+            if previous.name not in {f"round-{i}" for i in range(1, 5)}:
+                raise ValueError("Expected a reviewed round")
+            from .behavior_edition import chapter_titles
+            manifest = read_json(previous/"views/input.json")
+            template, _ = chapter_titles(args.template.read_text("utf8"), manifest["behavior_model"], cfg.site.title)
+            if template != manifest["behavior_template"]:
+                raise ValueError("Different template for resumed publication")
+            index = int(previous.name[-1])
+            status = dict(identity=identity, round=index, source_commit=commit)
         if args.check_render:
             _check_site(directory/"site", previous/"views", previous/"review")
             print("Render diagnostic passed")
@@ -159,12 +174,13 @@ def _build(args):
         # Replay has independently reconstructed the approved decisions.
         # Republish with the current assets, keeping the original immutable.
         import shutil
-        if evidence != read_json(args.reuse/"evidence.json") or plan != read_json(args.reuse/"plan.json"):
+        original = previous.parent
+        if evidence != read_json(original/"evidence.json") or plan != read_json(original/"plan.json"):
             raise ValueError("Changed input for identical-source reuse")
         accepted = root/previous.name
         shutil.copytree(previous, accepted)
         if previous.name != "round-1":
-            shutil.copytree(args.reuse/"round-1/draft", root/"round-1/draft")
+            shutil.copytree(original/"round-1/draft", root/"round-1/draft")
         if resolve_commit(args.repo, "HEAD") != commit:
             raise ValueError("Source changed during reuse")
         site = _publish(cfg, root, accepted/"views", accepted/"review", commit)
@@ -222,10 +238,12 @@ def run(args):
     if not args.config or args.out.exists() or args.jobs < 1:
         raise ValueError("Use an explicit config, positive jobs and a new output")
     args.out = args.out.resolve()
-    inputs = (args.reuse, args.verify, args.check_render)
+    inputs = (args.reuse, args.verify, args.check_render, getattr(args, "resume_publication", None))
     if sum(bool(path) for path in inputs) > 1:
         raise ValueError("Use only one previous input")
-    if any(path and args.out.is_relative_to(path.resolve()) for path in inputs):
+    if (any(path and args.out.is_relative_to(path.resolve()) for path in inputs)
+            or (getattr(args, "resume_publication", None)
+                and args.out.is_relative_to(args.resume_publication.resolve().parent))):
         raise ValueError("Use an independent output directory")
     started = time.monotonic()
     args.out.mkdir(parents=True)
@@ -247,6 +265,34 @@ def _check_site(site, views, chapter):
     from xml.etree import ElementTree
     from playwright.sync_api import sync_playwright
     from .design_study.reader_groups import LABELS
+    from .behavior_edition import check_public_files
+    check_public_files(site, read_json(views/"input.json"), chapter/"atlas/views.json")
+
+    def check_navigation(page, current):
+        labels = LABELS["ko"]
+        groups = page.locator("#sidebar nav > details.nav-group")
+        if groups.locator(":scope > summary").all_text_contents() != list(labels.values()):
+            raise ValueError("Missing or reordered reader groups")
+        paths = [["index", "glossary"], ["vendor"], ["developer"]]
+        if (chapter/"atlas").exists():
+            paths[-1].append("architecture")
+        for i, names in enumerate(paths):
+            links = groups.nth(i).locator("a")
+            if links.evaluate_all("links => links.map(a => a.getAttribute('href'))") != [n+".html" for n in names]:
+                raise ValueError("Missing or misplaced reader links")
+            if i == 0 and links.all_text_contents() != ["문서 안내", "용어집"]:
+                raise ValueError("Incorrect getting started links")
+        active = groups.locator('a[aria-current="page"]')
+        if active.count() != 1 or active.get_attribute("href") != current+".html":
+            raise ValueError("Incorrect current page")
+        picker = page.locator(".site-header details.language-selector")
+        if picker.count() != 1 or not picker.locator("summary").is_visible():
+            raise ValueError("Missing language selector")
+        picker.locator("summary").click()
+        if (not picker.locator('[lang="ko"]').is_visible()
+                or not picker.locator('[lang="en"]').is_visible()):
+            raise ValueError("Missing language choices")
+        page.keyboard.press("Escape")
 
     def inspect_page(page, records, views):
         nodes = page.locator("article pre.mermaid[data-ready=true] > svg[data-view]")
@@ -304,8 +350,11 @@ def _check_site(site, views, chapter):
         for width in (390, 1366):
             page = browser.new_page(viewport={"width":width, "height":900})
             page.set_default_timeout(5000)
-            for role in ("vendor", "developer"):
+            for role in ("index", "glossary", "vendor", "developer"):
                 page.goto((site/(role+".html")).resolve().as_uri())
+                check_navigation(page, role)
+                if role in ("index", "glossary"):
+                    continue
                 if page.locator("#search-open, #menu-toggle").evaluate_all("""buttons => buttons.some(b => {
                     if (!b.offsetWidth) return false;
                     const rect = b.getBoundingClientRect();
@@ -314,13 +363,12 @@ def _check_site(site, views, chapter):
                 })"""):
                     raise ValueError("Header controls overflow or wrap vertically")
                 expected = (chapter/"pages"/(role+".md")).read_text("utf8").splitlines()[0][2:]
-                groups = page.locator("details.nav-group > summary").all_text_contents()
-                if (page.locator("h1").first.inner_text().strip() != expected
-                        or groups.index(LABELS["ko"]["vendor"]) >= groups.index(LABELS["ko"]["developer"])):
+                if page.locator("h1").first.inner_text().strip() != expected:
                     raise ValueError("Incorrect published reader titles or order")
             inspect_page(page, records, views)
             if (chapter/"atlas").exists():
                 page.goto((site/"architecture.html").resolve().as_uri())
+                check_navigation(page, "architecture")
                 inspect_page(page, read_json(chapter/"atlas/views.json"),chapter/"atlas")
             page.close()
         browser.close()

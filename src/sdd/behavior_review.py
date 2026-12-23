@@ -41,6 +41,8 @@ def restrict_edits(args, assessment):
 def request(payload, definitions, joint=False):
     active = {k: definitions[k] for k in payload["graphs"]}
     payload = dict(payload, behavior=active)
+    from . import review_impact
+    graded = any("uml" in row.get("model", {}) for row in active.values())
     schema = {}
     verdict = dict(type="string", enum=["met", "defect"])
     if joint:
@@ -58,8 +60,13 @@ def request(payload, definitions, joint=False):
             issue = _record(**issue["properties"], kind=dict(type="string", enum=[
                 "false_claim", "required_gap", "lost_exception", "conflict"]))
         schema[key] = _record(coverage=_record(**{i: _record(prose=verdict, graph=verdict) for i in ids}),
-                              findings=dict(type="array", items=issue), notes=dict(type="array", items=_TEXT))
-    return _POLICY + _JOINT if joint else _POLICY, payload, _record(**schema)
+                              findings=dict(type="array", items=issue),
+                              notes=review_impact.ADVISORIES if graded else dict(type="array", items=_TEXT))
+    prompt = _POLICY + _JOINT if joint else _POLICY
+    if graded:
+        payload["policy"] = review_impact.POLICY
+        prompt += review_impact.NOTE_GUIDE + " Minor와 Query는 notes에만 남기세요."
+    return prompt, payload, _record(**schema)
 
 
 def audit(payload, response):
@@ -113,8 +120,16 @@ def audit(payload, response):
             row["blockers"] = problems
             if problems:
                 blocked[key] = problems
-    return dict(input_sha=json_digest(payload), findings=rows, blocked=blocked,
-                assessments=response, revisions=revisions)
+    result = dict(input_sha=json_digest(payload), findings=rows, blocked=blocked,
+                  assessments=response, revisions=revisions)
+    if "policy" in payload:
+        from .review_impact import LEVELS
+        result["severity"] = {key: [
+            *[dict(severity="Major" if item.get("kind") in ("required_gap", "lost_exception")
+                   else "Critical", reason=item["counterexample"]) for item in row["findings"]],
+            *[dict(severity=LEVELS[item["impact"]], reason=item["reason"]) for item in row["notes"]]
+        ] for key, row in response.items()}
+    return result
 
 
 def obligations(rows):

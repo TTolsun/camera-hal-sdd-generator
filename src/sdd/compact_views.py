@@ -7,31 +7,7 @@ from jsonschema import Draft202012Validator
 
 from .design_study.analysis import _record
 from .state_io import save, text_digest
-
-
-def select(spec):
-    if "uml" in spec:
-        from .uml_views import layout
-        return layout(spec)
-    actors = list(dict.fromkeys(event["actor"] for event in spec["events"]))
-    edges = spec["edges"]
-    parallel = bool(spec.get("forks") or spec.get("joins") or
-                    any(r != "before" for _, r, _ in spec["relations"]))
-    if parallel or len(edges) != len(spec["events"]) - 1:
-        events = {e["id"]:e["actor"] for e in spec["events"]}
-        forks = spec.get("forks", {})
-        if len(actors) == 2 and len(forks) == 1 and not spec.get("joins") and len(edges) == len(events)-1:
-            fork = next(iter(forks))
-            if (sorted(events[b] for a,b,_ in edges if a == fork) == sorted(actors)
-                    and all(a == fork or events[a] == events[b] for a,b,_ in edges)):
-                return "swimlane"
-        return "branch"
-    kinds = {trace["kind"] for trace in spec.get("traces", {}).values()}
-    if kinds & {"owner", "lifetime"}:
-        return "timeline"
-    if "state" in kinds:
-        return "state"
-    return "sequence" if len(actors) == 2 else "timeline"
+from .uml_views import layout as select
 
 
 def _short(maximum):

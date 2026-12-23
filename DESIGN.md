@@ -12,7 +12,7 @@
 
 최종 적용 대상은 사내 Camera HAL입니다. libcamera는 공개 테스트 대상이며, 예제의 빌드·호스팅 환경을 사내 운영의 필수 조건으로 만들지 않습니다. 구체적인 작업 기준은 [AGENTS.md](AGENTS.md)에 기록합니다.
 
-독자는 **For Vendor(기술 채택·연동·구현 담당자)**와 **For Developer(신입·타팀 개발자)**로 나눕니다. Vendor 개요는 기능·근거가 있는 강점·연동 순서·지원 조건과 제약을 먼저 설명하고 상세 계약으로 연결합니다. Developer의 첫 진입점과 읽는 순서, 수정·디버깅 과제는 [독자별 품질](docs/concepts/reader-quality.md)을 따릅니다.
+독자는 **For Vendors(기술 채택·연동·구현 담당자)**와 **For Developers(신입·타팀 개발자)**로 나눕니다. Vendor 개요는 기능·근거가 있는 강점·연동 순서·지원 조건과 제약을 먼저 설명하고 상세 계약으로 연결합니다. Developer의 첫 진입점과 읽는 순서, 수정·디버깅 과제는 [독자별 품질](docs/concepts/reader-quality.md)을 따릅니다.
 
 공개 libcamera 설계서는 [독자판 설정](examples/libcamera/config/reader-edition.yaml)의 기존 그룹 이름과 순서를 유지합니다. [설계서 설정](examples/libcamera/config/design-book.yaml)에서 첫 화면의 개요와 11장에 붙일 한영 소제목을 지정합니다. 첫 화면에서 ForVendor와 ForDeveloper로 바로 이동할 수 있도록 모바일 목차 앞에 두 역할의 진입 링크를 둡니다. 용어집과 코드 색인은 검색 보조 기능으로 제공합니다. 기존 설명서 주소는 새 설계서로 연결하며 검색과 다운로드에는 개정한 본문만 싣습니다.
 
@@ -86,6 +86,9 @@
 동작을 설명할 때 [UML 우선 선택](skills/camera-hal-sdd/figure-views.md#uml-우선-선택)을 적용합니다. 한 그림은 한 실행 사례에 집중합니다. 기존 색상과 글꼴, 검색과 확대 동작을 유지합니다. 의미는 색에만 의존하지 않고 선 종류, 화살촉, 상태와 동작 칸, 동기화 막대로 구분합니다. 문서 안내의 대표 이미지는 선택 사항입니다.
 
 ## Svelte 기본 테마
+
+왼쪽 메뉴는 접이식 **시작하기**(문서 안내, 용어집), **For Vendors**, **For Developers** 순서로 고정합니다. 모든 페이지에 한국어·English 선택을 둡니다. 검증한 번역이 없으면 English를 준비 중으로 표시합니다. 이전·다음은 테두리 없는 링크로 표시합니다. 동작 SDD의 코드 진입점은 클래스와 함수 이름으로 안내합니다. 소스 경로·선언 원문·인용은 내부 검증 기록에만 남기고 독자용 파일과 색인에서 제외합니다.
+
 
 [Svelte 디자인 참고안](https://getdesign.md/svelte/design-md)을 따라 밝은 `svelte`를 기본값으로 사용한다. 데스크톱은 좌측 탐색과 본문, 우측 목차의 3열을 사용한다. 모바일에서는 목차를 접고 그림 확대와 검색을 유지한다. 이전 [Mintlify 디자인](https://getdesign.md/mintlify/design-md)은 `site.theme: mintlify`를 명시하면 사용할 수 있다.
 

@@ -109,3 +109,23 @@ def test_browser_geometry_for_all_uml_layouts(tmp_path):
             _check_svg(page,svg)
             page.locator("svg").screenshot(path=tmp_path/(kind+".png"))
         browser.close()
+
+
+def test_each_trigger_reaches_its_own_post_state():
+    graph, view = projection(scenario("state"))
+    steps = view["uml"]["transitions"]
+    assert steps[0]["before"] == "실행 전"
+    assert [step["guard"] for step in steps] == ["", "ready", "done"]
+    for i, (step, row) in enumerate(zip(steps, view["rows"], strict=True)):
+        assert step["event"] == row["refs"] and step["after"] == "단계 "+str(i)
+        assert step["trigger"].endswith(row["label"])
+    steps[0]["after"] = steps[1]["after"]
+    with pytest.raises(ValueError, match="post-state"):
+        render_view(graph, view)
+
+
+def test_dependency_cannot_be_relabelled_as_a_linear_activity():
+    graph, view = projection(scenario("branch"))
+    view["uml"]["type"] = "activity"
+    with pytest.raises(ValueError, match="Inconsistent UML"):
+        render_view(graph, view)

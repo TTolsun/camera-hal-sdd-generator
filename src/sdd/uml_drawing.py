@@ -1,15 +1,13 @@
 """SVG notation for an execution slice. Every original edge remains addressable."""
+from .process_views import BRAND, HIGHLIGHT
 from .uml_views import check_messages
 
 
 def draw(d, view, wrap, colors, incoming):
     ink, green, muted, soft, line, dark = colors
     uml, rows = view["uml"], view["rows"]
-    types = {"swimlane":"activity", "timeline":"activity", "sequence":"sequence", "state":"state-machine"}
-    if types.get(d.kind) != uml["type"]:
-        raise ValueError("Inconsistent UML layout")
     names = {"activity":"활동 다이어그램", "state-machine":"상태 머신", "sequence":"시퀀스 다이어그램"}
-    d.box(24,d.y+5,7,7,"#00b48a",r=0)
+    d.box(24,d.y+5,7,7,BRAND,r=0)
     d.y = d.text(42, d.y+14, "UML / "+names[uml["type"]], 700, 14, muted, 700)
     d.add(f'<g data-uml="{uml["type"]}">')
 
@@ -124,28 +122,33 @@ def draw(d, view, wrap, colors, incoming):
             phases = uml["phases"]
             if set(phases) != {r["refs"] for r in rows} or len(set(phases.values()))!=len(rows):
                 raise ValueError("Ambiguous UML state")
+            from .uml_views import transitions
+            steps = list(transitions(rows, phases))
+            if steps != uml.get("transitions"):
+                raise ValueError("Incorrect UML event or post-state")
             circle(204,d.y+10)
             arrow(204,d.y+17,d.y+36)
             d.box(32,d.y+38,344,38,soft,green,14)
-            d.text(204,d.y+63,"실행 전",312,16,dark,700,True)
+            d.text(204,d.y+63,steps[0]["before"],312,16,dark,700,True)
             d.y += 76
             for i,r in enumerate(rows):
                 pos = d.y+22
-                trigger = r["actor"]+" · "+r["label"]
+                step = steps[i]
+                trigger = step["trigger"]
                 if i:
                     edge = rows[i-1]["routes"][0]
                     d.bind(edge)
-                    trigger += " [" + edge["condition"] + "]"
-                pos = d.text(226,pos,trigger+" / "+r["detail"],530,15,ink,500)
+                    trigger += " [" + step["guard"] + "]"
+                pos = d.text(226,pos,trigger+" / "+step["effect"],530,15,ink,500)
                 if i:
                     d.add("</g>")
                 y = pos-6
                 arrow(204,d.y,y-2)
                 d.bind(r)
-                phase = phases[r["refs"]]
+                phase = step["after"]
                 values = [(phase,17),*((v,14) for v in r.get("changes",[]))]
                 h = 16+rows_height(values,312)
-                d.box(32,y,344,h,"#ecfdf6" if r.get("changes") else soft,muted,15)
+                d.box(32,y,344,h,HIGHLIGHT if r.get("changes") else soft,muted,15)
                 changes(r,204,d.text(204,y+27,phase,312,17,dark,700,True),312)
                 d.add("</g>")
                 d.y = y+h

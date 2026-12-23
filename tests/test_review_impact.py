@@ -9,7 +9,7 @@ from test_behavior_build import structured
 
 
 @pytest.mark.parametrize("impact,level", [
-    ("wording","Minor"), ("spacing","Minor"), ("repetition","Minor"),
+    ("wording","Minor"), ("spacing","Minor"), ("question","Query"), ("repetition","Minor"),
     ("missing_contract","Major"), ("blocked_task","Major"), ("unreadable","Major"),
     ("false_behavior","Critical"), ("unsupported_claim","Critical"),
 ])
@@ -20,7 +20,7 @@ def test_design_decision_is_computed_from_impact(tmp_path, impact, level):
         return dict(defects=[dict(impact=impact, kind="figure", quote="claim", reason="observation")],
                     depth="depth", readability="reading", visuals="picture")
     verdict = final_review(SimpleNamespace(), tmp_path, "claim", [], replay=assess, views=[{"uml":{"type":"class"}}])
-    assert verdict["passed"] == (level == "Minor")
+    assert verdict["passed"] == (level in ("Minor", "Query"))
     assert len(verdict["advisories"] if verdict["passed"] else verdict["defects"]) == 1
 
 
@@ -58,3 +58,35 @@ def test_wrapping_preserves_obligations_without_repair():
     with pytest.raises(ValueError, match="two rendered lines"):
         compact_views.validate(spec, visual)
     assert compact_views._repair_fields(spec, visual) == {"field_0":["notes",0]}
+
+
+@pytest.mark.parametrize("role", ["technical", "reader", "final"])
+def test_advisories_do_not_enter_figure_repair(role):
+    notes = [dict(impact=k, reason=k) for k in ("wording", "question")]
+    def grade(prompt, payload, schema):
+        row = dict(reason="ok", defects=notes, replace_kind="")
+        if role == "technical":
+            row["coverage"] = {"check_1": "met"}
+        return {"a": row}
+    verdict = _review(role, grade, {"a":dict(uml={"type":"activity"}, rows=[],compact=True)},
+                      {"a":{"requirements":{"checks":["must return"]}}}, "article", {})
+    assert not review_impact.blockers(verdict["a"]["defects"])
+
+
+def test_chapter_advisories_do_not_change_task_or_trigger_repair(tmp_path, monkeypatch):
+    from sdd.design_study import revision_review as rr
+    def invoke(profile, out, role):
+        def ask(system, data, schema):
+            if role == "technical":
+                assert "advisories" not in data["answers"]["task_1"]
+                row = dict(task_1=dict(outcome="pass", resolved=True, file="a.cpp", reason="ok", revision=""))
+            else:
+                row = dict(solved=True, role="reader", answer="ok", basis="guide")
+            return dict(row, advisories=[dict(impact="question",reason="scope?"),
+                                         dict(impact="wording", reason="preference")])
+        return ask
+    monkeypatch.setattr(rr, "invoke", invoke)
+    result = rr.review("guide", {"a.cpp":"source"}, ["task"], SimpleNamespace(reader=1,technical=2),
+                       tmp_path, views=[dict(uml={"type":"activity"})])
+    assert result["passed"] and not result["feedback"]
+    assert set(result["advisories"]) == {"technical", "reader-1"}

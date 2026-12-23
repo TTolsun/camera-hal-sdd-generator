@@ -89,10 +89,11 @@ def _runtime(item, sources, limit):
 
 
 def build(config, sources, limit):
-    if not config or not set(config)<= {"components","hierarchy","runtime"}:
+    from .uml_views import ATLAS
+    if not config or not set(config) <= ATLAS.keys():
         raise ValueError("Unknown architecture evidence")
     result = []
-    for key in ("components","hierarchy","runtime"):
+    for key in ATLAS:
         if key not in config:
             continue
         item = config[key]
@@ -105,6 +106,8 @@ def build(config, sources, limit):
         else:
             views = _runtime(item,sources,limit)
             paths = [item["record"],*item["inputs"]]
+        if tuple(v["kind"] for v in views) != ATLAS[key]:
+            raise ValueError("Missing or conflicting architecture diagram")
         for view in views:
             view.update(uml=dict(type=view["kind"]),evidence={p:text_digest(sources[p]) for p in paths})
             result.append(view)
@@ -146,9 +149,7 @@ def project(args, config, commit, limit):
         if v["kind"] == "class":
             v["uml"]["notation"] = class_notation(v, ElementTree.fromstring(svg))
         replace_text(root/f"{i}.svg",svg)
-        refs = ", ".join(escape(p) for p in v["evidence"])
-        parts.extend(["## "+v["title"],escape(v["summary"]),f"<!-- uml-{i} -->",
-                      f"<details><summary>근거 파일</summary><p>{refs}</p></details>"])
+        parts.extend(["## "+v["title"],escape(v["summary"]),f"<!-- uml-{i} -->"])
     save(root/"views.json",views)
     return "\n\n".join(parts)+"\n", views, sources
 

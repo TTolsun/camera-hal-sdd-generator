@@ -59,6 +59,10 @@ def draw(d, view, wrap, colors):
             d.text(x+180, d.y+26, actor, 330, 17, "white", 700, True)
         d.y += 52
 
+    if "uml" in view:
+        from .uml_views import NOTATION
+        if NOTATION.get(d.kind) != view["uml"]["type"]:
+            raise ValueError("Inconsistent UML layout")
     if "uml" in view and d.kind != "branch":
         from .uml_drawing import draw as draw_uml
         draw_uml(d, view, wrap, colors, incoming)

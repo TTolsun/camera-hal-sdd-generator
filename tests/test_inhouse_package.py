@@ -226,7 +226,7 @@ def test_real_import_runs_task_navigation(tmp_path, profile):
         'paths': {'sections_file': 'sections.yaml', 'prompts': str(kit / 'prompts'),
                   'templates': str(kit / 'templates'), 'style': str(kit / 'style')},
         'agent': {'kind': 'dry-run'}, 'documentation': {'enabled': True},
-        'site': {'nav_groups': ['For Vendor', 'For Developer'],
+        'site': {'nav_groups': ['For Vendors', 'For Developers'],
                  'mermaid': 'https://assets.internal.invalid/mermaid.mjs'},
     }
     config = project / 'sdd.yaml'

@@ -189,18 +189,24 @@ def source_hash(document: str) -> str:
     return hashlib.sha256(document.encode("utf-8")).hexdigest()
 
 
-def selector(document: str, rel: str, english: bool) -> str:
+def selector(document: str, rel: str, english: bool, *, bilingual=True) -> str:
     current = "en/" + rel if english else rel
     ko = posixpath.relpath(rel, posixpath.dirname(current) or ".")
     en = posixpath.relpath("en/" + rel, posixpath.dirname(current) or ".")
-    links = ''.join(f'<a lang="{lang}" hreflang="{lang}" href="{html.escape(href, quote=True)}"'
-                    + (' aria-current="true"' if selected else '') + f'>{label}</a>'
-                    for lang, href, label, selected in [('ko', ko, '한국어', not english), ('en', en, 'English', english)])
+    links = ""
+    for lang, href, label, selected in [('ko', ko, '한국어', not english), ('en', en, 'English', english)]:
+        if lang == 'en' and not bilingual:
+            links += '<span lang="en" aria-disabled="true">English <small>준비 중</small></span>'
+            continue
+        active = ' aria-current="true"' if selected else ''
+        links += f'<a lang="{lang}" hreflang="{lang}" href="{html.escape(href, quote=True)}"{active}>{label}</a>'
     control = ('<details class="language-selector"><summary aria-label="'
                + ('Choose language' if english else '언어 선택') + '">'
                + ('English' if english else '한국어') + ' ▾</summary><nav>' + links + '</nav></details>')
     alternates = ''.join(f'<link rel="alternate" hreflang="{lang}" href="{html.escape(href, quote=True)}">'
                          for lang, href in [('ko', ko), ('en', en)])
+    if not bilingual:
+        alternates = ""
     return document.replace('<div class="header-actions">', '<div class="header-actions">' + control, 1).replace('</head>', alternates + '</head>', 1)
 
 
@@ -249,6 +255,7 @@ def localize_site(cfg, out: Path) -> None:
     for path in pages:
         rel = path.relative_to(out).as_posix()
         original = path.read_text(encoding='utf-8')
+        original = re.sub(r'<details class="language-selector">.*?</details>', '', original, count=1, flags=re.S)
         parser = DisplayText(translate)
         parser.feed(original)
         english = ''.join(parser.output).replace('<html lang="ko">', '<html lang="en">', 1)

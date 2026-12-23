@@ -9,6 +9,7 @@ from tempfile import TemporaryDirectory
 
 from jsonschema import Draft202012Validator, ValidationError
 
+from .uml_views import NOTATION
 from .call_records import iter_records
 from .config import load
 from .design_study.analysis import _record, corpus
@@ -25,7 +26,7 @@ from . import behavior_model, behavior_review, review_impact
 
 _TEXT = {"type": "string", "pattern": r"\S"}
 _STRING = {"type": "string"}
-_KINDS = ("sequence", "state", "branch", "timeline", "swimlane")
+_KINDS = tuple(NOTATION)
 
 
 def _list(item, low=0, high=None):
@@ -222,6 +223,9 @@ def _projected_view(graph, candidate, kind="branch"):
                 row["changes"] = caption["changes"]
             for edge in row["routes"]:
                 edge["condition"] = candidate["conditions"][edge["refs"]]
+        if kind == "state" and "uml" in data:
+            from .uml_views import transitions
+            data["uml"] = dict(data["uml"], transitions=list(transitions(rows, data["uml"]["phases"])))
         if kind == "sequence" and "uml" in data:
             data["lanes"] = data["uml"]["participants"]
         elif kind in ("swimlane", "sequence"):
@@ -307,7 +311,7 @@ replace_kind로 다른 유형을 지정하세요. 그 외에는 replace_kind를 
         instruction = instruction.replace("이 번호와 화살표가 그림에 직접 보입니다.", context)
     if graded:
         payload["policy"] = review_impact.POLICY
-        instruction += review_impact.GUIDE + "Minor도 defects에 남기되 replace_kind는 비우세요."
+        instruction += review_impact.GUIDE + "Minor와 Query도 defects에 남기되 replace_kind는 비우세요."
     result = _checked_call(ask, instruction, payload, schema)
     for row in result.values():
         if any(v != "met" for v in row.get("coverage", {}).values()) and not review_impact.blockers(row["defects"]):
@@ -480,7 +484,7 @@ def generate(article, sources, limit, out, rounds, call, check, jobs=1, requirem
                                     for v in review_impact.blockers(review["defects"])).strip()
                 feedback[key] = "\n".join(filter(None, (feedback[key], defects)))
                 replacement = review["replace_kind"]
-                if modeled and defects:
+                if modeled and (defects or review["defects"]):
                     # A layout suggestion cannot override a projected execution graph.
                     # Keep the objection and all role records for the model revision.
                     continue
@@ -1078,7 +1082,7 @@ def _check_reviews(directory, article, views, manifest, limit):
         verdict = read_json(last/f"{role}.json")
         if set(verdict) != set(expected) or any(
                 not isinstance(v.get("defects"), list) or review_impact.blockers(v["defects"])
-                or v.get("replace_kind") or not v.get("reason", "").strip() for v in verdict.values()):
+                or (v.get("replace_kind") and not v["defects"]) or not v.get("reason", "").strip() for v in verdict.values()):
             raise ValueError(f"Unresolved {role} review")
         for k, row in ledger.items():
             index = row["reviewed"]
