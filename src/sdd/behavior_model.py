@@ -365,6 +365,9 @@ def run(args):
                 # Revalidate the graph even when old labels fail newer wording rules.
                 base = dict(model, sections=[{k: v for k, v in section.items() if k != "visual"}
                                              for section in model["sections"]])
+            # Vendor conditions reference notes that are not available until compose().
+            if "vendor_conditions" in base.get("edition", {}):
+                base = dict(base, edition={k:v for k,v in base["edition"].items() if k != "vendor_conditions"})
             compile_article(template, base, sources, limit)
             pending = carry(model, getattr(args, "approved", None), manifest)
             if pending["sections"]:

@@ -33,6 +33,24 @@ def test_study_copy_integrity(tmp_path, name):
         check_copies(record, tmp_path)
 
 
+def test_vendor_conditions_follow_focus_and_fail_closed():
+    row = dict(id="notify", question="알림 시점", guide=dict(start="연동", next="조건 변경", story=[dict(text="제약")]),
+               scope="유효 범위", flow="동작", exceptions="예외", visual_checks=[dict(focus="호출"), dict(focus="수명")],
+               visual=dict(notes=["직접 호출", "반환까지 유지"]))
+    model = dict(edition=dict(vendor="기기 연동", introduction="고객사", headings={"notify":"알림 등록"},
+                              vendor_conditions={"notify":["수명"]}), sections=[row])
+    vendor = pages("# 알림 처리 구조", model)[0][2]
+    assert "반환까지 유지" in vendor and "직접 호출" not in vendor
+    for replacement in ["호출", "수명"]:
+        row["visual_checks"][0]["focus"] = replacement
+        if replacement == "호출":
+            row["visual"]["notes"].pop()
+        else:
+            row["visual"]["notes"].append("수명")
+        with pytest.raises(ValueError, match="vendor condition"):
+            pages("# 알림 처리 구조", model)
+
+
 def test_role_projection_and_titles(tmp_path):
     row = dict(id="notify", question="알림 시점", guide=dict(start="연동", next="조건 변경", story=[dict(text="수명 제약")]),
                scope="유효 범위", flow="동작", exceptions="예외")

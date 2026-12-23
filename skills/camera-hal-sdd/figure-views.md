@@ -265,3 +265,5 @@ sdd --config writer.yaml behavior-build --repo . --template chapter.md --plan pl
 ### 한 경로만 보여 주는 그림
 
 선택 동작을 포함하는 한 실행을 그릴 때는 해당 절의 `example_title`에 선택한 상황이 드러나는 명사구를 지정한다(25자 이내). 생성기는 축약과 재검토에서 제목이 달라지면 거부한다. 생략 가능한 동작을 필수 조건처럼 그리지 않는다. `visual_checks`에 생략 시 결과와 근거를 포함하고 전체 경로가 필요한 경우는 별도 동작으로 분리한다.
+
+고객사가 지켜야 할 수명이나 실패 처리 조건은 `edition.vendor_conditions`에 절 ID별로 `visual_checks.focus` 문자열 배열을 지정한다. 같은 근거의 주석이 For Vendor의 결과 옆에도 표시된다. 일치하는 조건이 없거나 모호하면 발행을 중지한다.
