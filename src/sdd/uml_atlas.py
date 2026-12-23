@@ -122,7 +122,14 @@ def project(args, config, commit, limit):
     views = build(config,sources,limit)
     root = args.out/"atlas"
     from xml.etree import ElementTree
-    parts = ["# 구조와 실행 환경", "코드에서 확인한 관계와 실행 중에 관측한 값을 나누어 살펴봅니다."]
+    guide = []
+    if "components" in config:
+        guide.append(f"신입 개발자는 {views[0]['rows'][0]['name']}에서 호출을 따라가며 어느 모듈이 다음 작업을 맡는지 확인하세요.")
+    if "hierarchy" in config:
+        guide.append("구현을 바꿀 때는 클래스 그림에서 모든 하위 클래스가 지켜야 하는 공통 계약을 먼저 찾으세요.")
+    if "runtime" in config:
+        guide.append("시험 결과를 해석할 때는 실행 환경부터 확인하세요. 시간과 값은 이 시험에서 관측한 기록이며 제품의 성능이나 한계를 보장하지 않습니다.")
+    parts = ["# 구조와 실행 환경", " ".join(guide)]
     for i,v in enumerate(views,1):
         svg = render(v)
         v["visible_text"] = [e.text for e in ElementTree.fromstring(svg).iter() if e.tag.endswith("}text")]

@@ -23,6 +23,18 @@ def evidence():
     return cfg,src
 
 
+def test_intro_matches_evidence(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    cfg, src = evidence()
+    monkeypatch.setattr(uml_atlas, "corpus", lambda *args: src)
+    args = SimpleNamespace(repo=tmp_path, out=tmp_path)
+    for key, label in [("components", "Sender"), ("hierarchy", "공통 계약"), ("runtime", "보장하지 않습니다")]:
+        body, _, _ = uml_atlas.project(args, {key: cfg[key]}, "commit", 8)
+        intro = body.split("\n\n")[1]
+        assert label in intro
+        assert ("시험" in intro) == (key == "runtime")
+
+
 def test_auto_selection_and_unchanged_structural_views():
     cfg,src = evidence()
     views = uml_atlas.build(cfg,src,8)
