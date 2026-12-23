@@ -87,12 +87,6 @@ def render_pdfs(root: Path, views: list[str], public_url: str) -> None:
                     raise RuntimeError(f'Missing PDF assets or diagrams in {view}. Bundle site.mermaid_dir. '
                                        + ', '.join(failures[:3]))
                 page.emulate_media(media='print')
-                # Mermaid gives SVGs 100% width, which can enlarge a narrow, tall
-                # diagram beyond the sheet. Fit both dimensions using its viewBox.
-                page.evaluate("""() => { for (const svg of document.querySelectorAll('.mermaid svg')) {
-                    const {width, height} = svg.viewBox.baseVal;
-                    svg.style.width = Math.min(width, 700 * width / height) + 'px';
-                } }""")
                 page.evaluate('async () => { await document.fonts.ready; '
                               'await Promise.all(Array.from(document.images, image => image.decode())); }')
                 if not public_url:
@@ -100,7 +94,7 @@ def render_pdfs(root: Path, views: list[str], public_url: str) -> None:
                         if (a.origin === location.origin && a.pathname !== location.pathname)
                             a.removeAttribute('href');
                     } }""")
-                data = page.pdf(format='A4', print_background=True, tagged=True,
+                data = page.pdf(format='A4', prefer_css_page_size=True, print_background=True, tagged=True,
                                 margin=dict.fromkeys(('top', 'right', 'bottom', 'left'), '12mm'))
                 with pikepdf.Pdf.open(BytesIO(data)) as pdf:
                     _stable_table_headers(pdf, pikepdf)

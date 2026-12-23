@@ -162,7 +162,7 @@ from .validation_execution import staged
 
 
 @staged
-def export_site(cfg: Config, out: Path | None = None, mermaid_src: str | None = None) -> Path:
+def export_site(cfg: Config, out: Path | None = None, mermaid_src: str | None = None, *, include_source_commit=True) -> Path:
     from .publication_plan import check_baseline, check_catalog, check_reports
     check_baseline(cfg)
     try:
@@ -175,7 +175,8 @@ def export_site(cfg: Config, out: Path | None = None, mermaid_src: str | None = 
     from functools import partial
     from .site_build import build_site
     # Translation preparation renders without these copies, so its page hashes match localize_site.
-    render = partial(_render_site, full_document=bool(cfg.site.full_document), publish_reader=True)
+    render = partial(_render_site, full_document=bool(cfg.site.full_document), publish_reader=True,
+                     include_source_commit=include_source_commit)
     return build_site(cfg, out or cfg.build_dir / "site", render, mermaid_src)
 
 
@@ -688,7 +689,7 @@ def _write_search(out, rendered_pages, search, terms):
 
 
 def _render_site(cfg: Config, out: Path | None = None, mermaid_src: str | None = None, *, check_consistency=True,
-                 full_document=False, publish_reader=False) -> Path:
+                 full_document=False, publish_reader=False, include_source_commit=True) -> Path:
     from .document_health import retired_paths
     retired = retired_paths(cfg)
     settings = cfg.site
@@ -756,6 +757,6 @@ def _render_site(cfg: Config, out: Path | None = None, mermaid_src: str | None =
         # Built from the final, translated pages so the copies show exactly what the site shows.
         from .full_document import publish
         publish(out, entries, site_title=title, pdf_downloads=settings.pdf_downloads, public_url=str(settings.public_url or ''),
-                source_commit=str(model.meta.get('source_commit', '')) if model else '')
+                source_commit=str(model.meta.get('source_commit', '')) if model and include_source_commit else '')
     return out
     return out

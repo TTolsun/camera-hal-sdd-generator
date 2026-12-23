@@ -1,7 +1,7 @@
 """Render a validated relation or measurement. No authored SVG or external fonts."""
 from html import escape
-from .process_svg import _svg
-from .process_views import INK, MUTED, LINE, SOFT, BRAND, ACCENT, _wrap
+from .process_svg import BRAND, _svg
+from .process_views import INK, MUTED, LINE, SOFT, ACCENT, _wrap
 
 
 def render(view):

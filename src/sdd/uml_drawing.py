@@ -1,5 +1,5 @@
 """SVG notation for an execution slice. Every original edge remains addressable."""
-from .process_views import BRAND, HIGHLIGHT
+from .process_svg import BRAND, HIGHLIGHT
 from .uml_views import check_messages
 
 

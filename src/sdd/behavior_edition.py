@@ -111,6 +111,8 @@ def check_public_files(site, manifest, atlas):
             if any(mark in quote for mark in (";", "{", "}", "\n", " = ")):
                 literals.add(quote)
     forbidden = {"소스 근거", "근거 파일", *paths, *(s for s in literals if len(s) >= 8)}
+    if manifest.get("source_commit"):
+        forbidden.add(manifest["source_commit"])
     for file in site.rglob("*"):
         if file.suffix.lower() not in {".md", ".html", ".mmd", ".svg", ".json"} or not file.is_file():
             continue

@@ -41,7 +41,7 @@ def _publish(cfg, root, views, chapter, commit):
     cfg.sdd_dir = chapter/"pages"
     cfg.paths["sections_file"] = chapter/"sections.yaml"
     cfg.set_figure_views({"developer.md": accepted})
-    export_site(cfg, root/"site")
+    export_site(cfg, root/"site", include_source_commit=False)
     _check_site(root/"site", views, chapter)
     return read_json(root/"site/site-manifest.json")["build_id"]
 

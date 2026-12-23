@@ -7,7 +7,6 @@ import unicodedata
 from .process_svg import _lines, _NODE, _EDGE, _svg
 
 INK, ACCENT, MUTED = "#0a0a0a", "#c22e09", "#52565c"
-BRAND, HIGHLIGHT = "#ff3e00", "#fff4ef"
 SOFT, LINE, DARK = "#fafafa", "#d4dad8", "#0a0a0a"
 
 
