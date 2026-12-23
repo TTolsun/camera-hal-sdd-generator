@@ -24,6 +24,7 @@ def configure(parser):
                         help="Revalidate a private English catalog against original translation receipts")
     parser.add_argument("--english-review", type=Path, help="Independent English review CLI profile")
     parser.add_argument("--verify-english", type=Path, help="Reproduce a reviewed bilingual build without new calls")
+    parser.add_argument("--repair-english", type=Path, help="Use blocking findings from a rejected English review")
     parser.add_argument("--verify", type=Path, help="Check an existing edition without new calls")
     parser.add_argument("--check-render", type=Path, help="Diagnose an exported round without approving it")
     parser.add_argument("--resume-publication", type=Path,
@@ -97,6 +98,9 @@ def _prepare_english(args, cfg, previous, commit):
             if not value or (key not in proof and value != fixed_translation(key)):
                 raise ValueError("Unverified English translation: " + key[:80])
         current["strings"] = original["strings"]
+        if getattr(args, "repair_english", None):
+            from .behavior_localization import repair_english
+            repair_english(args, current, commit)
         save(target, current)
         report.update(missing_translations=0, verified_units=len(proof))
     if (report["missing_translations"] or read_json(target)["source_commit"] != commit
@@ -114,6 +118,8 @@ def _prepare_english(args, cfg, previous, commit):
             raise ValueError("Untranslated English SVG")
         (review/f"{page}-{i}.svg").write_text(svg, encoding="utf8")
         localized.setdefault(page+".html", []).append(svg)
+    if not localized and getattr(args, "english_review", None):
+        raise ValueError("Missing English figure projections")
     if localized:
         from .export_site import _render_site
         from .behavior_edition import check_public_files
@@ -127,12 +133,23 @@ def _prepare_english(args, cfg, previous, commit):
             if getattr(args, "verify_english", None):
                 from .behavior_browser import verify
                 from .export_site import export_site
-                verify(preview, args.out/"browser")
                 if resolve_commit(args.repo, "HEAD") != commit:
                     raise ValueError("Source changed before bilingual export")
-                export_site(cfg, args.out/"site", include_source_commit=False, localized_figures=localized)
-                check_public_files(args.out/"site", read_json(previous/"views/input.json"),
+                from .site_build import digest, verify_site
+                staged = args.out/"candidate"
+                export_site(cfg, staged, include_source_commit=False, localized_figures=localized)
+                check_public_files(staged, read_json(previous/"views/input.json"),
                                    previous/"review/atlas/views.json")
+                def payload(path):
+                    return {p.relative_to(path):digest(p) for p in path.rglob("*")
+                            if p.is_file() and p != path/"site-manifest.json"}
+                if payload(staged) != payload(preview):
+                    raise ValueError("Bilingual export differs from reviewed preview")
+                verify(staged, args.out/"browser")
+                verify_site(staged)
+                if resolve_commit(args.repo, "HEAD") != commit:
+                    raise ValueError("Source changed during browser checks")
+                staged.rename(args.out/"site")
                 print("Verified bilingual site and English review receipts", flush=True)
     save(args.out/"translation.json", dict(report, source_commit=commit,
          catalog_sha=json_digest(read_json(target)), profile_sha=text_digest(profile.read_text("utf8"))))
@@ -362,6 +379,11 @@ def _build(args):
 
 
 def run(args):
+    if getattr(args, "repair_english", None):
+        if not args.english_review or not args.review_catalog:
+            raise ValueError("--repair-english requires --english-review and --review-catalog")
+        if args.out.resolve().is_relative_to(args.repair_english.resolve()):
+            raise ValueError("Use an independent English repair directory")
     if getattr(args, "verify_english", None):
         if not args.english_review or not args.review_catalog:
             raise ValueError("--verify-english requires --english-review and --review-catalog")

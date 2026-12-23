@@ -8,6 +8,16 @@ from sdd.figure_repair import review_text
 from test_compact_views import example, projection, SOURCES, render_view
 
 
+def test_english_repair_targets_do_not_change_a_quoted_heading():
+    from sdd.behavior_localization import repair_targets
+    strings = {"제목": "Heading", "{{0}}  요청": "{{0}}  Pending request"}
+    issues = [{"location": '"Heading" / "Pending request"', "reason": "actor"},
+              {"location": '"{{0}}  요청"', "reason": "order"}]
+    assert repair_targets(strings, issues) == {"{{0}}  요청": ["actor", "order"]}
+    with pytest.raises(ValueError, match="exact translation"):
+        repair_targets({**strings, "다른 요청": "Pending request"}, issues)
+
+
 def test_nonfigure_major_stops_before_visual_repair(tmp_path):
     from sdd.behavior_build import _chapter_route
     from sdd.behavior_chapter import ChapterRejection

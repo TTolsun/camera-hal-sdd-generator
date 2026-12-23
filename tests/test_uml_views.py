@@ -25,6 +25,11 @@ def test_english_projection_reflows_without_changing_references(kind, tmp_path, 
     def refs(source):
         return [e.get("data-refs") for e in ElementTree.fromstring(source).iter() if e.get("data-refs")]
     assert refs(svg) == refs(render_view(graph, view))
+    from sdd.full_document import to_markdown
+    md = to_markdown('<pre class="mermaid">'+svg+'</pre>')
+    for ref in refs(svg):
+        if ">" in ref:
+            assert ref.replace(">", " → ") in md
 
 
 def scenario(kind):

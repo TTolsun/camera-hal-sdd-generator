@@ -97,6 +97,18 @@ python tools/run_sdd.py @common --reuse build/ko --prepare-english translate.yam
 
 두 번째 명령은 번역과 검토 영수증을 검증하고 재구성한 화면이 검토본과 일치하는지 대조합니다. 로컬 HTTP에서 Chromium으로 언어 전환과 검색, 그림, 다운로드를 검사합니다. 브라우저가 인쇄 화면을 열면 자동 시험은 Chromium의 PDF 출력으로 저장합니다. 이 시험에는 Playwright Chromium과 PDF 의존성이 필요합니다. 통과한 `site`만 전달 후보입니다. 사람 승인과 외부 배포 확인은 별도로 기록합니다.
 
+영문 검토에서 원문과 번역의 의미가 다르다는 판정이 나오면 반려된 출력과 호출 기록을 보존합니다. 원문 또는 잘못 번역된 문구가 검토 위치의 마지막 큰따옴표 안에 있고 한 항목에만 대응하면 다음처럼 다시 번역할 수 있습니다.
+
+```powershell
+$repair = @('--reuse', 'build/ko', '--prepare-english', 'translate.yaml',
+    '--english-review', 'english-review.yaml', '--review-catalog', 'build/review-en/english-catalog.json',
+    '--repair-english', 'build/review-en')
+python tools/run_sdd.py @common @repair --out build/corrected
+python tools/run_sdd.py @common @repair --verify-english build/corrected --out build/verified-correction
+```
+
+검증 시에도 최초 카탈로그와 반려된 검토를 지정합니다. 생성기가 기존 번역과 반려 사유를 대조한 뒤 수정 호출과 후속 검토를 재검증합니다. 한 문구에 여러 지적이 있으면 묶어서 한 번만 고칩니다. 대상이 모호하거나 수정 결과가 그대로면 중단합니다.
+
 ## 실행 중 진행 기록을 감시하기
 
 장시간 작업은 별도 프로세스에서 30초마다 확인합니다. 시작 전에 기록이 멈춰 있던 시간은 정체 판정에서 뺍니다. 채팅이나 진행 파일만 10분 동안 바뀌지 않으면 상태를 알 수 없다는 뜻으로 `unknown`을 표준 오류와 JSONL에 남깁니다. 이때는 화면에 알림을 띄우지 않습니다.

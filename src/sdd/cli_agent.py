@@ -129,7 +129,7 @@ def check(cfg):
 def verify_claude_model(cfg, provider):
     """Require usage evidence for a version-pinned first-party model."""
     if cfg.runner != 'claude' or not re.fullmatch(
-            r'claude-(?:sonnet|opus|haiku)-\d+-\d+(?:-\d{8})?', cfg.model or ''):
+            r'claude-[a-z]+-\d+-\d+(?:-\d{8})?', cfg.model or ''):
         return
     usage = provider.get('modelUsage')
     if (not isinstance(usage, dict) or set(usage) != {cfg.model}

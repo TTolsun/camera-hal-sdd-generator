@@ -155,9 +155,9 @@ def test_claude_local_schema_uses_one_channel_and_checks_output(tmp_path):
         Agent(cfg, tmp_path/'bad').chat('system', 'user', response_schema=schema)
 
 
-def test_pinned_claude_requires_matching_usage():
+@pytest.mark.parametrize('model', ['claude-sonnet-5-6', 'claude-fable-5-6'])
+def test_pinned_claude_requires_matching_usage(model):
     from sdd.cli_agent import verify_claude_model
-    model = 'claude-sonnet-5-6'
     cfg = AgentConfig(runner='claude', model=model)
     usage = {model: {'canonicalModel': model}}
     verify_claude_model(cfg, {'modelUsage': usage})
