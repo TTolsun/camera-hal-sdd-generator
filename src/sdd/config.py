@@ -104,6 +104,7 @@ class SiteConfig:
     full_document: bool = True
     pdf_downloads: bool = False
     public_url: str = ''
+    theme: str = 'svelte'
 
     @classmethod
     def from_mapping(cls, values):
@@ -338,6 +339,9 @@ class Config:
     @property
     def site(self) -> SiteConfig:
         return _settings(SiteConfig, self._option('site') or {})
+
+    def set_site_theme(self, name: str) -> None:
+        self.raw["site"] = {**(self._option("site") or {}), "theme": name}
 
     def set_figure_views(self, views: dict) -> None:
         self.raw["site"] = {**(self._option("site") or {}), "figure_views": views}

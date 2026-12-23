@@ -457,7 +457,17 @@ def _render_pages(cfg, entries, sections, texts, terms, model, source_url, link_
 
 def _write_assets(cfg, out, mermaid_dir, visual_sources, terms):
     out.mkdir(parents=True, exist_ok=True)
-    shutil.copytree(ASSETS, out / "assets", dirs_exist_ok=True)
+    theme = getattr(cfg.site, "theme", "svelte")
+    themes = {"mintlify": (), "svelte": ("svelte.css",), "svelte-dark": ("svelte.css", "svelte-dark.css")}
+    if not isinstance(theme, str) or theme not in themes:
+        raise ValueError("Unknown site.theme, expected mintlify, svelte or svelte-dark")
+    variants = {file for files in themes.values() for file in files}
+    assets = out / "assets"
+    shutil.copytree(ASSETS, assets, dirs_exist_ok=True, ignore=shutil.ignore_patterns(*variants))
+    if themes[theme]:
+        with (assets / "reading.css").open("ab") as css:
+            for name in themes[theme]:
+                css.write(b"\n" + (ASSETS / name).read_bytes())
     for rel, source in visual_sources.items():
         target = out / rel
         target.parent.mkdir(parents=True, exist_ok=True)
@@ -471,7 +481,8 @@ def _write_assets(cfg, out, mermaid_dir, visual_sources, terms):
             h.update(name.encode() + b"\0" + data.replace(b"\r\n", b"\n") + b"\0")
         return h.hexdigest()[:10]
 
-    asset_version = _digest([(p.name, p.read_bytes()) for p in sorted(ASSETS.iterdir()) if p.is_file()])
+    asset_version = _digest([(p.name, (assets / p.name).read_bytes()) for p in sorted(ASSETS.iterdir())
+                             if p.is_file() and p.name not in variants])
     # 용어 자료도 같은 이유로 주소에 해시를 붙인다. 영어판은 번역한 자료의 해시를 site_localization 이 붙인다
     # (번역 목록에는 이 페이지의 해시가 들어가므로, 여기서 번역 목록을 해시에 넣으면 순환한다).
     terms_version = _digest([("glossary", json.dumps(glossary.data(terms), ensure_ascii=False).encode())])

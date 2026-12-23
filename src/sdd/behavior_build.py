@@ -18,6 +18,7 @@ def configure(parser):
     parser.add_argument("--reuse", type=Path, help="Previously verified behavior-build directory")
     parser.add_argument("--verify", type=Path, help="Check an existing edition without new calls")
     parser.add_argument("--check-render", type=Path, help="Diagnose an exported round without approving it")
+    parser.add_argument("--theme", choices=("mintlify", "svelte", "svelte-dark"), help="Override the site theme for this build")
     parser.add_argument("--jobs", type=int, default=4)
     parser.add_argument("--skip-clang-uml", action="store_true")
     parser.set_defaults(fn=run)
@@ -93,6 +94,10 @@ def _build(args):
     from .figure_repair import ModelRejection
     from . import extract
     cfg = load(Path(args.config).resolve(), require_explicit_cli=True)
+    if getattr(args, "theme", None):
+        if args.verify or args.check_render:
+            raise ValueError("Use --reuse to publish a different theme")
+        cfg.set_site_theme(args.theme)
     root = args.out
     plan = read_json(args.plan)
     if not plan.get("edition") or not plan.get("scope_by_files"):
