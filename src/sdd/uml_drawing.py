@@ -9,7 +9,8 @@ def draw(d, view, wrap, colors, incoming):
     if types.get(d.kind) != uml["type"]:
         raise ValueError("Inconsistent UML layout")
     names = {"activity":"활동 다이어그램", "state-machine":"상태 머신", "sequence":"시퀀스 다이어그램"}
-    d.y = d.text(26, d.y+15, names[uml["type"]], 700, 14, green, 700)
+    d.box(24,d.y+5,7,7,"#fe551b",r=0)
+    d.y = d.text(42, d.y+14, "UML / "+names[uml["type"]], 700, 14, muted, 700)
     d.add(f'<g data-uml="{uml["type"]}">')
 
     def circle(x,y,r=7):
@@ -37,7 +38,7 @@ def draw(d, view, wrap, colors, incoming):
         h = 12 + rows_height([(label,17),(r["detail"],15),
                               *((v,14) for v in r.get("changes",[]))],w-32)
         d.bind(r)
-        d.box(x-w//2,y,w,h,soft,green,18)
+        d.box(x-w//2,y,w,h,soft,muted,18)
         pos = d.text(x,y+25,label,w-32,17,dark,700,True)
         pos = d.text(x,pos,r["detail"],w-32,15,ink,500,True)
         changes(r,x,pos,w-32)
@@ -135,7 +136,7 @@ def draw(d, view, wrap, colors, incoming):
                     edge = rows[i-1]["routes"][0]
                     d.bind(edge)
                     trigger += " [" + edge["condition"] + "]"
-                pos = d.text(226,pos,trigger+" / "+r["detail"],530,15,ink,600)
+                pos = d.text(226,pos,trigger+" / "+r["detail"],530,15,ink,500)
                 if i:
                     d.add("</g>")
                 y = pos-6
@@ -144,7 +145,7 @@ def draw(d, view, wrap, colors, incoming):
                 phase = phases[r["refs"]]
                 values = [(phase,17),*((v,14) for v in r.get("changes",[]))]
                 h = 16+rows_height(values,312)
-                d.box(32,y,344,h,soft,green,15)
+                d.box(32,y,344,h,"#fff6f3" if r.get("changes") else soft,muted,15)
                 changes(r,204,d.text(204,y+27,phase,312,17,dark,700,True),312)
                 d.add("</g>")
                 d.y = y+h

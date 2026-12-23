@@ -197,7 +197,7 @@ def _route_visuals(config, directory, model, report):
     return messages
 
 
-def compose(model, sources, config, directory, previous=None, feedback=None, editable=None):
+def compose(model, sources, config, directory, previous=None, feedback=None, editable=None, jobs=1):
     from .behavior_draft import _write
     from .trial_workspace import reject_symlinks
     if previous:
@@ -237,10 +237,12 @@ def compose(model, sources, config, directory, previous=None, feedback=None, edi
                     if messages.get(f"figure_{i}")}
         if not rejected or not isinstance(editable, dict) or set(editable) != rejected:
             raise ValueError("Select fields for rejected sections only")
-    for i, spec in enumerate(model["sections"], 1):
+    from .behavior_draft import ordered
+    def caption(entry):
+        i, spec = entry
         defects = messages[f"figure_{i}"] if feedback else []
         if feedback and not defects:
-            continue
+            return
         old = spec.pop("visual", None)
         key = spec["id"]
         if not re.fullmatch(r"[a-zA-Z0-9][\w.-]*", key):
@@ -284,6 +286,13 @@ def compose(model, sources, config, directory, previous=None, feedback=None, edi
                 data.update(fields=fields, output="fields에 지정한 항목만 반환하세요. 배열 위치는 0부터 셉니다.")
             instruction = _INSTRUCTION
             if "uml" in spec:
+                instruction += ("\n제목은 한눈에 읽히는 자연스러운 명사구입니다. 억지로 줄인 조어와 한자어를 피하세요. "
+                                "반환 성공을 요약하면 필수 선행 상태와 정상 복귀 조건도 함께 쓰세요. "
+                                "조건이 길면 요약에는 핵심 원인과 효과만 두고 구체적 반환값은 해당 사건에 쓰세요. "
+                                "요약에 결과가 성립하는 전제를 넣으세요. 행동과 결과에서 같은 말을 반복하지 마세요. "
+                                "사건의 핵심 인자, 잠금 획득과 해제 원인, 결과를 선택하는 입력과 선행 상태까지 남기세요. "
+                                "단계별 조건은 별도 간선에 두고 result에서는 중복하지 마세요. "
+                                "주석 길이는 가급적 38자 이내로 맞추세요.")
                 instruction += ("\nUML 표기는 생성기가 담당합니다. action에는 사건 이름, result에는 짧은 효과, "
                                 "edges에는 다음 동작의 실제 조건만 쓰세요. 대괄호는 자동으로 붙습니다. "
                                 "입력에 따라 결과가 달라지면 두 값을 연결하세요. 등록 위치, 호출 주체와 복귀 전제를 유지하세요. "
@@ -343,3 +352,8 @@ when은 조건, effect는 결과로 나눕니다. 두 값을 합쳐 35자 안팎
                 folder = dest
         save(root/"visual.json", visual)
         spec["visual"] = visual
+
+    entries = list(enumerate(model["sections"], 1))
+    if len({s["id"].casefold() for _,s in entries}) != len(entries):
+        raise ValueError("Conflicting figure directories")
+    ordered(entries, caption, jobs)

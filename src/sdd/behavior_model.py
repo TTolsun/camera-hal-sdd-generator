@@ -348,7 +348,7 @@ def run(args):
         if plan:
             from .behavior_draft import draft
             model = draft(read_json(plan), sources, limit, args.config, args.out/"drafts", project,
-                          args.repo, manifest["source_commit"], previous)
+                          args.repo, manifest["source_commit"], previous, getattr(args, "jobs", 1))
         else:
             model = read_json(args.model)
         feedback = getattr(args, "visual_feedback", None)
@@ -369,7 +369,7 @@ def run(args):
             pending = carry(model, getattr(args, "approved", None), manifest)
             if pending["sections"]:
                 compose(pending, sources, args.config, args.out/"compact", previous, feedback,
-                        read_json(fields) if fields else None)
+                        read_json(fields) if fields else None, jobs=getattr(args, "jobs", 1))
         if "edition" in model:
             from .behavior_edition import chapter_titles
             template, model = chapter_titles(template, model, config.site.title)

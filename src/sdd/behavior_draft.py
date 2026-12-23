@@ -119,7 +119,15 @@ def _write(config, folder, data, contract, prior, instruction=_PROMPT, *, guidan
     return invoke(config, folder, "write")(prompt, data, contract)
 
 
-def draft(plan, sources, limit, config, directory, validate, repo, commit, previous=None):
+def ordered(items, process, jobs):
+    from concurrent.futures import ThreadPoolExecutor
+    if jobs <= 1 or len(items) < 2:
+        return list(map(process, items))
+    with ThreadPoolExecutor(max_workers=min(jobs, len(items))) as pool:
+        return list(pool.map(process, items))
+
+
+def draft(plan, sources, limit, config, directory, validate, repo, commit, previous=None, jobs=1):
     from .trial_workspace import reject_symlinks
     if previous:
         previous = reject_symlinks(previous, recursive=True)
@@ -135,8 +143,8 @@ def draft(plan, sources, limit, config, directory, validate, repo, commit, previ
     items = plan["sections"]
     if not items or not isinstance(items, list):
         raise ValueError("Missing scenario questions")
-    sections = []
-    for key, task in _index(items, "id").items():
+    def write_section(entry):
+        key, task = entry
         if not re.fullmatch(r"[a-zA-Z0-9][\w.-]*", key) or not task["files"]:
             raise ValueError("Invalid scenario ID or empty evidence")
         if (not isinstance(task["files"], list) or not isinstance(task["checks"], list)
@@ -204,7 +212,12 @@ def draft(plan, sources, limit, config, directory, validate, repo, commit, previ
             spec["guide"]["clarification"] = {k: note[k] for k in ("text", "event", "path", "quote")}
             validate(spec, selected, limit)
         save(folder/"section.json", spec)
-        sections.append(spec)
+        return spec
+
+    indexed = _index(items, "id")
+    if len({key.casefold() for key in indexed}) != len(indexed):
+        raise ValueError("Conflicting section directories")
+    sections = ordered(list(indexed.items()), write_section, jobs)
     model = dict(version=1, sections=sections)
     if "overview" in plan:
         intro = directory/"_intro"
