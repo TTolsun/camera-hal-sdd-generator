@@ -216,7 +216,7 @@ def _chapter_route(review):
         visual = issues and all(issue["kind"] == "figure" for issue in issues)
     else:
         issues = [r for r in read_json(review/"evaluation.json")["evaluations"].values()
-                  if not r["resolved"]]
+                  if not r["resolved"] or r["outcome"] != "pass"]
         visual = issues and all(issue["outcome"] == "visual" for issue in issues)
     if not visual:
         save(review/"revision.json", dict(target="chapter", blockers=issues))

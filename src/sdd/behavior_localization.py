@@ -72,8 +72,13 @@ def repair_targets(strings, issues):
         if not quotes:
             raise ValueError("Missing quoted translation in review")
         quote = quotes[-1]
-        matches = [key for key, value in strings.items() if quote in
-                   (key, value, re.sub(r'^(?:\{\{\d+\}\}\s*)+', '', value))]
+        # A rendered UML guard wraps its label in one pair of brackets.
+        # Count literal matches too so a collision cannot select the wrong unit.
+        candidates = {quote}
+        if quote.startswith("[") and quote.endswith("]") and quote[1:-1].strip():
+            candidates.add(quote[1:-1])
+        matches = [key for key, value in strings.items() if candidates.intersection(
+                   (key, value, re.sub(r'^(?:\{\{\d+\}\}\s*)+', '', value)))]
         if len(matches) != 1:
             raise ValueError("Specify the exact translation in the blocking review")
         targets.setdefault(matches[0], []).append(issue["reason"])
