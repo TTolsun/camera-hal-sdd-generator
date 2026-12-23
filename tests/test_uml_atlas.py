@@ -86,6 +86,14 @@ def test_parallel_work_keeps_order_and_errors():
         ordered([1,0],lambda n:1/n,2)
 
 
+def test_atlas_glossary_checks_visible_text_only():
+    from sdd.glossary import Glossary, undefined
+    views = uml_atlas.build(*evidence(),8)
+    markup = "".join(render(v) for v in views)
+    assert undefined(Glossary([],set(),True), {"page":markup}) == {"UML":["page"]}
+    assert undefined(Glossary([],{"UML"},True), {"page":markup.replace("Sender","SDK")}) == {"SDK":["page"]}
+
+
 def test_atlas_browser(tmp_path):
     pw = pytest.importorskip("playwright.sync_api")
     from sdd.site_markdown import _render

@@ -27,7 +27,7 @@ def render(view):
         add(f'<g class="node"><text x="{x}" y="{y}" font-size="{size}" font-weight="{weight}" fill="{color}"{style}>{escape(str(s))}</text></g>')
 
     rect(24,25,7,7,ACCENT,ACCENT)
-    add(f'<text x="42" y="33" text-anchor="start" fill="{MUTED}" font-family="Consolas,monospace" font-size="13">UML / {kind.upper()}</text>')
+    add(f'<text x="42" y="33" text-anchor="start" fill="{MUTED}" font-family="Consolas,monospace" font-size="13">UML / {kind.title()}</text>')
     if kind=="component":
         for i,row in enumerate(rows):
             y = 56+158*i
