@@ -10,6 +10,9 @@ from .state_io import save, text_digest
 
 
 def select(spec):
+    if "uml" in spec:
+        from .uml_views import layout
+        return layout(spec)
     actors = list(dict.fromkeys(event["actor"] for event in spec["events"]))
     edges = spec["edges"]
     parallel = bool(spec.get("forks") or spec.get("joins") or
@@ -280,6 +283,11 @@ def compose(model, sources, config, directory, previous=None, feedback=None, edi
                             contract["properties"][key]["enum"] = spec["dependencies"]
                 data.update(fields=fields, output="fields에 지정한 항목만 반환하세요. 배열 위치는 0부터 셉니다.")
             instruction = _INSTRUCTION
+            if "uml" in spec:
+                instruction += ("\nUML 표기는 생성기가 담당합니다. action에는 사건 이름, result에는 짧은 효과, "
+                                "edges에는 다음 동작의 실제 조건만 쓰세요. 대괄호는 자동으로 붙습니다. "
+                                "입력에 따라 결과가 달라지면 두 값을 연결하세요. 등록 위치, 호출 주체와 복귀 전제를 유지하세요. "
+                                "조건 목록은 한 칸에 넣고 읽을 수 있는 띄어쓰기를 유지하세요.")
             if structured:
                 instruction += "\n생성기가 when과 effect 사이에 →를 넣습니다. 여러 조건은 when에 모두 넣고 결과는 effect에 씁니다. 예시: when=조건A/조건B/조건C 중 하나, effect=함수명 거부 false. 구분자 양옆의 공백을 줄이세요."
             if structured and fields:

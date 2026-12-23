@@ -98,6 +98,7 @@ def _build(args):
     files = sorted({name for item in plan["sections"] for name in item["files"]})
     for item in plan["sections"]:
         item["projection"] = True
+        item["uml"] = True
         if not item.get("visual_checks"):
             raise ValueError("Specify visual_checks for every scenario")
     save(root/"plan.json", plan)
@@ -210,6 +211,14 @@ def run(args):
         _metrics(args.out, started)
 
 
+def _uml_shapes(root, notation):
+    groups = [g for g in root.iter() if g.get("data-uml")==notation]
+    if len(groups)!=1:
+        raise ValueError("Missing UML diagram")
+    return [[e.tag.split("}")[-1], dict(e.attrib)] for e in groups[0].iter()
+            if e.tag.split("}")[-1] in ("path","circle","rect")]
+
+
 def _check_site(site, views, chapter):
     from xml.etree import ElementTree
     from playwright.sync_api import sync_playwright
@@ -238,6 +247,16 @@ def _check_site(site, views, chapter):
                 if (element.get_attribute("data-view") != view["kind"]
                         or element.locator("text").all_text_contents() != texts):
                     raise ValueError("Published SVG differs from reviewed diagram")
+                notation = view.get("uml", {}).get("type")
+                if notation and notation != "dependency":
+                    expected_shapes = _uml_shapes(root, notation)
+                    published = element.locator(f'g[data-uml="{notation}"]')
+                    if published.count() != 1:
+                        raise ValueError("Missing published UML notation")
+                    shapes = published.evaluate("""g => Array.from(g.querySelectorAll('path,circle,rect'),
+                        e => [e.localName, Object.fromEntries(Array.from(e.attributes, a => [a.name,a.value]))])""")
+                    if shapes != expected_shapes:
+                        raise ValueError("Published UML symbols differ from the reviewed SVG")
                 handle = element.element_handle()
                 element.click()
                 dialog = page.locator("#diagram-dialog[open] #diagram-canvas > svg")

@@ -213,6 +213,8 @@ def _projected_view(graph, candidate, kind="branch"):
     if candidate.get("compact"):
         kind = candidate["kind"]
         data.update(compact=True, notes=candidate["notes"])
+        if "uml" in candidate:
+            data["uml"] = candidate["uml"]
         for row in rows:
             caption = candidate["captions"][row["refs"]]
             row["actor"] = caption["actor"]
@@ -220,7 +222,9 @@ def _projected_view(graph, candidate, kind="branch"):
                 row["changes"] = caption["changes"]
             for edge in row["routes"]:
                 edge["condition"] = candidate["conditions"][edge["refs"]]
-        if kind in ("swimlane", "sequence"):
+        if kind == "sequence" and "uml" in data:
+            data["lanes"] = data["uml"]["participants"]
+        elif kind in ("swimlane", "sequence"):
             data["lanes"] = list(dict.fromkeys(r["actor"] for r in rows))
     return dict(data, routing="source", rows=rows, kind=kind, sha256=text_digest(graph))
 
@@ -261,6 +265,10 @@ def _review(role, ask, views, plans, article, sources):
                "notes는 그림 아래에 표시되며 note는 이 문구를 합친 값입니다.") if compact else _ROUTED
     if any("changes" in row for view in views.values() for row in view.get("rows", [])):
         context += " changes는 해당 사건의 결과 아래에 한 줄씩 표시되는 자원별 상태 전이(이전 → 이후)입니다."
+    if any("uml" in view for view in views.values()):
+        context += (" UML 상태 머신은 전이에 주체·사건과 [조건] / 효과, 도착 상태에 phases와 변화를 표시합니다. "
+                    "활동도는 [조건]과 동기화 막대, 병행 경로별 종료를, 시퀀스는 발신자와 수신자 및 메시지 종류를 표시합니다. "
+                    "실제 소스에 없는 상태, 호출 방향, 조건, 선후 관계를 확인하세요.")
     payload = dict(views=views, layouts={} if compact else _RULES, routing=context)
     if role != "reader":
         payload.update(article=article, plans=plans)
