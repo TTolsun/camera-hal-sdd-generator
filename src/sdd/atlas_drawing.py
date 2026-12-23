@@ -4,7 +4,7 @@ from .process_svg import BRAND, _svg
 from .process_views import INK, MUTED, LINE, SOFT, ACCENT, _wrap
 
 
-def render(view):
+def render(view, *, language="ko"):
     kind, rows = view["kind"],view["rows"]
     from .uml_views import ATLAS
     if (not any(kind in kinds for kinds in ATLAS.values())
@@ -83,7 +83,8 @@ def render(view):
             if x==740 or (x-last>=92 and 740-x>=92):
                 text(x,bottom+47,t,13,MUTED,width=87)
                 last=x
-        text(430,bottom+76,view["axis"]+"  ·  점은 관측값, 선은 직전 값 유지",14,MUTED)
+        legend = "Dots mark samples. Lines hold the last value." if language == "en" else "점은 관측값, 선은 직전 값 유지"
+        text(430,bottom+76,view["axis"]+"  ·  "+legend,14,MUTED)
         height = bottom+103
     add("</g>")
     return _svg(792,height,parts).replace("<svg ",f'<svg data-view="{kind}" aria-label="{escape(view["title"])}" ',1)

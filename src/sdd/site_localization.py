@@ -38,9 +38,10 @@ def english_diagram(source: str) -> str:
 
 
 class DisplayText(HTMLParser):
-    def __init__(self, translate, observe=None, *, context_observer=None):
+    def __init__(self, translate, observe=None, *, context_observer=None, publishing=False):
         super().__init__(convert_charrefs=True)
         self.translate = translate
+        self.publishing = publishing
         self.observe = observe
         self.context_observer = context_observer
         self.tree = {'raw': '', 'end': '', 'children': [], 'protected': False, 'attrs': []}
@@ -57,6 +58,10 @@ class DisplayText(HTMLParser):
                 if node.get('tag') in {'script', 'style'}:
                     return raw + ''.join(children) + node['end']
                 if node.get('mermaid'):
+                    if any(isinstance(c, dict) for c in children):
+                        if self.publishing:
+                            raise ValueError("Inline SVG requires a localized rendering")
+                        return raw + ''.join(render(c) for c in children) + node['end']
                     return raw + html.escape(english_diagram(''.join(children)), quote=False) + node['end']
                 return raw + ''.join(render(c) for c in children) + node['end']
             declared = dict(node['attrs']).get('data-sdd-label-en')
@@ -210,7 +215,7 @@ def selector(document: str, rel: str, english: bool, *, bilingual=True) -> str:
     return document.replace('<div class="header-actions">', '<div class="header-actions">' + control, 1).replace('</head>', alternates + '</head>', 1)
 
 
-def localize_site(cfg, out: Path) -> None:
+def localize_site(cfg, out: Path, *, localized_figures=None) -> None:
     catalog_path = cfg.site.english_catalog
     if not catalog_path:
         return
@@ -256,9 +261,27 @@ def localize_site(cfg, out: Path) -> None:
         rel = path.relative_to(out).as_posix()
         original = path.read_text(encoding='utf-8')
         original = re.sub(r'<details class="language-selector">.*?</details>', '', original, count=1, flags=re.S)
-        parser = DisplayText(translate)
-        parser.feed(original)
+        figures = list((localized_figures or {}).get(rel, []))
+        markers = {}
+        def reserve(match):
+            marker = f'<!--sdd-local-figure-{len(markers)}-->'
+            if marker in original or len(markers) >= len(figures):
+                raise ValueError("Missing localized figure or conflicting marker")
+            svg = figures[len(markers)]
+            if KOREAN.search(svg) or not svg.startswith("<svg "):
+                raise ValueError("Invalid localized figure")
+            markers[marker] = '<pre class="mermaid">' + svg + '</pre>'
+            return marker
+        display = re.sub(r'<pre class="mermaid">\s*<svg\b.*?</pre>', reserve, original, flags=re.S)
+        if len(markers) != len(figures):
+            raise ValueError("Unmatched localized figures")
+        parser = DisplayText(translate, publishing=True)
+        parser.feed(display)
         english = ''.join(parser.output).replace('<html lang="ko">', '<html lang="en">', 1)
+        for marker, rendered in markers.items():
+            if english.count(marker) != 1:
+                raise ValueError("Lost localized figure position")
+            english = english.replace(marker, rendered)
         # English HTML routes retain their relative structure. Assets and original
         # downloads remain shared with Korean pages, including local Mermaid chunks.
         def shared(match):
@@ -278,6 +301,10 @@ def localize_site(cfg, out: Path) -> None:
         if re.search(r'<script\b', english, re.I):
             data, body = site_config.read(english, rel)
             data['language'] = 'en'
+            for entry in data.get('offlineSearch', []):
+                if entry.get('kind') != 'symbol':
+                    entry['title'] = translate(entry['title'])
+                entry['page'] = translate(entry['page'])
             if 'terms' in data and terms_version:
                 data['terms'] = terms_version
             if not urlsplit(data['mermaid']).scheme and not data['mermaid'].startswith('/'):

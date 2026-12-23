@@ -155,6 +155,20 @@ def test_claude_local_schema_uses_one_channel_and_checks_output(tmp_path):
         Agent(cfg, tmp_path/'bad').chat('system', 'user', response_schema=schema)
 
 
+def test_pinned_claude_requires_matching_usage():
+    from sdd.cli_agent import verify_claude_model
+    model = 'claude-sonnet-5-6'
+    cfg = AgentConfig(runner='claude', model=model)
+    usage = {model: {'canonicalModel': model}}
+    verify_claude_model(cfg, {'modelUsage': usage})
+    for provider in [{}, {'modelUsage': {'other': {}}}, {'modelUsage': {model: None}},
+                     {'modelUsage': {model: {'canonicalModel': 'other'}}},
+                     {'modelUsage': {**usage, 'other': {}}},
+                     {'modelUsage': usage, 'model': 'other'}]:
+        with pytest.raises(ValueError, match='model usage'):
+            verify_claude_model(cfg, provider)
+
+
 def test_claude_native_schema_output_and_receipt_bind_actual_arguments(tmp_path):
     from sdd.call_records import load_record
     from sdd.cli_provenance import verify_cli_receipt

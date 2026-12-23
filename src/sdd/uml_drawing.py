@@ -7,6 +7,8 @@ def draw(d, view, wrap, colors, incoming):
     ink, green, muted, soft, line, dark = colors
     uml, rows = view["uml"], view["rows"]
     names = {"activity":"활동 다이어그램", "state-machine":"상태 머신", "sequence":"시퀀스 다이어그램"}
+    if d.language == "en":
+        names = {"activity":"Activity", "state-machine":"State machine", "sequence":"Sequence"}
     d.box(24,d.y+5,7,7,BRAND,r=0)
     d.y = d.text(42, d.y+14, "UML / "+names[uml["type"]], 700, 14, muted, 700)
     d.add(f'<g data-uml="{uml["type"]}">')
@@ -123,7 +125,7 @@ def draw(d, view, wrap, colors, incoming):
             if set(phases) != {r["refs"] for r in rows} or len(set(phases.values()))!=len(rows):
                 raise ValueError("Ambiguous UML state")
             from .uml_views import transitions
-            steps = list(transitions(rows, phases))
+            steps = list(transitions(rows, phases, initial="Initial" if d.language == "en" else "실행 전"))
             if steps != uml.get("transitions"):
                 raise ValueError("Incorrect UML event or post-state")
             circle(204,d.y+10)

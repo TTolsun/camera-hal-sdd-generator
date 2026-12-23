@@ -630,6 +630,23 @@ class _Markdown:
             found = re.search(r'language-(\S+)', code.attrs.get('class', '')) if code else None
             language = found[1] if found else ''
         value = self.plain_text(node).rstrip('\n')
+        if language == 'mermaid' and not value.strip():
+            # An atlas or translated projection may have no Mermaid source.
+            # Preserve its visible labels in reading order, never an empty fence.
+            svg = next((c for c in node.children if isinstance(c, _Node)
+                        and c.tag == 'svg' and c.attrs.get('data-view')), None)
+            if svg is not None:
+                def labels(parent):
+                    for child in parent.children:
+                        if isinstance(child, _Node):
+                            if child.tag == 'text':
+                                yield self.escape(self.plain_text(child))
+                            elif child.tag == 'g':
+                                yield from labels(child)
+                lines = list(labels(svg))
+                if not lines:
+                    raise ValueError("Empty figure in Markdown export")
+                return '> ' + '  \n> '.join(lines)
         run = max((len(m) for m in re.findall(r'`{3,}', value)), default=2)
         fence = '`' * (run + 1)
         return f'{fence}{language}\n{value}\n{fence}'

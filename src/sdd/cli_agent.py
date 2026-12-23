@@ -126,6 +126,19 @@ def check(cfg):
     return f'{cfg.runner} CLI 설치 확인 (모델 호출 검사는 아님)'
 
 
+def verify_claude_model(cfg, provider):
+    """Require usage evidence for a version-pinned first-party model."""
+    if cfg.runner != 'claude' or not re.fullmatch(
+            r'claude-(?:sonnet|opus|haiku)-\d+-\d+(?:-\d{8})?', cfg.model or ''):
+        return
+    usage = provider.get('modelUsage')
+    if (not isinstance(usage, dict) or set(usage) != {cfg.model}
+            or not isinstance(usage[cfg.model], dict)
+            or usage[cfg.model].get('canonicalModel', cfg.model) != cfg.model
+            or provider.get('model', cfg.model) != cfg.model):
+        raise ValueError(f'Claude model usage does not confirm {cfg.model}')
+
+
 def decode_response(runner, stdout):
     if runner == 'hermes':
         return stdout.strip(), {}
@@ -397,6 +410,7 @@ def chat(cfg, system, user, schema, dump_dir):
                 provider = {'protocol': 'stdin-print'}
             else:
                 response, provider = decode_response(cfg.runner, result.stdout)
+                verify_claude_model(cfg, provider)
             if cfg.runner == 'codex' or (cfg.runner == 'claude' and getattr(cfg, 'claude_schema', 'native') == 'local'):
                 validate_original(response, schema)
         except (KeyError, TypeError, ValueError) as exc:

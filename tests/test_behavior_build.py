@@ -8,6 +8,69 @@ from sdd.figure_repair import review_text
 from test_compact_views import example, projection, SOURCES, render_view
 
 
+def test_nonfigure_major_stops_before_visual_repair(tmp_path):
+    from sdd.behavior_build import _chapter_route
+    from sdd.behavior_chapter import ChapterRejection
+    from sdd.state_io import save, read_json
+    issue = {"kind": "evidence", "impact": "missing_contract"}
+    save(tmp_path/"design.json", {"defects": [issue], "advisories": [{"impact": "wording"}]})
+    with pytest.raises(ChapterRejection, match="revise-chapter"):
+        _chapter_route(tmp_path)
+    assert read_json(tmp_path/"revision.json") == {"target": "chapter", "blockers": [issue]}
+    save(tmp_path/"design.json", {"defects": [{"kind": "figure"}]})
+    _chapter_route(tmp_path)
+
+
+def test_private_translation_requires_reviewed_input(tmp_path):
+    from argparse import Namespace
+    from sdd.behavior_build import run
+    with pytest.raises(ValueError, match="requires --reuse"):
+        run(Namespace(prepare_english=tmp_path/"translator.yaml", reuse=None))
+    with pytest.raises(ValueError, match="requires --english-review"):
+        run(Namespace(verify_english=tmp_path, english_review=None))
+
+
+def test_translation_preview_isolates_generation_and_translation_settings(tmp_cfg, tmp_path):
+    from copy import deepcopy
+    translator = deepcopy(tmp_cfg)
+    translator.raw.update(site=dict(translation_batch_size=8), review=dict(cli_checkpoint=True))
+    tmp_cfg.set_figure_views({"developer.md": []})
+    tmp_cfg.set_translation_preview(tmp_path/"translator.yaml", translator, tmp_path/"catalog.json")
+    assert tmp_cfg.site.figure_views == {"developer.md": []}
+    assert tmp_cfg.review.cli_checkpoint and tmp_cfg.site.batch_size() == 8
+    assert tmp_cfg.paths["translation_profile"] == tmp_path/"translator.yaml"
+    assert tmp_cfg.site.english_catalog == str(tmp_path/"catalog.json")
+
+
+def test_private_translation_checks_revision_and_never_publishes(tmp_cfg, tmp_path, monkeypatch):
+    from argparse import Namespace
+    from sdd import behavior_build, localization_cli
+    from sdd.state_io import save, read_json
+    profile = tmp_path/"translate.yaml"
+    profile.write_text("agent: {kind: cli, runner: claude, model: test}\nsite: {translation_batch_size: 8}\n")
+    args = Namespace(prepare_english=profile, repo=tmp_cfg.root, out=tmp_path/"private")
+    args.out.mkdir()
+    monkeypatch.setattr(behavior_build, "_configure_pages", lambda cfg, *a: cfg.set_figure_views({}))
+    from sdd import behavior_localization
+    monkeypatch.setattr(behavior_localization, "labels", lambda *a: {"제목"})
+    monkeypatch.setattr(behavior_localization, "figures", lambda *a: [])
+    def prepare(cfg, target, *, translate, figure_labels, recover_batches):
+        assert figure_labels == {"제목"}
+        assert translate and cfg.paths["translation_profile"] == profile
+        assert cfg.site.batch_size() == 8
+        save(target, {"source_commit": "a", "strings": {"제목": "Title"}})
+        return {"missing_translations": 0}
+    monkeypatch.setattr(localization_cli, "prepare_catalog", prepare)
+    monkeypatch.setattr(behavior_build, "resolve_commit", lambda *a: "b")
+    with pytest.raises(ValueError, match="changed source"):
+        behavior_build._prepare_english(args, tmp_cfg, tmp_path, "a")
+    assert not (args.out/"translation.json").exists()
+    monkeypatch.setattr(behavior_build, "resolve_commit", lambda *a: "a")
+    behavior_build._prepare_english(args, tmp_cfg, tmp_path, "a")
+    assert read_json(args.out/"translation.json")["source_commit"] == "a"
+    assert not (args.out/"site").exists()
+
+
 def structured():
     spec = example("state")
     spec["dependencies"] = ["source"]

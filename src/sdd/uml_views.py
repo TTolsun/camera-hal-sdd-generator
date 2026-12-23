@@ -76,9 +76,9 @@ def plan(spec, ids):
     return dict(type=notation, partitions=kind == "swimlane")
 
 
-def transitions(rows, phases):
+def transitions(rows, phases, *, initial="실행 전"):
     """Map each event to its own post-state and the incoming guard."""
-    before = "실행 전"
+    before = initial
     for i, row in enumerate(rows):
         guard = ""
         if i:
