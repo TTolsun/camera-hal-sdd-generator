@@ -6,8 +6,8 @@ import unicodedata
 
 from .process_svg import _lines, _NODE, _EDGE, _svg
 
-INK, GREEN, MUTED = "#1c1917", "#a53209", "#57534d"
-SOFT, LINE, DARK = "#fafaf9", "#d6d3d1", "#1c1917"
+INK, GREEN, MUTED = "#0a0a0a", "#006b50", "#52565c"
+SOFT, LINE, DARK = "#fafafa", "#d4dad8", "#0a0a0a"
 
 
 def _measure(s, size):

@@ -237,7 +237,7 @@ newcomer에는 신입 개발자가 첫 그림에서 어떤 경계를 왜 추적�
                     sections=[dict(question=s["question"], scope=s["scope"], flow=s["flow"], tour=s["guide"]["tour"])
                               for s in sections])
         fields = ("vendor", "newcomer", "scope")
-        schema_intro = _record(**{k: dict(type="string", pattern=r"^[^\r\n]+$", maxLength=160) for k in fields})
+        schema_intro = _record(**{k: dict(type="string", pattern=r"^[^\r\n]+[.。]$", maxLength=160) for k in fields})
         result = _write(Path(config), intro, data, schema_intro,
                         previous/"drafts/_intro" if previous else None, instruction)
         model["overview"] = " ".join(result[k].strip() for k in fields)

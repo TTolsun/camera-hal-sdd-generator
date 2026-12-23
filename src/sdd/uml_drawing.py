@@ -9,7 +9,7 @@ def draw(d, view, wrap, colors, incoming):
     if types.get(d.kind) != uml["type"]:
         raise ValueError("Inconsistent UML layout")
     names = {"activity":"활동 다이어그램", "state-machine":"상태 머신", "sequence":"시퀀스 다이어그램"}
-    d.box(24,d.y+5,7,7,"#fe551b",r=0)
+    d.box(24,d.y+5,7,7,"#00b48a",r=0)
     d.y = d.text(42, d.y+14, "UML / "+names[uml["type"]], 700, 14, muted, 700)
     d.add(f'<g data-uml="{uml["type"]}">')
 
@@ -145,7 +145,7 @@ def draw(d, view, wrap, colors, incoming):
                 phase = phases[r["refs"]]
                 values = [(phase,17),*((v,14) for v in r.get("changes",[]))]
                 h = 16+rows_height(values,312)
-                d.box(32,y,344,h,"#fff6f3" if r.get("changes") else soft,muted,15)
+                d.box(32,y,344,h,"#ecfdf6" if r.get("changes") else soft,muted,15)
                 changes(r,204,d.text(204,y+27,phase,312,17,dark,700,True),312)
                 d.add("</g>")
                 d.y = y+h

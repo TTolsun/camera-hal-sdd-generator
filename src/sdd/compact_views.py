@@ -57,6 +57,19 @@ def evidence_notes(spec, facts, sources):
     return notes
 
 
+def _overflow(spec, visual):
+    if "uml" not in spec:
+        return
+    from .process_views import _wrap
+    for i, note in enumerate(visual["notes"]):
+        try:
+            if len(_wrap(note,715,15)) <= 2:
+                continue
+        except ValueError:
+            pass
+        yield ("notes", i)
+
+
 def schema(spec):
     title = _short(25)
     if "example_title" in spec:
@@ -74,11 +87,25 @@ def schema(spec):
                     or not isinstance(item["require"], list) or not item["require"]
                     or not all(isinstance(t, str) and t.strip() for t in item["require"])):
                 raise ValueError("Expected a focus and required visible terms")
-    return _record(**({"facts": _facts(spec)} if "dependencies" in spec else {}),
+    result = _record(**({"facts": _facts(spec)} if "dependencies" in spec else {}),
         title=title, summary=_short(58),
         events=_record(**{e["id"]: _record(action=_short(21), result=_short(34)) for e in spec["events"]}),
         edges=_record(**{a+">"+b: _short(19) for a,b,_ in spec["edges"]}),
         notes=dict(type="array", items=_short(52), minItems=len(checks) if checks else 1, maxItems=len(checks) if checks else 5))
+    if "uml" in spec:
+        # Keep the original authoring targets. Hard guards bound actual layout.
+        props = result["properties"]
+        props["summary"]["maxLength"] = 88
+        for event in props["events"]["properties"].values():
+            event["properties"]["action"]["maxLength"] = 32
+            event["properties"]["result"]["maxLength"] = 50
+        for edge in props["edges"]["properties"].values():
+            edge["maxLength"] = 36
+        props["notes"]["items"]["maxLength"] = 110
+        for fact in props.get("facts", {}).get("properties", {}).values():
+            for key in ("when", "effect"):
+                fact["properties"][key]["maxLength"] = 72
+    return result
 
 
 def _split_condition(visual, i):
@@ -102,6 +129,8 @@ def validate(spec, visual):
         missing = _missing(item, visual["notes"][i])
         if missing:
             raise ValueError(f"notes[{i}] missing {missing} for {item['focus']}")
+    for _, i in _overflow(spec, visual):
+        raise ValueError(f"notes[{i}] exceeds two rendered lines. Preserve the condition and outcome.")
     if len(set(visual["notes"])) != len(visual["notes"]):
         raise ValueError("Repeated figure note")
 
@@ -130,6 +159,7 @@ def _missing(item, note):
 def _repair_fields(spec, visual):
     paths = [tuple(e.absolute_path) for e in Draft202012Validator(schema(spec)).iter_errors(visual)
              if e.validator in ("maxLength", "pattern") and e.absolute_path]
+    paths.extend(_overflow(spec, visual))
     for i, item in enumerate(spec.get("visual_checks", [])):
         if i < len(visual["notes"]) and (_missing(item, visual["notes"][i]) or _split_condition(visual, i)):
             paths.append(("notes", i))
@@ -322,6 +352,10 @@ when은 조건, effect는 결과로 나눕니다. 두 값을 합쳐 35자 안팎
 기술 조건이 길면 조건과 효과로 나누고 불필요한 조사와 어미를 덜어내세요. 단어를 자르지 마세요.
 거부와 무관한 비보장·제한 없음은 거부 조건에 섞지 마세요. 여러 호출 중 하나에만 적용되는 조건은 해당 호출로 한정하세요.
 필수 단어는 둘 중 하나에 꼭 넣으세요. 상자에는 traces의 전후 상태가 자동으로 붙습니다. 결과에 이를 반복하지 말고 반환값 또는 효과만 쓰세요."""
+            if "uml" in spec:
+                instruction = instruction.replace("공백 포함 상한", "공백 포함 권장 길이").replace(
+                    "공백 포함 최대 49자", "공백 포함 권장 49자")
+                instruction += "\n주석은 자동으로 두 줄까지 배치합니다. 길이 때문에 필수 조건이나 예외를 생략하지 마세요."
             if fields:
                 guidance = "기술 검토가 지적한 주체와 조건을 명확히 복원하세요. " if defects else ""
                 instruction += f"""
