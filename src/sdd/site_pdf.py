@@ -94,8 +94,8 @@ def render_pdfs(root: Path, views: list[str], public_url: str) -> None:
                         if (a.origin === location.origin && a.pathname !== location.pathname)
                             a.removeAttribute('href');
                     } }""")
-                data = page.pdf(format='A4', prefer_css_page_size=True, print_background=True, tagged=True,
-                                margin=dict.fromkeys(('top', 'right', 'bottom', 'left'), '12mm'))
+                # Use the same @page margins as the browser's on-demand print path.
+                data = page.pdf(format='A4', prefer_css_page_size=True, print_background=True, tagged=True)
                 with pikepdf.Pdf.open(BytesIO(data)) as pdf:
                     _stable_table_headers(pdf, pikepdf)
                     for field in ('/CreationDate', '/ModDate'):
