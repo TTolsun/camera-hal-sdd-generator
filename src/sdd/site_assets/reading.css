@@ -3,7 +3,7 @@
 *{box-sizing:border-box}[hidden]{display:none!important}
 /* Keep native fragment anchoring stable while asynchronous diagrams resize. */
 html{scroll-padding-top:88px;scroll-behavior:auto}
-body{margin:0;background:#fff;color:var(--ink);font:16px/1.8 Geist,"Noto Sans KR","Malgun Gothic",system-ui,sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+body{margin:0;background:#fff;color:var(--ink);font:16px/1.8 Inter,"Noto Sans KR","Malgun Gothic",system-ui,sans-serif;word-break:keep-all;overflow-wrap:anywhere}
 a{color:var(--accent);text-underline-offset:4px}button,input{font:inherit}button{cursor:pointer;background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:5px;padding:6px 12px}button:hover{background:var(--soft)}
 :is(a,button,input,summary,[tabindex]):focus-visible{outline:2px solid var(--accent);outline-offset:4px}
 .skip{position:fixed;top:-80px;left:20px;background:#fff;z-index:100;padding:10px}.skip:focus{top:10px}
@@ -144,25 +144,31 @@ text.actor.is-match{fill:#865000!important;paint-order:stroke;stroke:#fff1ce!imp
 .reader-start h3{font-size:17px;margin:0 0 8px}.reader-start p{margin:0 0 12px;color:var(--muted);font-size:14px}.reader-start a{font-weight:600;font-size:14px}
 @media(max-width:600px){.reader-start{grid-template-columns:1fr;gap:12px}.reader-start>section{padding:16px}.reader-start a{display:inline-block;min-height:44px;align-content:center}}
 
-/* Documentation palette. Small text uses a darker accent for contrast. */
-:root{--ink:#1c1917;--muted:#57534d;--line:#e7e5e4;--accent:#a53209;--soft:#fafaf9;--brand:#fe551b}
-body{font-family:Geist,"Noto Sans KR","Malgun Gothic",system-ui,sans-serif}
-.site-header{background:rgba(255,255,255,.97)}
-.brand-mark{color:var(--brand)}
-button,#search-open{border-radius:999px}
-#search-open{color:white;background:var(--ink);border-color:var(--ink);padding-inline:18px}
-#search-open kbd{color:#fff;border-color:#78716c}
+/* Mintlify documentation palette. Small text uses a darker accent for contrast. */
+:root{--ink:#0a0a0a;--muted:#52565c;--line:#e5e7eb;--accent:#006b50;--soft:#fafafa;--brand:#00b48a}
+body{font-family:Inter,"Noto Sans KR","Malgun Gothic",system-ui,sans-serif}
 #sidebar a:hover,.nav-group>summary:hover,.table-scroll th,code{background:var(--soft)}
-#sidebar a[aria-current=page],#sidebar a[aria-current=location]{border:1px solid #ffddd1;border-radius:9px;color:#952f0a;background:#fff6f3}
+#sidebar a[aria-current=page],#sidebar a[aria-current=location]{font-weight:600;border:1px solid transparent;border-radius:9px;color:#00694f;background:#ecfdf6}
 .edition,.breadcrumb,.page-toc p{font:600 12px/1.6 "Geist Mono",Consolas,monospace;color:var(--muted)}
-.edition::before,.breadcrumb::before{content:"";display:inline-block;width:7px;height:7px;background:var(--brand);margin-right:9px}
-article>p:first-child{color:#44403c}
+article>p:first-child{color:#373b40}
 article a{text-decoration-color:var(--brand);text-underline-offset:.23em}
-article h2{border-top:1px solid var(--line);padding-top:28px;margin-top:36px;letter-spacing:-.035em}
-article details,.mermaid,.reader-start>section,.pagination a{border-radius:14px;border-color:var(--line)}
+article details,.mermaid,.reader-start>section,.pagination a{border-radius:12px;border-color:var(--line)}
 article details{background:var(--soft);padding:14px 18px}
-article .mermaid{padding:12px;background:white;border:1px solid #d9d9d9;box-shadow:0 3px 8px #1c191706}
-article .mermaid:hover{border-color:#fe551b}
-.review-state{background:#fff6f3;color:var(--accent);border-color:#ffddd1;border-radius:20px;padding:3px 10px}
+article .mermaid{padding:12px;background:white;border:1px solid var(--line);box-shadow:none}
+.review-state{background:#ecfdf6;color:var(--accent);border-color:#baefdc;border-radius:20px;padding:3px 10px}
 @media(min-width:761px){h1{font-size:36px;line-height:1.28;letter-spacing:-.045em}}
 @media(max-width:760px){article .mermaid{padding:3px}#search-open{padding-inline:11px}.header-actions{gap:5px}}
+
+.breadcrumb{color:var(--accent);font:600 14px/1.5 Inter,"Noto Sans KR",system-ui,sans-serif}
+.page-toc p,.edition{letter-spacing:.02em}
+.brand-mark{color:#009576}
+.site-header{backdrop-filter:blur(12px);background:#ffffffed}
+#search-open{padding-inline:18px;background:#fafafa;color:var(--muted);border:1px solid var(--line);border-radius:10px}
+#search-open kbd{color:#52565c;background:#fff;border-color:#ddd}
+#search-open:hover,.reader-start>section:hover{border-color:#00b48a}
+.page-toc a[aria-current]{font-weight:650}
+article h2{letter-spacing:-.035em;border-top:0;padding-top:0;margin-top:40px}
+article .mermaid:hover{border-color:#00b48a}
+main:has(article :is(.reader-start,#문서-목록))>h1{padding:40px 24px;border-radius:18px;background:linear-gradient(130deg,#e1f2fa,#ecfdf6 55%,#f5e9d8)}
+@media(max-width:760px){.site-header{gap:6px;padding-inline:12px}.brand{flex:0 1 auto;min-width:0;font-size:14px;gap:5px;overflow-wrap:anywhere}.header-actions{margin-left:auto;flex:0 0 auto;white-space:nowrap}.breadcrumb{font-size:12px}#menu-toggle,#search-open{padding:7px 9px}}
+@media(max-width:365px){.site-header{flex-wrap:wrap}.brand-mark{display:none}}

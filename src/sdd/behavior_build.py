@@ -4,7 +4,7 @@ from pathlib import Path
 import tempfile
 import time
 
-from . import auto_views, behavior_chapter, behavior_model
+from . import auto_views, behavior_chapter, behavior_model, review_impact
 from .config import load
 from .design_study.analysis import corpus
 from .source_git import resolve_commit
@@ -46,6 +46,8 @@ def _publish(cfg, root, views, chapter, commit):
 def _metrics(root, started):
     times = list(root.rglob("time.json"))
     reused = list(root.rglob("*reuse.json"))
+    if (root/"verified.json").exists() and (root/"result.json").exists():
+        reused = times
     save(root/"metrics.json", dict(seconds=round(time.monotonic()-started, 3),
          new=len(times)-len(reused), reused=len(reused),
          failed=sum(not read_json(t)["returned"] for t in times)))
@@ -107,7 +109,7 @@ def _build(args):
     evidence = dict(source_commit=commit, ranges={k:[[0,len(v)]] for k,v in sources.items()},
                     evidence_sha={k:text_digest(v) for k,v in sources.items()})
     save(root/"evidence.json", evidence)
-    identity = json_digest([plan, str(args.repo.resolve()), args.template.read_text("utf8"),
+    identity = json_digest([review_impact.POLICY, plan, str(args.repo.resolve()), args.template.read_text("utf8"),
                             read_json(args.tasks), *[text_digest(Path(p).read_text("utf8")) for p in
                             (args.config, args.reader, args.technical, args.final)]])
     previous = None
@@ -148,6 +150,23 @@ def _build(args):
     if read_json(cfg.facts_path)["meta"]["source_commit"] != commit:
         raise ValueError("Mixed extraction and evidence commits")
     prior = previous/"views" if previous else None
+    if previous and commit == status["source_commit"]:
+        # Replay has independently reconstructed the approved decisions.
+        # Republish with the current assets, keeping the original immutable.
+        import shutil
+        if evidence != read_json(args.reuse/"evidence.json") or plan != read_json(args.reuse/"plan.json"):
+            raise ValueError("Changed input for identical-source reuse")
+        accepted = root/previous.name
+        shutil.copytree(previous, accepted)
+        if previous.name != "round-1":
+            shutil.copytree(args.reuse/"round-1/draft", root/"round-1/draft")
+        if resolve_commit(args.repo, "HEAD") != commit:
+            raise ValueError("Source changed during reuse")
+        site = _publish(cfg, root, accepted/"views", accepted/"review", commit)
+        save(root/"result.json", dict(status, build_id=site))
+        save(root/"verified.json", status)
+        print("Republished verified edition without new CLI calls", flush=True)
+        return 0
     correction = feedback = None
     draft_source = args.reuse/"round-1/draft" if previous else None
     draft_plan = root/"plan.json"
@@ -282,6 +301,13 @@ def _check_site(site, views, chapter):
             page.set_default_timeout(5000)
             for role in ("vendor", "developer"):
                 page.goto((site/(role+".html")).resolve().as_uri())
+                if page.locator("#search-open, #menu-toggle").evaluate_all("""buttons => buttons.some(b => {
+                    if (!b.offsetWidth) return false;
+                    const rect = b.getBoundingClientRect();
+                    return rect.right > innerWidth || rect.left < 0 ||
+                           rect.height > 2.8 * parseFloat(getComputedStyle(b).lineHeight);
+                })"""):
+                    raise ValueError("Header controls overflow or wrap vertically")
                 expected = (chapter/"pages"/(role+".md")).read_text("utf8").splitlines()[0][2:]
                 groups = page.locator("details.nav-group > summary").all_text_contents()
                 if (page.locator("h1").first.inner_text().strip() != expected

@@ -8,6 +8,8 @@ metadata:
 
 # Camera HAL SDD 작성과 운영
 
+동작 문서에는 [그림 판정과 재사용 규칙](figure-views.md)을 적용한다. Critical·Major만 수정하고 Minor는 기록한다. 근거와 검증 기록의 무결성을 먼저 확인한다.
+
 생성기가 [독자와 근거 선정](../design-storytelling/SKILL.md), [기술 용어](../technical-writing/SKILL.md), [한국어 윤문](../korean-editor/SKILL.md), [한영 가독성](../reader-experience/SKILL.md) 지침을 단계별로 읽습니다. 별도 설치나 외부 저장소 연결은 필요 없습니다. 반입할 때는 네 폴더를 함께 유지하세요.
 
 **설정부터 근거 있는 계약 초안과 검증된 사이트까지 직접 수행합니다.** 설정 예시만 주거나 빈 계약을 사람에게 넘기고 끝내지 않습니다. 부족한 필수 정보만 질문하고, 독립적으로 가능한 작업은 계속합니다.

@@ -69,6 +69,12 @@ def run(args):
         passed = result["passed"] and verdict["passed"]
     else:
         passed = result["passed"] and final_review(args, args.out, article, tasks, views=views)["passed"]
+    from . import review_impact
+    if review_impact.enabled(views) and "edition" in manifest["behavior_model"]:
+        design = read_json(args.out/"design.json") if result["passed"] else None
+        approved = review_impact.report(args.out, directory, manifest["behavior_model"], result, design)
+        if approved != passed:
+            raise ValueError("Inconsistent severity decision")
     save(args.out/"status.json", dict(passed=passed, article_sha=text_digest(article),
                                       views_sha=json_digest(views)))
     if not passed:

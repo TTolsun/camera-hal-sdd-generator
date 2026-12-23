@@ -3,7 +3,7 @@ from html import escape
 from .process_svg import _svg
 from .process_views import _wrap
 
-INK, MUTED, LINE, SOFT, ACCENT = "#1c1917","#57534d","#d6d3d1","#fafaf9","#fe551b"
+INK, MUTED, LINE, SOFT, ACCENT = "#0a0a0a","#52565c","#d4dad8","#fafafa","#00b48a"
 
 
 def render(view):
@@ -38,7 +38,7 @@ def render(view):
             if i+1<len(rows):
                 path(f"M396 {y+102}v54",dash=True)
                 path(f"M390 {y+147}l6 9 6 -9")
-                text(502,y+134,row["operation"]+"()",15,"#a53209",width=180)
+                text(502,y+134,row["operation"]+"()",15,"#006b50",width=180)
         height = 56+158*len(rows)-28
     elif kind=="class":
         n = len(rows)

@@ -52,7 +52,7 @@ def _centres(keys, width, pitch):
 def _svg(width, height, parts):
     return (f'<svg class="sdd-process" xmlns="http://www.w3.org/2000/svg" role="img" '
             f'viewBox="0 0 {width} {height}" width="{width}" text-anchor="middle" '
-            'font-family="Geist, Noto Sans KR, Malgun Gothic, sans-serif" font-size="16">'
+            'font-family="Inter, Noto Sans KR, Malgun Gothic, sans-serif" font-size="16">'
             + ''.join(parts) + '</svg>')
 
 
