@@ -49,6 +49,10 @@ def test_reading_theme_changes_asset_version_and_preserves_content(tmp_cfg, samp
     paper = rendered()
     assert b"DM Serif Display" in paper[0] and b"DM Serif Display" not in mint[0]
     assert paper[1] != mint[1] and paper[2] == mint[2]
+    tmp_cfg.set_site_theme("svelte-dark")
+    night = rendered()
+    assert b"color-scheme:dark" in night[0] and night[2] == paper[2]
+    assert len({night[1], paper[1], mint[1]}) == 3
     tmp_cfg.set_site_theme("mintlify")
     assert rendered() == mint
     tmp_cfg.set_site_theme("../external")

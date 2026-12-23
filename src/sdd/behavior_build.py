@@ -18,7 +18,7 @@ def configure(parser):
     parser.add_argument("--reuse", type=Path, help="Previously verified behavior-build directory")
     parser.add_argument("--verify", type=Path, help="Check an existing edition without new calls")
     parser.add_argument("--check-render", type=Path, help="Diagnose an exported round without approving it")
-    parser.add_argument("--theme", choices=("mintlify", "svelte"), help="Override the site theme for this build")
+    parser.add_argument("--theme", choices=("mintlify", "svelte", "svelte-dark"), help="Override the site theme for this build")
     parser.add_argument("--jobs", type=int, default=4)
     parser.add_argument("--skip-clang-uml", action="store_true")
     parser.set_defaults(fn=run)

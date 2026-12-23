@@ -1,0 +1,39 @@
+/* The reviewed SVG stays unchanged. The night palette follows it into the lightbox. */
+@media screen{
+  :root{color-scheme:dark;--paper:#101012;--ink:#dedddd;--muted:#aaa8aa;--soft:#202023;--line:#323236;--accent:#ff8966;--brand:#ff5926}
+  body,.site-header,#sidebar,body.js #sidebar,.skip,.evidence-return,dialog,#term-popover{background:var(--paper);color:var(--ink);border-color:var(--line)}
+  .site-header{background:#141416}
+  #sidebar{background:#151517}
+  .brand,h1,article h2,article h3{color:#faf7f4}
+  article>p:first-child{color:#efecea}
+  article details,.mobile-toc,article table th,.reader-start>section,.pagination a,button,#search-open,input,select,.review-state,#search-open kbd{
+    background:#1c1c20;color:var(--ink);border-color:#424247
+  }
+  button:hover,button:active,#search-open:hover,.reader-start>section:hover,.pagination a:hover{background:#2a211f;color:var(--accent);border-color:var(--accent)}
+  #sidebar a[aria-current=page],#sidebar a[aria-current=location],#sidebar a:hover,.nav-group>summary:hover,tr[id^="symbol-"]:target{
+    color:#ff9879;background:#34201c
+  }
+  .review-state{color:var(--muted)}
+  .sidebar-resizer::after{background:#49494d}
+  .sidebar-resizer:hover::after,.sidebar-resizer:focus-visible::after{box-shadow:0 0 0 4px #38211e}
+  code,blockquote,pre:not(.mermaid){background:#202024;color:#f2e9e5}
+  pre code{background:none}
+  blockquote{border-color:var(--accent)}
+  .diagram-error{color:#ffbe87}
+  main:has(article :is(.reader-start,#문서-목록))>h1{background:linear-gradient(140deg,#242c38,#1d1f26)}
+  article .mermaid,#diagram-viewport{background:#171719;border-color:var(--line);color:var(--ink)}
+  article .mermaid:hover{border-color:var(--accent)}
+  .sdd-process[data-view] [fill="white"]{fill:#171719}
+  .sdd-process [fill="#fafafa"]{fill:#222225}
+  .sdd-process [fill="#ecfdf6"]{fill:#35231f}
+  .sdd-process [fill="#0a0a0a"]{fill:#f5f2f0}
+  .sdd-process [stroke="#0a0a0a"]{stroke:#d9d7d5}
+  .sdd-process [fill="#52565c"]{fill:#c4c1c1}
+  .sdd-process [stroke="#52565c"]{stroke:#999499}
+  .sdd-process [stroke="#d4dad8"]{stroke:#47474b}
+  .sdd-process [fill="#006b50"]{fill:#ff9675}
+  .sdd-process [stroke="#006b50"]{stroke:#ff9675}
+  .sdd-process [fill="#00b48a"]{fill:#ff683a}
+  .sdd-process [stroke="#00b48a"]{stroke:#ff683a}
+  .mermaid svg:not(.sdd-process),#diagram-canvas svg:not(.sdd-process){background:#fff;color:#262626}
+}
