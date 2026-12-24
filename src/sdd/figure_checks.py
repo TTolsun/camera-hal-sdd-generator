@@ -11,7 +11,7 @@ _BOX = re.compile(r"(?:\+[-=]{2,}\+|[┌┐└┘├┤┬┴┼╭╮╯╰][�
 _GRAPH = re.compile(r"^\s*(?:flowchart|graph)\s+(?:TB|TD|BT|LR|RL)\s*$|^\s*(?:sequenceDiagram|stateDiagram-v2)\s*$")
 
 
-def _check(lines, name, *, quoted=False):
+def _check(lines, name, *, quoted=False, block=False):
     arrows = 0
     if _VERTICAL.search("\n".join(lines)):
         raise ValueError(f"Unrendered text diagram in {name}: vertical arrow")
@@ -25,9 +25,12 @@ def _check(lines, name, *, quoted=False):
         # A symlink listing and a trailing return type can each use a short
         # arrow. Don't combine independent records into a multi-line diagram.
         record = re.search(r"\s->\s+(?:\.{0,2}/|\S+/)|\)\s*->\s*[\w:<>]+[;{]", line)
-        arrows = 0 if record or not matches else arrows + len(matches)
+        if not block:
+            arrows = 0
+        if not (record and len(matches) == 1):
+            arrows += len(matches)
         if (_BOX.search(line) or _GRAPH.match(line) or line in ("↓", "▼")
-                or re.search(r"-{2,}>|<-{2,}|[─━]+[▶►>]", line)
+                or any(len(m) >= 3 for m in _ARROW.findall(line))
                 or arrows >= 2 or (quoted and arrows and any(len(m) > 1 for m in matches))
                 or (quoted and line.count(" != ") >= 2)):
             raise ValueError(f"Unrendered text diagram in {name}: {line[:100]}")
@@ -44,7 +47,7 @@ def check_markdown(text, name):
         if fence:
             if line.rstrip(fence[0]) == "" and len(line) >= len(fence):
                 if language in ("", "text", "plain", "plaintext"):
-                    _check(block, f"{name}:{number}")
+                    _check(block, f"{name}:{number}", block=True)
                 block = []
                 fence = None
             else:
@@ -63,7 +66,7 @@ def check_markdown(text, name):
     if fence and language == "mermaid":
         raise ValueError(f"Unclosed Mermaid diagram in {name}")
     if fence and language in ("", "text", "plain", "plaintext"):
-        _check(block, name)
+        _check(block, name, block=True)
 
 
 class _ReaderText(HTMLParser):
@@ -77,7 +80,8 @@ class _ReaderText(HTMLParser):
 
     def flush(self):
         if not self.program:
-            _check("".join(self.parts).splitlines(), self.name, quoted=self.quote and not self.pre)
+            _check("".join(self.parts).splitlines(), self.name,
+                   quoted=self.quote and not self.pre, block=bool(self.pre))
         self.parts.clear()
 
     def handle_starttag(self, tag, attrs):
