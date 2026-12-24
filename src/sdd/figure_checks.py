@@ -5,22 +5,28 @@ import re
 
 
 # Keep ordinary operators (C++ ptr->field, comparisons, CLI options) intact.
-_ARROW = re.compile(r"(?:-{2,}|={2,})>|<(?:-{2,}|={2,})|(?<=\s)(?:->|<-|=>)(?=\s)")
+_ARROW = re.compile(r"(?:-{2,}|={2,})>|<(?:-{2,}|={2,})|(?<=\s)(?:->|<-|=>)(?=\s)|[→←⇒⇐]|[─━]+[▶►>]")
+_VERTICAL = re.compile(r"(?m)^\s*[|│]\s*\n\s*[vV↓▼]\s*$")
 _BOX = re.compile(r"(?:\+[-=]{2,}\+|[┌┐└┘├┤┬┴┼╭╮╯╰][─━]{2,}|[─━]{2,}[┐┘┤╮╯])")
 _GRAPH = re.compile(r"^\s*(?:flowchart|graph)\s+(?:TB|TD|BT|LR|RL)\s*$|^\s*(?:sequenceDiagram|stateDiagram-v2)\s*$")
 
 
 def _check(lines, name, *, prose, quoted=False):
     arrows = 0
+    if _VERTICAL.search("\n".join(lines)):
+        raise ValueError(f"Unrendered text diagram in {name}: vertical arrow")
     for value in lines:
         line = value.strip()
         if not line:
             continue
         matches = _ARROW.findall(line)
-        arrows += len(matches)
+        # A list of individual before/after values is not one path.
+        arrows += sum(len(m) > 1 for m in matches)
+        chain = any(len(re.findall("[→←⇒⇐]", part)) > 1
+                    for part in re.split(r" · |</li>|\]\(", line))
         if (_BOX.search(line) or _GRAPH.match(line)
-                or any(len(m) >= 3 for m in matches)
-                or (prose and (arrows >= 2 or (quoted and matches)))
+                or (prose and any(len(m) >= 3 for m in matches))
+                or (prose and (chain or arrows >= 2 or (quoted and arrows)))
                 or (quoted and line.count(" != ") >= 2)):
             raise ValueError(f"Unrendered text diagram in {name}: {line[:100]}")
 
@@ -28,21 +34,34 @@ def _check(lines, name, *, prose, quoted=False):
 def check_markdown(text, name):
     """Check before layout. Only a real Mermaid fence may contain raw graphs."""
     fence = None
+    text = re.sub(r"<!--.*?-->", lambda m: "\n"*m[0].count("\n"), text, flags=re.S)
+    block = []
+    vertical = False
     for number, raw in enumerate(text.splitlines(), 1):
         line = unescape(raw.strip()).replace(r"\>", ">").replace(r"\<", "<")
         if fence:
             if line.rstrip(fence[0]) == "" and len(line) >= len(fence):
+                if language in ("", "text", "plain", "plaintext"):
+                    _check(block, f"{name}:{number}", prose=True, quoted=True)
+                block = []
                 fence = None
-            elif language != "mermaid":
-                _check([line], f"{name}:{number}", prose=language in ("", "text", "plain"))
+            else:
+                block.append(line)
             continue
         opening = re.match(r"^(\x60{3,}|~{3,})(.*)$", line)
         if opening:
             fence, language = opening[1], opening[2].strip().lower()
+            vertical = False
             continue
-        _check([line.lstrip("> ")], f"{name}:{number}", prose=True, quoted=line.startswith(">"))
+        value = line.lstrip("> ")
+        if vertical and value in ("v", "V", "↓", "▼"):
+            raise ValueError(f"Unrendered text diagram in {name}:{number}: vertical arrow")
+        vertical = value in ("|", "│")
+        _check([value], f"{name}:{number}", prose=True, quoted=line.startswith(">"))
     if fence and language == "mermaid":
         raise ValueError(f"Unclosed Mermaid diagram in {name}")
+    if fence and language in ("", "text", "plain", "plaintext"):
+        _check(block, name, prose=True, quoted=True)
 
 
 class _ReaderText(HTMLParser):
@@ -51,10 +70,12 @@ class _ReaderText(HTMLParser):
         self.name = name
         self.ignored = self.quote = self.pre = 0
         self.rendered = self.source = False
+        self.program = False
         self.parts = []
 
     def flush(self):
-        _check("".join(self.parts).splitlines(), self.name, prose=not self.pre, quoted=self.quote)
+        if not self.program:
+            _check("".join(self.parts).splitlines(), self.name, prose=True, quoted=self.quote or self.pre)
         self.parts.clear()
 
     def handle_starttag(self, tag, attrs):
@@ -64,21 +85,27 @@ class _ReaderText(HTMLParser):
             self.rendered = True
         if tag == "code" and self.pre and self.rendered and "hidden" in dict(attrs):
             self.source = True
+        if tag == "code" and self.pre:
+            self.program = any(c.startswith("language-") and c not in
+                               ("language-text", "language-plain", "language-plaintext", "language-mermaid")
+                               for c in dict(attrs).get("class", "").split())
         if tag in ("script", "style", "svg", "template"):
             self.ignored += 1
         elif not self.ignored:
-            if tag in ("pre", "blockquote", "p", "br", "li", "td", "div"):
+            if tag in ("pre", "blockquote", "p", "br", "li", "td", "div", "a"):
                 self.flush()
             self.quote += tag == "blockquote"
             self.pre += tag == "pre"
 
     def handle_endtag(self, tag):
-        if tag == "code":
+        if tag == "code" and self.pre:
+            self.flush()
+            self.program = False
             self.source = False
         if tag in ("script", "style", "svg", "template"):
             self.ignored -= 1
         elif not self.ignored:
-            if tag in ("pre", "blockquote", "p", "li", "td", "div"):
+            if tag in ("pre", "blockquote", "p", "li", "td", "div", "a"):
                 self.flush()
             self.quote -= tag == "blockquote"
             self.pre -= tag == "pre"

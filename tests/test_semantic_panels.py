@@ -15,6 +15,8 @@ def panel(*pairs):
 @pytest.mark.parametrize("links,layered", [
     (["ab", "ac", "bd", "cd"], True), (["ac", "bc"], True),
     (["ab", "bc", "ba"], False), (["ab", "ac", "bc"], False),
+    (["ra", "rb", "rc", "ax", "ay", "bz"], False),
+    (["ra", "rb", "rc", "bx", "cy", "cz"], False),
 ])
 def test_routes_are_not_serialized(links, layered):
     graph, view = project_events(panel(*links))
@@ -60,6 +62,8 @@ def test_evidence_selects_panel_not_parent_or_language(lang):
     "> factory 등록 != match 성공 != 카메라 등록", "A -> B -> C",
     r"> start() --------\> run()", "~~~text\n+-----+\n~~~",
     "┌─────┐", "sequenceDiagram", "flowchart TB",
+    "> 관리자 → 핸들러 → 카메라", "A ──▶ B", "~~~text\nA -> B\nB -> C\n~~~",
+    "A\n|\nv\nB", "~~~text\nA\n│\n▼\nB\n~~~",
 ])
 def test_text_diagrams_block_publication(sample):
     with pytest.raises(ValueError, match="chapter.md"):
@@ -74,3 +78,21 @@ def test_print_html_and_markdown_distinguish_rendered_graphs_and_source():
         check_html("<blockquote><p>start ---&gt; <b>run</b></p></blockquote>", "full.html")
     check_markdown("~~~mermaid\nflowchart TB\nA --> B\n~~~\nobj->next(); x <= y", "ok")
     check_html("<script>a --> b</script><svg><title>a --> b</title></svg><p>cam -l</p>", "ok")
+    check_markdown("<!-- 생성 정보 -->\n~~~cpp\n// --> 설명\n~~~", "ok")
+    check_html('<pre><code class="language-cpp">// --&gt; 설명</code></pre>', "ok")
+
+
+def test_merge_labels_use_source_column_even_with_terminal_siblings():
+    from xml.etree import ElementTree
+    f = panel("ra", "rb", "rc", "ad")
+    f["edges"][-1]["label"] = "Long guard condition " * 3
+    svg = ElementTree.fromstring(render_view(*project_events(f)))
+    for box in svg.findall(".//{*}rect"):
+        x = float(box.get("x", 0))
+        assert 0 <= x <= 792 - float(box.get("width"))
+
+def test_navigation_and_independent_values_are_not_diagrams():
+    check_html('<a>← Previous</a><a>Next →</a>', "nav")
+    check_markdown("[a](#x) → [b](#y) → [c](#z)", "tour")
+    check_markdown("> held · false → true pending · none → buffer", "changes")
+    check_markdown("<ul><li>A → B</li><li>C → D</li></ul>", "items")

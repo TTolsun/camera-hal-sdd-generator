@@ -21,6 +21,18 @@ def layers(rows):
                 if any(len(parents[k]) != 1 for k in level):
                     return []
                 level.sort(key=lambda k: previous.index(next(iter(parents[k]))))
+                # A shared bend height is safe only when different sources'
+                # horizontal spans are disjoint, including the end points.
+                spans = {}
+                for i, key in enumerate(level):
+                    parent = next(iter(parents[key]))
+                    a = (previous.index(parent) + .5) / len(previous)
+                    b = (i + .5) / len(level)
+                    lo, hi = spans.get(parent, (a, a))
+                    spans[parent] = (min(lo, b), max(hi, b))
+                intervals = sorted(spans.values())
+                if any(left[1] >= right[0] for left, right in zip(intervals, intervals[1:])):
+                    return []
         levels.append(level)
         remaining.difference_update(level)
     return levels
@@ -37,7 +49,7 @@ def draw(d, lookup, levels, node, height, colors):
         if previous:
             links = [(key, e) for key in previous for e in lookup[key]["routes"]]
             merging = len(level) == 1
-            width = 756 // len(links) - 26
+            width = 756 // (len(previous) if merging else len(level)) - 26
             h = max(height(e["condition"], width, 14) for _, e in links)
             bottom = d.y + h + 52
             for key, edge in links:
