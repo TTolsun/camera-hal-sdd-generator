@@ -218,6 +218,10 @@ def _site_navigation(cfg, settings, retired):
 
 def _prepare_site_pages(cfg, settings, sections, entries, *, check_consistency=True):
     texts = {rel: read_text(cfg.sdd_dir / rel) for _, _, rel in entries}
+    if settings.figure_views:
+        from .figure_checks import check_markdown
+        for rel, body in texts.items():
+            check_markdown(body, rel)
     # 사람 승인 장부. 표시가 검사 결과를 바꾸지는 않지만, 승인·미승인 상태를 구분해 보여 준다.
     from . import approvals as approvals_mod
     ledger = approvals_mod.load(cfg)
@@ -763,5 +767,12 @@ def _render_site(cfg: Config, out: Path | None = None, mermaid_src: str | None =
         from .full_document import publish
         publish(out, entries, site_title=title, pdf_downloads=settings.pdf_downloads, public_url=str(settings.public_url or ''),
                 source_commit=str(model.meta.get('source_commit', '')) if model and include_source_commit else '')
+        if settings.figure_views:
+            from .figure_checks import check_html, check_markdown
+            for base in (out, out / "en"):
+                for path in (base / "download").rglob("*"):
+                    if path.suffix in (".md", ".html") and path.is_file():
+                        check = check_html if path.suffix == ".html" else check_markdown
+                        check(path.read_text("utf8"), path.relative_to(out))
     return out
     return out

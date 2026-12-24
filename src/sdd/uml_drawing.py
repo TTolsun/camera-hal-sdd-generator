@@ -125,7 +125,10 @@ def draw(d, view, wrap, colors, incoming):
             if set(phases) != {r["refs"] for r in rows} or len(set(phases.values()))!=len(rows):
                 raise ValueError("Ambiguous UML state")
             from .uml_views import transitions
-            steps = list(transitions(rows, phases, initial="Initial" if d.language == "en" else "실행 전"))
+            initial = uml.get("initial", "Initial" if d.language == "en" else "실행 전")
+            if len(wrap(initial, 312, 16)) != 1:
+                raise ValueError("Shorten initial state")
+            steps = list(transitions(rows, phases, initial=initial))
             if steps != uml.get("transitions"):
                 raise ValueError("Incorrect UML event or post-state")
             circle(204,d.y+10)

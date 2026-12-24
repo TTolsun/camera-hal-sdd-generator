@@ -21,6 +21,8 @@ terminals의 각 노드에 종료 근거나 재개 조건을 적으세요. evide
 
 
 def diagrams(article, limit):
+    from .figure_checks import check_markdown
+    check_markdown(article, "chapter")
     graphs = re.findall(r"^```mermaid\n(.*?)\n```[ \t]*$", article, re.M | re.S)
     if not graphs:
         raise ValueError("No supported chapter figures")

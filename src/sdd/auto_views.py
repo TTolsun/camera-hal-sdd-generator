@@ -207,7 +207,57 @@ def _check_timeline(rows, refs):
             raise ValueError(f"Timeline {start}>{end}: move {end} after {start} and all its prerequisites")
 
 
-def _projected_view(graph, candidate, kind="branch"):
+def project_events(figure, *, language="ko", node_limit=16):
+    """Select a notation for one reviewed panel, not its enclosing chapter.
+
+    Actor names alone never imply calls. Without message or state evidence a
+    chain is an activity, and a join, choice or retry keeps every destination.
+    """
+    from .mermaid_text import label
+    from .uml_views import plan, layout
+
+    events = figure["events"]
+    ids = {e["id"]: f"v{i}" for i, e in enumerate(events, 1)}
+    if len(events) < 2 or len(ids) != len(events) or len(ids) > node_limit:
+        raise ValueError("Empty, duplicate or excessive panel events")
+    edges = [(e["start"], e["end"], e["label"]) for e in figure["edges"]]
+    if {k for a, b, _ in edges for k in (a, b)} != set(ids):
+        raise ValueError("Missing panel endpoint")
+    if language not in ("ko", "en"):
+        raise ValueError("Unknown figure language")
+    meta = {e["id"]: dict(message=e.get("message", "none"), peer=e.get("peer", ""),
+                          phase=e.get("phase", "")) for e in events}
+    spec = dict(events=events, edges=edges, uml=meta, traces=figure.get("traces", {}),
+                relations=figure.get("relations", ()), forks=figure.get("forks", {}),
+                joins=figure.get("joins", {}))
+    uml = plan(spec, ids)
+    kind = layout(spec)
+    if kind == "state" and figure.get("initial"):
+        uml["initial"] = figure["initial"]
+    captions = {ids[e["id"]]: dict(actor=e["actor"], label=e["action"], detail=e["detail"])
+                for e in events}
+    lines = ["flowchart TB"]
+    for key, row in captions.items():
+        lines.append(f'  {key}["{label(row["actor"] + " · " + row["label"])}"]')
+    conditions = {}
+    for start, end, condition in edges:
+        a, b = ids[start], ids[end]
+        conditions[f"{a}>{b}"] = condition
+        guard = f'|"{label(condition)}"|' if condition else ""
+        lines.append(f"  {a} -->{guard} {b}")
+    graph = "\n".join(lines)
+    note = figure["caption"]
+    candidate = dict(kind=kind, compact=True, uml=uml, title=figure["title"], summary="",
+                     note=note, notes=[note], captions=captions, conditions=conditions)
+    view = _projected_view(graph, candidate, language=language)
+    if kind == "branch":
+        from .panel_layout import layers
+        if layers(view["rows"]):
+            view["presentation"] = "layered"
+    return graph, view
+
+
+def _projected_view(graph, candidate, kind="branch", *, language="ko"):
     refs = _references(graph.replace(" <br/>", " "))
     rows = routed_rows(refs, candidate["captions"])
     data = {k: candidate[k] for k in ("title", "summary", "note") if candidate[k]}
@@ -225,11 +275,15 @@ def _projected_view(graph, candidate, kind="branch"):
                 edge["condition"] = candidate["conditions"][edge["refs"]]
         if kind == "state" and "uml" in data:
             from .uml_views import transitions
-            data["uml"] = dict(data["uml"], transitions=list(transitions(rows, data["uml"]["phases"])))
+            initial = data["uml"].get("initial", "Initial" if language == "en" else "실행 전")
+            steps = transitions(rows, data["uml"]["phases"], initial=initial)
+            data["uml"] = dict(data["uml"], transitions=list(steps))
         if kind == "sequence" and "uml" in data:
             data["lanes"] = data["uml"]["participants"]
         elif kind in ("swimlane", "sequence"):
             data["lanes"] = list(dict.fromkeys(r["actor"] for r in rows))
+    if language != "ko":
+        data["language"] = language
     return dict(data, routing="source", rows=rows, kind=kind, sha256=text_digest(graph))
 
 

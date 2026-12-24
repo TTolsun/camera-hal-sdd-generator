@@ -30,8 +30,10 @@ def figures(previous, limit, translate):
         uml = view["uml"]
         if "phases" in uml:
             phases = {k: translate(v) for k, v in uml["phases"].items()}
+            if "initial" in uml:
+                uml["initial"] = translate(uml["initial"])
             uml.update(phases=phases, transitions=list(uml_views.transitions(
-                view["rows"], phases, initial="Initial")))
+                view["rows"], phases, initial=uml.get("initial", "Initial"))))
         if "participants" in uml:
             uml["participants"] = view["lanes"]
             for message in uml["messages"].values():
