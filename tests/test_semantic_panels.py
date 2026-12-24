@@ -67,6 +67,7 @@ def test_evidence_selects_panel_not_parent_or_language(lang):
     "~~~text\nA → B\nB → C\n~~~", "관리자\n↓\n핸들러\n▼\n카메라",
     "관리자 -> pipeline/uvcvideo -> 카메라", "~~~text\nA -> B\nready\nB -> C\n~~~",
     "관리자 ==> 핸들러", "Worker <== Client",
+    "관리자 ─▶ 핸들러", "A ━► B", "A ─> B",
 ])
 def test_text_diagrams_block_publication(sample):
     with pytest.raises(ValueError, match="chapter.md"):

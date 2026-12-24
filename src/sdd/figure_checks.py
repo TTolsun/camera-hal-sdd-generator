@@ -30,7 +30,7 @@ def _check(lines, name, *, quoted=False, block=False):
         if not (record and len(matches) == 1):
             arrows += len(matches)
         if (_BOX.search(line) or _GRAPH.match(line) or line in ("↓", "▼")
-                or any(len(m) >= 3 for m in _ARROW.findall(line))
+                or any(len(m) >= 3 or m.startswith(("─", "━")) for m in _ARROW.findall(line))
                 or arrows >= 2 or (quoted and arrows and any(len(m) > 1 for m in matches))
                 or (quoted and line.count(" != ") >= 2)):
             raise ValueError(f"Unrendered text diagram in {name}: {line[:100]}")
