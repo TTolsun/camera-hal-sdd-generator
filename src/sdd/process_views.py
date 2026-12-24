@@ -70,6 +70,7 @@ class _Drawing:
     language = "ko"
 
     def __init__(self, source, view):
+        self.language = view.get("language", "ko")
         self.labels = _references(source.replace(" <br/>", " ") if view.get("routing") == "source" else source)
         self.used = Counter()
         self.parts = []

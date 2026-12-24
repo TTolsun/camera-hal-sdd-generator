@@ -3,6 +3,7 @@ from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 from .auto_views import _check_svg
+from .figure_checks import check_html, check_markdown
 from .state_io import read_json, save
 
 
@@ -45,6 +46,7 @@ def _verify(root, output, origin):
                 search = read_json(base/"assets/search.json")
                 for path in sorted(base.glob("*.html")):
                     page.goto(origin+prefix+path.name)
+                    check_html(page.locator("article").first.inner_html(), prefix+path.name)
                     if page.locator("html").get_attribute("lang") != lang:
                         raise ValueError("Wrong page language")
                     picker = page.locator(".site-header details.language-selector")
@@ -93,6 +95,7 @@ def _verify(root, output, origin):
                             with page.expect_download() as event:
                                 page.locator(f'#download-menu a[href*="{scope}.md"]').click()
                             event.value.save_as(dest.with_suffix(".md"))
+                            check_markdown(dest.with_suffix(".md").read_text("utf8"), scope)
                             if dest.with_suffix(".md").read_bytes() != (base/f"download/{scope}.md").read_bytes():
                                 raise ValueError("Wrong Markdown download")
                             if not page.locator("#download-menu").is_visible():
@@ -101,6 +104,7 @@ def _verify(root, output, origin):
                             page.locator(f'#download-menu a[href*="{scope}.html"]').click()
                             printer = page
                             printer.wait_for_selector("#print-document:enabled", timeout=30000)
+                            check_html(printer.content(), printer.url)
                             if f"/{prefix}download/{scope}.html" not in printer.url:
                                 raise ValueError("Wrong PDF target")
                             pdf = dest.with_suffix(".pdf")

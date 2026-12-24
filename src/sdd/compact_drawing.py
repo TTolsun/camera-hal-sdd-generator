@@ -93,18 +93,25 @@ def draw(d, view, wrap, colors):
     elif d.kind == "branch":
         if len({(r["actor"], r["label"]) for r in rows}) != len(rows):
             raise ValueError("Ambiguous branch destination")
-        # Arbitrary forks and joins use named destinations, never implied row ordering.
-        for r in rows:
-            y = d.y
-            end = node(r, 24, y, 320, True)
-            for edge in r["routes"]:
-                d.bind(edge)
-                target = lookup[edge["target"]]
-                d.line(f"M352 {y+18}h26m-6 -5l6 5 -6 5")
-                y = d.text(392, y+22, edge["condition"], 370, 14, muted)
-                y = d.text(392, y, target["actor"]+" · "+target["label"], 370, 16, dark, 700)+6
-                d.add("</g>")
-            d.y = max(end, y) + 14
+        if view.get("presentation") == "layered":
+            from .panel_layout import layers, draw as draw_layers
+            levels = layers(rows)
+            if not levels:
+                raise ValueError("Layered view would change routing")
+            draw_layers(d, lookup, levels, node, height, colors)
+        else:
+            # Arbitrary forks and joins use named destinations, never implied row ordering.
+            for r in rows:
+                y = d.y
+                end = node(r, 24, y, 320, True)
+                for edge in r["routes"]:
+                    d.bind(edge)
+                    target = lookup[edge["target"]]
+                    d.line(f"M352 {y+18}h26m-6 -5l6 5 -6 5")
+                    y = d.text(392, y+22, edge["condition"], 370, 14, muted)
+                    y = d.text(392, y, target["actor"]+" · "+target["label"], 370, 16, dark, 700)+6
+                    d.add("</g>")
+                d.y = max(end, y) + 14
     else:
         if d.kind == "sequence":
             lane_header()
