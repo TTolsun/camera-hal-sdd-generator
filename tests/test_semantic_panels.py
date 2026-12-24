@@ -64,6 +64,7 @@ def test_evidence_selects_panel_not_parent_or_language(lang):
     "┌─────┐", "sequenceDiagram", "flowchart TB",
     "> 관리자 → 핸들러 → 카메라", "A ──▶ B", "~~~text\nA -> B\nB -> C\n~~~",
     "A\n|\nv\nB", "~~~text\nA\n│\n▼\nB\n~~~",
+    "~~~text\nA → B\nB → C\n~~~", "관리자\n↓\n핸들러\n▼\n카메라",
 ])
 def test_text_diagrams_block_publication(sample):
     with pytest.raises(ValueError, match="chapter.md"):
@@ -96,3 +97,7 @@ def test_navigation_and_independent_values_are_not_diagrams():
     check_markdown("[a](#x) → [b](#y) → [c](#z)", "tour")
     check_markdown("> held · false → true pending · none → buffer", "changes")
     check_markdown("<ul><li>A → B</li><li>C → D</li></ul>", "items")
+    check_markdown("| false → true | none → buffer |", "table")
+    for code in ("/dev/v4l/by-id/usb-cam -> ../../video0", "auto f() -> int;"):
+        check_markdown("~~~text\n"+code+"\n~~~", "example")
+        check_html("<pre><code>"+code+"</code></pre>", "example")

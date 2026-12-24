@@ -11,7 +11,7 @@ _BOX = re.compile(r"(?:\+[-=]{2,}\+|[┌┐└┘├┤┬┴┼╭╮╯╰][�
 _GRAPH = re.compile(r"^\s*(?:flowchart|graph)\s+(?:TB|TD|BT|LR|RL)\s*$|^\s*(?:sequenceDiagram|stateDiagram-v2)\s*$")
 
 
-def _check(lines, name, *, prose, quoted=False):
+def _check(lines, name, *, quoted=False):
     arrows = 0
     if _VERTICAL.search("\n".join(lines)):
         raise ValueError(f"Unrendered text diagram in {name}: vertical arrow")
@@ -19,14 +19,16 @@ def _check(lines, name, *, prose, quoted=False):
         line = value.strip()
         if not line:
             continue
-        matches = _ARROW.findall(line)
-        # A list of individual before/after values is not one path.
-        arrows += sum(len(m) > 1 for m in matches)
-        chain = any(len(re.findall("[→←⇒⇐]", part)) > 1
-                    for part in re.split(r" · |</li>|\]\(", line))
-        if (_BOX.search(line) or _GRAPH.match(line)
-                or (prose and any(len(m) >= 3 for m in matches))
-                or (prose and (chain or arrows >= 2 or (quoted and arrows)))
+        # Table cells, links and separate before/after values aren't one path.
+        parts = re.split(r" · |</li>|\]\(|(?<!\\)\|", line)
+        matches = max((_ARROW.findall(part) for part in parts), key=len)
+        # A symlink listing and a trailing return type can each use a short
+        # arrow. Don't combine independent records into a multi-line diagram.
+        record = re.search(r"\s->\s+(?:\.{0,2}/|\S+/)|\)\s*->\s*[\w:<>]+[;{]", line)
+        arrows = 0 if record or not matches else arrows + len(matches)
+        if (_BOX.search(line) or _GRAPH.match(line) or line in ("↓", "▼")
+                or re.search(r"-{2,}>|<-{2,}|[─━]+[▶►>]", line)
+                or arrows >= 2 or (quoted and arrows and any(len(m) > 1 for m in matches))
                 or (quoted and line.count(" != ") >= 2)):
             raise ValueError(f"Unrendered text diagram in {name}: {line[:100]}")
 
@@ -42,7 +44,7 @@ def check_markdown(text, name):
         if fence:
             if line.rstrip(fence[0]) == "" and len(line) >= len(fence):
                 if language in ("", "text", "plain", "plaintext"):
-                    _check(block, f"{name}:{number}", prose=True, quoted=True)
+                    _check(block, f"{name}:{number}")
                 block = []
                 fence = None
             else:
@@ -57,11 +59,11 @@ def check_markdown(text, name):
         if vertical and value in ("v", "V", "↓", "▼"):
             raise ValueError(f"Unrendered text diagram in {name}:{number}: vertical arrow")
         vertical = value in ("|", "│")
-        _check([value], f"{name}:{number}", prose=True, quoted=line.startswith(">"))
+        _check([value], f"{name}:{number}", quoted=line.startswith(">"))
     if fence and language == "mermaid":
         raise ValueError(f"Unclosed Mermaid diagram in {name}")
     if fence and language in ("", "text", "plain", "plaintext"):
-        _check(block, name, prose=True, quoted=True)
+        _check(block, name)
 
 
 class _ReaderText(HTMLParser):
@@ -75,7 +77,7 @@ class _ReaderText(HTMLParser):
 
     def flush(self):
         if not self.program:
-            _check("".join(self.parts).splitlines(), self.name, prose=True, quoted=self.quote or self.pre)
+            _check("".join(self.parts).splitlines(), self.name, quoted=self.quote and not self.pre)
         self.parts.clear()
 
     def handle_starttag(self, tag, attrs):
