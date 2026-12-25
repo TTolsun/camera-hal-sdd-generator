@@ -1,7 +1,7 @@
 """Lay out small decisions only when the edges need no crossings."""
 
 
-def retry_paths(rows):
+def retry_paths(rows, wrap):
     """Two alternatives feeding one operation, with optional one-sided bypass."""
     if len(rows) not in (5, 6):
         return None
@@ -41,13 +41,12 @@ def retry_paths(rows):
     if targets[b] != shared or targets[a] != (shared | ({bypass} if bypass else set())):
         return None
     # A label that fits a full-width destination may not fit a comparison.
-    from .process_views import _wrap
     try:
         for row in rows:
             for edge in row["routes"]:
-                _wrap(edge["condition"], 152, 14)
+                wrap(edge["condition"], 152, 14)
             for value in (row["actor"], row["label"], row["detail"], *row.get("changes", [])):
-                _wrap(value, 260, 17)
+                wrap(value, 260, 17)
     except ValueError:
         return None
     return root, a, b, bypass, common, end

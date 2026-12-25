@@ -101,7 +101,7 @@ def draw(d, view, wrap, colors):
             draw_layers(d, lookup, levels, node, height, colors)
         elif view.get("presentation") == "retry-comparison":
             from .panel_layout import retry_paths, draw_retry
-            paths = retry_paths(rows)
+            paths = retry_paths(rows, wrap)
             if not paths:
                 raise ValueError("Retry comparison would change routing")
             draw_retry(d, lookup, paths, node, height, colors)
