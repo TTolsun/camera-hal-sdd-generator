@@ -502,6 +502,11 @@ def main(argv: list[str] | None = None) -> int:
     sub = p.add_subparsers(dest="cmd", required=True)
     from . import auto_views, behavior_model, explore, probe, usage
     from . import behavior_build
+    from . import reader_guides
+    reader_guides.configure(sub.add_parser("reader-guides", help="발행 장에 독자별 적용 및 코드 변경 안내 보완"))
+    reader_guides.configure_routes(sub.add_parser("reader-routes", help="발행된 길잡이에서 독자별 시작 경로 생성"))
+    from . import reader_paths
+    reader_paths.configure(sub.add_parser("plan-paths", help="독자별 학습 경로와 장별 과업 설계"))
     from . import reader_menu
     reader_menu.configure(sub.add_parser("plan-menu", help="전권 기획에서 독자별 한영 메뉴 생성"))
     behavior_build.configure(sub.add_parser("behavior-build", help="Build and verify a source-bound reader edition"))

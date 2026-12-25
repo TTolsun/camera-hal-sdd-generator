@@ -1,4 +1,5 @@
 """Browser checks for staged bilingual behavior editions."""
+import json
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
@@ -58,9 +59,12 @@ def _verify(root, output, origin):
                     if entry:
                         page.locator("#search-open").click()
                         page.locator("#search-input").fill(entry["title"])
-                        page.locator("#search-results a").first.click()
+                        # Reader introductions can legitimately share a heading.
+                        target_href = json.dumps(entry["url"], ensure_ascii=False)
+                        page.locator(f"#search-results a[href$={target_href}]").first.click()
                         page.wait_for_function("() => !!location.hash")
-                        if (unquote(urlsplit(page.url).fragment) != unquote(entry["url"].split("#", 1)[1])
+                        if (Path(urlsplit(page.url).path).name != path.name
+                                or unquote(urlsplit(page.url).fragment) != unquote(entry["url"].split("#", 1)[1])
                                 or not page.evaluate("!!document.getElementById(decodeURIComponent(location.hash.slice(1)))")):
                             raise ValueError(f"Broken search destination: {path.name}")
                     anchor = urlsplit(page.url).fragment
