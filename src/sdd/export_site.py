@@ -446,6 +446,11 @@ def _render_pages(cfg, entries, sections, texts, terms, model, source_url, link_
         rendered_pages[rel] = (page_title, meta, content, toc)
         page_headings[rel] = tokens
         search.append({"title": page_title, "page": page_title, "url": _html_path(rel)})
+        short = sections.get(rel, {}).get("nav_label")
+        if short is not None and (not isinstance(short, str) or not short.strip()):
+            raise ValueError(f"Invalid menu label in {rel}")
+        if short and short != page_title:
+            search.append({"title": short, "page": page_title, "url": _html_path(rel)})
 
         search.extend(_heading_search(tokens, page_title, rel))
         from .index_navigation import guide_symbols
@@ -460,6 +465,17 @@ def _render_pages(cfg, entries, sections, texts, terms, model, source_url, link_
             rendered_pages[rel] = (page_title, meta, link_related_classes(content, _html_path(rel), targets), toc)
     from .next_steps import link_topics
     rendered_pages = link_topics(cfg, model, rendered_pages, sections, page_headings)
+    for path, section in sections.items():
+        anchors = section.get("nav_links", [])
+        if anchors:
+            if (not isinstance(anchors, list) or not all(isinstance(k, str) and k for k in anchors)
+                    or len(set(anchors)) != len(anchors)):
+                raise ValueError(f"Invalid menu anchors in {path}")
+            headings = {h["id"]: html.unescape(re.sub("<[^>]+>", "", h["name"]))
+                        for h in page_headings.get(path, [])}
+            if set(anchors) - headings.keys():
+                raise ValueError(f"Missing menu heading in {path}")
+            sections[path] = dict(section, _menu_headings=[(k, headings[k]) for k in anchors])
     return rendered_pages, search, diagram_sources, visual_sources
 
 
@@ -519,6 +535,8 @@ def _navigation_html(entries, sections, rel, current):
     branch_open = False
     last_branch = None
     for nav_group, nav_title, nav_rel in entries:
+        item = sections.get(nav_rel, {})
+        nav_title = item.get("nav_label") or nav_title
         nav_section = _nav_section(nav_rel, sections)
         section_changed = (nav_group, nav_section) != last_section
         child = _is_child(nav_rel)
@@ -537,7 +555,8 @@ def _navigation_html(entries, sections, rel, current):
             last_group = nav_group
         if section_changed:
             if nav_section:
-                nav.append(f'<details class="nav-section" data-nav-id="{fold_id("task", nav_group, nav_section)}">'
+                expanded = " open" if item.get("nav_label") else ""
+                nav.append(f'<details class="nav-section" data-nav-id="{fold_id("task", nav_group, nav_section)}"{expanded}>'
                            f'<summary>{html.escape(nav_section)}</summary>')
             last_section = (nav_group, nav_section)
         active = ' aria-current="page"' if nav_rel == rel else ""
@@ -551,6 +570,9 @@ def _navigation_html(entries, sections, rel, current):
                        f'<summary>하위 문서 {count} 편</summary>')
             branch_open = True
         nav.append(link)
+        for anchor, text in item.get("_menu_headings", []):
+            href = _href(_html_path(nav_rel), current) + "#" + quote(anchor, safe="")
+            nav.append(f'<a class="nav-sub" href="{href}">{html.escape(text)}</a>')
     if branch_open:
         nav.append("</details>")
     if last_section and last_section[1]:

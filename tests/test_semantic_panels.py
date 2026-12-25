@@ -162,3 +162,25 @@ def test_retry_comparison_does_not_capture_other_branches(change):
             render_view(graph, view)
         return
     assert 'data-view="branch"' in render_view(graph, view)
+
+
+@pytest.mark.parametrize("links,layout", [
+    (["ab", "ac", "ad", "ae"], "outcome-grid"),
+    (["ab", "ad", "bc", "bd"], "check-chain"),
+    (["ab", "bc", "bd", "ca"], "return-map"),
+    (["ab", "ac", "bc"], "decision-cards"),
+])
+def test_complex_routes(links, layout):
+    graph, view = project_events(panel(*links))
+    assert "presentation" not in view
+    svg = render_view(graph, view)
+    assert f'data-layout="{layout}"' in svg
+    ids = dict(zip(sorted(set("".join(links))), (r["refs"] for r in view["rows"])))
+    for a, b in links:
+        assert svg.count(f'data-refs="{ids[a]}&gt;{ids[b]}"') == 1
+
+
+def test_earlier_destination_without_cycle_is_not_a_return():
+    graph, view = project_events(panel("ac", "ad", "cb", "cd"))
+    svg = render_view(graph, view)
+    assert "return-map" not in svg and "돌아감" not in svg and "Back to" not in svg
