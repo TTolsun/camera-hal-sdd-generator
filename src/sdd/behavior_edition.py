@@ -37,6 +37,21 @@ developer는 신입이 추적할 구현 주체와 동작, 호출 순서나 실�
     return result
 
 
+def paired_chapter(articles, *, write, translate):
+    """Return both languages with audience-specific H1s, preserving all sections."""
+    roles = {"vendor", "developer"}
+    if set(articles) != {"ko", "en"} or any(set(pair) != roles for pair in articles.values()):
+        raise ValueError("Expected vendor and developer articles in both languages")
+    for pair in articles.values():
+        for article in pair.values():
+            heading, _, body = article.partition("\n")
+            if not heading.startswith("# ") or not body.strip():
+                raise ValueError("Expected a chapter heading and body")
+    titles = audience_titles(**articles["ko"], write=write, translate=translate)
+    return {lang: {role: "# " + titles[lang][role] + "\n" + article.partition("\n")[2]
+                   for role, article in pair.items()} for lang, pair in articles.items()}
+
+
 def chapter_titles(template, model, site_title):
     """Remove a repeated SDD name at word boundaries before review and hashing."""
     if "edition" not in model or not template.startswith("# "):

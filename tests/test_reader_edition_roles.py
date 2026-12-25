@@ -160,3 +160,15 @@ def test_duplicate_reader_titles_rejected_before_any_write(tmp_path):
     with pytest.raises(ValueError, match="duplicate reader title"):
         write_pages(tmp_path, iter(entries))
     assert not (tmp_path / "pages").exists()
+
+
+def test_paired_chapter_keeps_anchors_and_bodies():
+    from sdd.behavior_edition import paired_chapter
+
+    pair = dict(vendor="# Common\n\n## A {#a}\n\nexample", developer="# Common\n\n## B {#b}")
+    articles = dict(ko=pair, en=pair)
+    out = paired_chapter(articles, write=lambda *_: dict(vendor="장치 지원", developer="장치 등록"),
+                         translate=lambda *_: dict(vendor="Device support", developer="Device registration"))
+    assert out["en"]["vendor"] == "# Device support\n\n## A {#a}\n\nexample"
+    assert out["ko"]["developer"] == "# 장치 등록\n\n## B {#b}"
+    assert pair["vendor"].startswith("# Common")
