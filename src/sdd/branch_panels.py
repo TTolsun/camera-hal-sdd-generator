@@ -1,6 +1,25 @@
 """Extra compact branch layouts for graphs that cannot use simple layers."""
 
 
+def _returns(rows):
+    graph = {r["refs"]: [e["target"] for e in r["routes"]] for r in rows}
+    result = set()
+    earlier = set()
+    for source, targets in graph.items():
+        earlier.add(source)
+        for target in earlier.intersection(targets):
+            pending, seen = [target], set()
+            while pending:
+                current = pending.pop()
+                if current == source:
+                    result.add((source, target))
+                    break
+                if current not in seen:
+                    seen.add(current)
+                    pending.extend(graph[current])
+    return result
+
+
 def choose(rows, wrap):
     """Prefer an exact common exit or independent outcomes over generic routes."""
     if len(rows) < 3:
@@ -25,8 +44,7 @@ def choose(rows, wrap):
         else:
             return "check-chain"
     if max(map(len, targets)) <= 3:
-        return "return-map" if any(t in ids[:i+1] for i, ts in enumerate(targets)
-                                   for t in ts) else "decision-cards"
+        return "return-map" if _returns(rows) else "decision-cards"
     return None
 
 
@@ -81,6 +99,7 @@ def draw(d, rows, kind, node, height, colors):
                   node(rows[-1], 408, d.y, 360, actors)) + 18
     else:
         # Letters distinguish destinations from event numbers in the source.
+        returns = _returns(rows)
         for index, row in enumerate(rows):
             x = 24
             caption = dict(row, label=tag(index) + "  /  " + row["label"])
@@ -101,7 +120,7 @@ def draw(d, rows, kind, node, height, colors):
                 for i, edge in enumerate(routes):
                     pos = positions[edge["target"]]
                     key = tag(pos)
-                    if pos <= index:
+                    if (row["refs"], edge["target"]) in returns:
                         label = "Back to " + key if d.language == "en" else key + "로 돌아감"
                     else:
                         label = "Go to " + key if d.language == "en" else key + "로 이동"
