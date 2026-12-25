@@ -63,6 +63,9 @@ class DisplayText(HTMLParser):
                             raise ValueError("Inline SVG requires a localized rendering")
                         return raw + ''.join(render(c) for c in children) + node['end']
                     return raw + html.escape(english_diagram(''.join(children)), quote=False) + node['end']
+                text = ''.join(c for c in children if isinstance(c, str))
+                if node.get('listing') and KOREAN.search(text) and all(isinstance(c, str) for c in children):
+                    return raw + html.escape(self._listing(text, node), quote=False) + node['end']
                 return raw + ''.join(render(c) for c in children) + node['end']
             declared = dict(node['attrs']).get('data-sdd-label-en')
             if declared is not None:
@@ -115,11 +118,28 @@ class DisplayText(HTMLParser):
             return raw + body + node['end']
         return [render(self.tree)]
 
+    def _listing(self, text, node):
+        """Translate pseudo code written in prose. Highlighted program code never gets here."""
+        source = text.strip()
+        translated = self.translate(text).strip()
+        shape = lambda value: [line[:len(line) - len(line.lstrip())] for line in value.split('\n')]
+        if shape(translated) != shape(source):
+            raise RuntimeError('English translation changed the lines of a text listing')
+        if self.observe:
+            self.observe(source, source, translated)
+        if self.context_observer:
+            attrs = dict(node['attrs'])
+            attrs['data-sdd-evidence'] = json.dumps(node.get('context_evidence', []))
+            attrs['data-sdd-excerpts'] = json.dumps(node.get('context_excerpts', {}))
+            self.context_observer(source, source, {}, attrs)
+        return text.replace(source, translated, 1)
+
     def handle_starttag(self, tag, attrs):
         values = dict(attrs)
         protected = self.stack[-1]['protected'] or tag in {"pre", "code", "script", "style"}
         protected |= "mermaid" in (values.get("class") or "").split()
         node = {'raw': self.get_starttag_text(), 'end': '', 'children': [], 'protected': protected, 'attrs': attrs, 'tag': tag,
+                'listing': tag == 'code' and self.stack[-1].get('tag') == 'pre' and not self.stack[-1].get('mermaid'),
                 'mermaid': 'mermaid' in (values.get('class') or '').split()}
         if self.context_observer:
             declared = json.loads(values.get('data-sdd-evidence', '[]'))

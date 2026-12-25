@@ -5,7 +5,7 @@ import pytest
 
 from sdd.export_site import export_site
 from sdd.site_build import verify_site
-from sdd.site_localization import DisplayText, display_strings, english_diagram, source_hash
+from sdd.site_localization import DisplayText, display_pairs, display_strings, english_diagram, source_hash
 from test_export_site import prepare
 
 
@@ -97,6 +97,36 @@ def test_inline_translation_can_reorder_links_but_cannot_inject_markup():
     assert '<script>{"x":"a&b"}</script>' in result
 
 
+LISTING = '<div class="highlight"><pre><span></span><code>반복:\n    match() 호출\n</code></pre></div>'
+
+
+def test_plain_text_listing_is_translated_and_reviewed_as_one_unit():
+    english = 'Repeat:\n    call match() <now>'
+    assert display_strings(LISTING) == ['반복:\n    match() 호출']
+    assert display_pairs(LISTING, {'반복:\n    match() 호출': english}) == [
+        dict(key='반복:\n    match() 호출', source='반복:\n    match() 호출', translated=english)]
+    parser = DisplayText(lambda s: s.replace(s.strip(), english))
+    parser.feed(LISTING)
+    assert ''.join(parser.output) == LISTING.replace('반복:\n    match() 호출', 'Repeat:\n    call match() &lt;now&gt;')
+
+
+@pytest.mark.parametrize('english', ['Repeat: call match()', 'Repeat:\ncall match()', 'Repeat:\n    call\n    match()'])
+def test_listing_translation_keeps_lines_and_indentation(english):
+    parser = DisplayText(lambda s: s.replace(s.strip(), english))
+    parser.feed(LISTING)
+    with pytest.raises(RuntimeError, match='lines of a text listing'):
+        parser.output
+
+
+@pytest.mark.parametrize('document', [
+    '<pre><span></span><code><span class="c1">// 한국어 주석</span>\n<span class="n">run</span>();</code></pre>',
+    '<pre class="mermaid"><code>한국어</code></pre>',
+    '<p><code>한국어</code></p>',
+])
+def test_program_code_and_inline_code_stay_as_written(document):
+    assert display_strings(document) == []
+
+
 @pytest.mark.parametrize('mermaid', ['https://example.test/mermaid.mjs?a=1&b=2', 'assets/mermaid.mjs'])
 def test_mermaid_asset_resolution(tmp_cfg, sample_model, mermaid):
     out, path, catalog = bilingual(tmp_cfg, sample_model)
@@ -149,7 +179,7 @@ def test_stacked_table_column_labels_are_translated():
     assert '<td data-label="Role &quot;comment&quot;">value</td>' in result
     assert '<td data-label="">x</td>' in result
 def test_scoped_figure_proof_labels_keep_distinct_native_meanings():
-    from sdd.site_localization import DisplayText, display_strings, display_pairs
+    from sdd.site_localization import DisplayText, display_pairs, display_strings, display_pairs
     document = ('<p>반환</p><table><tr><td><span data-sdd-label-en="Return the request">반환</span></td></tr>'
                 '<tr><td><span data-sdd-label-en="Return ownership &amp; keep &lt;Buffer&gt;">반환</span></td></tr></table>')
     assert display_strings(document) == ['반환']
