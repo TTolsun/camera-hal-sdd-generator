@@ -251,9 +251,11 @@ def project_events(figure, *, language="ko", node_limit=16):
                      note=note, notes=[note], captions=captions, conditions=conditions)
     view = _projected_view(graph, candidate, language=language)
     if kind == "branch":
-        from .panel_layout import layers
+        from .panel_layout import layers, retry_paths
         if layers(view["rows"]):
             view["presentation"] = "layered"
+        elif retry_paths(view["rows"]):
+            view["presentation"] = "retry-comparison"
     return graph, view
 
 

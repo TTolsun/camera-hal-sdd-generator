@@ -105,3 +105,60 @@ def test_navigation_and_independent_values_are_not_diagrams():
     for code in ("/dev/v4l/by-id/usb-cam -> ../../video0", "auto f() -> int;"):
         check_markdown("~~~text\n"+code+"\n~~~", "example")
         check_html("<pre><code>"+code+"</code></pre>", "example")
+
+
+def retries(bypass=True):
+    pairs = ["ra", "rb", "ac", "bc", "ca", "cb", "ce"]
+    if bypass:
+        pairs.extend(["as", "sa", "se"])
+    f = panel(*pairs)
+    for e in f["edges"]:
+        e["label"] = "to " + e["end"]
+    return f
+
+
+@pytest.mark.parametrize("bypass", [True, False])
+@pytest.mark.parametrize("lang", ["ko", "en"])
+def test_comparison_preserves_each_route_and_return(bypass, lang):
+    from xml.etree import ElementTree as ET
+    f = retries(bypass)
+    f["edges"].reverse()
+    graph, view = project_events(f, language=lang)
+    assert view["presentation"] == "retry-comparison"
+    svg = render_view(graph, view)
+    assert 'data-layout="retry-comparison"' in svg
+    nodes = {n.get("data-refs"): "".join(n.itertext()) for n in ET.fromstring(svg).iter()
+             if n.get("data-refs")}
+    assert len(nodes) == len(f["events"]) + len(f["edges"])
+    ids = {e["id"]: "v"+str(i) for i,e in enumerate(f["events"],1)}
+    for e in f["edges"]:
+        s, t = e["start"], e["end"]
+        text = nodes[ids[s]+">"+ids[t]]
+        assert e["label"] in text
+        if s in ("c","s") and t in ("a","b"):
+            letter = "A" if (t == "a") == bypass else "B"
+            assert letter+" / " in nodes[ids[t]]
+            assert ("Back to "+letter if lang=="en" else letter+"로 돌아감") in text
+    view["rows"][0]["routes"].pop()
+    with pytest.raises(ValueError):
+        render_view(graph, view)
+
+
+@pytest.mark.parametrize("change", ["different exit", "unguarded", "cross", "long"])
+def test_retry_comparison_does_not_capture_other_branches(change):
+    f = retries()
+    if change == "different exit":
+        f["edges"].pop()
+    elif change == "unguarded":
+        f["edges"][0]["label"] = ""
+    elif change == "cross":
+        f["edges"][-2]["end"] = "b"
+    else:
+        f["edges"][0]["label"] = "X"*18
+    graph, view = project_events(f)
+    assert view.get("presentation") != "retry-comparison"
+    if change == "unguarded":
+        with pytest.raises(ValueError, match="non-empty"):
+            render_view(graph, view)
+        return
+    assert 'data-view="branch"' in render_view(graph, view)
