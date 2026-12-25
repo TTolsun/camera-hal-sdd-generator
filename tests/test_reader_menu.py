@@ -47,6 +47,24 @@ def test_projection_validates_roles_and_topics():
         project(plan, menu, [])
 
 
+def test_feedback_targets_only_selected_label():
+    plan = dict(chapters=[chapter("first")])
+    menu = plan_menu(plan, write, translate)
+    key = "first-vendors"
+    plan["feedback"] = {key: "제품 이름 사용"}
+
+    def revise(prompt, data, schema):
+        assert "feedback" in prompt
+        assert data["book"][key]["feedback"] == plan["feedback"][key]
+        assert data["previous"] == {key: menu["ko"][key]}
+        assert data["requested"] == [key]
+        return {key: dict(section="설정", label="Camera")}
+
+    result = plan_menu(plan, revise, None, menu)
+    assert result["en"][key]["label"] == "Camera"
+    assert plan_menu(plan, None, None, result)["changed"] == []
+
+
 def test_short_labels_and_start_links():
     row = dict(nav_label="A & B", nav_section="Setup", _menu_headings=[("test", "A < B")])
     nav = "".join(_navigation_html([("Start", "Long", "index.md")], {"index.md": row},
