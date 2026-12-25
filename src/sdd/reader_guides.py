@@ -193,7 +193,10 @@ def render_routes(inputs, routes):
                 if (not re.fullmatch(r"[\w./-]+\.md", path) or ".." in PurePosixPath(path).parts
                         or path.startswith("/")):
                     raise ValueError("Invalid route output")
-                parts.append(f"- [{questions[key]}]({path}#reader-guide)")
+                # A page that explains itself first keeps the change guide at the end.
+                first = re.search(r"^## .*$", item.get("summary", ""), re.M)
+                top = first and not first[0].endswith("{#reader-guide}")
+                parts.append(f"- [{questions[key]}]({path}{'' if top else '#reader-guide'})")
         parts.append("")
     return "\n".join(parts)
 
