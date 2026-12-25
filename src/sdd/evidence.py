@@ -24,7 +24,7 @@ from .facts.model import KnowledgeModel
 #   routes - "지금 확인할 내용" 표
 #   next   - 페이지 끝의 다음 문서 링크
 #   watch  - 재생성 대상을 고르는 경로 glob
-_PRESENTATION_KEYS = ("group", "nav_section", "routes", "next", "watch", "watch_exclude")
+_PRESENTATION_KEYS = ("group", "nav_section", "nav_label", "nav_links", "routes", "next", "watch", "watch_exclude")
 
 
 def requires_fingerprint(section: dict) -> bool:

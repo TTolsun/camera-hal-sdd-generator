@@ -502,6 +502,8 @@ def main(argv: list[str] | None = None) -> int:
     sub = p.add_subparsers(dest="cmd", required=True)
     from . import auto_views, behavior_model, explore, probe, usage
     from . import behavior_build
+    from . import reader_menu
+    reader_menu.configure(sub.add_parser("plan-menu", help="전권 기획에서 독자별 한영 메뉴 생성"))
     behavior_build.configure(sub.add_parser("behavior-build", help="Build and verify a source-bound reader edition"))
     s = sub.add_parser("behavior-model", help="소스 근거와 동작 정의로 원문 및 그림 입력 생성")
     s.add_argument("template", type=Path)

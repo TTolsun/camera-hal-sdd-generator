@@ -91,6 +91,7 @@ def draw(d, view, wrap, colors):
             bottom[r["refs"]] = node(r, x, top, 360)
         d.y = max(bottom.values()) + 12
     elif d.kind == "branch":
+        from . import branch_panels
         if len({(r["actor"], r["label"]) for r in rows}) != len(rows):
             raise ValueError("Ambiguous branch destination")
         if view.get("presentation") == "layered":
@@ -105,6 +106,9 @@ def draw(d, view, wrap, colors):
             if not paths:
                 raise ValueError("Retry comparison would change routing")
             draw_retry(d, lookup, paths, node, height, colors)
+        elif ("presentation" not in view and "uml" in view
+              and (layout := branch_panels.choose(rows, wrap))):
+            branch_panels.draw(d, rows, layout, node, height, colors)
         else:
             # Arbitrary forks and joins use named destinations, never implied row ordering.
             for r in rows:
