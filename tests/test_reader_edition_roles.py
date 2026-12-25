@@ -130,3 +130,33 @@ def test_existing_edition_model_creates_new_output(tmp_path, monkeypatch):
     assert json.loads((args.out/"model.json").read_text("utf8"))["edition"]["vendor"] == "연동 조건"
     with pytest.raises(ValueError, match="new behavior output"):
         behavior_model.run(args)
+
+
+def test_audience_titles_are_grounded_and_translated_separately():
+    from sdd.behavior_edition import audience_titles
+
+    def write(prompt, data, schema):
+        assert data["articles"] == dict(vendor="지원 판정", developer="등록 순서")
+        assert "고객사" in prompt and "신입" in prompt
+        return dict(vendor="지원 장치 확인", developer="장치 등록 순서")
+
+    def translate(prompt, data, schema):
+        assert data["ko"]["vendor"] == "지원 장치 확인"
+        return dict(vendor="Checking device support", developer="Device registration order")
+
+    args = ("# 공통\n지원 판정", "# 공통\n등록 순서")
+    result = audience_titles(*args, write=write, translate=translate)
+    assert result["en"]["developer"] == "Device registration order"
+    with pytest.raises(ValueError):
+        audience_titles(*args, write=write, translate=lambda *_: dict(vendor="Same", developer="SAME"))
+    with pytest.raises(ValueError):
+        audience_titles(*args, write=lambda *_: dict(vendor="장치 등록", developer="장치등록"),
+                        translate=translate)
+
+
+def test_duplicate_reader_titles_rejected_before_any_write(tmp_path):
+    entries = [("For Vendors", "a.md", "# Camera setup\n\nA"),
+               ("For Developers", "b.md", "# CAMERA  SETUP\n\nB")]
+    with pytest.raises(ValueError, match="duplicate reader title"):
+        write_pages(tmp_path, iter(entries))
+    assert not (tmp_path / "pages").exists()
