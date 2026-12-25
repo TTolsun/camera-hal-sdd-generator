@@ -32,6 +32,9 @@ def _tasks(plan):
                 raise ValueError(f"Duplicate page or missing task: {key}")
             tasks[key] = dict(role=role, topic=ch["title"], task=ch[role],
                               published=plan.get("published", {}).get(key))
+            if plan.get("paths"):
+                tasks[key]["goals"] = [row["goal"] for row in plan["paths"][role].values()
+                                       if row["chapter"] == slug]
             if key in plan.get("feedback", {}):
                 tasks[key]["feedback"] = plan["feedback"][key]
     if set(plan.get("feedback", {})) - tasks.keys():
@@ -94,7 +97,9 @@ def plan_menu(plan, write, translate, previous=None):
 vendor는 제품 적용과 점검, developer는 구성 요소와 구현 개념을 중심으로 독립적으로 분류하세요.
 목차를 훑어볼 수 있도록 16자 안팎으로 쓰고 본문 제목의 나열, 번호, 독자명, 긴 문장은 피합니다.
 published가 있으면 실제 제목과 절 목록을 우선하세요. 첫 절의 특정 사례 대신 장 전체를 찾을 수 있는
-주제어를 쓰세요. 고객사에는 실제 제품 기능명을, 개발자에는 가능한 경우 대표 클래스나 하위 시스템 이름을
+주제어를 쓰세요. goals는 독자의 학습 경로입니다. 메뉴만 보고 어디서 제품 적용을 시작하고 코드를
+처음 읽을지 알 수 있게 하세요. 첫 장에는 진입점을 드러내고, 고객사의 기능·적용 조건은 내부 구현명보다
+우선합니다. 개발자에는 역할을 알 수 있는 동작명과 가능한 경우 대표 클래스나 하위 시스템 이름을
 포함하세요. 같은 용어는 같은 뜻으로 사용하고 기존 메뉴는 그대로 둡니다. 요청한 키만 답하세요.""",
                         dict(book=tasks, fixed=ko, requested=todo,
                              previous={k: old["ko"][k] for k in todo if k in old.get("ko", {})}), schema)

@@ -1,10 +1,15 @@
 """Browser checks for staged bilingual behavior editions."""
+import json
 from pathlib import Path
-from urllib.parse import unquote, urlsplit
+from urllib.parse import quote, unquote, urlsplit
 
 from .auto_views import _check_svg
 from .figure_checks import check_html, check_markdown
 from .state_io import read_json, save
+
+
+def _page_name(url):
+    return Path(unquote(urlsplit(url).path)).name
 
 
 def verify(root: Path, output: Path):
@@ -54,13 +59,17 @@ def _verify(root, output, origin):
                     if (picker.count() != 1 or len(groups) != 3
                             or groups[1:] != ["For Vendors", "For Developers"]):
                         raise ValueError("Invalid reader navigation")
-                    entry = next((r for r in search if r["url"].startswith(path.name+"#")), None)
+                    entry = next((r for r in search if "#" in r["url"]
+                                  and _page_name(r["url"]) == path.name), None)
                     if entry:
                         page.locator("#search-open").click()
                         page.locator("#search-input").fill(entry["title"])
-                        page.locator("#search-results a").first.click()
+                        # Reader introductions can legitimately share a heading.
+                        target_href = json.dumps(quote(entry["url"], safe="/#%:;@!$&'()*+,=-._~?"))
+                        page.locator(f"#search-results a[href$={target_href}]").first.click()
                         page.wait_for_function("() => !!location.hash")
-                        if (unquote(urlsplit(page.url).fragment) != unquote(entry["url"].split("#", 1)[1])
+                        if (_page_name(page.url) != path.name
+                                or unquote(urlsplit(page.url).fragment) != unquote(entry["url"].split("#", 1)[1])
                                 or not page.evaluate("!!document.getElementById(decodeURIComponent(location.hash.slice(1)))")):
                             raise ValueError(f"Broken search destination: {path.name}")
                     anchor = urlsplit(page.url).fragment
@@ -69,7 +78,7 @@ def _verify(root, output, origin):
                         picker.locator(f'a[lang="{target}"]').click()
                         page.wait_for_selector(f'html[lang="{target}"]')
                         url = urlsplit(page.url)
-                        if Path(url.path).name != path.name or url.fragment != anchor:
+                        if _page_name(page.url) != path.name or url.fragment != anchor:
                             raise ValueError("Language switch changed topic")
                     nodes = page.locator("article pre.mermaid > svg[data-view]")
                     if nodes.count() != page.locator("article pre.mermaid").count():
@@ -105,7 +114,7 @@ def _verify(root, output, origin):
                             printer = page
                             printer.wait_for_selector("#print-document:enabled", timeout=30000)
                             check_html(printer.content(), printer.url)
-                            if f"/{prefix}download/{scope}.html" not in printer.url:
+                            if f"/{prefix}download/{scope}.html" not in unquote(printer.url):
                                 raise ValueError("Wrong PDF target")
                             pdf = dest.with_suffix(".pdf")
                             printer.pdf(path=pdf, format="A4", prefer_css_page_size=True, print_background=True)

@@ -140,3 +140,10 @@ sdd --config writer.yaml behavior-build --repo . --template chapter.md --plan pl
 `run.txt`는 UTF-8 JSON입니다. `environment`와 `artifact`는 실제 실행 환경과 파일 이름입니다. `inputs`는 지정된 경로를 키로, Git blob 본문에 대한 SHA-256 소문자 64자 값을 값으로 갖는 객체입니다. `samples`는 [경과 마이크로초, 상태값] 쌍의 배열입니다. 노드 한도 이내에서 2~32개 표본과 최대 8가지 상태를 지원합니다. 화면에서 구별할 수 없을 정도로 시각이 가까우면 범위를 좁혀 다시 측정하세요.
 
 독립적인 절의 집필과 그림 문구 작성에는 `--jobs` 한도를 적용합니다. 순차 실행이 필요한 환경에서는 `--jobs 1`을 지정하세요. 실행 순서와 관계없이 계획의 순서대로 조합하고 전체 문서를 대조합니다.
+
+### 독자별 집필
+
+- `sdd --config writer.yaml plan-paths --plan original.json --out paths`는 plan-menu의 장별 입력으로 전권 과업과 진입 장을 정리한 book.json을 만든다.
+- `sdd --config writer.yaml reader-guides --plan paths/book.json --chapter SLUG --out guides`는 기존 원고의 명시적 절에 연결하는 독자별 안내를 만든다. --chapter는 반복할 수 있다. --cards로 같은 입력의 후보를 불러올 수 있다.
+- `sdd --config staged.yaml reader-routes --plan paths/book.json --evidence setup.txt --out routes`는 안내가 반영된 발행 장에서 독자별 시작 링크와 발행 현황을 만든다.
+- `sdd --config writer.yaml plan-menu --plan paths/book.json --translate translator.yaml --out menu`는 실제 발행 대상의 메뉴와 번역을 내보낸다. --previous에는 이전 menu.json을 지정한다.
