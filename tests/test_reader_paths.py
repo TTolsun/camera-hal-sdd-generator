@@ -1,9 +1,15 @@
 import pytest
 
+from sdd.behavior_browser import _page_name
+
 from sdd.reader_paths import STAGES, coverage, plan_paths
 from sdd.reader_guides import (FIELDS, generate_cards, insert_guide, make_input,
                                render_routes, validate)
 from sdd.reader_menu import plan_menu, project
+
+
+def test_browser_matches_encoded_destination():
+    assert _page_name("https://example.org/en/%EA%B0%9C%EC%9A%94%201.html#ok") == "개요 1.html"
 
 
 def test_paths_are_separate_from_publication():
