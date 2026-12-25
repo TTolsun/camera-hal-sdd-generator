@@ -193,7 +193,9 @@ def render_routes(inputs, routes):
                 if (not re.fullmatch(r"[\w./-]+\.md", path) or ".." in PurePosixPath(path).parts
                         or path.startswith("/")):
                     raise ValueError("Invalid route output")
-                parts.append(f"- [{questions[key]}]({path}#reader-guide)")
+                # Newcomers start from the whole picture when the page has one.
+                start = "reader-primer" if "{#reader-primer}" in item.get("summary", "") else "reader-guide"
+                parts.append(f"- [{questions[key]}]({path}#{start})")
         parts.append("")
     return "\n".join(parts)
 
