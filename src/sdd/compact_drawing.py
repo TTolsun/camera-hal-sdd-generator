@@ -99,6 +99,12 @@ def draw(d, view, wrap, colors):
             if not levels:
                 raise ValueError("Layered view would change routing")
             draw_layers(d, lookup, levels, node, height, colors)
+        elif view.get("presentation") == "retry-comparison":
+            from .panel_layout import retry_paths, draw_retry
+            paths = retry_paths(rows, wrap)
+            if not paths:
+                raise ValueError("Retry comparison would change routing")
+            draw_retry(d, lookup, paths, node, height, colors)
         else:
             # Arbitrary forks and joins use named destinations, never implied row ordering.
             for r in rows:

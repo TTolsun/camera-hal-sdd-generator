@@ -18,7 +18,7 @@ from .design_study.review_checkpoint import decoded_response, verified_call
 from .design_study.study_io import fit_example
 from .editorial import revision_prompt
 from .trial_workspace import reject_symlinks
-from .process_views import _references, render_view, routed_rows
+from .process_views import _references, _wrap, render_view, routed_rows
 from .state_io import json_digest, read_json, replace_text, save, text_digest
 from .figure_preflight import audit, diagrams, preflight, request
 from .figure_repair import amend_prose, prepare, review_text, section_digest, source_request
@@ -251,9 +251,11 @@ def project_events(figure, *, language="ko", node_limit=16):
                      note=note, notes=[note], captions=captions, conditions=conditions)
     view = _projected_view(graph, candidate, language=language)
     if kind == "branch":
-        from .panel_layout import layers
+        from .panel_layout import layers, retry_paths
         if layers(view["rows"]):
             view["presentation"] = "layered"
+        elif retry_paths(view["rows"], _wrap):
+            view["presentation"] = "retry-comparison"
     return graph, view
 
 
