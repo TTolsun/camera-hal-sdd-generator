@@ -42,7 +42,7 @@ CARD = dict(
                dict(claim="처리에 실패해도 요청은 남습니다.", anchor="pop", quote="실패해도 요청은 남습니다")],
     missing=[])
 ITEM = primer.make_input(PAGE, GLOSSARY)
-ANSWERS = dict(problem="p", order="o", surprise="s", first="f", unclear=[])
+ANSWERS = dict(problem="p", order="o", surprise="s", unclear=[])
 PASS = dict(assessment="ok", findings=[])
 
 
