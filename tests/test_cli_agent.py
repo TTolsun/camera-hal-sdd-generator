@@ -278,24 +278,26 @@ def test_timeout_group_exit_race_keeps_timeout_failure_and_partial_output(monkey
     from sdd.cli_agent import run
     class Process:
         pid = 42
-        attempts = 0
         killed = False
-        def communicate(self, *args, **kwargs):
-            self.attempts += 1
-            if self.attempts == 1:
-                raise subprocess.TimeoutExpired('fixture', 0.1, output=b'partial', stderr=b'diagnostic')
-            return '', ''
+        waited = False
+        def wait(self, timeout):
+            self.waited = True
         def kill(self):
             self.killed = True
     process = Process()
+    def partial(*args):
+        yield "stdout", "partial"
+        yield "stderr", "diagnostic"
+        raise subprocess.TimeoutExpired('fixture', 0.1)
+    monkeypatch.setattr('sdd.cli_agent.stream', partial)
     monkeypatch.setattr('sdd.cli_agent.subprocess.Popen', lambda *a, **kw: process)
     def already_exited(*args):
         raise ProcessLookupError('process group exited')
     monkeypatch.setattr('sdd.cli_agent.os.killpg', already_exited)
     with pytest.raises(RuntimeError, match='초과') as error:
         run(['fixture'], cwd=None, prompt='request', timeout=0.1)
-    assert error.value.stdout == b'partial' and error.value.stderr == b'diagnostic'
-    assert process.killed and process.attempts == 2
+    assert error.value.stdout == 'partial' and error.value.stderr == 'diagnostic'
+    assert process.killed and process.waited
 
 
 def test_missing_cli_does_not_fallback(tmp_path, monkeypatch):

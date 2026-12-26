@@ -213,14 +213,14 @@
   "request-queue-completion-vendors": {
     "guide": "frame",
     "node": "request",
-    "detail": "fig-vendors-order",
+    "detail": "fig-vendors-capacity",
     "question": {
-      "ko": "B의 버퍼가 먼저 끝나면 앱에 요청 완료도 B부터 통지됩니까?",
-      "en": "If B's buffer completes first, is the app notified that request B completed first?"
+      "ko": "네 버퍼 자리가 모두 사용 중일 때 다섯 번째 버퍼를 등록하면 어떻게 되며, 공통 파이프라인의 장치 요청 한도 32는 무엇을 보장할까요?",
+      "en": "What happens if you register a fifth buffer when all four buffer slots are in use, and what does the common pipeline limit of 32 device requests guarantee?"
     },
     "decision": {
-      "ko": "한 카메라에서 펜스 없이 A와 B를 차례로 접수하고 장치에 제출했다고 가정합니다. B의 버퍼와 요청 상태가 먼저 완료되어도 요청 완료 신호는 A 다음 B 순서로 발신됩니다.",
-      "en": "Assume that a single camera accepts requests A and B in that order and submits them to the device without fences. Even if B's buffer and request status complete first, the request completion signals are emitted for A and then B."
+      "ko": "네 자리가 다섯 번째 등록 시도까지 모두 사용 중이면 빈 자리가 없어 등록이 실패할 수 있습니다. 공통 파이프라인의 장치 요청 한도 32는 실제 장치와 드라이버가 요청 32개를 등록받는다는 뜻이 아닙니다. 실제 결과는 구성과 드라이버, 그때까지의 완료 여부에 따라 달라집니다.",
+      "en": "If all four slots are still in use when registration of the fifth buffer is attempted, registration may fail because no slot is available. The common pipeline limit of 32 device requests does not mean that the actual device and driver will accept registration of 32 requests. The result depends on the configuration, the driver, and whether earlier requests have completed by then."
     }
   },
   "request-queue-completion-developers": {

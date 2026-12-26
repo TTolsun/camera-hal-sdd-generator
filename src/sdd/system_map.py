@@ -160,15 +160,30 @@ def guide_bundle(model, root, chapters, titles):
         views.append(langs["ko"]["view"])
         translated.append(langs["en"]["svg"])
 
-    for topic, pages in chapters.items():
-        if len(pages) != 2 or len(set(pages)) != 2 or seen_pages.intersection(pages):
-            raise ValueError(f"Expected two distinct reader routes for {topic}")
+    for topic, spec in chapters.items():
+        # Legacy lists still require both documents. A role map makes omissions explicit.
+        if isinstance(spec, dict):
+            roles = ("vendors", "developers")
+            if not spec or spec.keys() - set(roles):
+                raise ValueError(f"Invalid reader roles for {topic}")
+            slots = [spec.get(role) for role in roles]
+            pages = list(spec.values())
+        else:
+            if not isinstance(spec, list) or len(spec) != 2:
+                raise ValueError(f"Expected two distinct reader routes for {topic}")
+            slots = pages = spec
+        if (any(not isinstance(p, str) or not re.fullmatch("[A-Za-z0-9_-]+", p) for p in pages)
+                or len(set(pages)) != len(pages) or seen_pages.intersection(pages)):
+            raise ValueError(f"Invalid or duplicate reader routes for {topic}")
         seen_pages.update(pages)
         if not any(key in titles for key in pages):
             continue
         links = []
-        for key in pages:
-            if key not in titles or not re.fullmatch("[A-Za-z0-9_-]+", key):
+        for key in slots:
+            if key is None:
+                links.append("—")
+                continue
+            if key not in titles:
                 raise ValueError(f"Incomplete or invalid reader routes for {topic}")
             label = text(titles[key]["menu"])
             if re.search(r"[\[\]]", label):
@@ -206,8 +221,14 @@ def main():
     parser.add_argument("--inventory", type=Path, help="Independent design and relation inventory")
     parser.add_argument("--decisions", type=Path, help="Disposition of each inventory item")
     parser.add_argument("--requirements", type=Path, help="Reviewed view order, routes and digests")
+    parser.add_argument("--book-plan", type=Path, help="Concept owners, tasks and prerequisites")
     args = parser.parse_args()
     inputs = read_json(args.model), args.source, read_json(args.chapters)
+    if args.book_plan:
+        from .book_plan import validate_plan
+        inventory = {key: list(pages.values()) if isinstance(pages, dict) else pages
+                     for key, pages in inputs[2].items()}
+        validate_plan(read_json(args.book_plan), inventory)
     if args.requirements:
         from .map_scope import verify_requirements
         verify_requirements(inputs[0], read_json(args.requirements), args.source)
