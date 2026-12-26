@@ -35,8 +35,11 @@ print('{"type":"error","message":"HTTP 429"}', flush=True)
 time.sleep(3)
 print('retried')
 """
-    result = run([sys.executable, "-c", code], cwd=tmp_path, prompt="", timeout=10)
+    result = run([sys.executable, "-c", code], cwd=tmp_path, prompt="", timeout=10, event_stream=True)
     assert result.returncode and "retried" not in result.stdout
+    answer = "print('http_status_code=429'); print('done')"
+    result = run([sys.executable, "-c", answer], cwd=tmp_path, prompt="", timeout=10)
+    assert result.returncode == 0 and "done" in result.stdout
 
 
 def test_silent_process_has_a_deadline(tmp_path):

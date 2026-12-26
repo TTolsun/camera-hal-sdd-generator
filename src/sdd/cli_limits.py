@@ -4,6 +4,7 @@ import re
 import os
 import signal
 import subprocess
+import sys
 import time
 from queue import Empty, Queue
 from threading import Thread
@@ -56,10 +57,29 @@ def diagnostic(line):
             or kind in ("error", "warning", "retry", "turn.failed", "response.failed")) and limited(line)
 
 
-def track_tree(process):
-    """Keep a Windows job handle even if the CLI exits before its children."""
+def launch(argv, **kwargs):
+    """Do not let a Windows CLI spawn descendants before it belongs to our job."""
     if os.name != "nt":
-        return
+        return subprocess.Popen(argv, start_new_session=True, **kwargs)
+    # Popen closes the initial thread handle. Instead of suspending that thread,
+    # gate a minimal launcher on a single byte before passing the same pipes on.
+    gate = ("import os,sys,subprocess\n"
+            "if os.read(0,1)!=b'!': sys.exit(1)\n"
+            "sys.exit(subprocess.call(sys.argv[1:]))")
+    proc = subprocess.Popen([sys.executable, "-I", "-S", "-c", gate, *argv],
+                            creationflags=subprocess.CREATE_NEW_PROCESS_GROUP, **kwargs)
+    try:
+        _assign_job(proc)
+        proc.stdin.write("!" if proc.text_mode else b"!")
+        proc.stdin.flush()
+    except BaseException:
+        terminate(proc)
+        release_tree(proc)
+        raise
+    return proc
+
+
+def _assign_job(process):
     import ctypes
     from ctypes import wintypes
     kernel = ctypes.WinDLL("kernel32", use_last_error=True)
@@ -68,11 +88,13 @@ def track_tree(process):
     kernel.TerminateJobObject.argtypes = [wintypes.HANDLE, wintypes.UINT]
     kernel.CloseHandle.argtypes = [wintypes.HANDLE]
     handle = kernel.CreateJobObjectW(None, None)
-    if handle:
-        if kernel.AssignProcessToJobObject(handle, int(process._handle)):
-            process._sdd_job = kernel, handle
-        else:
-            kernel.CloseHandle(handle)
+    if not handle:
+        raise ctypes.WinError(ctypes.get_last_error())
+    if not kernel.AssignProcessToJobObject(handle, int(process._handle)):
+        error = ctypes.get_last_error()
+        kernel.CloseHandle(handle)
+        raise ctypes.WinError(error)
+    process._sdd_job = kernel, handle
 
 
 def release_tree(process):
@@ -154,7 +176,6 @@ def stream(process, timeout, prompt=None):
 def monitor(process, log, marker, *, timeout=600, prompt=None):
     """Supervise a sequential JSON CLI, retaining stderr provenance in its log."""
     try:
-        track_tree(process)
         for name, line in stream(process, timeout, prompt):
             text = line.decode("utf8", errors="replace")
             if name == "stderr":

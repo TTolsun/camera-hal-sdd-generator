@@ -11,7 +11,7 @@ import tempfile
 import time
 import re
 from contextlib import contextmanager
-from .cli_limits import diagnostic, limited, stream, terminate, track_tree, release_tree
+from .cli_limits import diagnostic, limited, stream, terminate, launch, release_tree
 from .trial_workspace import is_link
 from .cli_schema import schema_bytes, schema_hash, validate_original
 from .config import RUNNERS
@@ -85,20 +85,17 @@ def command(cfg):
     return [executable, *prefix[1:]]
 
 
-def run(argv, *, cwd, prompt, timeout, env=None):
+def run(argv, *, cwd, prompt, timeout, env=None, event_stream=False):
     """stdin avoids shell interpolation and Windows command-line size limits."""
-    proc = subprocess.Popen(argv, cwd=cwd, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                            stderr=subprocess.PIPE, text=True, encoding='utf-8',
-                            env=env, creationflags=subprocess.CREATE_NEW_PROCESS_GROUP if os.name == 'nt' else 0,
-                            start_new_session=os.name != 'nt')
+    proc = launch(argv, cwd=cwd, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                  stderr=subprocess.PIPE, text=True, encoding='utf-8', env=env)
     from .execution_lock import worker
     worker(proc.pid)
     output = {"stdout": [], "stderr": []}
     try:
-        track_tree(proc)
         for name, line in stream(proc, timeout, prompt):
             output[name].append(line)
-            if (limited if name == "stderr" else diagnostic)(line):
+            if limited(line) if name == "stderr" else event_stream and diagnostic(line):
                 terminate(proc)
                 break
     except BaseException as exc:
@@ -372,7 +369,9 @@ def chat(cfg, system, user, schema, dump_dir):
             remaining = cfg.timeout_sec-(time.monotonic()-call_started)
             if remaining <= 0:
                 raise RuntimeError('CLI 실행 시간이 초과됐습니다. 버전 확인 이후 남은 실행 시간이 없습니다.')
-            result = run(argv, cwd=work, prompt=prompt, timeout=remaining, env=env)
+            events = cfg.runner == "codex" or (cfg.runner == "opencode" and
+                                               not (cfg.command and cfg.command[-1] == "-p"))
+            result = run(argv, cwd=work, prompt=prompt, timeout=remaining, env=env, event_stream=events)
         except BaseException as exc:
             streams = []
             for suffix in ('stdout', 'stderr'):
@@ -389,7 +388,7 @@ def chat(cfg, system, user, schema, dump_dir):
         # Preserve raw output locally even when a CLI exits nonzero or emits bad JSON.
         record = preserve_output(result.stdout, result.stderr)
         hit_limit = (any(limited(line) for line in result.stderr.splitlines())
-                     or any(diagnostic(line) for line in result.stdout.splitlines()))
+                     or events and any(diagnostic(line) for line in result.stdout.splitlines()))
         if result.returncode or hit_limit:
             status = 'usage-limit' if hit_limit else failed_status(result.stdout+'\n'+result.stderr)
             if dump_dir:
