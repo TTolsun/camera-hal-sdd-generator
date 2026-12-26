@@ -40,7 +40,7 @@ UNLINKED = re.compile(r"「[^」\n]+」 절|(?<!\d)\d+장에서 (?:다룹|다루
 # describe the product or the reader's situation.
 REPORT_END = r"(?:습니다|다(?![가-힣])|으며|지만|고|으므로)"
 WORK_LOG = re.compile(
-    r"실측|실험(?!적)|이번 (?:실행|시험|자료|빌드|확인|환경|WSL)"
+    r"실측(?!한 [^?!\n|]*면 )|실험(?!적)|이번 (?:실행|시험|자료|빌드|확인|환경|WSL)"
     r"|(?:시험|테스트) 결과(?:는|가)? `?SKIP`?(?:입니다|이었다|였습니다|이었습니다|이다)(?![가-힣])"
     r"|WSL에서 (?:실행|시험|측정)한 결과|정적 ?(?:추론|대조|분석)|추론(?:됩|합|했|한)"
     rf"|(?:실행|재현|시험|검증|확인|관찰)하지 (?:않았|못했){REPORT_END}"
@@ -58,6 +58,19 @@ UNCERTAIN = re.compile(
 LABEL = re.compile(r"(?:예시|사례|계산|계획|순서|코드 경로)$")
 
 
+# Match the entire report. A bare attribution such as "소스만 확인한 결과입니다"
+# could qualify a preceding assertion, so it must not be removed on its own.
+STANDALONE_REPORT = re.compile(
+    r"실측(?:한 |은 |에서는 )[^.!?]+(?:했습니다|됐습니다|났습니다|었습니다|았습니다)"
+    r"|실측(?:한 |은 |에서는 )[^.!?]+(?:했고|났고), [^.!?]+실행하지 않은 코드 경로입니다"
+    r"|(?:정적 ?추론으로 확인한 |소스만 확인한 )[^.!?]+이며,? "
+    r"(?:재현한 결과는 아닙니다|실행으로 시험하지 않았습니다)"
+    r"|[^.!?]+(?:은|는) 소스를 읽은 결과이며,? 실행으로 관찰하지 않았습니다"
+    r"|[^.!?]+(?:은|는) 코드 대조에 따른 추론입니다"
+)
+ACTION = re.compile(r"(?:면 |하세요|십시오|주세요|해야 |해야만 |하지 마|필요합니다)")
+
+
 def without_work_log(text):
     """Strip explicit checking records and stop on ambiguous qualifications."""
     if UNCERTAIN.search(text):
@@ -69,6 +82,8 @@ def without_work_log(text):
             claim = re.match(r"(.+?)([이하])며,? ", sentence)
             if not WORK_LOG.search(sentence):
                 kept.append(sentence)
+            elif ACTION.search(sentence[claim.end():] if claim else sentence):
+                raise ValueError("Review the action mixed with a checking record")
             elif claim and not WORK_LOG.search(claim[1]):
                 # Only a scenario label or an explicit source attribution can be detached.
                 attribution = re.fullmatch(r"(?:설명의 )?근거는 .*코드 대조입니다[.]", sentence[claim.end():])
@@ -78,11 +93,10 @@ def without_work_log(text):
             else:
                 # An independent report can be removed as a unit. A disclaimer
                 # about another assertion must never disappear on its own.
-                report = re.match(r"실측(?:한 |은 |에서는 )|정적 ?추론으로 |소스만 확인한 ", sentence)
-                attributed = re.search(r"(?:소스를 읽은 결과|코드 대조에 따른 추론)", sentence)
+                report = STANDALONE_REPORT.fullmatch(sentence.removesuffix("."))
                 example = (kept and LABEL.search(kept[-1].removesuffix("입니다."))
                            and re.fullmatch(r"(?:실행으로 )?(?:실행|시험|관찰)하지 않았습니다[.]", sentence))
-                if not (report or attributed or example):
+                if not (report or example):
                     raise ValueError("Review the checking record without established facts")
         lead = cell[:len(cell) - len(cell.lstrip())]
         return lead + " ".join(kept) + cell[len(cell.rstrip()):]
