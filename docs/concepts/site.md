@@ -551,3 +551,9 @@ edges:
 2. `titles.json`에는 페이지 경로에서 확장자를 뺀 키별로 장 제목(`@`), 별도 탐색어(`menu`), 절·소제목의 앵커와 그림 ID를 기록합니다. 각 값은 `{"ko":"버퍼 반환","en":"Buffer return"}` 형식입니다. `links.json`에는 같은 페이지 키마다 그림 ID를 실제 그림 순서대로 나열합니다. 그림이 없으면 빈 배열입니다. `sdd.edition_review.apply_titles`로 검토한 제목을 원고·메뉴·그림 입력에 반영하고 번역 카탈로그와 다운로드를 다시 만듭니다. 배치 공간이 부족하면 그림 레이아웃을 다시 생성합니다.
 3. `python -m sdd.edition_review titles STAGE titles.json links.json --groups groups.json`으로 검토한 식별자와 실제 한영 제목, 메뉴, SVG, Markdown을 대조합니다. 접이식 메뉴가 있으면 groups.json에 검토한 그룹 이름을 한영 쌍의 배열로 순서대로 지정합니다. 별도 탐색어가 없으면 메뉴의 문구가 장 제목과 일치해야 합니다. 성공 시 출력한 SHA-256 한 줄만 게시 저장소의 `title_lock` 파일에 저장합니다. 원고 외의 용어집도 최종 지문에 포함됩니다. 제목이 달라지면 먼저 검토를 다시 합니다.
 4. 발행 프로필에 선택적으로 `"title_lock": "publication/titles.sha256"`을 지정합니다. 경로는 게시 저장소 기준입니다. 게시와 실주소 검사에서 같은 지문을 요구합니다. 게시 CI에는 생성기의 `src/sdd/editorial_titles.py`를 그대로 복사하고 `verify_titles(root, expected)`를 호출할 수 있습니다. 이 모듈은 Python 표준 라이브러리만 사용합니다. 제목 검사를 쓰지 않는 기존 사내 게시 설정은 유지합니다.
+
+### 기존 장을 유지하며 새 장 추가
+
+이전 배포본을 별도로 보관하고 새 장의 고객사용·개발자용 페이지와 이를 소개하는 안내를 함께 검토합니다. 용어를 추가했다면 용어집도 검토합니다. 발행 전 `python -m sdd.edition_review extension PREVIOUS STAGE --changed index.html --changed glossary.html --changed vendor.html --changed developer.html`을 실행합니다. 파일명은 언어 경로를 제외한 실제 페이지명으로 지정합니다.
+
+이 검사는 한영 목차의 구조와 표제, 기존 페이지와 절 앵커가 유지되는지 확인합니다. 검토 범위 밖 페이지의 다운로드 원고 또는 도해가 바뀌면 게시를 멈추고 해당 입력의 변경 이유를 조사합니다. 새 메뉴가 생기면서 모든 HTML에 발생한 탐색 영역 변경은 원고 변경으로 세지 않습니다. 이 단계와 별도로 전체 메뉴와 제목 지문을 검증합니다.
