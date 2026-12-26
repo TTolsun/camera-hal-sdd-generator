@@ -2081,6 +2081,10 @@
     "discovery-allocation-starting",
     "discovery-validation-failure",
     "discovery-starting-failure"
+   ],
+   "branches": [
+    "discovery-validation-failure",
+    "discovery-starting-failure"
    ]
   },
   "frame": {

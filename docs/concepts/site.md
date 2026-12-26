@@ -587,3 +587,5 @@ python -m sdd.system_map model.json SOURCE_ROOT chapters.json bundle.json --titl
 발행할 그림을 검토한 뒤에는 `--requirements`에 고정한 검토 목록을 지정합니다. 프로젝트 예제는 `examples/libcamera/system-map/requirements.json`입니다. baseline은 모델의 기준 버전이며 files는 줄바꿈을 LF로 맞춘 설계 입력의 SHA-256입니다. views에는 원문 절과 관계 방향을 그림 순서대로 기록합니다. 각 digest는 그림과 순서가 있는 관계 목록을 묶은 지문입니다. shared는 노드, 범례, 소스 근거, 주제와 표의 지문입니다. 입력의 추가 탐지는 전체 폴더를 대조하는 `--design-root` 검사를 사용합니다. 검토 목록은 자동 재생성하지 않습니다.
 
 통계와 결과 메타데이터에는 `metadata`를 사용합니다. 영상 데이터와 구분되도록 선 시작 부분에 짧은 수직선을 넣습니다. 관계 설명은 두 줄까지 표시하며 공간이 부족하면 생성을 중단합니다.
+
+목록의 `order`에는 그림 ID별로 검토한 관계 ID 배열을 둡니다. 각 배열은 모델의 edges와 순서까지 일치해야 합니다. 순서도에서 중단되는 실패는 `branches`에 해당 관계 ID를 넣습니다. 실패의 출발점으로 들어오는 정상 단계가 하나여야 하며, 실패의 도착점은 정상 경로에 재등장하지 않습니다. 실패 행에는 단계 번호를 붙이지 않습니다.

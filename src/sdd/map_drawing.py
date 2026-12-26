@@ -76,19 +76,41 @@ def draw(d, view):
         d.y = max(y for x, y in xy.values()) + 90
     else:
         seen = set()
-        for i, (a, b, kind) in enumerate(links, 1):
+        for row, (a, b, kind), number in trace_rows(links, view.get("branches", [])):
             key = a + ">" + b
             refs = [key] + [k for k in (a, b) if k not in seen]
             seen.update((a, b))
             d.bind(dict(refs=" ".join(refs)))
-            d.box(24, d.y, 744, 68, SOFT if i % 2 else "white", LINE, 5)
-            single(d, 48, d.y+40, str(i), 32, 15, COLORS[kind], 700)
+            fill = SOFT if row % 2 else "white"
+            d.box(24, d.y, 744, 68, fill if number else "#fff4e5", LINE, 5)
+            if not number:
+                d.line(f"M34 {d.y-10}v44h20l-5 -5m5 5l-5 5", MUTED)
+            else:
+                single(d, 48, d.y+40, str(number), 32, 15, COLORS[kind], 700)
             single(d, 155, d.y+40, d.labels[a], 180, 16)
             single(d, 673, d.y+40, d.labels[b], 184, 16)
             single(d, 414, d.y+26, d.labels[key], 326, 15, COLORS[kind])
             arrow(d, 258, d.y+44, 569, kind)
             d.add("</g>")
             d.y += 76
+
+
+def trace_rows(links, branches):
+    """Show each terminal alternative beside the step that can fail."""
+    main = [i for i in range(len(links)) if i not in branches]
+    after = {}
+    for i in branches:
+        if i not in range(len(links)):
+            raise ValueError("Unknown branch")
+        source, target, _ = links[i]
+        parents = [j for j in main if links[j][1] == source]
+        if len(parents) != 1 or any(target in links[j][:2] for j in main):
+            raise ValueError("Expected a terminal branch with one parent step")
+        after.setdefault(parents[0], []).append(i)
+    for number, i in enumerate(main, 1):
+        yield number, links[i], number
+        for j in after.get(i, []):
+            yield number, links[j], None
 
 
 def draw_groups(d, view):

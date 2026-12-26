@@ -110,7 +110,7 @@ def test_prose_only_and_unbound_windows(tmp_path, model):
 
 @pytest.mark.parametrize("defect", [
     None, "missing", "extra", "changed", "unreviewed", "excluded", "unassigned",
-    "direction", "condition", "translation", "lost-view", "wrong-view", "unbound",
+    "direction", "condition", "translation", "lost-view", "wrong-view", "unbound", "reordered",
 ])
 def test_independent_scope(tmp_path, model, defect):
     from copy import deepcopy
@@ -123,7 +123,7 @@ def test_independent_scope(tmp_path, model, defect):
     items = {v: dict(file="interface", allowed=["view"], view=v,
                      relations=deepcopy(model["edges"])) for v in model["diagrams"]}
     inventory = dict(files={"interface": sha256(b"review").hexdigest()},
-                     views=list(items), items=items)
+                     views=list(items), items=items, order={k: ["setup"] for k in items})
     decisions = {v: dict(status="reviewed", mode="view", chapter="now",
                          reason="Entry route") for v in items}
     edge = model["edges"]["setup"]
@@ -150,6 +150,11 @@ def test_independent_scope(tmp_path, model, defect):
         del decisions["grid"]
     elif defect == "wrong-view":
         items["grid"]["view"] = "steps"
+    elif defect == "reordered":
+        model["edges"]["reverse"] = dict(edge, source="device", target="client")
+        items["steps"]["relations"]["reverse"] = model["edges"]["reverse"]
+        inventory["order"]["steps"].append("reverse")
+        model["diagrams"]["steps"]["edges"].insert(0, "reverse")
     elif defect == "unbound":
         model["diagrams"]["grid"]["edges"].append("unknown")
     args = root, inventory, decisions, model, ["now", "later"]
@@ -204,7 +209,7 @@ def test_unjustified_exclusion(tmp_path, model):
     from sdd.map_scope import verify_scope
 
     files = {"sample.txt": sha256((tmp_path / "sample.txt").read_bytes()).hexdigest()}
-    inventory = dict(files=files, views=list(model["diagrams"]),
+    inventory = dict(files=files, views=list(model["diagrams"]), order={k: ["setup"] for k in model["diagrams"]},
                      items={"logo": dict(file="sample.txt", allowed=["exclude"])})
     decisions = {"logo": dict(status="reviewed", mode="exclude", reason=" ")}
     with pytest.raises(ValueError, match="reason"):
@@ -231,3 +236,15 @@ def test_libcamera_guide_requirements():
     del model["diagrams"]["stack"]
     with pytest.raises(ValueError, match="views"):
         verify_requirements(model, spec)
+
+
+def test_failure_branch_is_not_a_later_capture_step():
+    from sdd.map_drawing import trace_rows
+
+    links = [("app", "validate", "control"), ("validate", "apply", "control"),
+             ("validate", "failed", "event")]
+    assert list(trace_rows(links, [2])) == [
+        (1, links[0], 1), (1, links[2], None), (2, links[1], 2),
+    ]
+    with pytest.raises(ValueError, match="terminal"):
+        list(trace_rows(links, [0]))

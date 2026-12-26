@@ -95,6 +95,12 @@ def project(model, root, chapters):
                 view["kind"] = "structure"
                 view["groups"] = [dict(title=_label(g["title"], lang), count=len(g["edges"]))
                                   for g in groups]
+            if "branches" in diagram:
+                branches = diagram["branches"]
+                if (layout or groups or not branches or len(set(branches)) != len(branches)
+                        or set(branches) - set(rows)):
+                    raise ValueError(f"Invalid failure branches: {name}")
+                view["branches"] = [rows.index(k) for k in branches]
             result[name][lang] = dict(graph=graph, view=view, svg=render_view(graph, view))
     if used != edges.keys() or covered != nodes.keys():
         raise ValueError("Unmapped relationship or component")

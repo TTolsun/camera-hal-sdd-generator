@@ -24,6 +24,10 @@ def verify_scope(root, inventory, decisions, model, chapters):
         raise ValueError("Every design input needs a disposition")
     if list(model["diagrams"]) != inventory["views"]:
         raise ValueError("Missing, reordered or unexpected map anchors")
+    order = inventory.get("order", {})
+    if set(order) != set(inventory["views"]) or any(
+            order[k] != view["edges"] for k, view in model["diagrams"].items()):
+        raise ValueError("Missing or reordered map relationships")
     covered = set()
     for key, spec in required.items():
         decision = decisions[key]
