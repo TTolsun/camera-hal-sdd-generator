@@ -196,23 +196,23 @@
         "rows": [
           [
             0,
-            "CameraManager",
+            "handler",
             ""
           ],
           [
             1,
-            "탐색기",
-            "장치 탐색 분담"
+            "Camera",
+            "생성한다"
           ],
           [
             1,
-            "handler",
-            "카메라 등록을 받음"
+            "CameraManager",
+            "카메라를 등록한다"
           ],
           [
             3,
-            "Camera",
-            "만들어 목록에 등록"
+            "탐색기",
+            "장치 탐색을 맡긴다"
           ]
         ]
       },
@@ -223,23 +223,23 @@
         "rows": [
           [
             0,
-            "CameraManager",
+            "handler",
             ""
           ],
           [
             1,
-            "Enumerator",
-            "Discovers devices"
+            "Camera",
+            "creates"
           ],
           [
             1,
-            "handler",
-            "Receives camera registrations"
+            "CameraManager",
+            "registers cameras with"
           ],
           [
             3,
-            "Camera",
-            "Creates and registers in the list"
+            "Enumerator",
+            "delegates device discovery to"
           ]
         ]
       }
