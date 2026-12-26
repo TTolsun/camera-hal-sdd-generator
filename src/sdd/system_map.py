@@ -6,7 +6,7 @@ import re
 from .process_views import render_view
 
 
-def evidence_changes(root, sources, edges):
+def evidence_changes(root, sources, edges, diagrams=None):
     """Compare exact reviewed line windows; return the affected relationship IDs."""
     root = Path(root).resolve()
     changed = set()
@@ -19,13 +19,20 @@ def evidence_changes(root, sources, edges):
         part = "\n".join(lines[start-1:end])
         if not part.strip() or end > len(lines) or sha256(part.encode()).hexdigest() != source["sha256"]:
             changed.add(key)
-    affected = []
-    for name, edge in edges.items():
-        refs = edge["proof"]
+    affected, used = [], set()
+    dependencies = [(key, edge.get("proof")) for key, edge in edges.items()]
+    for key, diagram in (diagrams or {}).items():
+        for field in ("lead", "lesson", "note"):
+            if field in diagram:
+                dependencies.append((f"{key}.{field}", diagram.get("proof", {}).get(field)))
+    for name, refs in dependencies:
         if not refs or not isinstance(refs, list) or set(refs) - sources.keys():
             raise ValueError(f"Missing map evidence: {name}")
+        used.update(refs)
         if changed.intersection(refs):
             affected.append(name)
+    if sources.keys() - used:
+        raise ValueError(f"Unbound map evidence: {sorted(sources.keys() - used)}")
     return affected
 
 
@@ -44,7 +51,7 @@ def project(model, root, chapters):
     if (not chapters or set(model["topics"]) != set(chapters)
             or set(model["topics"].values()) - nodes.keys()):
         raise ValueError("Incomplete chapter map")
-    changed = evidence_changes(root, model["sources"], edges)
+    changed = evidence_changes(root, model["sources"], edges, model["diagrams"])
     if changed:
         raise ValueError(f"Review changed map evidence: {changed}")
     used, covered, result = set(), set(), {}

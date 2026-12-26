@@ -568,7 +568,7 @@ edges:
 python -m sdd.system_map model.json SOURCE_ROOT chapters.json bundle.json --titles reviewed-titles.json
 ~~~
 
-- 모델의 nodes에는 구성 요소 ID마다 name과 role을 ko와 en으로 둡니다. edges에는 방향을 나타내는 source와 target, kind, 한영 label과 proof 목록을 둡니다. 관계 유형은 control, optional, data, buffer, event입니다. legend는 유형별 한영 범례입니다.
+- 모델의 nodes에는 구성 요소 ID마다 name과 role을 ko와 en으로 둡니다. edges에는 방향을 나타내는 source와 target, kind, 한영 label과 proof 목록을 둡니다. 각 그림의 proof에도 lead, lesson, note별로 근거 ID 목록을 지정합니다. 어떤 관계나 해설에서도 참조하지 않는 근거가 남으면 생성을 중단합니다. 관계 유형은 control, optional, data, buffer, event입니다. legend는 유형별 한영 범례입니다.
 - sources에는 각 proof ID의 상대 경로 path와 1부터 시작하는 start와 end를 기록합니다. 양 끝을 포함한 UTF-8 행을 줄 바꿈 문자 LF로 연결하고 마지막 개행을 덧붙이지 않은 값의 SHA-256이 sha256입니다. 변경된 범위에 의존하는 관계는 다시 대조합니다. 이 검사는 범위 밖의 의미 변화를 판정하지 않습니다. 기준 커밋과 호출자 변경도 확인합니다.
 - diagrams의 순서가 그림 순서입니다. 각 그림에 title, lead, lesson, note와 순서가 있는 edges를 둡니다. 구조도는 positions에 구성 요소별 [열, 행]을 넣습니다. 두 열과 일곱 행 안에서 오른쪽 또는 아래로 한 칸씩 연결합니다. positions가 없으면 순서대로 읽는 전달 흐름을 그립니다.
 - chapters.json은 전권의 주제 ID를 [고객사용 문서 ID, 개발자용 문서 ID]에 연결합니다. topics는 같은 주제 ID를 nodes의 대표 ID에 연결합니다. --titles는 기존 발행 검토 목록입니다. 두 문서가 모두 없으면 표에서 생략하고 한쪽만 있으면 중단합니다. table의 component와 tableLead는 표 제목 열과 안내 문구입니다.

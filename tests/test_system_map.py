@@ -12,7 +12,7 @@ def model(tmp_path):
     label = dict(ko="장치 설정", en="Device setup")
     node = dict(name=label, role=label)
     link = dict(source="client", target="device", label=label, proof=["window"], kind="control")
-    figure = dict(title=label, note=label, edges=["setup"])
+    figure = dict(title=label, note=label, edges=["setup"], proof=dict(note=["window"]))
     source = dict(path="sample.txt", start=2, end=2, sha256=sha256(b"reviewed").hexdigest())
     return dict(nodes=dict(client=node, device=node), topics=dict(now="client", later="device"),
                 edges=dict(setup=link), legend=dict(control=label), sources=dict(window=source),
@@ -83,6 +83,7 @@ def test_bundle_shows_only_complete_pairs(tmp_path, model):
     model["table"] = dict(component=pair, tableLead=pair)
     for diagram in model["diagrams"].values():
         diagram.update(lead=pair, lesson=pair)
+        diagram["proof"].update(lead=["window"], lesson=["window"])
     plan = dict(now=["contract", "trace"], later=["future-a", "future-b"])
     titles = dict(contract=dict(menu=pair), trace=dict(menu=pair))
     bundle = guide_bundle(model, tmp_path, plan, titles)
@@ -92,3 +93,16 @@ def test_bundle_shows_only_complete_pairs(tmp_path, model):
     del titles["trace"]
     with pytest.raises(ValueError, match="Incomplete"):
         guide_bundle(model, tmp_path, plan, titles)
+
+
+def test_prose_only_and_unbound_windows(tmp_path, model):
+    model["sources"]["unused"] = dict(model["sources"]["window"])
+    with pytest.raises(ValueError, match="Unbound.*unused"):
+        project(model, tmp_path, model["topics"])
+    model["diagrams"]["steps"]["proof"] = {"note": ["unused"]}
+    model["sources"]["unused"]["sha256"] = "0" * 64
+    with pytest.raises(ValueError, match="steps.note"):
+        project(model, tmp_path, model["topics"])
+    del model["diagrams"]["steps"]["proof"]
+    with pytest.raises(ValueError, match="Missing map evidence: steps.note"):
+        project(model, tmp_path, model["topics"])
