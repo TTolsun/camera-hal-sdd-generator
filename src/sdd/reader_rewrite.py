@@ -36,15 +36,33 @@ INSTALLED = re.compile(r"`(/(?:etc|usr|var|opt|dev|sys|proc|vendor|system)/[\w./
 UNLINKED = re.compile(r"「[^」\n]+」 절|(?<!\d)\d+장에서 (?:다룹|다루|설명|확인)")
 
 # How the page was checked belongs in the review records. Readers get only what is established.
+# Report endings only. Conditional forms such as "않았다면" and "못하면"
+# describe the product or the reader's situation.
+REPORT_END = r"(?:습니다|다(?![가-힣])|으며|지만|고|으므로)"
 WORK_LOG = re.compile(
-    r"실측|실험(?!적)|이번 (?:실행|시험|자료|빌드|확인|환경|WSL)|WSL|SKIP|정적 ?(?:추론|대조|분석)|추론(?:됩|합|했|한)"
-    r"|(?:실행|재현|시험|검증|확인|관찰)하지 (?:않았(?:습니다|으며|고|으므로)|못)|(?:검증|확인|재현)되지 않았|미시험"
-    r"|(?:소스|코드)(?:만|를|에서) (?:읽은|읽어|해석|확인한|대조)|코드 (?:경로(?:이며|입니다|\))|대조)"
+    r"실측|실험(?!적)|이번 (?:실행|시험|자료|빌드|확인|환경|WSL)"
+    r"|(?:시험|테스트) 결과(?:는|가)? `?SKIP`?(?:입니다|이었다|였습니다|이었습니다|이다)(?![가-힣])"
+    r"|WSL에서 (?:실행|시험|측정)한 결과|정적 ?(?:추론|대조|분석)|추론(?:됩|합|했|한)"
+    rf"|(?:실행|재현|시험|검증|확인|관찰)하지 (?:않았|못했){REPORT_END}"
+    rf"|(?:검증|확인|재현)되지 않았{REPORT_END}|미시험"
+    r"|(?:소스|코드)(?:만|를|에서) (?:읽은|읽어|해석|확인한(?! 뒤| 후| 다음)|대조)|코드 대조"
     r"|(?:측정한 (?:기록|결과가 아)|수행한 결과|재현한 (?:결과|것)|장치의 결과)|이 (?:장|문서)에서(?:는)? 다루지")
 
 
+# A qualification can govern an earlier sentence or even another table cell.
+# Require review instead of retaining the assertion and discarding its scope.
+UNCERTAIN = re.compile(
+    rf"(?:확인|검증|재현)하지 (?:않았|못했){REPORT_END}"
+    rf"|(?:실행|시험|관찰)하지 못했{REPORT_END}"
+    rf"|(?:확인|검증|재현)되지 않았{REPORT_END}")
+LABEL = re.compile(r"(?:예시|사례|계산|계획|순서|코드 경로)$")
+
+
 def without_work_log(text):
-    """Drop sentences about how something was checked, keeping a claim that stands before them."""
+    """Strip explicit checking records and stop on ambiguous qualifications."""
+    if UNCERTAIN.search(text):
+        raise ValueError("Review the unverified claim together with its qualification")
+
     def plain(match):
         kept, cell = [], match[0]
         for sentence in re.split(r"(?<=\.) (?=\S)", cell.strip()):
@@ -52,7 +70,20 @@ def without_work_log(text):
             if not WORK_LOG.search(sentence):
                 kept.append(sentence)
             elif claim and not WORK_LOG.search(claim[1]):
+                # Only a scenario label or an explicit source attribution can be detached.
+                attribution = re.fullmatch(r"(?:설명의 )?근거는 .*코드 대조입니다[.]", sentence[claim.end():])
+                if not (LABEL.search(claim[1]) or attribution):
+                    raise ValueError("Review the mixed claim and checking record")
                 kept.append(claim[1] + dict(이="입니다.", 하="합니다.")[claim[2]])
+            else:
+                # An independent report can be removed as a unit. A disclaimer
+                # about another assertion must never disappear on its own.
+                report = re.match(r"실측(?:한 |은 |에서는 )|정적 ?추론으로 |소스만 확인한 ", sentence)
+                attributed = re.search(r"(?:소스를 읽은 결과|코드 대조에 따른 추론)", sentence)
+                example = (kept and LABEL.search(kept[-1].removesuffix("입니다."))
+                           and re.fullmatch(r"(?:실행으로 )?(?:실행|시험|관찰)하지 않았습니다[.]", sentence))
+                if not (report or attributed or example):
+                    raise ValueError("Review the checking record without established facts")
         lead = cell[:len(cell) - len(cell.lstrip())]
         return lead + " ".join(kept) + cell[len(cell.rstrip()):]
     # Cells and lines are separate; a bar inside code does not end a cell.

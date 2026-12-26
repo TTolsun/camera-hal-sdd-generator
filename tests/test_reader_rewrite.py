@@ -377,3 +377,35 @@ def test_menu_group_decides_the_audience(project):
     assert command("--rounds", "1") == 1
     history = read_json(root / "out/rewrites.json")["queue"]["history"]
     assert "만들지 마세요" in history[0]["mechanical"][0]
+
+
+@pytest.mark.parametrize("text", [
+    "구성이 검증되지 않았으면 시작하지 마세요. 요청이 남습니다.",
+    "장치를 확인하지 못하면 중단합니다.",
+    "오류를 처리하는 코드 경로입니다.",
+    "SKIP은 시험을 건너뛰었다는 뜻이며 합격이 아닙니다.",
+    "WSL에서는 장치 연결을 확인합니다.",
+    "오류 코드를 확인한 뒤 다시 시도하세요.",
+    "초기화를 실행하지 않았다면 시작하지 마세요.",
+    "장치를 아직 실행하지 않았더라도 이 장을 읽으세요.",
+    "구성이 검증되지 않았다면 중단합니다.",
+])
+def test_product_conditions_are_not_checking_records(text):
+    assert rewrite.without_work_log(text) == text
+    assert not rewrite.WORK_LOG.search(text)
+
+
+@pytest.mark.parametrize("text", [
+    "재시작하면 요청이 복구됩니다. 실제 장치에서는 확인하지 못했습니다.",
+    "재시작하면 요청이 복구됩니다. 실제 장치에서는 시험하지 않았습니다.",
+    "재시작하면 복구됩니다. 이는 정적 추론입니다.",
+    "재시작하면 복구되며, 실제 장치에서는 검증되지 않았습니다.",
+    "장치를 획득하며, 실행으로 시험하지 않았습니다.",
+    "재시작하면 복구됩니다. 측정한 기록이 아닙니다.",
+    "재시작하면 복구됩니다. 실제로 수행한 결과가 아닙니다.",
+])
+def test_ambiguous_evidence_requires_review(text):
+    with pytest.raises(ValueError, match="Review"):
+        rewrite.without_work_log(text)
+    with pytest.raises(ValueError, match="Review"):
+        rewrite._plain_view({"notes": [text]})
