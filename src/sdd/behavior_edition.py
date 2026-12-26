@@ -2,6 +2,7 @@
 import re
 
 from .design_study.concept_titles import concept
+from .editorial_titles import RULE, check_title
 
 
 def audience_titles(vendor, developer, *, write, translate):
@@ -22,7 +23,7 @@ def audience_titles(vendor, developer, *, write, translate):
         schema = _record(vendor=field, developer=field)
         instruction = ("두 본문을 읽고 한국어 제목을 각각 작성하세요." if lang == "ko" else
                        "ko의 두 제목을 각 본문에 맞게 같은 의미의 자연스러운 영어로 번역하세요.")
-        titles = ask(instruction + """
+        titles = ask(instruction + "\n" + RULE + """
 vendor는 고객사가 확인할 적용 조건, 제품 선택 또는 문제 대처를 드러내세요.
 developer는 신입이 추적할 구현 주체와 동작, 호출 순서나 실패 원인을 드러내세요.
 메뉴만 보고도 두 과제를 구별할 수 있는 짧고 구체적인 명사구로 쓰세요.
@@ -33,6 +34,7 @@ developer는 신입이 추적할 구현 주체와 동작, 호출 순서나 실�
         seen = set()
         for title in titles.values():
             concept(title, seen, english=lang == "en")
+            check_title(title, set(), english=lang == "en")
         result[lang] = titles
     return result
 

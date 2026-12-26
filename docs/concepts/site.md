@@ -528,3 +528,26 @@ edges:
 ## 한영 사이트 발행 경로
 
 [발행 명령](../../skills/camera-hal-sdd/SKILL.md#한영-사이트를-루트에-발행하기)은 빌드 결과와 발행 폴더, 공개 주소를 따로 받습니다. [libcamera 프로필](../../examples/libcamera/publication.json)은 저장소의 `docs/index.html`과 `docs/en/index.html`을 각각 `/libcamera-sdd/`와 `/libcamera-sdd/en/`에서 바로 제공합니다. 선택 화면이나 중간 폴더를 추가하지 않습니다.
+
+## 전권 편집과 근거 추적
+
+기획 단계에 주제별 첫 정의, 고객의 판단 과제, 개발자의 추적 과제와 선행 주제를 정합니다. 미발행 주제는 기획에만 남깁니다. 실행 결과와 소스에서 확인한 사실, 설계 의도에 대한 추론은 구분합니다. 그림은 실패 시 소유권과 수명, 해제 조건을 빠뜨리지 않도록 같은 절의 설명과 대조합니다.
+
+`python -m sdd.edition_review evidence SOURCE plan.json pages.json ledger.json`으로 내부 검토 장부를 만듭니다. 다음 실행에서 `--previous old.json`을 붙이면 직접 변경된 주제와 선행 주제의 변경으로 영향을 받은 주제를 구분합니다. 선행 주제는 먼저 선언합니다. 장부의 입력 예시는 다음과 같습니다.
+
+```json
+{"buffers":{"owns":"버퍼 수명","depends":[]},"queue":{"owns":"반환 시점","depends":["buffers"]}}
+```
+
+```json
+{"integration":{"topic":"buffers","contract":"종료 전에 보류 중인 버퍼의 반환 확인","sources":["device.cpp:10-19"],"article":"원고 지문","titles":"한영 제목 지문","limit":"실기기 미확인"}}
+```
+
+각 장에 실제 원고와 한영 제목의 지문을 넣습니다. 변경된 근거 범위와 영향을 받는 장을 다시 대조하고 조사하지 않은 범위는 별도로 남깁니다. 지문 일치는 사실 승인과 구별합니다. 원고와 소스 커밋의 기존 검사도 계속 적용합니다. 소스와 검토 장부는 공개 경로에 넣지 않습니다.
+
+### 발행 전 제목 확인
+
+1. 집필과 번역에 `sdd.editorial_titles.RULE`을 적용합니다. 본문을 가리고 목차만 읽어 각 장의 책임과 중복을 확인한 뒤 제목을 한영 본문과 대조합니다. 표시 제목과 그림 제목이 같은 개념이면 ID를 공유합니다. 한 절에 여러 그림이 있으면 각각 독립 ID를 부여합니다.
+2. `titles.json`에는 페이지 경로에서 확장자를 뺀 키별로 장 제목(`@`), 별도 탐색어(`menu`), 절·소제목의 앵커와 그림 ID를 기록합니다. 각 값은 `{"ko":"버퍼 반환","en":"Buffer return"}` 형식입니다. `links.json`에는 같은 페이지 키마다 그림 ID를 실제 그림 순서대로 나열합니다. 그림이 없으면 빈 배열입니다. `sdd.edition_review.apply_titles`로 검토한 제목을 원고·메뉴·그림 입력에 반영하고 번역 카탈로그와 다운로드를 다시 만듭니다. 배치 공간이 부족하면 그림 레이아웃을 다시 생성합니다.
+3. `python -m sdd.edition_review titles STAGE titles.json links.json --groups groups.json`으로 검토한 식별자와 실제 한영 제목, 메뉴, SVG, Markdown을 대조합니다. 접이식 메뉴가 있으면 groups.json에 검토한 그룹 이름을 한영 쌍의 배열로 순서대로 지정합니다. 별도 탐색어가 없으면 메뉴의 문구가 장 제목과 일치해야 합니다. 성공 시 출력한 SHA-256 한 줄만 게시 저장소의 `title_lock` 파일에 저장합니다. 원고 외의 용어집도 최종 지문에 포함됩니다. 제목이 달라지면 먼저 검토를 다시 합니다.
+4. 발행 프로필에 선택적으로 `"title_lock": "publication/titles.sha256"`을 지정합니다. 경로는 게시 저장소 기준입니다. 게시와 실주소 검사에서 같은 지문을 요구합니다. 게시 CI에는 생성기의 `src/sdd/editorial_titles.py`를 그대로 복사하고 `verify_titles(root, expected)`를 호출할 수 있습니다. 이 모듈은 Python 표준 라이브러리만 사용합니다. 제목 검사를 쓰지 않는 기존 사내 게시 설정은 유지합니다.

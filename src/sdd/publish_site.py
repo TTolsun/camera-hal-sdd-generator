@@ -107,7 +107,12 @@ def main():
     mode.add_argument("--stage", type=Path)
     mode.add_argument("--check-live", action="store_true")
     args = parser.parse_args()
-    dest, base = target(args.repository, json.loads(args.profile.read_bytes()))
+    profile = json.loads(args.profile.read_bytes())
+    dest, base = target(args.repository, profile)
+    if "title_lock" in profile:
+        from .editorial_titles import verify_titles
+        lock = args.repository / profile["title_lock"]
+        verify_titles(args.stage or dest, lock.read_text("ascii").strip())
     build = check_live(dest, base) if args.check_live else publish(args.stage, dest)
     print(json.dumps(dict(build_id=build, directory=str(dest), ko=base, en=base+"en/")))
 

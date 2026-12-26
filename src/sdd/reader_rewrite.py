@@ -185,8 +185,15 @@ def draft(card):
 
 def problems(item, card):
     """Report every mechanical defect at once so that one repair can address them together."""
+    from .editorial_titles import check_title, markdown_titles
     validate_original(json.dumps(card), schema_for(item))
     text, known, found = draft(card), _known(item), []
+    seen = set()
+    for _, heading in markdown_titles(text):
+        try:
+            check_title(heading, seen)
+        except ValueError as error:
+            found.append(str(error))
     if "`" in card["intro"] or "\n" in card["intro"].strip():
         found.append("intro: 코드 이름 없이 한 문단으로 쓰세요")
     if len(re.findall(r"^## ", text, re.M)) != len(card["sections"]) or re.search(r"^# ", text, re.M):
@@ -341,7 +348,7 @@ article의 사실을 새 순서와 문장으로 설명하는 일입니다. artic
 - intro의 첫 문장은 이 문서가 설명하는 제품이 무엇인지 정의합니다. 이어서 이 문서로 무엇을 할 수 있는지 씁니다. 두세 문장입니다. 코드 이름은 쓰지 않습니다.
 - 제품이 하는 일, 제품을 이루는 부분과 서로 이어지는 순서, 처음 해 볼 일, 독자별로 열 장, 이 문서의 기준 순서로 씁니다.
 - 제품의 역할과 앱에서 쓸 수 있는 기능은 서로 다른 질문입니다. 두 절이 있으면 제목만 읽어도 주체와 차이가 드러나게 씁니다. "제품이 하는 일"과 "프로그램이 할 수 있는 일"처럼 주체가 모호한 제목은 피합니다.
-- product-overview는 제품 이름을 제목에 쓰고 어떤 장치 차이나 연동 문제를 해결하는지 설명합니다. 앱이 요청해서 결과를 받는 사례 하나로 필요성을 보여 주고 적용 조건을 밝힙니다.
+- product-overview는 제품 이름을 반복하지 않고 핵심 설계 개념을 제목에 씁니다. 어떤 장치 차이나 연동 문제를 해결하는지 앱이 요청해서 결과를 받는 사례 하나로 설명하고 적용 조건을 밝힙니다.
 - key-features는 앱을 제목의 주체로 삼아 앱에서 쓸 수 있는 카메라 기능과 장치별 제약을 설명합니다. 앞 절의 순서를 되풀이하지 않습니다. 근거에 없는 기능이나 절은 만들지 않습니다.
 - 독자별로 열 장은 장마다 목록 한 항목으로 씁니다. 항목은 독자가 겪는 문제나 하려는 일을 담은 [링크 문구](파일 이름)로 시작하고, 읽고 나서 판단하거나 추적할 수 있는 것을 한두 문장으로 붙입니다.
   pages의 모든 장을 한 번 이상 연결합니다. 장을 번호로 부르지 마세요. '자세한 내용은 …에서 확인합니다' 같은 말을 항목마다 되풀이하지 않습니다.
@@ -386,8 +393,9 @@ WRITE_STYLE = """- 코드 이름은 백틱으로 감쌉니다. 소스 경로와 
 
 
 def write_prompt(role):
+    from .editorial_titles import RULE
     facts = WRITE_FACTS.replace("{links}", LINKS.get(role, "article에 있는 링크만 남깁니다."))
-    return WRITE[role] + facts + PSEUDO_CODE[role] + WRITE_STYLE
+    return WRITE[role] + facts + PSEUDO_CODE[role] + WRITE_STYLE + "\n" + RULE
 
 
 READ = dict(developer="""당신은 이 프로젝트를 처음 보는 신입 개발자입니다. C++은 읽지만 카메라 내부 구조는 모릅니다.
