@@ -199,6 +199,9 @@ def main():
     parser.add_argument("chapters", type=Path, help="JSON object keyed by chapter ID")
     parser.add_argument("output", type=Path)
     parser.add_argument("--titles", type=Path, help="Reviewed title inventory of released pages")
+    parser.add_argument("--routes", type=Path, help="Overview components and chapter decisions")
+    parser.add_argument("--route-review", type=Path, help="Independent chapter route fingerprints")
+    parser.add_argument("--figure-links", type=Path, help="Reviewed figure anchors by chapter")
     parser.add_argument("--design-root", type=Path, help="Snapshot of reviewed design inputs")
     parser.add_argument("--inventory", type=Path, help="Independent design and relation inventory")
     parser.add_argument("--decisions", type=Path, help="Disposition of each inventory item")
@@ -215,7 +218,23 @@ def main():
         from .map_scope import verify_scope
         verify_scope(args.design_root, read_json(args.inventory), read_json(args.decisions),
                      inputs[0], inputs[2])
-    save(args.output, guide_bundle(*inputs, read_json(args.titles)) if args.titles else project(*inputs))
+    route_inputs = args.routes, args.route_review, args.figure_links
+    if any(route_inputs) and not (all(route_inputs) and args.titles):
+        parser.error("Routes require --titles, --routes, --route-review and --figure-links")
+    titles = read_json(args.titles) if args.titles else None
+    output = guide_bundle(*inputs, titles) if args.titles else project(*inputs)
+    if args.routes:
+        from .chapter_routes import compile_routes
+        links = read_json(args.figure_links)
+        if links["index"] != output["links"]:
+            raise ValueError("Changed overview illustration order")
+        articles, strings = compile_routes(inputs[0], titles, links, read_json(args.routes),
+                                          read_json(args.route_review))
+        output["chapter_routes"] = articles
+        for key, value in strings.items():
+            if output["strings"].setdefault(key, value) != value:
+                raise ValueError(f"Conflicting chapter translation: {key}")
+    save(args.output, output)
 
 
 if __name__ == "__main__":

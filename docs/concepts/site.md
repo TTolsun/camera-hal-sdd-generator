@@ -591,3 +591,9 @@ python -m sdd.system_map model.json SOURCE_ROOT chapters.json bundle.json --titl
 목록의 `order`에는 그림 ID별로 검토한 관계 ID 배열을 둡니다. 각 배열은 모델의 edges와 순서까지 일치해야 합니다. 순서도에서 중단되는 실패는 `branches`에 해당 관계 ID를 넣습니다. 실패의 출발점으로 들어오는 정상 단계가 하나여야 하며, 실패의 도착점은 정상 경로에 재등장하지 않습니다. 실패 행에는 단계 번호를 붙이지 않습니다.
 
 구조도 검토에서는 한영 화면과 PDF에서 공통 진입점이 한 번만 그려지고 책임 경계 너머의 연결을 따라갈 수 있는지 확인합니다. 계층 배치가 바뀌면 입력 지문과 실제 그림을 다시 대조합니다.
+
+### 장별 그림의 검토와 재사용
+
+`python -m sdd.system_map`의 기존 입력에 `--titles`, `--figure-links`, `--routes`, `--route-review`를 함께 전달하면 발행된 각 역할별 장에 대한 `chapter_routes`와 번역 단위를 얻습니다. `--requirements`의 원문 증거 검사도 유지합니다. `routes`에는 전체 그림 ID, 소속 노드, 실제 장별 그림 절 주소, 한영 질문과 판단을 둡니다. `route-review`는 독립 검토 뒤 확정한 페이지·경로·구조·관계·노드 이름·목적지 제목의 순서 있는 목록을 `editorial_titles.fingerprint`로 기록합니다. 입력 변경 시 검토를 거치고 발행 과정에서 지문을 덮어쓰지 않습니다.
+
+`chapter_routes.apply_route`로 원고에 질문과 연결을 추가합니다. 대표 그림 직전의 답이 어떤 반환값·수명·예외에 의존하는지 실제 코드로 확인합니다. `verify_section_reviews`는 전체 절 목록, 입력 지문과 선택 이유, 심각도별 검토 결과, 새 그림을 함께 검사합니다. `chapter_illustrations.insert_illustration`에 장 원고와 한영 그림, 제목, 절 주소 목록을 함께 전달해 같은 순서에 새 그림을 넣습니다. 주제와 언어별 개수와 주소, HTML·PDF·Markdown의 문구와 관계를 비교합니다. 공개 검사기에는 검토된 지문과 공통 검사 코드만 전달합니다.
