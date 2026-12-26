@@ -261,7 +261,8 @@ def test_pages_state_facts_without_the_record_of_how_they_were_checked():
     for text in ("실측에서는 큐가 비어 있었습니다.", "이번 실행에서는 요청이 남았습니다.", "시험 결과는 SKIP입니다.",
                  "실행으로 시험하지 않았습니다.", "순서는 확인하지 못했습니다.", "방법은 이 장에서 다루지 않습니다."):
         assert "확인된 사실만" in "\n".join(rewrite.problems(ITEM, body(f"{text}\n\n[[figure-2]]")))
-    for text in ("요청을 확인하지 않으면 남습니다.", "보드에서 시간을 측정합니다.", "실행하지 않은 요청은 남습니다."):
+    for text in ("요청을 확인하지 않으면 남습니다.", "보드에서 시간을 측정합니다.", "실행하지 않은 요청은 남습니다.",
+                 "명령을 실행하지 않았다면 먼저 실행하십시오."):
         assert rewrite.problems(ITEM, body(f"{text}\n\n[[figure-2]]")) == []
     table = "아래 표는 결과입니다.\n\n| 값 | 뜻 |\n|---|---|\n| 0 | 성공입니다. |\n| 1 | 실패입니다. |\n"
     assert "표는 문장으로" in "\n".join(rewrite.problems(ITEM, body(f"{table}\n[[figure-2]]")))
