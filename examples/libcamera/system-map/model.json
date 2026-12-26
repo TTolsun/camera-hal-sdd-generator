@@ -89,6 +89,436 @@
     "ko": "버퍼를 묶는 작업 단위",
     "en": "Work unit with buffers"
    }
+  },
+  "cpp": {
+   "name": {
+    "ko": "C++ 앱",
+    "en": "C++ app"
+   },
+   "role": {
+    "ko": "공개 API 직접 사용",
+    "en": "Uses public API directly"
+   }
+  },
+  "pythonapp": {
+   "name": {
+    "ko": "Python 앱",
+    "en": "Python app"
+   },
+   "role": {
+    "ko": "언어 바인딩 사용",
+    "en": "Uses language bindings"
+   }
+  },
+  "binding": {
+   "name": {
+    "ko": "Python 바인딩",
+    "en": "Python bindings"
+   },
+   "role": {
+    "ko": "선택적 언어 연결",
+    "en": "Optional language bridge"
+   }
+  },
+  "v4lapp": {
+   "name": {
+    "ko": "V4L2 앱",
+    "en": "V4L2 app"
+   },
+   "role": {
+    "ko": "기존 영상 장치 접근",
+    "en": "Accesses video devices"
+   }
+  },
+  "compat": {
+   "name": {
+    "ko": "V4L2 호환층",
+    "en": "V4L2 compat"
+   },
+   "role": {
+    "ko": "앱 접근을 libcamera로 전달",
+    "en": "Routes access to libcamera"
+   }
+  },
+  "gstapp": {
+   "name": {
+    "ko": "GStreamer 앱",
+    "en": "GStreamer app"
+   },
+   "role": {
+    "ko": "미디어 파이프라인 실행",
+    "en": "Runs media pipelines"
+   }
+  },
+  "gst": {
+   "name": {
+    "ko": "GStreamer 요소",
+    "en": "GStreamer elem"
+   },
+   "role": {
+    "ko": "libcamera 캡처 연결",
+    "en": "Connects libcamera capture"
+   }
+  },
+  "androidapp": {
+   "name": {
+    "ko": "Android 프레임워크",
+    "en": "Android framework"
+   },
+   "role": {
+    "ko": "카메라 서비스 사용",
+    "en": "Uses camera service"
+   }
+  },
+  "androidhal": {
+   "name": {
+    "ko": "Android HAL",
+    "en": "Android HAL"
+   },
+   "role": {
+    "ko": "Android 카메라 연결",
+    "en": "Connects Android cameras"
+   }
+  },
+  "lib": {
+   "name": {
+    "ko": "libcamera",
+    "en": "libcamera"
+   },
+   "role": {
+    "ko": "카메라 제어와 공개 API",
+    "en": "Camera control and API"
+   }
+  },
+  "media": {
+   "name": {
+    "ko": "Media Device",
+    "en": "Media Device"
+   },
+   "role": {
+    "ko": "미디어 장치 인터페이스",
+    "en": "Media device interface"
+   }
+  },
+  "video": {
+   "name": {
+    "ko": "Video Device",
+    "en": "Video Device"
+   },
+   "role": {
+    "ko": "영상 장치 인터페이스",
+    "en": "Video device interface"
+   }
+  },
+  "subdev": {
+   "name": {
+    "ko": "V4L2 Subdev",
+    "en": "V4L2 Subdev"
+   },
+   "role": {
+    "ko": "하위 장치 인터페이스",
+    "en": "Subdevice interface"
+   }
+  },
+  "publicapi": {
+   "name": {
+    "ko": "공개 API",
+    "en": "Public API"
+   },
+   "role": {
+    "ko": "앱에 카메라 기능 제공",
+    "en": "Provides camera features"
+   }
+  },
+  "core": {
+   "name": {
+    "ko": "공통 코어",
+    "en": "Common core"
+   },
+   "role": {
+    "ko": "장치 공통 카메라 기능",
+    "en": "Shared camera features"
+   }
+  },
+  "helpers": {
+   "name": {
+    "ko": "지원 클래스",
+    "en": "Support classes"
+   },
+   "role": {
+    "ko": "공통 장치 및 버퍼 지원",
+    "en": "Device and buffer support"
+   }
+  },
+  "thread": {
+   "name": {
+    "ko": "관리자 스레드",
+    "en": "Manager thread"
+   },
+   "role": {
+    "ko": "초기화와 이벤트 처리",
+    "en": "Initialization and events"
+   }
+  },
+  "ipamgr": {
+   "name": {
+    "ko": "IPA 관리자",
+    "en": "IPA manager"
+   },
+   "role": {
+    "ko": "알고리즘 모듈 선택",
+    "en": "Selects algorithm modules"
+   }
+  },
+  "isolation": {
+   "name": {
+    "ko": "프로세스 격리",
+    "en": "Process isolation"
+   },
+   "role": {
+    "ko": "조건부 알고리즘 격리",
+    "en": "Optional IPA isolation"
+   }
+  },
+  "config": {
+   "name": {
+    "ko": "카메라 설정",
+    "en": "Camera config"
+   },
+   "role": {
+    "ko": "스트림 설정의 모음",
+    "en": "Stream configuration set"
+   }
+  },
+  "streamconfig": {
+   "name": {
+    "ko": "스트림 설정",
+    "en": "Stream config"
+   },
+   "role": {
+    "ko": "개별 스트림의 촬영 조건",
+    "en": "Capture settings per stream"
+   }
+  },
+  "stream": {
+   "name": {
+    "ko": "Stream",
+    "en": "Stream"
+   },
+   "role": {
+    "ko": "카메라의 영상 스트림",
+    "en": "Camera video stream"
+   }
+  },
+  "allocator": {
+   "name": {
+    "ko": "버퍼 할당자",
+    "en": "Buffer allocator"
+   },
+   "role": {
+    "ko": "선택적 프레임 버퍼 할당",
+    "en": "Optional frame allocation"
+   }
+  },
+  "controls": {
+   "name": {
+    "ko": "제어 목록",
+    "en": "Control list"
+   },
+   "role": {
+    "ko": "지원 제약과 요청 값",
+    "en": "Constraints and values"
+   }
+  },
+  "properties": {
+   "name": {
+    "ko": "카메라 속성",
+    "en": "Camera props"
+   },
+   "role": {
+    "ko": "카메라의 정적 정보",
+    "en": "Static camera information"
+   }
+  },
+  "metadata": {
+   "name": {
+    "ko": "메타데이터",
+    "en": "Metadata"
+   },
+   "role": {
+    "ko": "촬영 결과의 부가 정보",
+    "en": "Additional capture results"
+   }
+  },
+  "enumeration": {
+   "name": {
+    "ko": "장치 열거",
+    "en": "Device discovery"
+   },
+   "role": {
+    "ko": "시스템 장치 검색",
+    "en": "Finds system devices"
+   }
+  },
+  "matching": {
+   "name": {
+    "ko": "핸들러 매칭",
+    "en": "Handler matching"
+   },
+   "role": {
+    "ko": "지원 장치와 핸들러 연결",
+    "en": "Matches supported devices"
+   }
+  },
+  "registration": {
+   "name": {
+    "ko": "카메라 등록",
+    "en": "Camera register"
+   },
+   "role": {
+    "ko": "발견한 카메라 공개",
+    "en": "Publishes detected cameras"
+   }
+  },
+  "acquisition": {
+   "name": {
+    "ko": "독점 획득",
+    "en": "Exclusive access"
+   },
+   "role": {
+    "ko": "카메라 사용권 확보",
+    "en": "Secures camera access"
+   }
+  },
+  "candidate": {
+   "name": {
+    "ko": "설정 후보",
+    "en": "Config candidate"
+   },
+   "role": {
+    "ko": "요청 역할의 구성 생성",
+    "en": "Builds requested roles"
+   }
+  },
+  "validation": {
+   "name": {
+    "ko": "설정 검증",
+    "en": "Config validation"
+   },
+   "role": {
+    "ko": "후보 검증과 조정",
+    "en": "Checks and adjusts config"
+   }
+  },
+  "configuration": {
+   "name": {
+    "ko": "설정 적용",
+    "en": "Apply config"
+   },
+   "role": {
+    "ko": "유효한 구성 적용",
+    "en": "Applies valid config"
+   }
+  },
+  "allocation": {
+   "name": {
+    "ko": "버퍼 준비",
+    "en": "Buffer setup"
+   },
+   "role": {
+    "ko": "활성 스트림의 버퍼 확보",
+    "en": "Obtains active buffers"
+   }
+  },
+  "starting": {
+   "name": {
+    "ko": "촬영 시작",
+    "en": "Start capture"
+   },
+   "role": {
+    "ko": "요청 제출 전 촬영 시작",
+    "en": "Starts before requests"
+   }
+  },
+  "failure": {
+   "name": {
+    "ko": "실패 확인",
+    "en": "Check failure"
+   },
+   "role": {
+    "ko": "실패 단계와 반환값 확인",
+    "en": "Checks stage and return"
+   }
+  },
+  "sensor": {
+   "name": {
+    "ko": "센서",
+    "en": "Sensor"
+   },
+   "role": {
+    "ko": "빛을 영상 신호로 변환",
+    "en": "Converts light to signals"
+   }
+  },
+  "receiver": {
+   "name": {
+    "ko": "CSI 수신부",
+    "en": "CSI receiver"
+   },
+   "role": {
+    "ko": "센서와 영상 처리 장치 연결",
+    "en": "Connects sensor to ISP"
+   }
+  },
+  "isp": {
+   "name": {
+    "ko": "영상 처리 장치",
+    "en": "Image processor"
+   },
+   "role": {
+    "ko": "영상 처리와 통계 생성",
+    "en": "Processes images and stats"
+   }
+  },
+  "stats": {
+   "name": {
+    "ko": "영상 통계",
+    "en": "Image statistics"
+   },
+   "role": {
+    "ko": "알고리즘의 통계 입력",
+    "en": "Algorithm statistics input"
+   }
+  },
+  "delayed": {
+   "name": {
+    "ko": "지연 제어",
+    "en": "Delayed controls"
+   },
+   "role": {
+    "ko": "센서 제어 적용 시점 관리",
+    "en": "Manages sensor control timing"
+   }
+  },
+  "params": {
+   "name": {
+    "ko": "처리 파라미터",
+    "en": "Processing params"
+   },
+   "role": {
+    "ko": "영상 처리 설정",
+    "en": "Image processing settings"
+   }
+  },
+  "result": {
+   "name": {
+    "ko": "요청 메타데이터",
+    "en": "Request metadata"
+   },
+   "role": {
+    "ko": "요청별 처리 결과",
+    "en": "Per-request results"
+   }
   }
  },
  "legend": {
@@ -111,6 +541,10 @@
   "buffer": {
    "ko": "버퍼 연결",
    "en": "Buffer link"
+  },
+  "metadata": {
+   "ko": "통계·메타",
+   "en": "Statistics and metadata"
   }
  },
  "topics": {
@@ -138,95 +572,6 @@
   "build-contribution-code-index": "handler"
  },
  "edges": {
-  "listing": {
-   "label": {
-    "ko": "목록 조회",
-    "en": "lists cameras"
-   },
-   "proof": [
-    "s0",
-    "s5"
-   ],
-   "source": "app",
-   "target": "manager",
-   "kind": "control"
-  },
-  "capture": {
-   "label": {
-    "ko": "설정과 촬영",
-    "en": "configure and capture"
-   },
-   "proof": [
-    "s0",
-    "s2"
-   ],
-   "source": "app",
-   "target": "camera",
-   "kind": "control"
-  },
-  "dispatch": {
-   "label": {
-    "ko": "처리 위임",
-    "en": "delegates"
-   },
-   "proof": [
-    "s2",
-    "s6"
-   ],
-   "source": "camera",
-   "target": "handler",
-   "kind": "control"
-  },
-  "algorithms": {
-   "label": {
-    "ko": "필요 시 연동",
-    "en": "optional link"
-   },
-   "proof": [
-    "s0"
-   ],
-   "source": "handler",
-   "target": "ipa",
-   "kind": "optional"
-  },
-  "driver": {
-   "label": {
-    "ko": "V4L2 제어",
-    "en": "V4L2 control"
-   },
-   "proof": [
-    "s0",
-    "s10"
-   ],
-   "source": "handler",
-   "target": "kernel",
-   "kind": "control"
-  },
-  "operate": {
-   "label": {
-    "ko": "장치 구동",
-    "en": "drives"
-   },
-   "proof": [
-    "s0"
-   ],
-   "source": "kernel",
-   "target": "device",
-   "kind": "control"
-  },
-  "image": {
-   "label": {
-    "ko": "캡처 결과",
-    "en": "captured image"
-   },
-   "proof": [
-    "s0",
-    "s11"
-   ],
-   "source": "device",
-   "target": "buffer",
-   "kind": "data"
-  },
   "attach": {
    "label": {
     "ko": "버퍼를 담아 구성",
@@ -285,7 +630,10 @@
    },
    "proof": [
     "s11",
-    "s12"
+    "s12",
+    "fill",
+    "s8",
+    "s10"
    ],
    "source": "device",
    "target": "buffer",
@@ -299,7 +647,8 @@
    "proof": [
     "s8",
     "s11",
-    "s12"
+    "s12",
+    "emit"
    ],
    "source": "kernel",
    "target": "handler",
@@ -330,6 +679,751 @@
    "source": "camera",
    "target": "app",
    "kind": "event"
+  },
+  "stack-cpp-lib": {
+   "source": "cpp",
+   "target": "lib",
+   "kind": "control",
+   "label": {
+    "ko": "C++ 공개 API 직접 사용",
+    "en": "Uses public C++ API"
+   },
+   "proof": [
+    "stack"
+   ]
+  },
+  "stack-pythonapp-binding": {
+   "source": "pythonapp",
+   "target": "binding",
+   "kind": "optional",
+   "label": {
+    "ko": "Python 바인딩 사용",
+    "en": "Uses Python bindings"
+   },
+   "proof": [
+    "stack",
+    "python"
+   ]
+  },
+  "stack-binding-lib": {
+   "source": "binding",
+   "target": "lib",
+   "kind": "optional",
+   "label": {
+    "ko": "공개 API 연결",
+    "en": "Connects to public API"
+   },
+   "proof": [
+    "stack",
+    "python"
+   ]
+  },
+  "stack-v4lapp-compat": {
+   "source": "v4lapp",
+   "target": "compat",
+   "kind": "control",
+   "label": {
+    "ko": "영상 장치 접근",
+    "en": "Accesses video devices"
+   },
+   "proof": [
+    "stack"
+   ]
+  },
+  "stack-compat-lib": {
+   "source": "compat",
+   "target": "lib",
+   "kind": "control",
+   "label": {
+    "ko": "호환 접근 전달",
+    "en": "Routes compatible access"
+   },
+   "proof": [
+    "stack",
+    "v4l"
+   ]
+  },
+  "stack-gstapp-gst": {
+   "source": "gstapp",
+   "target": "gst",
+   "kind": "control",
+   "label": {
+    "ko": "캡처 요소 사용",
+    "en": "Uses capture element"
+   },
+   "proof": [
+    "stack",
+    "gst"
+   ]
+  },
+  "stack-gst-lib": {
+   "source": "gst",
+   "target": "lib",
+   "kind": "control",
+   "label": {
+    "ko": "카메라 캡처 연결",
+    "en": "Connects camera capture"
+   },
+   "proof": [
+    "stack",
+    "gst"
+   ]
+  },
+  "stack-androidapp-androidhal": {
+   "source": "androidapp",
+   "target": "androidhal",
+   "kind": "control",
+   "label": {
+    "ko": "카메라 HAL 사용",
+    "en": "Uses camera HAL"
+   },
+   "proof": [
+    "stack"
+   ]
+  },
+  "stack-androidhal-lib": {
+   "source": "androidhal",
+   "target": "lib",
+   "kind": "control",
+   "label": {
+    "ko": "카메라 관리 연결",
+    "en": "Connects camera management"
+   },
+   "proof": [
+    "stack",
+    "android"
+   ]
+  },
+  "stack-lib-media": {
+   "source": "lib",
+   "target": "media",
+   "kind": "control",
+   "label": {
+    "ko": "미디어 장치 제어",
+    "en": "Controls media devices"
+   },
+   "proof": [
+    "stack"
+   ]
+  },
+  "stack-lib-video": {
+   "source": "lib",
+   "target": "video",
+   "kind": "control",
+   "label": {
+    "ko": "영상 장치 제어",
+    "en": "Controls video devices"
+   },
+   "proof": [
+    "stack"
+   ]
+  },
+  "stack-lib-subdev": {
+   "source": "lib",
+   "target": "subdev",
+   "kind": "control",
+   "label": {
+    "ko": "하위 장치 제어",
+    "en": "Controls subdevices"
+   },
+   "proof": [
+    "stack"
+   ]
+  },
+  "architecture-app-publicapi": {
+   "source": "app",
+   "target": "publicapi",
+   "kind": "control",
+   "label": {
+    "ko": "카메라 기능 사용",
+    "en": "Uses camera features"
+   },
+   "proof": [
+    "s0"
+   ]
+  },
+  "architecture-publicapi-manager": {
+   "source": "publicapi",
+   "target": "manager",
+   "kind": "control",
+   "label": {
+    "ko": "카메라 목록 관리",
+    "en": "Manages camera list"
+   },
+   "proof": [
+    "s0",
+    "s5"
+   ]
+  },
+  "architecture-publicapi-camera": {
+   "source": "publicapi",
+   "target": "camera",
+   "kind": "control",
+   "label": {
+    "ko": "설정과 촬영 접근",
+    "en": "Accesses config and capture"
+   },
+   "proof": [
+    "s0"
+   ]
+  },
+  "architecture-manager-thread": {
+   "source": "manager",
+   "target": "thread",
+   "kind": "control",
+   "label": {
+    "ko": "관리자 스레드 시작",
+    "en": "Starts manager thread"
+   },
+   "proof": [
+    "thread"
+   ]
+  },
+  "architecture-manager-handler": {
+   "source": "manager",
+   "target": "handler",
+   "kind": "control",
+   "label": {
+    "ko": "장치별 핸들러 생성",
+    "en": "Creates device handler"
+   },
+   "proof": [
+    "s0",
+    "s4"
+   ]
+  },
+  "architecture-camera-core": {
+   "source": "camera",
+   "target": "core",
+   "kind": "control",
+   "label": {
+    "ko": "공통 카메라 처리",
+    "en": "Handles common processing"
+   },
+   "proof": [
+    "s0",
+    "s2"
+   ]
+  },
+  "architecture-core-handler": {
+   "source": "core",
+   "target": "handler",
+   "kind": "control",
+   "label": {
+    "ko": "장치별 처리 위임",
+    "en": "Delegates device handling"
+   },
+   "proof": [
+    "s0",
+    "s2"
+   ]
+  },
+  "architecture-handler-helpers": {
+   "source": "handler",
+   "target": "helpers",
+   "kind": "control",
+   "label": {
+    "ko": "공통 지원 기능 사용",
+    "en": "Uses shared support"
+   },
+   "proof": [
+    "s0"
+   ]
+  },
+  "architecture-handler-kernel": {
+   "source": "handler",
+   "target": "kernel",
+   "kind": "control",
+   "label": {
+    "ko": "커널 장치 제어",
+    "en": "Controls kernel devices"
+   },
+   "proof": [
+    "s0"
+   ]
+  },
+  "architecture-handler-ipa": {
+   "source": "handler",
+   "target": "ipa",
+   "kind": "optional",
+   "label": {
+    "ko": "영상 알고리즘 연동",
+    "en": "Integrates image algorithm"
+   },
+   "proof": [
+    "s0"
+   ]
+  },
+  "architecture-manager-ipamgr": {
+   "source": "manager",
+   "target": "ipamgr",
+   "kind": "control",
+   "label": {
+    "ko": "IPA 관리자 초기화",
+    "en": "Initializes IPA manager"
+   },
+   "proof": [
+    "s4"
+   ]
+  },
+  "architecture-ipamgr-isolation": {
+   "source": "ipamgr",
+   "target": "isolation",
+   "kind": "optional",
+   "label": {
+    "ko": "서명과 강제 설정에 따른 실행 방식 선택",
+    "en": "Execution Mode by Signature and Isolation"
+   },
+   "proof": [
+    "proxy",
+    "signature"
+   ]
+  },
+  "objects-manager-camera": {
+   "source": "manager",
+   "target": "camera",
+   "kind": "control",
+   "label": {
+    "ko": "카메라 공유 참조",
+    "en": "Shared camera reference"
+   },
+   "proof": [
+    "s5"
+   ]
+  },
+  "objects-camera-config": {
+   "source": "camera",
+   "target": "config",
+   "kind": "control",
+   "label": {
+    "ko": "설정 후보 생성",
+    "en": "Generates config candidate"
+   },
+   "proof": [
+    "config"
+   ]
+  },
+  "objects-config-streamconfig": {
+   "source": "config",
+   "target": "streamconfig",
+   "kind": "control",
+   "label": {
+    "ko": "스트림 설정 포함",
+    "en": "Contains stream configs"
+   },
+   "proof": [
+    "validate"
+   ]
+  },
+  "objects-streamconfig-stream": {
+   "source": "streamconfig",
+   "target": "stream",
+   "kind": "control",
+   "label": {
+    "ko": "적용된 스트림 연결",
+    "en": "Links applied stream"
+   },
+   "proof": [
+    "config"
+   ]
+  },
+  "objects-camera-stream": {
+   "source": "camera",
+   "target": "stream",
+   "kind": "control",
+   "label": {
+    "ko": "카메라 스트림 제공",
+    "en": "Provides camera stream"
+   },
+   "proof": [
+    "properties",
+    "stream"
+   ]
+  },
+  "objects-camera-properties": {
+   "source": "camera",
+   "target": "properties",
+   "kind": "control",
+   "label": {
+    "ko": "수명 동안 정적 속성",
+    "en": "Static for camera lifetime"
+   },
+   "proof": [
+    "properties"
+   ]
+  },
+  "objects-camera-controls": {
+   "source": "camera",
+   "target": "controls",
+   "kind": "control",
+   "label": {
+    "ko": "지원 제어와 제약 제공",
+    "en": "Provides supported controls"
+   },
+   "proof": [
+    "properties"
+   ]
+  },
+  "objects-camera-request": {
+   "source": "camera",
+   "target": "request",
+   "kind": "control",
+   "label": {
+    "ko": "호출자 소유 요청 생성",
+    "en": "Creates caller-owned request"
+   },
+   "proof": [
+    "create"
+   ]
+  },
+  "objects-request-stream": {
+   "source": "request",
+   "target": "stream",
+   "kind": "buffer",
+   "label": {
+    "ko": "스트림별 버퍼 연결",
+    "en": "Attaches buffer per stream"
+   },
+   "proof": [
+    "metadata",
+    "s14"
+   ]
+  },
+  "objects-request-buffer": {
+   "source": "request",
+   "target": "buffer",
+   "kind": "buffer",
+   "label": {
+    "ko": "완료까지 버퍼 참조",
+    "en": "References until completion"
+   },
+   "proof": [
+    "metadata"
+   ]
+  },
+  "objects-allocator-buffer": {
+   "source": "allocator",
+   "target": "buffer",
+   "kind": "optional",
+   "label": {
+    "ko": "선택적 버퍼 할당",
+    "en": "Optionally allocates buffers"
+   },
+   "proof": [
+    "allocator"
+   ]
+  },
+  "objects-request-metadata": {
+   "source": "request",
+   "target": "metadata",
+   "kind": "metadata",
+   "label": {
+    "ko": "요청 결과 정보",
+    "en": "Provides request results"
+   },
+   "proof": [
+    "metadata"
+   ]
+  },
+  "discovery-manager-enumeration": {
+   "source": "manager",
+   "target": "enumeration",
+   "kind": "control",
+   "label": {
+    "ko": "장치 열거 시작",
+    "en": "Starts device discovery"
+   },
+   "proof": [
+    "s4",
+    "s5"
+   ]
+  },
+  "discovery-enumeration-matching": {
+   "source": "enumeration",
+   "target": "matching",
+   "kind": "control",
+   "label": {
+    "ko": "핸들러 매칭 시도",
+    "en": "Tries handler matching"
+   },
+   "proof": [
+    "s4"
+   ]
+  },
+  "discovery-matching-registration": {
+   "source": "matching",
+   "target": "registration",
+   "kind": "control",
+   "label": {
+    "ko": "일치 카메라 등록",
+    "en": "Registers matching camera"
+   },
+   "proof": [
+    "s7",
+    "s8"
+   ]
+  },
+  "discovery-registration-acquisition": {
+   "source": "registration",
+   "target": "acquisition",
+   "kind": "control",
+   "label": {
+    "ko": "카메라 독점 획득",
+    "en": "Acquires exclusive access"
+   },
+   "proof": [
+    "s5",
+    "acquire"
+   ]
+  },
+  "discovery-acquisition-candidate": {
+   "source": "acquisition",
+   "target": "candidate",
+   "kind": "control",
+   "label": {
+    "ko": "스트림 설정 후보 생성",
+    "en": "Generates stream config"
+   },
+   "proof": [
+    "config"
+   ]
+  },
+  "discovery-candidate-validation": {
+   "source": "candidate",
+   "target": "validation",
+   "kind": "control",
+   "label": {
+    "ko": "후보 검증과 조정",
+    "en": "Checks and adjusts config"
+   },
+   "proof": [
+    "validate"
+   ]
+  },
+  "discovery-validation-configuration": {
+   "source": "validation",
+   "target": "configuration",
+   "kind": "control",
+   "label": {
+    "ko": "유효한 설정 적용",
+    "en": "Applies valid config"
+   },
+   "proof": [
+    "config"
+   ]
+  },
+  "discovery-configuration-allocation": {
+   "source": "configuration",
+   "target": "allocation",
+   "kind": "buffer",
+   "label": {
+    "ko": "활성 스트림 버퍼 준비",
+    "en": "Prepares active buffers"
+   },
+   "proof": [
+    "allocator"
+   ]
+  },
+  "discovery-allocation-starting": {
+   "source": "allocation",
+   "target": "starting",
+   "kind": "control",
+   "label": {
+    "ko": "촬영 시작",
+    "en": "Start capture"
+   },
+   "proof": [
+    "start"
+   ]
+  },
+  "discovery-validation-failure": {
+   "source": "validation",
+   "target": "failure",
+   "kind": "event",
+   "label": {
+    "ko": "유효하지 않은 후보",
+    "en": "Invalid candidate"
+   },
+   "proof": [
+    "validate",
+    "uvcconfig"
+   ]
+  },
+  "discovery-starting-failure": {
+   "source": "starting",
+   "target": "failure",
+   "kind": "event",
+   "label": {
+    "ko": "시작 실패 반환",
+    "en": "Returns start failure"
+   },
+   "proof": [
+    "start"
+   ]
+  },
+  "feedback-sensor-receiver": {
+   "source": "sensor",
+   "target": "receiver",
+   "kind": "optional",
+   "label": {
+    "ko": "수신부 연결 시 센서 신호",
+    "en": "Sensor signal if receiver connected"
+   },
+   "proof": [
+    "rklink",
+    "origin",
+    "route"
+   ]
+  },
+  "feedback-receiver-isp": {
+   "source": "receiver",
+   "target": "isp",
+   "kind": "optional",
+   "label": {
+    "ko": "수신부 연결 시 ISP 입력",
+    "en": "ISP input if receiver connected"
+   },
+   "proof": [
+    "rklink",
+    "origin",
+    "route"
+   ]
+  },
+  "feedback-isp-buffer": {
+   "source": "isp",
+   "target": "buffer",
+   "kind": "data",
+   "label": {
+    "ko": "처리 영상 출력",
+    "en": "Processed image output"
+   },
+   "proof": [
+    "rklink",
+    "rkqueue",
+    "output",
+    "path",
+    "post",
+    "param",
+    "rkstats",
+    "fill"
+   ]
+  },
+  "feedback-isp-stats": {
+   "source": "isp",
+   "target": "stats",
+   "kind": "metadata",
+   "label": {
+    "ko": "비RAW 영상 통계",
+    "en": "Non-RAW image statistics"
+   },
+   "proof": [
+    "rkstats",
+    "algorithm"
+   ]
+  },
+  "feedback-stats-ipa": {
+   "source": "stats",
+   "target": "ipa",
+   "kind": "metadata",
+   "label": {
+    "ko": "통계 처리 전달",
+    "en": "Passes statistics"
+   },
+   "proof": [
+    "rkstats",
+    "algorithm"
+   ]
+  },
+  "feedback-request-ipa": {
+   "source": "request",
+   "target": "ipa",
+   "kind": "control",
+   "label": {
+    "ko": "요청 제어 전달",
+    "en": "Passes request controls"
+   },
+   "proof": [
+    "rkqueue"
+   ]
+  },
+  "feedback-ipa-params": {
+   "source": "ipa",
+   "target": "params",
+   "kind": "control",
+   "label": {
+    "ko": "영상 처리 값 계산",
+    "en": "Calculates processing values"
+   },
+   "proof": [
+    "rkqueue",
+    "rkipa",
+    "compute"
+   ]
+  },
+  "feedback-ipa-delayed": {
+   "source": "ipa",
+   "target": "delayed",
+   "kind": "control",
+   "label": {
+    "ko": "센서 제어 대기열",
+    "en": "Queues sensor controls"
+   },
+   "proof": [
+    "algorithm",
+    "rkmeta"
+   ]
+  },
+  "feedback-delayed-sensor": {
+   "source": "delayed",
+   "target": "sensor",
+   "kind": "control",
+   "label": {
+    "ko": "지연 고려 제어 적용",
+    "en": "Applies controls with delay"
+   },
+   "proof": [
+    "rkdelay",
+    "delays"
+   ]
+  },
+  "feedback-ipa-result": {
+   "source": "ipa",
+   "target": "result",
+   "kind": "event",
+   "label": {
+    "ko": "처리 메타데이터 통지",
+    "en": "Reports processing metadata"
+   },
+   "proof": [
+    "algorithm",
+    "rkmeta"
+   ]
+  },
+  "feedback-result-request": {
+   "source": "result",
+   "target": "request",
+   "kind": "metadata",
+   "label": {
+    "ko": "요청 결과에 병합",
+    "en": "Merges into request result"
+   },
+   "proof": [
+    "rkmeta"
+   ]
+  },
+  "feedback-params-isp": {
+   "source": "params",
+   "target": "isp",
+   "kind": "control",
+   "label": {
+    "ko": "핸들러가 버퍼 큐 제출",
+    "en": "Handler queues buffer"
+   },
+   "proof": [
+    "param",
+    "pnode",
+    "rkipa"
+   ]
   }
  },
  "sources": {
@@ -428,89 +1522,570 @@
    "start": 371,
    "end": 402,
    "sha256": "e26859dbb8199e37ebbc4e03aa944ad86b3522acdee4564237db91c1dc7bd1bb"
+  },
+  "stack": {
+   "path": "Documentation/introduction.rst",
+   "start": 72,
+   "end": 193,
+   "sha256": "3859bfdea2d0e4a61faa98c6d6178216cad8ebf61b9c7e02a71ec3a693ce2890"
+  },
+  "v4l": {
+   "path": "src/v4l2/v4l2_compat_manager.cpp",
+   "start": 52,
+   "end": 151,
+   "sha256": "4859d13e7a6a621d983899223b4d2d920afae8bbd10e385f777ec95f6fa73a20"
+  },
+  "gst": {
+   "path": "src/gstreamer/gstlibcamerasrc.cpp",
+   "start": 463,
+   "end": 529,
+   "sha256": "9cd0073d692356878e926b0a18c2c2df2fbf24266537985fc4c62b6b8594ad68"
+  },
+  "android": {
+   "path": "src/android/camera_hal_manager.cpp",
+   "start": 22,
+   "end": 97,
+   "sha256": "6cbfef2b9e04bdb822db27c5451596755f6aea7ff727967819c846bb6553c827"
+  },
+  "python": {
+   "path": "src/py/libcamera/py_main.cpp",
+   "start": 102,
+   "end": 175,
+   "sha256": "52af5245ec10c4ab5587ce026ad6892e496609f7182fdf46d11b34814d333495"
+  },
+  "proxy": {
+   "path": "include/libcamera/internal/ipa_manager.h",
+   "start": 29,
+   "end": 56,
+   "sha256": "a4d4c7a182bcce24dc24ec4fe2fc3dc2951c818921d924cae646a08ee25a7728"
+  },
+  "signature": {
+   "path": "src/libcamera/ipa_manager.cpp",
+   "start": 276,
+   "end": 319,
+   "sha256": "c4df9e740ac0b110abb90c61c342092db98f5fe3c076ab0a48252122afda36ea"
+  },
+  "thread": {
+   "path": "src/libcamera/camera_manager.cpp",
+   "start": 41,
+   "end": 110,
+   "sha256": "a11957167b5b3fa30f217a5500ef70efa674e1396a7c1f1ce564126cc6471255"
+  },
+  "properties": {
+   "path": "src/libcamera/camera.cpp",
+   "start": 1030,
+   "end": 1112,
+   "sha256": "0538e781d5b9668109a526bda19834174738678242d2d77518b0a57b4ee5cffb"
+  },
+  "acquire": {
+   "path": "src/libcamera/camera.cpp",
+   "start": 963,
+   "end": 1030,
+   "sha256": "464065d761632e425d45bfad189d34fe0b7b1628e1bc081d73fe769598139c45"
+  },
+  "config": {
+   "path": "src/libcamera/camera.cpp",
+   "start": 1114,
+   "end": 1262,
+   "sha256": "2705152b41dfcbce00a1fa26629a680f5991945792f0b6090681de9458fd0af5"
+  },
+  "create": {
+   "path": "src/libcamera/camera.cpp",
+   "start": 1245,
+   "end": 1307,
+   "sha256": "677b71d1e8eb4ffe5d3d306140ae69660c2619c3cb6a950ae879757c1866001f"
+  },
+  "start": {
+   "path": "src/libcamera/camera.cpp",
+   "start": 1378,
+   "end": 1475,
+   "sha256": "dd72d7714ddc542100c82cefa43552eaecb6dd15992b51073354d11a279493bf"
+  },
+  "validate": {
+   "path": "src/libcamera/camera.cpp",
+   "start": 316,
+   "end": 368,
+   "sha256": "ca15d57eed755bc30a8edba18705d4a4f880af89e86469923ff5c121decec815"
+  },
+  "stream": {
+   "path": "src/libcamera/stream.cpp",
+   "start": 423,
+   "end": 497,
+   "sha256": "08ca244c58f93e279d3e463e55c11f2f682486abf6c44aa12e14a77546eeb44a"
+  },
+  "allocator": {
+   "path": "src/libcamera/framebuffer_allocator.cpp",
+   "start": 21,
+   "end": 155,
+   "sha256": "d49d5913dd0669cc2512b5e24d0048bf446e513895af84f22b3712120dcfbd06"
+  },
+  "buffer": {
+   "path": "src/libcamera/framebuffer.cpp",
+   "start": 200,
+   "end": 340,
+   "sha256": "814549ea349d1acad825b9612c492576a5d10d3eac09ae52518badbcc7ca5ad1"
+  },
+  "fence": {
+   "path": "src/libcamera/request.cpp",
+   "start": 106,
+   "end": 227,
+   "sha256": "1295767c4f65be9792827cd2cabd344b2e8132eb83e0e417be06eadfd4f36bd7"
+  },
+  "metadata": {
+   "path": "src/libcamera/request.cpp",
+   "start": 392,
+   "end": 454,
+   "sha256": "4fdd4fea11490a528265150221b0328a1ac8ff5fd6126f56bd8a3d27f7aaeb14"
+  },
+  "uvcconfig": {
+   "path": "src/libcamera/pipeline/uvcvideo/uvcvideo.cpp",
+   "start": 105,
+   "end": 270,
+   "sha256": "a29aed2eb38df1ae2461893bd5a5f49a3c85540aee7c7c14607051d06ca89354"
+  },
+  "rklink": {
+   "path": "src/libcamera/pipeline/rkisp1/rkisp1.cpp",
+   "start": 1370,
+   "end": 1443,
+   "sha256": "9332e10b3d37ace1977768ba169a7e31a59d1a0ed37e4cd3d9c7c1fbc69d99f6"
+  },
+  "rkdelay": {
+   "path": "src/libcamera/pipeline/rkisp1/rkisp1.cpp",
+   "start": 1459,
+   "end": 1485,
+   "sha256": "89f6816a0bd0e795e96a755ea3de0e3835398cf5d9fa17901adc35c7e595c248"
+  },
+  "rkipa": {
+   "path": "src/libcamera/pipeline/rkisp1/rkisp1.cpp",
+   "start": 386,
+   "end": 417,
+   "sha256": "a117df6cc6daf2107e9dd8b642fc907b1010bc4b2eafaec4a0b9a9e1aae27ea6"
+  },
+  "rkmeta": {
+   "path": "src/libcamera/pipeline/rkisp1/rkisp1.cpp",
+   "start": 500,
+   "end": 533,
+   "sha256": "97bb2a1f98cf1cf3f83e9d1b4f6ec434fe42aba8e5ac15fb2341628878b36fa9"
+  },
+  "rkqueue": {
+   "path": "src/libcamera/pipeline/rkisp1/rkisp1.cpp",
+   "start": 1341,
+   "end": 1372,
+   "sha256": "bcc411fff49a6c4d8628e4cbfeaec14fe65c7662605f6829249dabd2dace8ecd"
+  },
+  "rkdone": {
+   "path": "src/libcamera/pipeline/rkisp1/rkisp1.cpp",
+   "start": 1586,
+   "end": 1604,
+   "sha256": "0c25efa7dcdb615770170c2b145d66b041265b5bb61a1042261b6d8cf6edb90d"
+  },
+  "rkstats": {
+   "path": "src/libcamera/pipeline/rkisp1/rkisp1.cpp",
+   "start": 1631,
+   "end": 1744,
+   "sha256": "0b2c565592d0a28db0fd29871c0bd38657bf7526d2befcb8fe40123c7ca1d0a7"
+  },
+  "algorithm": {
+   "path": "src/ipa/rkisp1/rkisp1.cpp",
+   "start": 310,
+   "end": 375,
+   "sha256": "6bdffeb236e95f7046f24980f600d0b06eaae35dc2cc5b00d55834f472ddfabc"
+  },
+  "delays": {
+   "path": "src/libcamera/delayed_controls.cpp",
+   "start": 143,
+   "end": 285,
+   "sha256": "a5b2581a983b4fa4b0dba7e0882bb774a3e572b6be44445768875c4a020e26fc"
+  },
+  "features": {
+   "path": "Documentation/isp-feature-matrix.rst",
+   "start": 3,
+   "end": 35,
+   "sha256": "3f6a82c8cc7f5ff1f49c64b28648beedee2fcee9052e345b1908c4ac08a57650"
+  },
+  "reuseflags": {
+   "path": "src/libcamera/request.cpp",
+   "start": 320,
+   "end": 340,
+   "sha256": "35ca03dfd910669dd6a11c67e44aa529ad73fd0fc28b94d04fd43a1b2dfd3ba3"
+  },
+  "rkconnect": {
+   "path": "src/libcamera/pipeline/rkisp1/rkisp1.cpp",
+   "start": 1548,
+   "end": 1562,
+   "sha256": "efbda3f7daaeb6d49888e88e79a93ed6153de922ebb11c52b24b35d7095c45ce"
+  },
+  "search": {
+   "path": "src/libcamera/ipa_proxy.cpp",
+   "start": 132,
+   "end": 240,
+   "sha256": "fcf00af8af7027b7b6ff92bd389c72f57012715381e1e53fd483b62680dc7d40"
+  },
+  "compute": {
+   "path": "src/ipa/rkisp1/rkisp1.cpp",
+   "start": 294,
+   "end": 313,
+   "sha256": "283a10c497a57d11d5796ffde2143e98c844cc1c6713080d28ed8076a7722a4e"
+  },
+  "param": {
+   "path": "src/libcamera/pipeline/rkisp1/rkisp1.cpp",
+   "start": 479,
+   "end": 503,
+   "sha256": "85aeeaf0afeca49dc6e5f38f286d3adc327e9e5cc222832646bb1b1b6d25bbe3"
+  },
+  "pnode": {
+   "path": "src/libcamera/pipeline/rkisp1/rkisp1.cpp",
+   "start": 1512,
+   "end": 1560,
+   "sha256": "315539d63b617affbf7eeb5b7235241b42bde2ecd38f7590c631a8b593fa1cee"
+  },
+  "fill": {
+   "path": "src/libcamera/v4l2_videodevice.cpp",
+   "start": 1625,
+   "end": 1649,
+   "sha256": "751c0afe1f32df5e5e94a24c17f126fceabd561768a192f5047b8d6ed42ce91f"
+  },
+  "emit": {
+   "path": "src/libcamera/v4l2_videodevice.cpp",
+   "start": 1786,
+   "end": 1835,
+   "sha256": "daf2d5617e4585b6b295eb31f43edc89154948021b42cb7abaa1bf3f587621a6"
+  },
+  "origin": {
+   "path": "src/libcamera/pipeline/rkisp1/rkisp1.cpp",
+   "start": 1446,
+   "end": 1465,
+   "sha256": "b4b7d6d9b3e8579415b4200ef27da5d06c24a0bf7fd1c7d2ff827f488ddb5751"
+  },
+  "route": {
+   "path": "src/libcamera/media_pipeline.cpp",
+   "start": 139,
+   "end": 315,
+   "sha256": "2727f5a15c6593a5bc2350268c112c78d9331df256a3e273ff30860b0bc2f0ac"
+  },
+  "output": {
+   "path": "src/libcamera/pipeline/rkisp1/rkisp1.cpp",
+   "start": 272,
+   "end": 319,
+   "sha256": "017c1c8c89d354162ac5361117baf22c5d023fd39e0a5abfe56a484cf0c2f34d"
+  },
+  "path": {
+   "path": "src/libcamera/pipeline/rkisp1/rkisp1_path.h",
+   "start": 38,
+   "end": 84,
+   "sha256": "6aa10965e53da948de5b25a483771a83fd2d93ab07e93fdd2d150a11ac779137"
+  },
+  "post": {
+   "path": "src/libcamera/pipeline/rkisp1/rkisp1.cpp",
+   "start": 914,
+   "end": 955,
+   "sha256": "b9633d01dd24f0bafa9e7ef189ff9c358edf4a8351f44a9483a5356ccd969b58"
   }
  },
  "diagrams": {
-  "architecture": {
+  "stack": {
    "title": {
-    "ko": "카메라 제어와 영상 데이터의 전체 구조",
-    "en": "Camera control and image data architecture"
-   },
-   "note": {
-    "ko": "DMA는 CPU가 데이터를 하나씩 복사하지 않고 장치가 메모리와 데이터를 주고받는 방식입니다. 버퍼로 향하는 영상 화살표는 결과만 나타냅니다. 이 화살표는 직접 DMA나 무복사를 뜻하지 않습니다.",
-    "en": "DMA lets a device exchange data with memory without the CPU copying each piece. The image arrow into the buffer shows only the result. It does not imply direct DMA or zero-copy."
+    "ko": "앱에서 카메라까지의 연결 경로",
+    "en": "Connection Paths from Apps to Cameras"
    },
    "lead": {
-    "ko": "첫 프레임이 오지 않으면 앱과 카메라 하드웨어 사이의 어느 구간에서 멈췄는지 좁혀야 합니다. 아래 그림은 명령이 전달되는 제어 경로와 영상이 버퍼에 담기는 데이터 결과를 구분해 보여 줍니다.",
-    "en": "When the first frame is missing, you need to narrow down where progress stopped between the app and the camera hardware. The diagram below separates the control path that carries commands from the data result that places an image in a buffer."
+    "ko": "카메라를 처음 연결할 때 어떤 인터페이스부터 사용해야 할지 막힐 수 있습니다. 기존 앱의 종류에 따라 libcamera까지 어떤 경로를 선택해야 할까요?",
+    "en": "When first connecting to a camera, you may be unsure which interface to use. Which path to libcamera should you choose for an existing app?"
    },
    "lesson": {
-    "ko": "앱은 라이브러리의 공개 API까지만 사용하며, 장치마다 다른 처리는 라이브러리 안의 Pipeline Handler가 맡고 그 아래의 장치 제어는 커널이 담당합니다. IPA는 호스트 CPU가 제어하는 ISP(영상 처리 장치)가 있을 때만 필요하므로, IPA 동작이 없다는 사실만으로 고장이라고 판단하면 안 됩니다. 첫 진입점인 CameraManager에서 카메라 조회를 확인한 다음, Camera의 획득과 설정, 버퍼 제출을 차례로 확인합니다. 모든 내용을 순서대로 읽기보다는 진행이 멈춘 구간에 해당하는 부분만 골라 읽으면 됩니다.",
-    "en": "The app uses only the library's public API, the Pipeline Handler inside the library deals with device differences, and the kernel controls the device below. An IPA is needed only with an ISP (image processor) controlled by the host CPU, so missing IPA activity alone does not indicate a fault. Start at the first entry point, CameraManager, to check camera lookup, then check Camera acquisition, configuration and buffer submission. Read only the parts that cover the stage where progress stopped."
+    "ko": "C++ 앱이라면 공개 C++ 인터페이스에서 시작하고, Python 앱이라면 선택적 Python 바인딩의 CameraManager를 확인합니다. 기존 Video4Linux2 영상 앱에서 V4L2 호환층을 사용하려면 호환 공유 라이브러리를 설치하고 대상 프로세스를 실행할 때 LD_PRELOAD로 불러와야 합니다. 호환층은 화상회의용 UVC 카메라 수준의 기능을 목표로 가능한 범위에서 지원하므로 모든 V4L2 기능이나 앱의 동작을 보장하지는 않습니다. GStreamer 앱은 캡처 요소를, Android 카메라 프레임워크는 하드웨어 추상화 계층인 Android HAL을 거칩니다. 호환층은 장치 번호와 Camera의 SystemDevices 속성을 대조해 첫 일치를 선택하므로 노드를 여러 카메라가 공유할 때 매핑에 주의해야 합니다. libcamera 아래에서는 사용자 공간과 커널의 경계를 넘어 Media Controller, V4L2 Video Device, V4L2 Subdev 인터페이스로 장치를 제어합니다.",
+    "en": "For a C++ app, start with the public C++ interface. For a Python app, check CameraManager in the optional Python bindings. To use the V4L2 compatibility layer with an existing Video4Linux2 video app, install the compatibility shared library and load it through LD_PRELOAD when starting the target process. The compatibility layer aims to support functionality at the level of UVC cameras used for video conferencing, where possible, so it does not guarantee every V4L2 feature or app behavior. GStreamer apps use a capture element, while the Android camera framework uses the Android HAL, a hardware abstraction layer. The compatibility layer compares device numbers with the SystemDevices property of each Camera and selects the first match, so take care with mappings when multiple cameras share a node. Below libcamera, devices are controlled across the user-space and kernel boundary through the Media Controller, V4L2 Video Device, and V4L2 Subdev interfaces."
+   },
+   "note": {
+    "ko": "그림은 연결 선택지를 보여 주며 모든 구성 요소가 반드시 설치되어 있다는 뜻은 아닙니다. 상위 V4L2 호환층과 하위 커널 드라이버 인터페이스는 서로 다른 경계입니다.",
+    "en": "The diagram shows connection options and does not mean that every component is installed. The upper V4L2 compatibility layer and the lower kernel driver interfaces sit at different boundaries."
+   },
+   "proof": {
+    "lead": [
+     "stack"
+    ],
+    "lesson": [
+     "stack",
+     "python",
+     "v4l",
+     "s7",
+     "gst",
+     "android"
+    ],
+    "note": [
+     "stack"
+    ]
    },
    "edges": [
-    "listing",
-    "capture",
-    "dispatch",
-    "algorithms",
-    "driver",
-    "operate",
-    "image"
+    "stack-cpp-lib",
+    "stack-pythonapp-binding",
+    "stack-binding-lib",
+    "stack-v4lapp-compat",
+    "stack-compat-lib",
+    "stack-gstapp-gst",
+    "stack-gst-lib",
+    "stack-androidapp-androidhal",
+    "stack-androidhal-lib",
+    "stack-lib-media",
+    "stack-lib-video",
+    "stack-lib-subdev"
    ],
-   "positions": {
-    "app": [
-     0,
-     0
-    ],
-    "manager": [
-     1,
-     0
-    ],
-    "camera": [
-     0,
-     1
-    ],
-    "handler": [
-     0,
-     2
-    ],
-    "ipa": [
-     1,
-     2
-    ],
-    "kernel": [
-     0,
-     3
-    ],
-    "device": [
-     0,
-     4
-    ],
-    "buffer": [
-     1,
-     4
-    ]
+   "groups": [
+    {
+     "title": {
+      "ko": "앱과 연결 방식",
+      "en": "Apps and Connections"
+     },
+     "edges": [
+      "stack-cpp-lib",
+      "stack-pythonapp-binding",
+      "stack-binding-lib",
+      "stack-v4lapp-compat",
+      "stack-compat-lib",
+      "stack-gstapp-gst",
+      "stack-gst-lib",
+      "stack-androidapp-androidhal",
+      "stack-androidhal-lib"
+     ]
+    },
+    {
+     "title": {
+      "ko": "사용자 공간과 커널 경계",
+      "en": "User-Space and Kernel Boundary"
+     },
+     "edges": [
+      "stack-lib-media",
+      "stack-lib-video",
+      "stack-lib-subdev"
+     ]
+    }
+   ]
+  },
+  "architecture": {
+   "title": {
+    "ko": "공개 API와 장치별 처리의 책임",
+    "en": "Public API and Device Responsibilities"
+   },
+   "lead": {
+    "ko": "카메라는 목록에 보이는데 첫 영상이 오지 않을 때가 있습니다. 공개 인터페이스 뒤에서 어느 구성 요소가 장치별 동작을 맡을까요?",
+    "en": "A camera may appear in the list without delivering its first frame. Which component handles device-specific behavior behind the public interface?"
+   },
+   "lesson": {
+    "ko": "먼저 카메라 목록을 관리하는 CameraManager::start와 CameraManager::cameras를 확인하고, 이어서 개별 카메라를 나타내는 Camera의 설정과 요청 제출을 확인합니다. 공통 코어는 장치별 PipelineHandler에 처리를 맡기고, 지원 클래스는 커널 인터페이스와 버퍼 관리 같은 공통 작업을 돕습니다. CameraManager는 별도 스레드에서 초기화와 이벤트를 처리하며, 영상 처리 알고리즘인 IPA는 호스트가 제어하는 영상 처리 장치가 필요한 경우에 연동됩니다. IPAManager::createIPA는 강제 격리가 설정되지 않고 모듈 서명이 유효할 때 같은 프로세스의 스레드 방식을 선택합니다. 강제 격리, 공개키 부재 또는 서명 검증 실패 시에는 별도 프로세스의 격리 방식을 선택하며, 이때 프로세스 간 통신인 IPC가 필요합니다. 프록시를 불러오지 못하면 IPA 생성은 실패합니다.",
+    "en": "First, examine CameraManager::start and CameraManager::cameras, which manage the camera list. Then examine the configuration and request submission of Camera, which represents an individual camera. The common core delegates processing to a device-specific PipelineHandler, while support classes help with common tasks such as kernel interfaces and buffer management. CameraManager handles initialization and events on a separate thread. IPA, which implements image processing algorithms, is integrated when a host-controlled image processing device is needed. IPAManager::createIPA selects a thread in the same process when forced isolation is disabled and the module signature is valid. If isolation is forced, the public key is missing, or signature verification fails, it selects isolation in a separate process, which requires inter-process communication, or IPC. IPA creation fails if the proxy cannot be loaded."
+   },
+   "note": {
+    "ko": "그림은 책임과 조건부 연결을 나타내며 모든 화살표가 직접 함수 호출이라는 뜻은 아닙니다. IPA의 실행 위치는 모듈의 출처만으로 확정할 수 없습니다.",
+    "en": "The diagram shows responsibilities and conditional connections. Not every arrow represents a direct function call. An IPA module's origin alone does not determine where it runs."
    },
    "proof": {
     "lead": [
      "s0",
-     "s4",
      "s5"
     ],
     "lesson": [
      "s0",
      "s2",
-     "s4",
      "s5",
-     "s7",
-     "s8"
+     "thread",
+     "proxy",
+     "signature",
+     "search"
     ],
     "note": [
      "s0",
-     "s10",
-     "s11"
+     "proxy",
+     "signature"
     ]
-   }
+   },
+   "edges": [
+    "architecture-app-publicapi",
+    "architecture-publicapi-manager",
+    "architecture-publicapi-camera",
+    "architecture-manager-thread",
+    "architecture-manager-handler",
+    "architecture-camera-core",
+    "architecture-core-handler",
+    "architecture-handler-helpers",
+    "architecture-handler-kernel",
+    "architecture-handler-ipa",
+    "architecture-manager-ipamgr",
+    "architecture-ipamgr-isolation"
+   ],
+   "groups": [
+    {
+     "title": {
+      "ko": "공개 인터페이스와 공통 처리",
+      "en": "Public Interface and Common Processing"
+     },
+     "edges": [
+      "architecture-app-publicapi",
+      "architecture-publicapi-manager",
+      "architecture-publicapi-camera",
+      "architecture-manager-thread",
+      "architecture-manager-handler",
+      "architecture-camera-core",
+      "architecture-core-handler"
+     ]
+    },
+    {
+     "title": {
+      "ko": "장치별 처리와 선택적 격리",
+      "en": "Device Handling and Optional Isolation"
+     },
+     "edges": [
+      "architecture-handler-helpers",
+      "architecture-handler-kernel",
+      "architecture-handler-ipa",
+      "architecture-manager-ipamgr",
+      "architecture-ipamgr-isolation"
+     ]
+    }
+   ]
+  },
+  "objects": {
+   "title": {
+    "ko": "설정과 요청 객체의 참조와 수명",
+    "en": "Configuration and Request Lifetimes"
+   },
+   "lead": {
+    "ko": "촬영 요청을 만들었는데 어떤 버퍼를 언제까지 유지해야 할지 헷갈릴 수 있습니다. 설정과 스트림, 요청은 서로 무엇을 참조할까요?",
+    "en": "After creating a capture request, you may be unsure which buffers to keep and for how long. What do configurations, streams, and requests reference?"
+   },
+   "lesson": {
+    "ko": "CameraManager::cameras로 얻은 Camera에서 Camera::generateConfiguration을 호출하고, CameraConfiguration에 담긴 StreamConfiguration을 검증한 뒤 적용된 Stream을 확인합니다. Camera::createRequest가 반환한 Request는 호출자가 소유하며, Request::addBuffer는 각 Stream에 최대 한 개의 FrameBuffer 참조를 연결하므로 요청 완료까지 버퍼를 유지해야 합니다. FrameBufferAllocator는 선택 사항이며 할당한 버퍼는 해당 스트림을 free하거나 할당자를 파괴하면 무효가 됩니다. Camera의 지원 Controls와 Properties는 카메라 수명 동안 일정하고, 요청의 Controls와 Metadata는 요청별 값이며 FrameBuffer의 FrameMetadata는 버퍼 완료부터 재사용 또는 삭제 전까지 유효합니다. CameraManager를 중지하기 전에는 카메라를 반환해야 하며 중지 후에는 관리자 자원을 유효하다고 간주할 수 없습니다.",
+    "en": "Call Camera::generateConfiguration on a Camera obtained through CameraManager::cameras. Validate the StreamConfiguration entries in the CameraConfiguration, then inspect the applied Stream objects. The caller owns the Request returned by Camera::createRequest. Request::addBuffer attaches at most one FrameBuffer reference to each Stream, so keep the buffers alive until the request completes. FrameBufferAllocator is optional, and its allocated buffers become invalid when the corresponding stream is freed or the allocator is destroyed. The supported Controls and Properties of a Camera remain constant for its lifetime. A request's Controls and Metadata contain per-request values, while a FrameBuffer's FrameMetadata is valid from buffer completion until the buffer is reused or deleted. Return cameras before stopping CameraManager. After it stops, do not assume its resources remain valid."
+   },
+   "note": {
+    "ko": "화살표는 소유와 참조를 관계 문구로 구분하며 객체의 전체 상태 전이를 나타내지는 않습니다. Stream이 공개하는 기능 정보는 아직 충분하지 않을 수 있습니다.",
+    "en": "The arrows distinguish ownership from references through their labels. They do not show every object state transition. The capability information exposed by Stream may still be insufficient."
+   },
+   "proof": {
+    "lead": [
+     "config",
+     "metadata",
+     "allocator"
+    ],
+    "lesson": [
+     "s5",
+     "config",
+     "validate",
+     "create",
+     "metadata",
+     "s14",
+     "allocator",
+     "properties",
+     "buffer"
+    ],
+    "note": [
+     "stream",
+     "metadata",
+     "allocator"
+    ]
+   },
+   "edges": [
+    "objects-manager-camera",
+    "objects-camera-config",
+    "objects-config-streamconfig",
+    "objects-streamconfig-stream",
+    "objects-camera-stream",
+    "objects-camera-properties",
+    "objects-camera-controls",
+    "objects-camera-request",
+    "objects-request-stream",
+    "objects-request-buffer",
+    "objects-allocator-buffer",
+    "objects-request-metadata"
+   ],
+   "groups": [
+    {
+     "title": {
+      "ko": "카메라와 설정",
+      "en": "Camera and Configuration"
+     },
+     "edges": [
+      "objects-manager-camera",
+      "objects-camera-config",
+      "objects-config-streamconfig",
+      "objects-streamconfig-stream",
+      "objects-camera-stream",
+      "objects-camera-properties",
+      "objects-camera-controls"
+     ]
+    },
+    {
+     "title": {
+      "ko": "요청과 버퍼",
+      "en": "Requests and Buffers"
+     },
+     "edges": [
+      "objects-camera-request",
+      "objects-request-stream",
+      "objects-request-buffer",
+      "objects-allocator-buffer",
+      "objects-request-metadata"
+     ]
+    }
+   ]
+  },
+  "discovery": {
+   "title": {
+    "ko": "카메라 발견부터 촬영 시작까지",
+    "en": "From Camera Discovery to Capture Start"
+   },
+   "lead": {
+    "ko": "카메라 목록에는 장치가 보이지만 첫 프레임이 오지 않을 수 있습니다. 발견 이후 어느 단계까지 성공했는지 어떻게 구분할까요?",
+    "en": "A device may appear in the camera list without delivering its first frame. How can you tell how far it progressed after discovery?"
+   },
+   "lesson": {
+    "ko": "CameraManager::start의 장치 열거와 PipelineHandler의 매칭 및 등록을 확인한 다음 Camera::acquire의 독점 획득 결과를 확인합니다. 다른 사용자가 이미 획득했거나 같은 핸들러의 카메라가 다른 libcamera 인스턴스에서 사용 중이면 획득이 실패할 수 있으며, 목록에서 카메라를 볼 수 있다는 사실만으로 사용권이 보장되지는 않습니다. 선호 핸들러 목록이 존재하면 그 목록만 순서대로 시도하므로 빈 목록이나 알 수 없는 이름도 발견 결과에 영향을 줍니다. Camera::generateConfiguration으로 후보를 만든 뒤 CameraConfiguration::validate가 반환한 Valid는 변경 없이 유효함을, Adjusted는 조정 후 유효함을, Invalid는 조정할 수 없음을 뜻합니다. Adjusted일 때는 값이 바뀌거나 스트림이 제거될 수 있으므로 앱의 요구에 맞는지 확인합니다. 이어서 Camera::configure, 버퍼 준비, Camera::start의 반환값을 차례로 확인합니다. Camera::configure는 완전히 유효한 설정만 받으며 검증을 통과한 설정도 적용 단계에서 실패할 수 있습니다. 예를 들어 USB 영상 장치 규격인 UVC의 검증은 스트림을 하나로 제한하고 필요하면 장치를 잠시 열어 형식을 시험하므로 발견이나 후보 생성만으로 설정 성공을 보장하지 않습니다. 요청 제출 시에는 Camera::queueRequest가 생성 카메라, 대기 상태, 원래 제어 맵, 버퍼와 활성 스트림을 검사합니다.",
+    "en": "Examine device enumeration by CameraManager::start and matching and registration by PipelineHandler, then check the result of exclusive acquisition through Camera::acquire. Acquisition can fail if another user has already acquired the camera or if a camera served by the same handler is in use by another libcamera instance. A camera appearing in the list does not guarantee the right to use it. If a preferred handler list exists, only the handlers in that list are tried in order, so an empty list or unknown names also affect discovery. After creating a candidate with Camera::generateConfiguration, check the result returned by CameraConfiguration::validate. Valid means it is valid without changes, Adjusted means it is valid after adjustment, and Invalid means it cannot be adjusted. With Adjusted, values may change or streams may be removed, so check whether the result meets the app's needs. Then check the return values of Camera::configure, buffer preparation, and Camera::start in sequence. Camera::configure accepts only a fully valid configuration, and even a configuration that passes validation can fail when applied. For example, validation for UVC, the USB video device standard, limits the configuration to one stream and briefly opens the device to test the format if needed. Discovery or candidate generation alone therefore does not guarantee successful configuration. When a request is submitted, Camera::queueRequest checks the camera that created it, its pending state, the original control map, its buffers, and the active streams."
+   },
+   "note": {
+    "ko": "이 그림은 첫 촬영을 위한 확인 순서이며 모든 실패가 같은 단계에서 발생한다는 뜻은 아닙니다. 설정 적용 실패 뒤의 전체 상태는 이 그림만으로 판단할 수 없습니다.",
+    "en": "The diagram shows a sequence of checks for the first capture. It does not mean that all failures occur at the same stage. The diagram alone cannot establish the complete state after configuration fails."
+   },
+   "proof": {
+    "lead": [
+     "s5",
+     "start"
+    ],
+    "lesson": [
+     "s4",
+     "s5",
+     "s7",
+     "s8",
+     "acquire",
+     "config",
+     "validate",
+     "allocator",
+     "start",
+     "uvcconfig",
+     "s2"
+    ],
+    "note": [
+     "config",
+     "s2",
+     "uvcconfig"
+    ]
+   },
+   "edges": [
+    "discovery-manager-enumeration",
+    "discovery-enumeration-matching",
+    "discovery-matching-registration",
+    "discovery-registration-acquisition",
+    "discovery-acquisition-candidate",
+    "discovery-candidate-validation",
+    "discovery-validation-configuration",
+    "discovery-configuration-allocation",
+    "discovery-allocation-starting",
+    "discovery-validation-failure",
+    "discovery-starting-failure"
+   ],
+   "branches": [
+    "discovery-validation-failure",
+    "discovery-starting-failure"
+   ]
   },
   "frame": {
    "title": {
@@ -526,8 +2101,8 @@
     "en": "UVC (USB Video Class) is a standard for video devices such as USB cameras. This normal case follows an app sending a Request, a capture request with one unfenced buffer, to the single stream of a running UVC camera. When the first frame is missing, treat request acceptance, device submission, buffer retrieval and request completion as separate checkpoints."
    },
    "lesson": {
-    "ko": "queueRequest의 0 반환은 비동기 처리를 넘겼다는 뜻이며, 장치 제출이나 캡처 성공을 뜻하지 않습니다. 버퍼 완료 신호인 bufferCompleted와 요청 완료 신호인 requestCompleted는 서로 다르며, 앱은 통지를 받아도 Request의 상태와 FrameBuffer의 메타데이터 상태에서 취소나 오류 여부를 확인해야 합니다.\n통지가 없으면 요청 준비와 버퍼 제출을 확인한 다음, V4L2VideoDevice가 처리된 버퍼를 dequeue로 돌려받았는지 확인합니다. 이어서 V4L2VideoDevice가 그 버퍼를 bufferReady 신호로 UVC의 Pipeline Handler에 중계했는지 확인합니다. 완료한 Request를 다시 제출하려면 Pending 상태와 사용할 버퍼를 다시 갖추어야 합니다.",
-    "en": "A return value of 0 from queueRequest means asynchronous processing was handed off, not that device submission or capture succeeded. The bufferCompleted and requestCompleted signals differ, and even after notification the app must check the Request status and the FrameBuffer metadata status for cancellation or errors.\nWithout a notification, check request preparation and buffer submission, then whether V4L2VideoDevice retrieved the processed buffer by dequeue. Next, check whether V4L2VideoDevice relayed that buffer to the UVC Pipeline Handler through the bufferReady signal. Resubmitting a completed Request requires it to be Pending again with a usable buffer."
+    "ko": "queueRequest의 0 반환은 비동기 처리를 넘겼다는 뜻이며, 장치 제출이나 캡처 성공을 뜻하지 않습니다. 버퍼 완료 신호인 bufferCompleted와 요청 완료 신호인 requestCompleted는 서로 다르며, 앱은 통지를 받아도 Request의 상태와 FrameBuffer의 메타데이터 상태에서 취소나 오류 여부를 확인해야 합니다.\n통지가 없으면 요청 준비와 버퍼 제출을 확인한 다음, V4L2VideoDevice가 처리된 버퍼를 dequeue로 돌려받았는지 확인합니다. 이어서 V4L2VideoDevice가 그 버퍼를 bufferReady 신호로 UVC의 Pipeline Handler에 중계했는지 확인합니다. 완료한 Request를 다시 제출하려면 Pending 상태와 사용할 버퍼를 다시 갖추어야 합니다.\n펜스는 버퍼를 사용해도 되는 시점을 알리는 동기화 신호입니다. PipelineHandler::doQueueRequests는 대기열 선두 요청의 준비가 끝나지 않으면 뒤의 준비된 요청도 기다리게 합니다. 기다림 자체가 취소를 뜻하지는 않지만, 펜스가 정상적으로 신호되지 않아 준비에 실패하거나 시간 초과가 발생하면 해당 요청은 취소됩니다. 준비 실패로 FrameBuffer에 펜스가 남았다면 FrameBuffer::releaseFence로 회수하고 적절히 처리한 뒤 버퍼를 다시 사용해야 합니다. 취소된 요청도 완료 통지를 받으므로 상태를 확인합니다. Request::reuse의 ReuseBuffers는 기존 버퍼 연결을 유지하지만 펜스는 재사용하지 않으므로 펜스를 사용하는 경우에는 이 옵션을 사용하지 말고 필요한 버퍼와 펜스를 다시 추가합니다.",
+    "en": "A return value of 0 from queueRequest means the request has been handed off for asynchronous processing. It does not mean the request was submitted to the device or that capture succeeded. The bufferCompleted signal for buffer completion and the requestCompleted signal for request completion are distinct. Even after receiving a notification, the app must check the Request status and the FrameBuffer metadata status for cancellation or errors.\nIf no notification arrives, check request preparation and buffer submission, then check whether V4L2VideoDevice received the processed buffer back through dequeue. Next, check whether V4L2VideoDevice relayed that buffer to the UVC Pipeline Handler through the bufferReady signal. To resubmit a completed Request, it must be restored to the Pending state and supplied with the buffers to use.\nA fence is a synchronization signal that indicates when a buffer is ready for use. If the request at the front of the queue is not ready, PipelineHandler::doQueueRequests makes even ready requests behind it wait. Waiting alone does not mean cancellation. However, if preparation fails because a fence is not signaled correctly or a timeout occurs, the request is cancelled. If a fence remains in a FrameBuffer after preparation fails, retrieve it with FrameBuffer::releaseFence and handle it appropriately before reusing the buffer. Cancelled requests also receive completion notifications, so check their status. ReuseBuffers in Request::reuse retains existing buffer associations but does not reuse fences. If using fences, do not use this option. Add the required buffers and fences again."
    },
    "edges": [
     "attach",
@@ -556,7 +2131,13 @@
      "s12",
      "s13",
      "s14",
-     "s15"
+     "s15",
+     "s6",
+     "s13",
+     "s14",
+     "s15",
+     "fence",
+     "reuseflags"
     ],
     "note": [
      "s0",
@@ -567,6 +2148,100 @@
      "s14"
     ]
    }
+  },
+  "feedback": {
+   "title": {
+    "ko": "RKISP1 비RAW 영상의 제어 되먹임",
+    "en": "RKISP1 Non-RAW Control Feedback"
+   },
+   "lead": {
+    "ko": "영상이 나오더라도 밝기나 색이 기대와 다를 수 있습니다. 센서 신호가 CSI 수신부를 거치고 별도의 왜곡 보정기 없이 영상 버퍼를 받는 RKISP1의 비RAW 경로에서는 영상 통계가 어떻게 다음 제어로 이어질까요?",
+    "en": "Even when an image appears, its brightness or color may differ from expectations. In the RKISP1 non-RAW path, where the sensor signal passes through the CSI receiver and an image buffer is received without a separate distortion correction unit, how do image statistics lead to the next controls?"
+   },
+   "lesson": {
+    "ko": "PipelineHandlerRkISP1::initLinks에서 센서부터 영상 처리 장치인 ISP까지의 경로와 연결된 CSI 수신부가 있는지 확인합니다. 비RAW 경로에서는 통계 버퍼의 bufferReady 신호가 PipelineHandlerRkISP1::statBufferReady에 연결되고, 이 함수가 통계 버퍼와 센서 제어 이력을 IPA의 IPARkISP1::processStats에 전달합니다. IPARkISP1::processStats는 활성 알고리즘을 실행한 뒤 setSensorControls와 metadataReady 신호로 센서 제어와 메타데이터를 전달합니다. 지원 기능 표는 RK3399와 RK3288에서 자동 이득 제어 통계와 자동 화이트밸런스가 지원된다고 표시하지만, 이 표만으로 특정 카메라의 자동 노출 동작이나 모든 자동 제어 기능을 보장할 수는 없습니다. DelayedControls는 센서별 지연과 프레임 시작을 고려해 제어를 적용합니다. 다만 IPARkISP1::setControls에는 프레임 번호가 부정확할 수 있다는 미완료 사항이 있으므로 정확한 적용 프레임을 단정할 수 없습니다. 통계 버퍼가 취소되면 메타데이터 처리를 끝낸 것으로 표시하며, 요청 완료에는 모든 요청 버퍼와 메타데이터 처리 및 비RAW 파라미터 회수가 필요합니다.",
+    "en": "In PipelineHandlerRkISP1::initLinks, check the path from the sensor to the image signal processor, or ISP, and whether a connected CSI receiver exists. On the non-RAW path, the statistics buffer's bufferReady signal is connected to PipelineHandlerRkISP1::statBufferReady, which passes the statistics buffer and sensor control history to IPARkISP1::processStats in the IPA. IPARkISP1::processStats runs the active algorithms and then passes sensor controls and metadata through the setSensorControls and metadataReady signals. The feature support table indicates that automatic gain control statistics and automatic white balance are supported on RK3399 and RK3288. The table alone, however, cannot guarantee automatic exposure behavior for a particular camera or support for every automatic control feature. DelayedControls applies controls taking sensor-specific delays and frame starts into account. However, IPARkISP1::setControls has an outstanding issue stating that frame numbers may be inaccurate, so the exact frame on which a control takes effect cannot be determined with certainty. If a statistics buffer is cancelled, metadata processing is marked complete. Request completion requires all request buffers, metadata processing, and recovery of non-RAW parameters."
+   },
+   "note": {
+    "ko": "그림은 CSI 수신부를 거치고 별도의 왜곡 보정기 없이 영상 버퍼를 받는 RKISP1의 비RAW 경로를 보여 주는 사례로, 모든 장치에 적용되는 처리 순서는 아닙니다. RAW 경로에서는 통계 버퍼 없이 영상 버퍼가 취소되지 않았을 때만 센서 제어 이력을 processStats에 전달하며, 영상 버퍼가 취소되면 메타데이터 처리를 완료한 것으로 표시합니다. 비RAW 파라미터 버퍼를 큐에 제출했다는 사실만으로는 설정이 실제 하드웨어에 적용되는 시점을 알 수 없습니다.",
+    "en": "The diagram shows an example of the RKISP1 non-RAW path, where the signal passes through the CSI receiver and an image buffer is received without a separate distortion correction unit. It does not show a processing sequence that applies to every device. In the RAW path, sensor control history is passed to processStats without a statistics buffer only when the image buffer has not been cancelled. If the image buffer is cancelled, metadata processing is marked as complete. Submitting a non-RAW parameter buffer to the queue alone does not reveal when the settings are actually applied to the hardware."
+   },
+   "proof": {
+    "lead": [
+     "rklink",
+     "rkstats",
+     "algorithm",
+     "features",
+     "post",
+     "output",
+     "route"
+    ],
+    "lesson": [
+     "rklink",
+     "rkstats",
+     "algorithm",
+     "features",
+     "rkdelay",
+     "delays",
+     "rkmeta",
+     "rkdone",
+     "rkconnect"
+    ],
+    "note": [
+     "rkqueue",
+     "algorithm",
+     "rkstats",
+     "param",
+     "rklink",
+     "post",
+     "output",
+     "route"
+    ]
+   },
+   "edges": [
+    "feedback-sensor-receiver",
+    "feedback-receiver-isp",
+    "feedback-isp-buffer",
+    "feedback-isp-stats",
+    "feedback-stats-ipa",
+    "feedback-request-ipa",
+    "feedback-ipa-params",
+    "feedback-params-isp",
+    "feedback-ipa-delayed",
+    "feedback-delayed-sensor",
+    "feedback-ipa-result",
+    "feedback-result-request"
+   ],
+   "groups": [
+    {
+     "title": {
+      "ko": "영상과 통계",
+      "en": "Images and Statistics"
+     },
+     "edges": [
+      "feedback-sensor-receiver",
+      "feedback-receiver-isp",
+      "feedback-isp-buffer",
+      "feedback-isp-stats",
+      "feedback-stats-ipa"
+     ]
+    },
+    {
+     "title": {
+      "ko": "알고리즘과 제어",
+      "en": "Algorithms and Controls"
+     },
+     "edges": [
+      "feedback-request-ipa",
+      "feedback-ipa-params",
+      "feedback-params-isp",
+      "feedback-ipa-delayed",
+      "feedback-delayed-sensor",
+      "feedback-ipa-result",
+      "feedback-result-request"
+     ]
+    }
+   ]
   }
  },
  "table": {
