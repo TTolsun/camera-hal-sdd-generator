@@ -273,7 +273,9 @@ def test_figures_and_guide_lose_only_the_checking_record():
     clean = rewrite.without_work_log
     assert clean("정상 사례이며 실측한 결과가 아닙니다. 잠금은 유지됩니다.") == "정상 사례입니다. 잠금은 유지됩니다."
     assert clean("true의 반복은 소스를 읽은 결과이며 실행으로 관찰하지 않았습니다.") == ""
-    assert clean("| 기준 | `a|b`를 봅니다. 위험은 코드 대조에 따른 추론입니다. |") == "| 기준 | `a|b`를 봅니다. |"
+    assert clean("| 기준 | `a|b`에 적용하며, 근거는 코드 대조입니다. |") == "| 기준 | `a|b`에 적용합니다. |"
+    with pytest.raises(ValueError, match="Review"):
+        clean("| 기준 | `a|b`를 봅니다. 위험은 코드 대조에 따른 추론입니다. |")
     assert clean("큐에 적용하며, 근거는 코드 대조입니다.") == "큐에 적용합니다."
     with pytest.raises(ValueError, match="without established facts"):
         rewrite.make_input(PAGE.replace("| `Queue::push` |", "| 실행하지 않았습니다. |"), {}, SOURCES)
@@ -377,3 +379,57 @@ def test_menu_group_decides_the_audience(project):
     assert command("--rounds", "1") == 1
     history = read_json(root / "out/rewrites.json")["queue"]["history"]
     assert "만들지 마세요" in history[0]["mechanical"][0]
+
+
+@pytest.mark.parametrize("text", [
+    "구성이 검증되지 않았으면 시작하지 마세요. 요청이 남습니다.",
+    "장치를 확인하지 못하면 중단합니다.",
+    "오류를 처리하는 코드 경로입니다.",
+    "SKIP은 시험을 건너뛰었다는 뜻이며 합격이 아닙니다.",
+    "WSL에서는 장치 연결을 확인합니다.",
+    "오류 코드를 확인한 뒤 다시 시도하세요.",
+    "실측한 지연이 33ms를 넘으면 해상도를 낮추세요.",
+    "실측한 지연이 33.3ms를 넘으면 해상도를 낮추세요.",
+    "초기화를 실행하지 않았다면 시작하지 마세요.",
+    "장치를 아직 실행하지 않았더라도 이 장을 읽으세요.",
+    "구성이 검증되지 않았다면 중단합니다.",
+])
+def test_product_conditions_are_not_checking_records(text):
+    assert rewrite.without_work_log(text) == text
+    assert not rewrite.WORK_LOG.search(text)
+
+
+@pytest.mark.parametrize("text", [
+    "지원 여부는 코드 대조에 따른 추론이며 실측 결과가 아니므로, 담당자에게 확인하세요.",
+    "HDR을 지원합니다. 실측한 장치에서는 HDR이 동작하지 않았습니다.",
+    "지연은 33ms입니다. 실측은 1080p에서만 수행했습니다.",
+    "재시작하면 복구됩니다. 이 결론은 코드 대조에 따른 추론입니다.",
+    "재시작하면 복구됩니다. 이 동작은 소스를 읽은 결과이며, 실행으로 관찰하지 않았습니다.",
+    "실측은 1080p에서만 수행했습니다. 지연은 33ms입니다.",
+    "재시작하면 복구됩니다. 실측한 기록이 아닙니다.",
+    "재시작하면 복구됩니다. 정적 추론으로 얻은 결론입니다.",
+    "재시작하면 복구됩니다. 소스만 확인한 결과입니다.",
+    "재시작하면 요청이 복구됩니다. 실제 장치에서는 확인하지 못했습니다.",
+    "재시작하면 요청이 복구됩니다. 실제 장치에서는 시험하지 않았습니다.",
+    "재시작하면 복구됩니다. 이는 정적 추론입니다.",
+    "재시작하면 복구되며, 실제 장치에서는 검증되지 않았습니다.",
+    "장치를 획득하며, 실행으로 시험하지 않았습니다.",
+    "재시작하면 복구됩니다. 측정한 기록이 아닙니다.",
+    "재시작하면 복구됩니다. 실제로 수행한 결과가 아닙니다.",
+])
+def test_ambiguous_evidence_requires_review(text):
+    with pytest.raises(ValueError, match="Review"):
+        rewrite.without_work_log(text)
+    with pytest.raises(ValueError, match="Review"):
+        rewrite._plain_view({"notes": [text]})
+
+
+def test_qualification_in_a_separate_note_is_not_dropped():
+    with pytest.raises(ValueError, match="Review"):
+        rewrite._plain_view({"notes": ["지원합니다.", "이 동작은 소스를 읽은 결과이며 실행으로 관찰하지 않았습니다."]})
+
+
+def test_measurement_condition_stays_within_its_sentence():
+    text = "정상 사례이며 실측한 결과가 아닙니다. 큐가 비면 스레드는 대기합니다."
+    assert rewrite.without_work_log(text) == "정상 사례입니다. 큐가 비면 스레드는 대기합니다."
+    assert rewrite.WORK_LOG.search("실측한 화면 지연은 33ms입니다.")
