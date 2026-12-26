@@ -1,0 +1,116 @@
+"""Publish a verified bilingual tree independently of its HTTP mount point."""
+import argparse
+import hashlib
+import json
+import shutil
+import stat
+import tempfile
+from pathlib import Path
+from urllib.parse import quote, urlsplit
+from urllib.request import HTTPRedirectHandler, build_opener
+
+from .site_build import MANIFEST, verify_site
+
+
+def target(repository, profile):
+    folder = profile["directory"]
+    base = profile["base_url"]
+    url = urlsplit(base)
+    if (url.scheme not in {"https", "http"} or not url.hostname or url.username is not None
+            or url.query or url.fragment or not base.endswith("/") or "\\" in base
+            or any(part in {".", ".."} for part in url.path.split("/"))):
+        raise ValueError("Expected an HTTP(S) directory URL ending in /")
+    root = repository.resolve()
+    dest = root / folder
+    if (Path(folder).anchor or ":" in folder or ".." in Path(folder).parts or dest.resolve() == root
+            or dest.resolve() != dest or not dest.is_relative_to(root)
+            or any(p.lower() == ".git" for p in Path(folder).parts)):
+        raise ValueError("Expected a dedicated directory inside the repository")
+    return dest, base
+
+
+def validate(root):
+    files = set()
+    for path in root.rglob("*"):
+        if path.is_symlink() or getattr(path.lstat(), "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT:
+            raise ValueError(f"Linked artifact: {path}")
+        if path.is_file():
+            files.add(path.relative_to(root).as_posix())
+        elif not path.is_dir() or not any(path.iterdir()):
+            raise ValueError(f"Unmanaged entry: {path}")
+    data = json.loads((root / MANIFEST).read_bytes())
+    build = data.pop("build_id")
+    if build != hashlib.sha256(json.dumps(data, sort_keys=True).encode()).hexdigest():
+        raise ValueError("Invalid build ID")
+    if files != set(data["outputs"]) | {MANIFEST}:
+        raise ValueError("Unexpected or missing files in publication directory")
+    if not {"index.html", "en/index.html"} <= files:
+        raise ValueError("Missing bilingual home pages")
+    verify_site(root)
+    return build
+
+
+def publish(stage, dest):
+    stage = stage.resolve()
+    if dest.is_relative_to(stage) or stage.is_relative_to(dest):
+        raise ValueError("Stage and publication directory must be separate")
+    build = validate(stage)
+    previous = validate(dest) if dest.exists() and any(dest.iterdir()) else None
+    if previous == build:
+        return build
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=dest.parent) as work:
+        new = Path(work) / "new"
+        shutil.copytree(stage, new)
+        if validate(new) != build:
+            raise ValueError("Stage changed during copy")
+        if (validate(dest) if dest.exists() and any(dest.iterdir()) else None) != previous:
+            raise ValueError("Destination changed during copy")
+        # Keep the backup outside the scratch directory even if rollback fails.
+        backup = Path(tempfile.mkdtemp(dir=dest.parent))
+        old = backup / "previous"
+        if dest.exists():
+            dest.rename(old)
+        try:
+            new.rename(dest)
+        except OSError:
+            if old.exists():
+                old.rename(dest)
+            backup.rmdir()
+            raise
+        shutil.rmtree(backup)
+    return build
+
+
+class Direct(HTTPRedirectHandler):
+    def redirect_request(self, *args):
+        return None
+
+
+def check_live(root, base):
+    build = validate(root)
+    opener = build_opener(Direct)
+    routes = {p.relative_to(root).as_posix(): p for p in root.rglob("*") if p.is_file()}
+    routes.update({"": root / "index.html", "en/": root / "en/index.html"})
+    for route, path in routes.items():
+        with opener.open(base + quote(route), timeout=30) as response:
+            if response.status != 200 or response.read() != path.read_bytes():
+                raise ValueError(f"Different deployed artifact: {route}")
+    return build
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("profile", type=Path)
+    parser.add_argument("repository", type=Path)
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--stage", type=Path)
+    mode.add_argument("--check-live", action="store_true")
+    args = parser.parse_args()
+    dest, base = target(args.repository, json.loads(args.profile.read_bytes()))
+    build = check_live(dest, base) if args.check_live else publish(args.stage, dest)
+    print(json.dumps(dict(build_id=build, directory=str(dest), ko=base, en=base+"en/")))
+
+
+if __name__ == "__main__":
+    main()
