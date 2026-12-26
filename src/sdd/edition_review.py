@@ -146,6 +146,43 @@ def reviewed_digest(stage, titles, links, groups=()):
     return fingerprint(actual)
 
 
+def verify_extension(previous, stage, changed):
+    """Guard incremental publication. A chapter addition must not invalidate old links.
+
+    Compare the downloadable articles and embedded drawings, not the whole HTML page:
+    all pages legitimately receive new navigation links when adding a chapter.
+    """
+    before, after = inventory(previous), inventory(stage)
+    old, new = set(before["ko"]), set(after["ko"])
+    if old - new:
+        raise ValueError(f"Removed pages: {sorted(old - new)}")
+    allowed = set(changed)
+    if allowed - new or new - old - allowed:
+        raise ValueError("Review scope does not match the publication")
+    for lang, folder in (("ko", ""), ("en", "en")):
+        for name in sorted(old):
+            origin, candidate = before[lang][name], after[lang][name]
+            def anchors(page):
+                return [key for level, key, _ in page["headings"] if level != "h1"]
+            prior, current = anchors(origin), anchors(candidate)
+            if (not set(prior).issubset(current) or len(set(current)) != len(current)
+                    or "" in current):
+                raise ValueError(f"Missing or repeated anchor in {lang}/{name}")
+            if name in allowed:
+                continue
+            def article(root):
+                base = root / folder
+                md = base / "download" / "pages" / (name[:-5] + ".md")
+                html = (base / name).read_text("utf8")
+                drawings = re.findall(r"<svg\b[^>]*\bdata-view=.*?</svg>", html, re.S)
+                return md.read_bytes(), drawings
+            if (origin["headings"] != candidate["headings"]
+                    or origin["figures"] != candidate["figures"]
+                    or article(previous) != article(stage)):
+                raise ValueError(f"Unreviewed article or figure change: {lang}/{name}")
+    return sorted(new - old)
+
+
 def main():
     import argparse
     from pathlib import Path
@@ -154,6 +191,10 @@ def main():
     modes = parser.add_subparsers(dest="mode", required=True)
     check = modes.add_parser("titles")
     check.add_argument("--groups", type=Path)
+    extension = modes.add_parser("extension")
+    extension.add_argument("previous", type=Path)
+    extension.add_argument("stage", type=Path)
+    extension.add_argument("--changed", action="append", default=[])
     for key in ("stage", "titles", "links"):
         check.add_argument(key, type=Path)
     evidence = modes.add_parser("evidence")
@@ -161,7 +202,10 @@ def main():
         evidence.add_argument(key, type=Path)
     evidence.add_argument("--previous", type=Path)
     args = parser.parse_args()
-    if args.mode == "titles":
+    if args.mode == "extension":
+        for name in verify_extension(args.previous, args.stage, args.changed):
+            print(name)
+    elif args.mode == "titles":
         print(reviewed_digest(args.stage, read_json(args.titles), read_json(args.links),
                               read_json(args.groups) if args.groups else ()))
     else:

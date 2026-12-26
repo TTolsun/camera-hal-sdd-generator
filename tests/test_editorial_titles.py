@@ -84,3 +84,35 @@ def test_navigation_inherits_document_title(tmp_path):
         reviewed_digest(tmp_path, titles, {"index": []})
     with pytest.raises(ValueError, match="entry"):
         reviewed_digest(tmp_path, titles, {"index": []}, [dict(ko="Setup", en="Setup")])
+
+
+def test_extension_protects_reused_pages_and_internal_links(tmp_path):
+    from shutil import copytree
+    from sdd.edition_review import verify_extension
+
+    old, new = tmp_path / "old", tmp_path / "new"
+
+    def write(base, name, title, anchor="start", body="example", node="source"):
+        (base / "download/pages").mkdir(parents=True, exist_ok=True)
+        (base / name).write_text(
+            f'<h1>{title}</h1><article><h2 id="{anchor}">Device layout</h2>'
+            f'<p>{body}</p><svg data-view="branch" aria-label="Device layout">{node}</svg></article>')
+        (base / "download/pages" / name.replace(".html", ".md")).write_text(
+            f"# {title}\n## Device layout\n{body}")
+
+    for base in (old, old / "en"):
+        write(base, "index.html", "Device setup")
+    copytree(old, new)
+    for base in (new, new / "en"):
+        write(base, "extra.html", "Buffer lifetime")
+    with pytest.raises(ValueError, match="scope"):
+        verify_extension(old, new, [])
+    assert verify_extension(old, new, ["extra.html"]) == ["extra.html"]
+    for edit in [dict(body="changed"), dict(node="unexpected")]:
+        write(new / "en", "index.html", "Device setup", **edit)
+        with pytest.raises(ValueError, match="Unreviewed"):
+            verify_extension(old, new, ["extra.html"])
+    write(new / "en", "index.html", "Device setup", anchor="new")
+    write(new, "index.html", "Device setup", anchor="new")
+    with pytest.raises(ValueError, match="anchor"):
+        verify_extension(old, new, ["extra.html", "index.html"])
