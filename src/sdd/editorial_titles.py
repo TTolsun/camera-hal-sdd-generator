@@ -37,6 +37,8 @@ class _Page(HTMLParser):
         super().__init__()
         self.headings, self.figures, self.menu = [], [], []
         self.sidebar = self.article = self.capture = None
+        self.maps = []
+        self.map_content = None
         self.tocs = {}
         self.toc = None
         self.feed(path.read_text("utf8"))
@@ -44,6 +46,15 @@ class _Page(HTMLParser):
 
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
+        if self.article and tag == "svg" and a.get("data-view") in ("structure", "trace"):
+            self.map_content = []
+            self.maps.append(dict(kind=a["data-view"], links=[]))
+        if self.map_content is not None:
+            self.map_content.append((tag, attrs))
+            if tag == "g" and "data-refs" in a:
+                self.maps[-1]["links"].append(a["data-refs"])
+            if tag == "path":
+                self.maps[-1]["links"].append((a.get("stroke"), a.get("stroke-dasharray")))
         if a.get("id") == "sidebar":
             self.sidebar = tag
         for container, name in (("aside", "page-toc"), ("details", "mobile-toc")):
@@ -64,10 +75,19 @@ class _Page(HTMLParser):
             self.figures.append(a.get("aria-label", ""))
 
     def handle_data(self, data):
+        if self.map_content is not None:
+            self.map_content.append(data)
         if self.capture:
             self.capture[2] += data
 
     def handle_endtag(self, tag):
+        if self.map_content is not None:
+            self.map_content.append("/" + tag)
+            if tag == "svg":
+                if not any(isinstance(ref, str) and ">" in ref for ref in self.maps[-1]["links"]):
+                    raise ValueError("Missing map relationships")
+                self.maps[-1]["digest"] = fingerprint(self.map_content)
+                self.map_content = None
         if self.toc and tag == self.toc[0]:
             self.toc = None
         if tag == self.sidebar:
@@ -141,10 +161,14 @@ def inventory(root, *, check_navigation=True):
             if list(markdown_titles(download.read_text("utf8"))) != projected:
                 raise ValueError(f"Download title drift: {path}")
             pages[path.name] = dict(headings=page.headings, figures=page.figures, menu=page.menu)
+            if page.maps:
+                pages[path.name]["maps"] = page.maps
         result[lang] = pages
     def shape(pages):
         return {key: ([h[:2] for h in p["headings"]], len(p["figures"]),
-                      [m[:2] for m in p["menu"]]) for key, p in pages.items()}
+                      [m[:2] for m in p["menu"]],
+                      [(m["kind"], m["links"]) for m in p.get("maps", [])])
+                for key, p in pages.items()}
     if not result["ko"] or shape(result["ko"]) != shape(result["en"]):
         raise ValueError("Different bilingual title locations")
     return result

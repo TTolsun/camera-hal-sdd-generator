@@ -559,3 +559,18 @@ edges:
 이전 배포본을 별도로 보관하고 새 장의 고객사용·개발자용 페이지와 이를 소개하는 안내를 함께 검토합니다. 용어를 추가했다면 용어집도 검토합니다. 발행 전 `python -m sdd.edition_review extension PREVIOUS STAGE --changed index.html --changed glossary.html --changed vendor.html --changed developer.html`을 실행합니다. 파일명은 언어 경로를 제외한 실제 페이지명으로 지정합니다.
 
 이 검사는 한영 목차의 구조와 표제, 기존 페이지와 절 앵커가 유지되는지 확인합니다. 검토 범위 밖 페이지의 다운로드 원고 또는 도해가 바뀌면 게시를 멈추고 해당 입력의 변경 이유를 조사합니다. 새 메뉴가 생기면서 모든 HTML에 발생한 탐색 영역 변경은 원고 변경으로 세지 않습니다. 이 단계와 별도로 전체 메뉴와 제목 지문을 검증합니다.
+
+## 전권 지도 생성과 갱신
+
+아래 명령은 검토된 구성 요소 모델과 독자별 문서 ID를 사용합니다. 공개 예제는 examples/libcamera/system-map에 있습니다. 사내 프로젝트에서는 승인된 소스와 해당 프로젝트의 별도 모델을 지정합니다. 제품별 장 수, 클래스명, 빌드 시스템과 게시 주소를 명령에 고정하지 않습니다.
+
+~~~sh
+python -m sdd.system_map model.json SOURCE_ROOT chapters.json bundle.json --titles reviewed-titles.json
+~~~
+
+- 모델의 nodes에는 구성 요소 ID마다 name과 role을 ko와 en으로 둡니다. edges에는 방향을 나타내는 source와 target, kind, 한영 label과 proof 목록을 둡니다. 각 그림의 proof에도 lead, lesson, note별로 근거 ID 목록을 지정합니다. 어떤 관계나 해설에서도 참조하지 않는 근거가 남으면 생성을 중단합니다. 관계 유형은 control, optional, data, buffer, event입니다. legend는 유형별 한영 범례입니다.
+- sources에는 각 proof ID의 상대 경로 path와 1부터 시작하는 start와 end를 기록합니다. 양 끝을 포함한 UTF-8 행을 줄 바꿈 문자 LF로 연결하고 마지막 개행을 덧붙이지 않은 값의 SHA-256이 sha256입니다. 변경된 범위에 의존하는 관계는 다시 대조합니다. 이 검사는 범위 밖의 의미 변화를 판정하지 않습니다. 기준 커밋과 호출자 변경도 확인합니다.
+- diagrams의 순서가 그림 순서입니다. 각 그림에 title, lead, lesson, note와 순서가 있는 edges를 둡니다. 구조도는 positions에 구성 요소별 [열, 행]을 넣습니다. 두 열과 일곱 행 안에서 오른쪽 또는 아래로 한 칸씩 연결합니다. positions가 없으면 순서대로 읽는 전달 흐름을 그립니다.
+- chapters.json은 전권의 주제 ID를 [고객사용 문서 ID, 개발자용 문서 ID]에 연결합니다. topics는 같은 주제 ID를 nodes의 대표 ID에 연결합니다. --titles는 기존 발행 검토 목록입니다. 두 문서가 모두 없으면 표에서 생략하고 한쪽만 있으면 중단합니다. table의 component와 tableLead는 표 제목 열과 안내 문구입니다.
+- 결과의 markdown을 문서 안내의 구조 설명 아래에 넣습니다. views는 해당 원고의 그림 설정, localized_figures는 영어 페이지의 SVG 배열에 같은 순서로 합칩니다. strings는 번역 목록에 충돌 없이 병합하고 페이지 지문을 다시 계산합니다. titles와 links는 절별 제목과 그림 연결 목록에 반영합니다. 다른 그림이 있으면 원고 순서를 따릅니다. --titles를 생략하면 한영 graph, view, svg만 생성합니다.
+- 내부 모델과 검토 기록은 배포하지 않습니다. edition_review titles로 검토본을 고정하고 extension으로 변경 범위 밖의 문서를 확인합니다. 공개 검증기는 두 언어의 관계 참조와 선 유형을 대조하고 각 SVG의 내용 변경도 감지합니다.

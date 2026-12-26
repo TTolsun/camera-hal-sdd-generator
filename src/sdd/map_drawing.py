@@ -1,0 +1,76 @@
+"""Render a small orthogonal component grid or an ordered message trace."""
+from .figure_style import _wrap, INK, MUTED, SOFT, LINE, ACCENT
+
+COLORS = dict(control=ACCENT, optional=MUTED, event="#5145a5", data="#006a62", buffer="#80540d")
+
+
+def arrow(d, x, y, end, kind, vertical=False):
+    color = COLORS[kind]
+    d.line(f"M{x} {y}" + (f"V{end}" if vertical else f"H{end}"),
+           color, kind in ("optional", "event"))
+    if vertical:
+        d.line(f"M{x-5} {end-9}l5 9 5 -9", color)
+    else:
+        d.line(f"M{end-9} {y-5}l9 5 -9 5", color)
+        if kind == "data":
+            d.line(f"M{x} {y+4}H{end-10}", color)
+
+
+def single(d, x, y, label, width, size, color=INK, weight=600):
+    if len(_wrap(label, width, size)) != 1:
+        raise ValueError(f"Shorten map label: {label}")
+    d.text(x, y, label, width, size, color, weight, True)
+
+
+def draw(d, view):
+    links = view["links"]
+    kinds = list(dict.fromkeys(kind for _, _, kind in links))
+    if not kinds or set(kinds) - COLORS.keys():
+        raise ValueError("Unknown map relation")
+    width = 744 // len(kinds)
+    for i, kind in enumerate(kinds):
+        x = 24 + i * width
+        arrow(d, x, d.y+12, x+35, kind)
+        single(d, x+width//2+20, d.y+17, view["legend"][kind], width-44, 14, COLORS[kind])
+    d.y += 42
+    if d.kind == "structure":
+        grid = view["positions"]
+        if (set(grid) != set(view["roles"]) or len(set(map(tuple, grid.values()))) != len(grid)
+                or any(c not in (0, 1) or r not in range(7) for c, r in grid.values())):
+            raise ValueError("Invalid component positions")
+        xy = {key: (x*498+24, d.y+y*126) for key, (x, y) in grid.items()}
+        for key, (x, y) in xy.items():
+            d.bind(dict(refs=key))
+            d.box(x, y, 246, 76, SOFT, LINE)
+            single(d, x+123, y+29, d.labels[key], 226, 17, INK, 700)
+            single(d, x+123, y+56, view["roles"][key], 236, 14, MUTED)
+            d.add("</g>")
+        for a, b, kind in links:
+            key = a + ">" + b
+            d.bind(dict(refs=key))
+            x, y = xy[a]
+            if xy[b] == (x+498, y):
+                arrow(d, x+246, y+42, x+496, kind)
+                single(d, x+372, y+29, d.labels[key], 238, 15, COLORS[kind])
+            elif xy[b] == (x, y+126):
+                arrow(d, x+20, y+76, y+124, kind, True)
+                single(d, x+135, y+106, d.labels[key], 220, 15, COLORS[kind])
+            else:
+                raise ValueError(f"Expected adjacent map components: {key}")
+            d.add("</g>")
+        d.y = max(y for x, y in xy.values()) + 90
+    else:
+        seen = set()
+        for i, (a, b, kind) in enumerate(links, 1):
+            key = a + ">" + b
+            refs = [key] + [k for k in (a, b) if k not in seen]
+            seen.update((a, b))
+            d.bind(dict(refs=" ".join(refs)))
+            d.box(24, d.y, 744, 68, SOFT if i % 2 else "white", LINE, 5)
+            single(d, 48, d.y+40, str(i), 32, 15, COLORS[kind], 700)
+            single(d, 155, d.y+40, d.labels[a], 180, 16)
+            single(d, 673, d.y+40, d.labels[b], 184, 16)
+            single(d, 414, d.y+26, d.labels[key], 326, 15, COLORS[kind])
+            arrow(d, 258, d.y+44, 569, kind)
+            d.add("</g>")
+            d.y += 76

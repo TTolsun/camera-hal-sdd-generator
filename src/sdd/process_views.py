@@ -2,31 +2,10 @@
 from collections import Counter
 from hashlib import sha256
 from html import escape
-import unicodedata
 
 from .process_svg import _lines, _NODE, _EDGE, _svg
 
-INK, ACCENT, MUTED = "#0a0a0a", "#c22e09", "#52565c"
-SOFT, LINE, DARK = "#fafafa", "#d4dad8", "#0a0a0a"
-
-
-def _measure(s, size):
-    return size * sum(1 if unicodedata.east_asian_width(c) in "WF" else
-                      .88 if c.isupper() else .63 for c in s)
-
-
-def _wrap(value, width, size):
-    if not isinstance(value, str) or not value.strip():
-        raise ValueError("Expected a non-empty figure label")
-    rows, line = [], ""
-    for word in value.split():
-        if line and _measure(line + " " + word, size) > width:
-            rows.append(line)
-            line = ""
-        if _measure(word, size) > width:
-            raise ValueError(f"Shorten the figure label: {word}")
-        line = (line + " " + word).strip()
-    return rows + [line]
+from .figure_style import INK, ACCENT, MUTED, SOFT, LINE, DARK, _measure, _wrap
 
 
 def _references(source):
@@ -299,6 +278,9 @@ class _Drawing:
     def render(self, view):
         methods = {"sequence": self.sequence, "state": self.transitions,
                    "branch": self.transitions, "timeline": self.timeline, "swimlane": self.swimlane}
+        if self.kind in ("structure", "trace"):
+            from .map_drawing import draw as draw_map
+            methods[self.kind] = lambda data: draw_map(self, data)
         if self.kind not in methods:
             raise ValueError("Unknown process view")
         if self.kind in ("swimlane", "sequence"):
