@@ -574,3 +574,12 @@ python -m sdd.system_map model.json SOURCE_ROOT chapters.json bundle.json --titl
 - chapters.json은 전권의 주제 ID를 [고객사용 문서 ID, 개발자용 문서 ID]에 연결합니다. topics는 같은 주제 ID를 nodes의 대표 ID에 연결합니다. --titles는 기존 발행 검토 목록입니다. 두 문서가 모두 없으면 표에서 생략하고 한쪽만 있으면 중단합니다. table의 component와 tableLead는 표 제목 열과 안내 문구입니다.
 - 결과의 markdown을 문서 안내의 구조 설명 아래에 넣습니다. views는 해당 원고의 그림 설정, localized_figures는 영어 페이지의 SVG 배열에 같은 순서로 합칩니다. strings는 번역 목록에 충돌 없이 병합하고 페이지 지문을 다시 계산합니다. titles와 links는 절별 제목과 그림 연결 목록에 반영합니다. 다른 그림이 있으면 원고 순서를 따릅니다. --titles를 생략하면 한영 graph, view, svg만 생성합니다.
 - 내부 모델과 검토 기록은 배포하지 않습니다. edition_review titles로 검토본을 고정하고 extension으로 변경 범위 밖의 문서를 확인합니다. 공개 검증기는 두 언어의 관계 참조와 선 유형을 대조하고 각 SVG의 내용 변경도 감지합니다.
+
+### 독립 입력 목록과 관계 묶음
+
+설계서와 인터페이스 원문을 별도 폴더에 고정합니다. 생성 결과와 분리해 검토한 목록을 보관하고 전권 지도 명령에 `--design-root 원문폴더 --inventory 목록.json --decisions 판정.json`을 함께 전달합니다. 기존 프로젝트는 옵션 없이 기존 입력을 사용할 수 있습니다. 목록 검사를 도입한 프로젝트에서는 CI에도 세 인자를 고정합니다.
+
+- 목록의 `files`는 폴더 기준 상대 경로(슬래시 구분)와 원본 바이트의 SHA-256을 연결합니다. `views`에는 그림 ID를 발행 순서로 적습니다.
+- `items`의 각 ID에 원문 경로 `file`과 허용 판정 목록 `allowed`를 둡니다. 필수 그림은 `["view"]`만 허용합니다. 이때 `view`에는 그림 ID를, `relations`에는 관계 ID별로 검토한 source, target, kind, label(한영), proof를 둡니다. 모델을 복사해 기대값으로 쓰면 양쪽에서 함께 사라진 관계를 찾을 수 없습니다.
+- 판정은 같은 ID마다 status가 reviewed이고 reason에 판단 근거가 있어야 합니다. mode는 view, chapter, exclude 중 하나입니다. 앞의 두 경우에는 chapter에 전권 주제 ID를 적습니다. 자동 검사는 검토자가 지정한 대응을 고정합니다. 사실과 의미는 원문 및 구현과 독립 대조합니다.
+- 단계 번호가 필요 없는 그림은 positions 대신 groups를 지정합니다. 각 묶음은 한영 title과 관계 ID 목록 edges를 가집니다. 목록을 순서대로 합치면 그림의 edges와 일치해야 합니다.

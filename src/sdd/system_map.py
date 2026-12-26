@@ -60,6 +60,11 @@ def project(model, root, chapters):
         if not rows or len(rows) != len(set(rows)) or set(rows) - edges.keys():
             raise ValueError(f"Invalid relationships in {name}")
         used.update(rows)
+        groups = diagram.get("groups")
+        if groups is not None:
+            if (not groups or diagram.get("positions") or any(not g["edges"] for g in groups)
+                    or [key for g in groups for key in g["edges"]] != rows):
+                raise ValueError(f"Invalid relationship groups in {name}")
         ids = {}
         for key in rows:
             for node in (edges[key]["source"], edges[key]["target"]):
@@ -86,6 +91,10 @@ def project(model, root, chapters):
                         sha256=sha256(graph.encode()).hexdigest(), positions=layout,
                         roles=roles, links=links,
                         legend={k: _label(v, lang) for k, v in model["legend"].items()})
+            if groups:
+                view["kind"] = "structure"
+                view["groups"] = [dict(title=_label(g["title"], lang), count=len(g["edges"]))
+                                  for g in groups]
             result[name][lang] = dict(graph=graph, view=view, svg=render_view(graph, view))
     if used != edges.keys() or covered != nodes.keys():
         raise ValueError("Unmapped relationship or component")
@@ -166,8 +175,18 @@ def main():
     parser.add_argument("chapters", type=Path, help="JSON object keyed by chapter ID")
     parser.add_argument("output", type=Path)
     parser.add_argument("--titles", type=Path, help="Reviewed title inventory of released pages")
+    parser.add_argument("--design-root", type=Path, help="Snapshot of reviewed design inputs")
+    parser.add_argument("--inventory", type=Path, help="Independent design and relation inventory")
+    parser.add_argument("--decisions", type=Path, help="Disposition of each inventory item")
     args = parser.parse_args()
     inputs = read_json(args.model), args.source, read_json(args.chapters)
+    scope = args.design_root, args.inventory, args.decisions
+    if any(scope):
+        if not all(scope):
+            parser.error("--design-root, --inventory and --decisions must be supplied together")
+        from .map_scope import verify_scope
+        verify_scope(args.design_root, read_json(args.inventory), read_json(args.decisions),
+                     inputs[0], inputs[2])
     save(args.output, guide_bundle(*inputs, read_json(args.titles)) if args.titles else project(*inputs))
 
 

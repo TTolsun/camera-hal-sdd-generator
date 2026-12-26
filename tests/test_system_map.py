@@ -106,3 +106,106 @@ def test_prose_only_and_unbound_windows(tmp_path, model):
     del model["diagrams"]["steps"]["proof"]
     with pytest.raises(ValueError, match="Missing map evidence: steps.note"):
         project(model, tmp_path, model["topics"])
+
+
+@pytest.mark.parametrize("defect", [
+    None, "missing", "extra", "changed", "unreviewed", "excluded", "unassigned",
+    "direction", "condition", "translation", "lost-view", "wrong-view", "unbound",
+])
+def test_independent_scope(tmp_path, model, defect):
+    from copy import deepcopy
+    from sdd.map_scope import verify_scope
+
+    root = tmp_path / "design"
+    root.mkdir()
+    page = root / "interface"
+    page.write_bytes(b"review")
+    items = {v: dict(file="interface", allowed=["view"], view=v,
+                     relations=deepcopy(model["edges"])) for v in model["diagrams"]}
+    inventory = dict(files={"interface": sha256(b"review").hexdigest()},
+                     views=list(items), items=items)
+    decisions = {v: dict(status="reviewed", mode="view", chapter="now",
+                         reason="Entry route") for v in items}
+    edge = model["edges"]["setup"]
+    if defect == "missing":
+        page.unlink()
+    elif defect == "extra":
+        (root / "new").write_bytes(b"new")
+    elif defect == "changed":
+        page.write_bytes(b"revised")
+    elif defect == "unreviewed":
+        decisions["grid"]["status"] = "pending"
+    elif defect == "excluded":
+        decisions["grid"]["mode"] = "exclude"
+    elif defect == "unassigned":
+        decisions["grid"].pop("chapter")
+    elif defect == "direction":
+        edge.update(source="device", target="client")
+    elif defect == "condition":
+        edge.update(kind="optional")
+    elif defect == "translation":
+        edge["label"]["en"] = "Always enabled"
+    elif defect == "lost-view":
+        del model["diagrams"]["grid"]
+        del decisions["grid"]
+    elif defect == "wrong-view":
+        items["grid"]["view"] = "steps"
+    elif defect == "unbound":
+        model["diagrams"]["grid"]["edges"].append("unknown")
+    args = root, inventory, decisions, model, ["now", "later"]
+    if defect is None:
+        verify_scope(*args)
+    else:
+        with pytest.raises(ValueError):
+            verify_scope(*args)
+
+
+def test_grouped_map_preserves_feedback(tmp_path, model):
+    steps = model["diagrams"]["steps"]
+    model["edges"]["feedback"] = dict(model["edges"]["setup"], source="device",
+                                      target="client", kind="event")
+    model["legend"]["event"] = dict(ko="통지", en="Event")
+    steps["edges"] = ["setup", "feedback"]
+    steps["groups"] = [
+        dict(title=dict(ko="제어", en="Control path"), edges=["setup"]),
+        dict(title=dict(ko="결과", en="Results"), edges=["feedback"]),
+    ]
+    views = project(model, tmp_path, ["now", "later"])["steps"]
+    for lang, heading in [("ko", "결과"), ("en", "Results")]:
+        svg = views[lang]["svg"]
+        assert heading in svg and "v1&gt;v2" in svg and "v2&gt;v1" in svg
+    steps["groups"].reverse()
+    with pytest.raises(ValueError, match="groups"):
+        project(model, tmp_path, ["now", "later"])
+
+
+def test_design_source_and_view_deleted_together(tmp_path, model):
+    from sdd.map_scope import verify_scope
+
+    root = tmp_path / "spec"
+    root.mkdir()
+    source = root / "introduction.rst"
+    source.write_bytes(b"Camera Stack")
+    item = dict(file=source.name, allowed=["view"], view="stack",
+                relations=model["edges"])
+    inventory = dict(files={source.name: sha256(source.read_bytes()).hexdigest()},
+                     items={"camera-stack": item}, views=["stack", "grid", "steps"])
+    decision = dict(status="reviewed", mode="view", chapter="now", reason="Entry routes")
+    decisions = {"camera-stack": decision}
+    args = root, inventory, decisions, model, ["now", "later"]
+    with pytest.raises(ValueError, match="anchors"):
+        verify_scope(*args)
+    source.unlink()
+    with pytest.raises(ValueError, match="design inputs"):
+        verify_scope(*args)
+
+
+def test_unjustified_exclusion(tmp_path, model):
+    from sdd.map_scope import verify_scope
+
+    files = {"sample.txt": sha256((tmp_path / "sample.txt").read_bytes()).hexdigest()}
+    inventory = dict(files=files, views=list(model["diagrams"]),
+                     items={"logo": dict(file="sample.txt", allowed=["exclude"])})
+    decisions = {"logo": dict(status="reviewed", mode="exclude", reason=" ")}
+    with pytest.raises(ValueError, match="reason"):
+        verify_scope(tmp_path, inventory, decisions, model, ["now", "later"])

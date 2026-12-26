@@ -33,7 +33,9 @@ def draw(d, view):
         arrow(d, x, d.y+12, x+35, kind)
         single(d, x+width//2+20, d.y+17, view["legend"][kind], width-44, 14, COLORS[kind])
     d.y += 42
-    if d.kind == "structure":
+    if "groups" in view:
+        draw_groups(d, view)
+    elif d.kind == "structure":
         grid = view["positions"]
         if (set(grid) != set(view["roles"]) or len(set(map(tuple, grid.values()))) != len(grid)
                 or any(c not in (0, 1) or r not in range(7) for c, r in grid.values())):
@@ -74,3 +76,30 @@ def draw(d, view):
             arrow(d, 258, d.y+44, 569, kind)
             d.add("</g>")
             d.y += 76
+
+
+def draw_groups(d, view):
+    """Group non-sequential relationships by boundary or responsibility."""
+    links = view["links"]
+    offset, seen = 0, set()
+    for group in view["groups"]:
+        count = group["count"]
+        if type(count) is not int or count < 1 or offset + count > len(links):
+            raise ValueError("Invalid relationship group size")
+        d.box(24, d.y, 744, 38, SOFT, LINE, 5)
+        single(d, 396, d.y+25, group["title"], 720, 17, INK, 700)
+        d.y += 42
+        for a, b, kind in links[offset:offset+count]:
+            key = a + ">" + b
+            refs = [key, *(k for k in dict.fromkeys((a, b)) if k not in seen)]
+            seen.update((a, b))
+            d.bind(dict(refs=" ".join(refs)))
+            single(d, 136, d.y+31, d.labels[a], 218, 16)
+            single(d, 656, d.y+31, d.labels[b], 218, 16)
+            single(d, 396, d.y+19, d.labels[key], 288, 15, COLORS[kind])
+            arrow(d, 251, d.y+33, 541, kind)
+            d.add("</g>")
+            d.y += 54
+        offset += count
+    if offset != len(links):
+        raise ValueError("Incomplete relationship groups")
