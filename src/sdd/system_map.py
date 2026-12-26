@@ -95,6 +95,24 @@ def project(model, root, chapters):
                 view["kind"] = "structure"
                 view["groups"] = [dict(title=_label(g["title"], lang), count=len(g["edges"]))
                                   for g in groups]
+            if "layers" in diagram:
+                layers = diagram["layers"]
+                frames = layers.get("frames", [])
+                members = [n for frame in frames for n in frame]
+                related = layers.get("related", [])
+                if (groups is not None or layout or "branches" in diagram
+                        or set(layers["boxes"]) != set(ids) or layers["focus"] not in ids
+                        or any(not frame for frame in frames) or len(members) != len(set(members))
+                        or (set(members) | set(related)) - ids.keys()
+                        or set(layers.get("lanes", {})) - set(rows)):
+                    raise ValueError(f"Invalid layer components in {name}")
+                view.update(kind="structure", layers=dict(
+                    boxes={ids[k]: box for k, box in layers["boxes"].items()},
+                    bands=[[row, _label(title, lang)] for row, title in layers["bands"]],
+                    frames=[[ids[n] for n in frame] for frame in frames],
+                    related=[ids[n] for n in related],
+                    lanes=[layers.get("lanes", {}).get(k) for k in rows],
+                    focus=ids[layers["focus"]]))
             if "branches" in diagram:
                 branches = diagram["branches"]
                 if (layout or groups or not branches or len(set(branches)) != len(branches)

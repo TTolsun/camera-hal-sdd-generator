@@ -69,7 +69,7 @@
         "lib>video",
         "lib>subdev"
       ],
-      "digest": "4f6d486521518ae4ff440e2473598a6fbe2e8ac4d9f36a9aae9d464531e77456"
+      "digest": "76eb66cdd0f15445c3564e144ae7295d0876b8d229bbe1665c2d697fa180749d"
     },
     "architecture": {
       "source": "Documentation/libcamera_architecture.rst",
@@ -87,7 +87,7 @@
         "manager>ipamgr",
         "ipamgr>isolation"
       ],
-      "digest": "db0fab8cbe6916472bf6a0b4cac063bb1f5b24e0ad4d6784dd4acb11cca4c2e3"
+      "digest": "430d8481a3e1841d99c67bf03de9eee47a6abaaa855e5c26d0fa189157e08c82"
     },
     "objects": {
       "source": "Documentation/guides/application-developer.rst",
@@ -157,5 +157,5 @@
       "digest": "4851ac11af51cbe8e0af095ecfb0cd7bd3866a72a9788be23abc0e450bde7841"
     }
   },
-  "shared": "41ac1a1332ffbf5403aae754dbdfef68edff8693ddee5398855937f407a24720"
+  "shared": "5f735d66788fbea21e02fefcbdb36d30d0c2d8071c57c0a0ab287a06227e16b5"
 }

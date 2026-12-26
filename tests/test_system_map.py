@@ -248,3 +248,28 @@ def test_failure_branch_is_not_a_later_capture_step():
     ]
     with pytest.raises(ValueError, match="terminal"):
         list(trace_rows(links, [0]))
+
+def test_layered_component_map(tmp_path, model):
+    figure = model["diagrams"]["grid"]
+    del figure["positions"]
+    title = dict(ko="사용자 공간", en="User space")
+    layers = dict(focus="device", bands=[[0, title]], frames=[["client", "device"]],
+                  boxes=dict(client=[0, 24, 260], device=[1, 24, 768]))
+    figure["layers"] = layers
+    views = project(model, tmp_path, ["now", "later"])["grid"]
+    for lang, item in views.items():
+        assert title[lang] in item["svg"]
+        for ref in ("v1", "v2", "v1&gt;v2"):
+            assert item["svg"].count(f'data-refs="{ref}"') == 1
+    for invalid in (
+        dict(boxes=dict(client=[0, 24, 260])),
+        dict(boxes=dict(client=[0, 24, 260], device=[0, 240, 768])),
+        dict(boxes=dict(client=[1, 24, 260], device=[0, 24, 768])),
+        dict(bands=[]), dict(lanes={"setup": [120, 330]}),
+        dict(frames=[["client"], ["client"]]), dict(related=["absent"]),
+        dict(bands=[[0, title], [1, title]]),
+        dict(lanes={"absent": [24, 260]}), dict(focus="absent"),
+    ):
+        figure["layers"] = {**layers, **invalid}
+        with pytest.raises(ValueError, match="layer"):
+            project(model, tmp_path, ["now", "later"])

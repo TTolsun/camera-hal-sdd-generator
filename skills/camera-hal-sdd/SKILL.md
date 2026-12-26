@@ -230,3 +230,5 @@ python -m sdd.publish_site publication.json publication-repo --check-live
 ## 검토한 지도 재사용
 
 발행 전 `--requirements`로 검토한 관계와 입력 지문을 대조한다. 누락된 그림이나 조건을 모델에서 함께 삭제하여 통과시키지 않는다. 원문 범위가 늘어나면 새 입력을 먼저 심사한다. 예제의 제품명·장 수·관점 수를 사내 계약에 고정하지 않는다.
+
+구조도에서는 화살표 문구를 가려도 합류점과 경계를 찾을 수 있는지 확인한다. 계층 배치 기준은 [그림 작성법](figure-views.md)을 따른다.
