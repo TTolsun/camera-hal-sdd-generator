@@ -209,5 +209,31 @@
       "ko": "만료 시 버퍼를 취소하고 prepared를 내보냅니다. 이후 취소된 요청의 큐 차례에 장치 제출을 생략하고 RequestCancelled를 확정하므로 두 시점은 다를 수 있습니다.",
       "en": "On expiry, the buffers are cancelled and prepared is emitted. Later, when the cancelled request reaches its turn in the queue, device submission is skipped and RequestCancelled is finalized. These can occur at different times."
     }
+  },
+  "request-queue-completion-vendors": {
+    "guide": "frame",
+    "node": "request",
+    "detail": "fig-vendors-order",
+    "question": {
+      "ko": "B의 버퍼가 먼저 끝나면 앱에 요청 완료도 B부터 통지됩니까?",
+      "en": "If B's buffer completes first, is the app notified that request B completed first?"
+    },
+    "decision": {
+      "ko": "한 카메라에서 펜스 없이 A와 B를 차례로 접수하고 장치에 제출했다고 가정합니다. B의 버퍼와 요청 상태가 먼저 완료되어도 요청 완료 신호는 A 다음 B 순서로 발신됩니다.",
+      "en": "Assume that a single camera accepts requests A and B in that order and submits them to the device without fences. Even if B's buffer and request status complete first, the request completion signals are emitted for A and then B."
+    }
+  },
+  "request-queue-completion-developers": {
+    "guide": "frame",
+    "node": "request",
+    "detail": "fig-developers-order",
+    "question": {
+      "ko": "B의 버퍼와 요청 상태가 먼저 완료되면 앱에는 어느 요청의 완료 신호가 먼저 발신될까요?",
+      "en": "If B's buffer and request state are completed first, which request completion signal is emitted to the app first?"
+    },
+    "decision": {
+      "ko": "A와 B가 각각 버퍼 하나를 가지고 펜스 없이 순서대로 접수되고 장치에 제출되었다고 가정합니다. B의 버퍼가 먼저 끝나고 completeRequest도 B부터 호출되더라도 요청 완료 신호는 A 다음 B 순서로 발신됩니다.",
+      "en": "Assume A and B each have one buffer, are accepted in order without fences, and are submitted to the device. Even if B's buffer finishes first and completeRequest is called for B first, request completion signals are emitted for A and then B."
+    }
   }
 }

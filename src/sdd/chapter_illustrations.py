@@ -64,10 +64,34 @@ def _timeline(rows, groups):
     return statements, dict(kind="timeline", rows=steps)
 
 
+def _order(rows, lang):
+    """Two jobs with independent readiness and FIFO notification."""
+    phases = {"submit": ("장치 제출 (submit)", "Device submission (submit)"),
+              "ready": ("처리 완료", "Processing complete"),
+              "notify": ("완료 신호 발신", "Completion signal emitted")}
+    lanes, ready, emitted, events = [], set(), [], []
+    for actor, event, detail in rows:
+        if event == "submit" and actor not in lanes:
+            lanes.append(actor)
+        elif event == "ready" and actor in lanes and actor not in ready:
+            ready.add(actor)
+        elif (event == "notify" and actor in ready
+              and len(emitted) < len(lanes) and lanes[len(emitted)] == actor):
+            emitted.append(actor)
+        else:
+            raise ValueError("Invalid FIFO event order")
+        events.append((actor, phases[event][lang == "en"], detail))
+    if len(lanes) != 2 or emitted != lanes:
+        raise ValueError("Incomplete FIFO example")
+    lines, view = _timeline(events, [1]*len(events))
+    view.update(kind="order", lanes=lanes)
+    return lines, view
+
+
 def compile_illustration(pair):
     ko, en = pair["ko"], pair["en"]
     kind = ko["kind"]
-    if (kind != en["kind"] or kind not in ("tree", "timeline")
+    if (kind != en["kind"] or kind not in ("tree", "timeline", "order")
             or len(ko["rows"]) < 2 or len(ko["rows"]) != len(en["rows"])):
         raise ValueError("Different or unsupported illustration structure")
     result = {}
@@ -79,6 +103,8 @@ def compile_illustration(pair):
         for a, b in zip(ko["rows"], en["rows"], strict=True):
             if len(a) != 3 or len(b) != 3:
                 raise ValueError("Expected three fields per illustration row")
+            if kind == "order" and (a[:2] != b[:2] or "groups" in pair):
+                raise ValueError("Different or grouped FIFO events")
             if kind == "tree":
                 if (type(a[0]) is not int or type(b[0]) is not int or a[0] != b[0]
                         or (not a[0] and (a[2] or b[2]))):
@@ -87,7 +113,10 @@ def compile_illustration(pair):
             else:
                 rows.append([label(x, y) for x, y in zip(a, b)])
         groups = pair.get("groups", [1]*len(rows))
-        lines, view = _tree(rows, lang) if kind == "tree" else _timeline(rows, groups)
+        if kind == "order":
+            lines, view = _order(rows, lang)
+        else:
+            lines, view = _tree(rows, lang) if kind == "tree" else _timeline(rows, groups)
         graph = "\n".join(["flowchart TB", *lines])
         view.update(language=lang, title=label(ko["title"], en["title"]),
                     note=label(ko["note"], en["note"]), sha256=sha256(graph.encode()).hexdigest())
