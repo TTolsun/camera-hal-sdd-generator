@@ -49,59 +49,45 @@ WORK_LOG = re.compile(
     r"|(?:측정한 (?:기록|결과가 아)|수행한 결과|재현한 (?:결과|것)|장치의 결과)|이 (?:장|문서)에서(?:는)? 다루지")
 
 
-# A qualification can govern an earlier sentence or even another table cell.
-# Require review instead of retaining the assertion and discarding its scope.
-UNCERTAIN = re.compile(
-    rf"(?:확인|검증|재현)하지 (?:않았|못했){REPORT_END}"
-    rf"|(?:실행|시험|관찰)하지 못했{REPORT_END}"
-    rf"|(?:확인|검증|재현)되지 않았{REPORT_END}")
+# A second sentence, cell or note can qualify an earlier assertion. Only
+# detach a known editorial suffix from a label or an explicit attribution.
 LABEL = re.compile(r"(?:예시|사례|계산|계획|순서|코드 경로)$")
+LABEL_SUFFIX = re.compile(
+    r"(?:실측한|실제로 수행한|실제 장치의) 결과가 아닙니다[.]"
+    r"|(?:실행으로 )?(?:실행|시험|관찰)하지 않았습니다[.]")
+SOURCE_NOTE = re.compile(r"[^.!?\n|]+(?:은|는) 소스를 읽은 결과이며,? 실행으로 관찰하지 않았습니다[.]")
 
 
-# Match the entire report. A bare attribution such as "소스만 확인한 결과입니다"
-# could qualify a preceding assertion, so it must not be removed on its own.
-STANDALONE_REPORT = re.compile(
-    r"실측(?:한 |은 |에서는 )[^.!?]+(?:했습니다|됐습니다|났습니다|었습니다|았습니다)"
-    r"|실측(?:한 |은 |에서는 )[^.!?]+(?:했고|났고), [^.!?]+실행하지 않은 코드 경로입니다"
-    r"|(?:정적 ?추론으로 확인한 |소스만 확인한 )[^.!?]+이며,? "
-    r"(?:재현한 결과는 아닙니다|실행으로 시험하지 않았습니다)"
-    r"|[^.!?]+(?:은|는) 소스를 읽은 결과이며,? 실행으로 관찰하지 않았습니다"
-    r"|[^.!?]+(?:은|는) 코드 대조에 따른 추론입니다"
-)
-ACTION = re.compile(r"(?:면 |하세요|십시오|주세요|해야 |해야만 |하지 마|필요합니다)")
-
-
-def without_work_log(text):
-    """Strip explicit checking records and stop on ambiguous qualifications."""
-    if UNCERTAIN.search(text):
-        raise ValueError("Review the unverified claim together with its qualification")
+def without_work_log(text, *, standalone=True):
+    """Never guess which claim a qualification belongs to."""
+    if not WORK_LOG.search(text):
+        return text
+    if standalone and SOURCE_NOTE.fullmatch(text.strip()):
+        return ""
 
     def plain(match):
-        kept, cell = [], match[0]
-        for sentence in re.split(r"(?<=\.) (?=\S)", cell.strip()):
-            claim = re.match(r"(.+?)([이하])며,? ", sentence)
+        cell = match[0]
+        sentences = re.split(r"(?<=\.) (?=\S)", cell.strip())
+        kept = []
+        for sentence in sentences:
             if not WORK_LOG.search(sentence):
                 kept.append(sentence)
-            elif ACTION.search(sentence[claim.end():] if claim else sentence):
-                raise ValueError("Review the action mixed with a checking record")
-            elif claim and not WORK_LOG.search(claim[1]):
-                # Only a scenario label or an explicit source attribution can be detached.
-                attribution = re.fullmatch(r"(?:설명의 )?근거는 .*코드 대조입니다[.]", sentence[claim.end():])
-                if not (LABEL.search(claim[1]) or attribution):
-                    raise ValueError("Review the mixed claim and checking record")
-                kept.append(claim[1] + dict(이="입니다.", 하="합니다.")[claim[2]])
-            else:
-                # An independent report can be removed as a unit. A disclaimer
-                # about another assertion must never disappear on its own.
-                report = STANDALONE_REPORT.fullmatch(sentence.removesuffix("."))
-                example = (kept and LABEL.search(kept[-1].removesuffix("입니다."))
-                           and re.fullmatch(r"(?:실행으로 )?(?:실행|시험|관찰)하지 않았습니다[.]", sentence))
-                if not (report or example):
-                    raise ValueError("Review the checking record without established facts")
+                continue
+            claim = re.fullmatch(r"(.+?)([이하])며,? (.+)", sentence)
+            if claim and not WORK_LOG.search(claim[1]):
+                if (claim[3] == "근거는 코드 대조입니다." or
+                        (LABEL.search(claim[1]) and LABEL_SUFFIX.fullmatch(claim[3]))):
+                    kept.append(claim[1] + dict(이="입니다.", 하="합니다.")[claim[2]])
+                    continue
+            if (len(sentences) == 2 and kept and LABEL.search(kept[0].removesuffix("입니다."))
+                    and LABEL_SUFFIX.fullmatch(sentence)):
+                continue
+            raise ValueError("Review the checking record without established facts")
         lead = cell[:len(cell) - len(cell.lstrip())]
         return lead + " ".join(kept) + cell[len(cell.rstrip()):]
+
     # Cells and lines are separate; a bar inside code does not end a cell.
-    return re.sub(r"(?:`[^`\n]*`|[^`|\n])+", plain, text) if WORK_LOG.search(text) else text
+    return re.sub(r"(?:`[^`\n]*`|[^`|\n])+", plain, text)
 
 
 def _blocks(text):
@@ -311,7 +297,8 @@ def _plain_view(view):
     if not WORK_LOG.search(json.dumps([view.get("note", ""), view.get("notes", [])], ensure_ascii=False)):
         return view
     if "notes" in view:
-        notes = [note for note in map(without_work_log, view["notes"]) if note]
+        cleaned = (without_work_log(note, standalone=len(view["notes"]) == 1) for note in view["notes"])
+        notes = [note for note in cleaned if note]
         return dict(view, notes=notes, note=" · ".join(notes))
     return dict(view, note=without_work_log(view["note"]))
 

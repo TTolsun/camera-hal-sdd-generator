@@ -273,7 +273,9 @@ def test_figures_and_guide_lose_only_the_checking_record():
     clean = rewrite.without_work_log
     assert clean("정상 사례이며 실측한 결과가 아닙니다. 잠금은 유지됩니다.") == "정상 사례입니다. 잠금은 유지됩니다."
     assert clean("true의 반복은 소스를 읽은 결과이며 실행으로 관찰하지 않았습니다.") == ""
-    assert clean("| 기준 | `a|b`를 봅니다. 위험은 코드 대조에 따른 추론입니다. |") == "| 기준 | `a|b`를 봅니다. |"
+    assert clean("| 기준 | `a|b`에 적용하며, 근거는 코드 대조입니다. |") == "| 기준 | `a|b`에 적용합니다. |"
+    with pytest.raises(ValueError, match="Review"):
+        clean("| 기준 | `a|b`를 봅니다. 위험은 코드 대조에 따른 추론입니다. |")
     assert clean("큐에 적용하며, 근거는 코드 대조입니다.") == "큐에 적용합니다."
     with pytest.raises(ValueError, match="without established facts"):
         rewrite.make_input(PAGE.replace("| `Queue::push` |", "| 실행하지 않았습니다. |"), {}, SOURCES)
@@ -398,6 +400,11 @@ def test_product_conditions_are_not_checking_records(text):
 
 @pytest.mark.parametrize("text", [
     "지원 여부는 코드 대조에 따른 추론이며 실측 결과가 아니므로, 담당자에게 확인하세요.",
+    "HDR을 지원합니다. 실측한 장치에서는 HDR이 동작하지 않았습니다.",
+    "지연은 33ms입니다. 실측은 1080p에서만 수행했습니다.",
+    "재시작하면 복구됩니다. 이 결론은 코드 대조에 따른 추론입니다.",
+    "재시작하면 복구됩니다. 이 동작은 소스를 읽은 결과이며, 실행으로 관찰하지 않았습니다.",
+    "실측은 1080p에서만 수행했습니다. 지연은 33ms입니다.",
     "재시작하면 복구됩니다. 실측한 기록이 아닙니다.",
     "재시작하면 복구됩니다. 정적 추론으로 얻은 결론입니다.",
     "재시작하면 복구됩니다. 소스만 확인한 결과입니다.",
@@ -414,3 +421,8 @@ def test_ambiguous_evidence_requires_review(text):
         rewrite.without_work_log(text)
     with pytest.raises(ValueError, match="Review"):
         rewrite._plain_view({"notes": [text]})
+
+
+def test_qualification_in_a_separate_note_is_not_dropped():
+    with pytest.raises(ValueError, match="Review"):
+        rewrite._plain_view({"notes": ["지원합니다.", "이 동작은 소스를 읽은 결과이며 실행으로 관찰하지 않았습니다."]})
