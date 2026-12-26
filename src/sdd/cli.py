@@ -506,7 +506,7 @@ def main(argv: list[str] | None = None) -> int:
     reader_guides.configure(sub.add_parser("reader-guides", help="발행 장에 독자별 적용 및 코드 변경 안내 보완"))
     reader_guides.configure_routes(sub.add_parser("reader-routes", help="발행된 길잡이에서 독자별 시작 경로 생성"))
     from . import reader_rewrite
-    reader_rewrite.configure(sub.add_parser("reader-rewrite", help="개발자용 장의 본문을 신입이 읽는 순서로 다시 쓰고 처음 보는 독자로 검증"))
+    reader_rewrite.configure(sub.add_parser("reader-rewrite", help="독자별 장의 본문을 신입이 읽는 순서로 다시 쓰고 처음 보는 독자로 검증"))
     from . import reader_paths
     reader_paths.configure(sub.add_parser("plan-paths", help="독자별 학습 경로와 장별 과업 설계"))
     from . import reader_menu

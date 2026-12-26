@@ -95,6 +95,8 @@ def test_layouts_follow_the_figures():
     (body("```text\ndropAll()\n```\n\n[[figure-2]]"), "근거에 없는 이름"),
     (body("```text\nstatic std::unique_ptr<Request> takeNextRequest(Queue *queue)\n```\n\n[[figure-2]]"), "그대로 옮기지"),
     (body("queue.cpp를 봅니다.\n\n[[figure-2]]"), "소스 경로"),
+    (body("자세한 내용은 「넣는 방법은 무엇입니까」 절에 있습니다.\n\n[[figure-2]]"), "링크 없이"),
+    (body("나머지는 12장에서 다룹니다.\n\n[[figure-2]]"), "링크 없이"),
     (body("[다음](#none)을 봅니다.\n\n[[figure-2]]"), "링크"),
     (body("## 또 다른 절 {#other}\n\n설명입니다.\n\n[[figure-2]]"), "###만"),
     (body("#### 너무 깊은 소제목\n\n설명입니다.\n\n[[figure-2]]"), "###만"),
@@ -150,6 +152,69 @@ def test_undefined_term_is_judged_with_the_page_and_reported():
     result = rewrite.build(ITEM, calls)
     assert result["passed"] and result["missing"] == ["포매터"] and len(result["history"]) == 2
     assert seen[2][1]["missing"] == ["포매터"]
+
+
+VENDOR_PAGE = PAGE.replace("바로 돌아옵니다.\n\n###", "바로 돌아옵니다.\n\n```bash\nqueue -l\n```\n\n###")
+
+
+def test_vendor_pages_keep_commands_exact_and_never_invent_code():
+    item = rewrite.make_input(VENDOR_PAGE, {}, SOURCES, "vendor")
+    def card(block):
+        value = copy.deepcopy(CARD)
+        value["sections"][1]["body"] = f"### 넣기 {{#push}}\n\n`Queue::push`는 요청을 넣습니다.\n\n{block}\n\n[[figure-1]]"
+        return value
+    exact = "```bash\nqueue -l\n```"
+    assert rewrite.problems(item, card(exact)) == []
+    assert any("글자 그대로" in p for p in rewrite.problems(item, card("```bash\nqueue -a\n```")))
+    assert any("만들지 마세요" in p for p in rewrite.problems(item, card(exact + "\n\n```text\nQueue::push\n```")))
+    # Developer pages may add pseudo-code next to an exact command.
+    item = rewrite.make_input(VENDOR_PAGE, {}, SOURCES)
+    assert rewrite.problems(item, card(exact + "\n\n```text\nQueue::push\n```")) == []
+
+
+def test_files_named_by_the_article_are_not_source_paths():
+    page = PAGE.replace("실패해도 요청은", "`build/config.h`에서 값을 확인합니다. 실패해도 요청은")
+    card = body("`build/config.h`에서 값을 확인합니다.\n\n[[figure-2]]")
+    assert rewrite.problems(rewrite.make_input(page, {}, SOURCES), card) == []
+    assert any("소스 경로" in p for p in rewrite.problems(ITEM, card))
+
+
+def test_commands_inside_a_list_are_kept_exact_at_any_indentation():
+    block = "```bash\ngrep -E \"A|B\" build/config.h\n  next\n```"
+    listed = "\n".join("    " + line for line in block.splitlines())
+    page = PAGE.replace("실패해도 요청은 남습니다.", f"1. 조회합니다.\n\n{listed}")
+    item = rewrite.make_input(page, {}, SOURCES, "vendor")
+    plain = edited(("sections", 1, "body"), "### 넣기 {#push}\n\n[[figure-1]]")
+    for text in (block, listed):
+        plain["sections"][0]["body"] = f"조회합니다.\n\n{text}\n\n[[figure-2]]"
+        assert rewrite.problems(item, plain) == []
+    plain["sections"][0]["body"] = f"조회합니다.\n\n{block.replace('A|B', 'A')}\n\n[[figure-2]]"
+    assert "글자 그대로" in rewrite.problems(item, plain)[0]
+
+
+def test_installed_paths_from_the_article_stay_absolute():
+    page = PAGE.replace("실패해도 요청은", "`/etc/queue/queue.yaml`을 확인합니다. 실패해도 요청은")
+    item = rewrite.make_input(page, {}, SOURCES)
+    assert rewrite.problems(item, body("`/etc/queue/queue.yaml`을 확인합니다.\n\n[[figure-2]]")) == []
+    # A path that the article never named, or a developer's home, is still a leak.
+    assert rewrite.problems(ITEM, body("`/etc/queue/queue.yaml`을 확인합니다.\n\n[[figure-2]]"))
+    home = rewrite.make_input(page.replace("/etc/queue/", "/home/me/"), {}, SOURCES)
+    assert rewrite.problems(home, body("`/home/me/queue.yaml`을 확인합니다.\n\n[[figure-2]]"))
+
+
+def test_each_audience_gets_its_own_reader_and_questions():
+    asked, plain = {}, copy.deepcopy(CARD)
+    plain["sections"][1]["body"] = "### 넣기 {#push}\n\n`Queue::push`는 요청을 넣습니다.\n\n[[figure-1]]"
+    for role in ("developer", "vendor"):
+        def calls(number):
+            def call(name, value):
+                return lambda prompt, data, schema: asked.setdefault((role, name), (prompt, schema)) and value
+            return call("writer", plain), call("reader", ANSWERS), call("technical", PASS)
+        assert rewrite.build(rewrite.make_input(PAGE, {}, SOURCES, role), calls)["passed"]
+    assert "신입 개발자" in asked["developer", "writer"][0] and "고객사" in asked["vendor", "writer"][0]
+    assert "의사 코드는" not in asked["vendor", "writer"][0]
+    assert "decision" in asked["vendor", "reader"][1]["properties"]
+    assert "중단 조건" in asked["vendor", "technical"][0] and "중단 조건" not in asked["developer", "technical"][0]
 
 
 def test_dropped_names_are_shown_to_the_reviewer():
@@ -216,4 +281,15 @@ def test_command_reports_failure_and_unknown_pages(project, capsys):
     assert command() == 1
     assert "포매터" in capsys.readouterr().out and not (root / "out/pages/queue.md").exists()
     assert command("--page", "nope") != 0
-    assert "Unknown developer pages" in capsys.readouterr().err
+    assert "Unknown reader pages" in capsys.readouterr().err
+
+
+def test_menu_group_decides_the_audience(project):
+    root, answers, command = project
+    menu = read_json(root / "sections.yaml")
+    menu["sections"][0]["group"] = "For Vendors"
+    save(root / "sections.yaml", menu)
+    # The fixture's card adds pseudo-code, which only developer pages may contain.
+    assert command("--rounds", "1") == 1
+    history = read_json(root / "out/rewrites.json")["queue"]["history"]
+    assert "만들지 마세요" in history[0]["mechanical"][0]
