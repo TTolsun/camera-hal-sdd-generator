@@ -55,3 +55,34 @@ def verify_scope(root, inventory, decisions, model, chapters):
     projected = {(v, e) for v, spec in model["diagrams"].items() for e in spec["edges"]}
     if projected != covered:
         raise ValueError(f"Unreviewed relationships: {sorted(projected - covered)}")
+
+
+def verify_requirements(model, requirements, source=None):
+    """Check reviewed projections independently of the authoring inventory."""
+    from .editorial_titles import fingerprint
+
+    views = requirements["views"]
+    if not views or list(views) != list(model["diagrams"]):
+        raise ValueError("Changed required map views or order")
+    if not requirements["baseline"] or model.get("baseline") != requirements["baseline"]:
+        raise ValueError("Changed map baseline")
+    files = requirements["files"]
+    for key, expected in views.items():
+        if expected["source"].partition("#")[0] not in files:
+            raise ValueError(f"Unbound design input: {key}")
+        diagram = model["diagrams"][key]
+        edges = [model["edges"][e] for e in diagram["edges"]]
+        routes = [e["source"] + ">" + e["target"] for e in edges]
+        if not routes or routes != expected["relations"]:
+            raise ValueError(f"Changed required map relations: {key}")
+        if fingerprint([diagram, edges]) != expected["digest"]:
+            raise ValueError(f"Review changed view: {key}")
+    if fingerprint([model[k] for k in ("nodes", "legend", "sources", "topics", "table")]) != requirements["shared"]:
+        raise ValueError("Review changed map components or evidence")
+    if source is not None:
+        root = Path(source).resolve()
+        for key, digest in files.items():
+            path = (root / key).resolve()
+            if (not path.is_relative_to(root) or not path.is_file()
+                    or sha256(path.read_bytes().replace(b"\r\n", b"\n")).hexdigest() != digest):
+                raise ValueError(f"Review changed design input: {key}")

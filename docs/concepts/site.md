@@ -583,3 +583,7 @@ python -m sdd.system_map model.json SOURCE_ROOT chapters.json bundle.json --titl
 - `items`의 각 ID에 원문 경로 `file`과 허용 판정 목록 `allowed`를 둡니다. 필수 그림은 `["view"]`만 허용합니다. 이때 `view`에는 그림 ID를, `relations`에는 관계 ID별로 검토한 source, target, kind, label(한영), proof를 둡니다. 모델을 복사해 기대값으로 쓰면 양쪽에서 함께 사라진 관계를 찾을 수 없습니다.
 - 판정은 같은 ID마다 status가 reviewed이고 reason에 판단 근거가 있어야 합니다. mode는 view, chapter, exclude 중 하나입니다. 앞의 두 경우에는 chapter에 전권 주제 ID를 적습니다. 자동 검사는 검토자가 지정한 대응을 고정합니다. 사실과 의미는 원문 및 구현과 독립 대조합니다.
 - 단계 번호가 필요 없는 그림은 positions 대신 groups를 지정합니다. 각 묶음은 한영 title과 관계 ID 목록 edges를 가집니다. 목록을 순서대로 합치면 그림의 edges와 일치해야 합니다.
+
+발행할 그림을 검토한 뒤에는 `--requirements`에 고정한 검토 목록을 지정합니다. 프로젝트 예제는 `examples/libcamera/system-map/requirements.json`입니다. baseline은 모델의 기준 버전이며 files는 줄바꿈을 LF로 맞춘 설계 입력의 SHA-256입니다. views에는 원문 절과 관계 방향을 그림 순서대로 기록합니다. 각 digest는 그림과 순서가 있는 관계 목록을 묶은 지문입니다. shared는 노드, 범례, 소스 근거, 주제와 표의 지문입니다. 입력의 추가 탐지는 전체 폴더를 대조하는 `--design-root` 검사를 사용합니다. 검토 목록은 자동 재생성하지 않습니다.
+
+통계와 결과 메타데이터에는 `metadata`를 사용합니다. 영상 데이터와 구분되도록 선 시작 부분에 짧은 수직선을 넣습니다. 관계 설명은 두 줄까지 표시하며 공간이 부족하면 생성을 중단합니다.

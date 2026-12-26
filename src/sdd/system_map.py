@@ -178,8 +178,12 @@ def main():
     parser.add_argument("--design-root", type=Path, help="Snapshot of reviewed design inputs")
     parser.add_argument("--inventory", type=Path, help="Independent design and relation inventory")
     parser.add_argument("--decisions", type=Path, help="Disposition of each inventory item")
+    parser.add_argument("--requirements", type=Path, help="Reviewed view order, routes and digests")
     args = parser.parse_args()
     inputs = read_json(args.model), args.source, read_json(args.chapters)
+    if args.requirements:
+        from .map_scope import verify_requirements
+        verify_requirements(inputs[0], read_json(args.requirements), args.source)
     scope = args.design_root, args.inventory, args.decisions
     if any(scope):
         if not all(scope):

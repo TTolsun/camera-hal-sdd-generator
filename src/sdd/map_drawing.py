@@ -1,7 +1,8 @@
 """Render a small orthogonal component grid or an ordered message trace."""
-from .figure_style import _wrap, INK, MUTED, SOFT, LINE, ACCENT
+from .figure_style import _measure, _wrap, INK, MUTED, SOFT, LINE, ACCENT
 
-COLORS = dict(control=ACCENT, optional=MUTED, event="#5145a5", data="#006a62", buffer="#80540d")
+COLORS = dict(control=ACCENT, optional=MUTED, event="#5145a5", data="#006a62",
+              buffer="#80540d", metadata="#305e86")
 
 
 def arrow(d, x, y, end, kind, vertical=False):
@@ -10,8 +11,14 @@ def arrow(d, x, y, end, kind, vertical=False):
            color, kind in ("optional", "event"))
     if vertical:
         d.line(f"M{x-5} {end-9}l5 9 5 -9", color)
+        if kind == "metadata":
+            d.line(f"M{x-5} {y+12}h10", color)
+        if kind == "data":
+            d.line(f"M{x+4} {y}V{end-10}", color)
     else:
         d.line(f"M{end-9} {y-5}l9 5 -9 5", color)
+        if kind == "metadata":
+            d.line(f"M{x+12} {y-5}v10", color)
         if kind == "data":
             d.line(f"M{x} {y+4}H{end-10}", color)
 
@@ -27,9 +34,15 @@ def draw(d, view):
     kinds = list(dict.fromkeys(kind for _, _, kind in links))
     if not kinds or set(kinds) - COLORS.keys():
         raise ValueError("Unknown map relation")
-    width = 744 // len(kinds)
+    columns = len(kinds)
+    widest = max(_measure(view["legend"][k], 14) for k in kinds)
+    while columns > 1 and widest > 744 // columns - 44:
+        columns -= 1
+    width = 744 // columns
     for i, kind in enumerate(kinds):
-        x = 24 + i * width
+        if i and i % columns == 0:
+            d.y += 30
+        x = 24 + (i % columns) * width
         arrow(d, x, d.y+12, x+35, kind)
         single(d, x+width//2+20, d.y+17, view["legend"][kind], width-44, 14, COLORS[kind])
     d.y += 42
@@ -94,12 +107,17 @@ def draw_groups(d, view):
             refs = [key, *(k for k in dict.fromkeys((a, b)) if k not in seen)]
             seen.update((a, b))
             d.bind(dict(refs=" ".join(refs)))
-            single(d, 136, d.y+31, d.labels[a], 218, 16)
-            single(d, 656, d.y+31, d.labels[b], 218, 16)
-            single(d, 396, d.y+19, d.labels[key], 288, 15, COLORS[kind])
-            arrow(d, 251, d.y+33, 541, kind)
+            lines = _wrap(d.labels[key], 288, 15)
+            if len(lines) > 2:
+                raise ValueError(f"Shorten grouped relation: {d.labels[key]}")
+            extra = 25 * (len(lines) - 1)
+            single(d, 136, d.y+31+extra//2, d.labels[a], 218, 16)
+            single(d, 656, d.y+31+extra//2, d.labels[b], 218, 16)
+            for i, label in enumerate(lines):
+                single(d, 396, d.y+19+i*25, label, 288, 15, COLORS[kind])
+            arrow(d, 251, d.y+33+extra, 541, kind)
             d.add("</g>")
-            d.y += 54
+            d.y += 54 + extra
         offset += count
     if offset != len(links):
         raise ValueError("Incomplete relationship groups")

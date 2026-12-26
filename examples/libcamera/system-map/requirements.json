@@ -1,0 +1,161 @@
+{
+  "baseline": "9b18b4427c28a51ceb895f92847adc5f60cfbdfd",
+  "files": {
+    "Documentation/ai-policy.rst": "e4a42a6b30ea6597bd197ac73bacfeb6b88f7edb5c9e4996d48bcff813ba2fa2",
+    "Documentation/binning.svg": "aab00d03dd94bc2c3051186673795744f44ccf5fc04bcda734f4e1f79152ec06",
+    "Documentation/camera-sensor-model.rst": "0569ee41891a702fa0c66e5ae59e756b8b26d9d5ce099ffafb43190401b54656",
+    "Documentation/code-of-conduct.rst": "b47f2f067a76dfb1aa0da5ad38fd1b9a21d4abe0f65542f0419ba6acdd97f363",
+    "Documentation/coding-style.rst": "de6760f8d6e7bbc3ba27aedea17a073d112db416f85512613bf55a259e0e8444",
+    "Documentation/conf.py.in": "359cd95aed813e6117bff6348b6d3653069bed8b3717126b2817f37b502d634f",
+    "Documentation/contributing.rst": "cfb953f4d9e31c9b499baa83439ca0b8714bc0f98dc461752b1dda450dbfd64a",
+    "Documentation/Doxyfile-common.in": "3fa3a938032061c4f53ea7c42d8e2a883da428e63f0eed6952f2108e4db01990",
+    "Documentation/Doxyfile-internal.in": "a82e9f0a3421226ddd65f95b372c621ec5ec1dadf74cff53e97c4b3102ce5da9",
+    "Documentation/Doxyfile-public.in": "004fddaf7f8a976f33587c0bf6b602883e168ce6c363c88df9f0fdd411a60f5e",
+    "Documentation/feature_requirements.rst": "488694a95fa1a86d92f3f527842104e2c2752e95e4e99238f175f74ffb15d4e8",
+    "Documentation/gen-doxyfile.py": "af2f07fc900ca27ccdc8376976b1652c35fa76f50a415b732710da0d46ecba99",
+    "Documentation/getting-started.rst": "52031ffb878b71d4e8d2b1ad9cd6575c8d787e7434314d849e95a5607941e632",
+    "Documentation/index.rst": "1ca7fd30518a9619a4347ac9bed7e5936c9013f51936c1cff8185d9c481ca798",
+    "Documentation/install-doxygen.sh": "4e427b426dd17312181271fb2f80a33bee8a6b33ee6c1857a7e845d3aa0ca524",
+    "Documentation/introduction.rst": "8235d8a10186ad83813d0a8e0e933f3b7d10e937c612910668a33655a7236041",
+    "Documentation/isp-feature-matrix.rst": "d4c127b2e3366cdf8fcbcc4809f480ff4c58739e30bbb950292f9f145e4759d5",
+    "Documentation/lens_driver_requirements.rst": "3f6156ad698749d44af71841c7abe2427f33e1bdf7505aa17bc55a1cb5171943",
+    "Documentation/libcamera_architecture.rst": "77832a8ae0b9e06e39ce8d6b749cd416e013fee9100f28a92e1d718748764c04",
+    "Documentation/mainpage.dox": "1b70fca36611c9f283107ce8948cda1dd9a4f79e182a0beaae81dcc6941225d1",
+    "Documentation/mali-c55.dot": "feb0440ea8b6de38bc6525a737831bf11a04095dd56bb8bb004fe1f181e16165",
+    "Documentation/meson.build": "8bbcf7e0e735009103bce9fd1a72ea205c200b0b437615271fb67489aad3f4b9",
+    "Documentation/platform_support.rst": "e8f562439b770dbb5e6f518d7d328f8b87fac63d251af5b874418d2c82d46e03",
+    "Documentation/python-bindings.rst": "92ba56296d80ddb8361b9d91364b495ed87f920abd7f00f2c1346113c792044f",
+    "Documentation/runtime_configuration.rst": "fcc1de9a70d1045758fff7253988249562af46bf65b6e537c1ae9b5fcfd40774",
+    "Documentation/sensor-support.rst": "a0345bf11d11d4f0dad5e8c76687c37aadde2101bd10c16885a62053add3c289",
+    "Documentation/sensor_driver_requirements.rst": "93669c23d3cc3dc5ac4b14689ad5923c568cf2175a17bb4cd1e049afd03f1abb",
+    "Documentation/sensor_model.svg": "f777e75df182b73c81e58c838e9957d7928776dcb837071ae65ae83413403dad",
+    "Documentation/skipping.svg": "dba0c023458d78d04ac2ef2eca038b84d1b28fd9721389a3ab0661136bc37e59",
+    "Documentation/software-isp-benchmarking.rst": "c12e9b9e62fc721e576479abbc25bc8ce5dd433d728ab61bb6286a72f5921c45",
+    "Documentation/thread-safety.dox": "d554238b5392dede1cc1891756ed74abe9453139ab8b163473188d6b9660f26e",
+    "Documentation/design/ae.rst": "7f54f52047dc5b1f47fbe7e4ae8db421a07a69240d0113545bce5b192d3bdd84",
+    "Documentation/doxygen-awesome-css/doxygen-awesome-sidebar-only.css": "8c0d796bce95e71b1103489b9b0de3d9cc221b27d5f2f4342a1a33f866461057",
+    "Documentation/doxygen-awesome-css/doxygen-awesome.css": "d2a4acf981feeafd317911c38a8126f43493414cebf44c628ec5feb54d43cbc5",
+    "Documentation/guides/application-developer.rst": "d90f44af4966527daab0bab3d111e6c5e34f35b4d0c7d850b7ccf72fb60ad03e",
+    "Documentation/guides/ipa.rst": "fe9f4c944f8ff01f7a9c3de81e37d2db5aaf839b3e7e4fe32fa642f68201bc6d",
+    "Documentation/guides/pipeline-handler.rst": "07728fcd2da590911caa089693ce7820137ec04e6d707f4924c5a314a26c4d59",
+    "Documentation/guides/tracing.rst": "086fd27defe29410adacfa2f8e78d4cf068fcdf91ee9e9858bfbd2aba9235480",
+    "Documentation/internal-api/index.rst": "9e2164ba943e593f323630dea921d8634289b180fcc81db5779b3f1e8cc362be",
+    "Documentation/public-api/index.rst": "a72cef6974706e8945af989aca9a840a0f49bd305cb134f727da93985206bdd6",
+    "Documentation/theme/static/libcamera-logo-text.svg": "a1bee0fe136021203329930ba815fced064c054c4b801acbf8f2128d4c775ae9",
+    "Documentation/images/rotation/rotate0.svg": "1e59a6333273a24aac5c2da6b40e3812241b8a56ed6f5e6334e9ffdd4425b90e",
+    "Documentation/images/rotation/rotate0Mirror.svg": "1b9d33fa9213d2ffb98e9ca8a2134ed73843234324169cf649b62a50345033f1",
+    "Documentation/images/rotation/rotate180.svg": "65a95d24ebff95b95c17bea1f1894557242d912f37ff3edce6f388906840c959",
+    "Documentation/images/rotation/rotate180Mirror.svg": "9f1ca5fb6c7049e580e4554a1c081a56b8584aaacc0c5ec995278a526a574d1c",
+    "Documentation/images/rotation/rotate270.svg": "5a47db82b00822f81814e35635541e58aea12d4ad26d10fb1fe32f3b6eec3cfa",
+    "Documentation/images/rotation/rotate270Mirror.svg": "01a6166caed01640fe539db6d74f7034eb852660f658ef357fe37ecc3443947a",
+    "Documentation/images/rotation/rotate90.svg": "1fa8afb500baf465b12d3f86739a596dd89d6f617476106d20841299fb055cb6",
+    "Documentation/images/rotation/rotate90Mirror.svg": "84b6698bfca595ac54d0f6d1ed5e96dcf037c2bbc612238741c600f88d10f0f0",
+    "README.rst": "7dcee055587fea6839bdd8fc43b5bc842c16383a592d0514ea4a98bafa03f488"
+  },
+  "views": {
+    "stack": {
+      "source": "Documentation/introduction.rst#camera-stack",
+      "relations": [
+        "cpp>lib",
+        "pythonapp>binding",
+        "binding>lib",
+        "v4lapp>compat",
+        "compat>lib",
+        "gstapp>gst",
+        "gst>lib",
+        "androidapp>androidhal",
+        "androidhal>lib",
+        "lib>media",
+        "lib>video",
+        "lib>subdev"
+      ],
+      "digest": "4f6d486521518ae4ff440e2473598a6fbe2e8ac4d9f36a9aae9d464531e77456"
+    },
+    "architecture": {
+      "source": "Documentation/libcamera_architecture.rst",
+      "relations": [
+        "app>publicapi",
+        "publicapi>manager",
+        "publicapi>camera",
+        "manager>thread",
+        "manager>handler",
+        "camera>core",
+        "core>handler",
+        "handler>helpers",
+        "handler>kernel",
+        "handler>ipa",
+        "manager>ipamgr",
+        "ipamgr>isolation"
+      ],
+      "digest": "db0fab8cbe6916472bf6a0b4cac063bb1f5b24e0ad4d6784dd4acb11cca4c2e3"
+    },
+    "objects": {
+      "source": "Documentation/guides/application-developer.rst",
+      "relations": [
+        "manager>camera",
+        "camera>config",
+        "config>streamconfig",
+        "streamconfig>stream",
+        "camera>stream",
+        "camera>properties",
+        "camera>controls",
+        "camera>request",
+        "request>stream",
+        "request>buffer",
+        "allocator>buffer",
+        "request>metadata"
+      ],
+      "digest": "c825717f2a48c7cb586c6870c93156e238da4b5b088ebed3664f75034935fa62"
+    },
+    "discovery": {
+      "source": "Documentation/guides/pipeline-handler.rst",
+      "relations": [
+        "manager>enumeration",
+        "enumeration>matching",
+        "matching>registration",
+        "registration>acquisition",
+        "acquisition>candidate",
+        "candidate>validation",
+        "validation>configuration",
+        "configuration>allocation",
+        "allocation>starting",
+        "validation>failure",
+        "starting>failure"
+      ],
+      "digest": "011d103bcb819d773874c76b7d35569abb3072b58b04a15356292019de7abf90"
+    },
+    "frame": {
+      "source": "Documentation/guides/application-developer.rst",
+      "relations": [
+        "app>request",
+        "app>camera",
+        "camera>handler",
+        "handler>kernel",
+        "device>buffer",
+        "kernel>handler",
+        "handler>camera",
+        "camera>app"
+      ],
+      "digest": "187edee2f7e678a9d5c5d54b06f67f8858690846b2e433344b2affdc300b55af"
+    },
+    "feedback": {
+      "source": "Documentation/design/ae.rst",
+      "relations": [
+        "sensor>receiver",
+        "receiver>isp",
+        "isp>buffer",
+        "isp>stats",
+        "stats>ipa",
+        "request>ipa",
+        "ipa>params",
+        "params>isp",
+        "ipa>delayed",
+        "delayed>sensor",
+        "ipa>result",
+        "result>request"
+      ],
+      "digest": "4851ac11af51cbe8e0af095ecfb0cd7bd3866a72a9788be23abc0e450bde7841"
+    }
+  },
+  "shared": "41ac1a1332ffbf5403aae754dbdfef68edff8693ddee5398855937f407a24720"
+}

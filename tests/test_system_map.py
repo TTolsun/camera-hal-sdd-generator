@@ -209,3 +209,25 @@ def test_unjustified_exclusion(tmp_path, model):
     decisions = {"logo": dict(status="reviewed", mode="exclude", reason=" ")}
     with pytest.raises(ValueError, match="reason"):
         verify_scope(tmp_path, inventory, decisions, model, ["now", "later"])
+
+
+def test_libcamera_guide_requirements():
+    import json
+    from pathlib import Path
+    from sdd.map_scope import verify_requirements
+
+    folder = Path(__file__).resolve().parents[1] / "examples/libcamera/system-map"
+    model = json.loads((folder / "model.json").read_bytes())
+    spec = json.loads((folder / "requirements.json").read_bytes())
+    assert list(spec["views"]) == [
+        "stack", "architecture", "objects", "discovery", "frame", "feedback",
+    ]
+    assert spec["views"]["stack"]["source"] == "Documentation/introduction.rst#camera-stack"
+    verify_requirements(model, spec)
+    edge = model["edges"]["feedback-isp-stats"]
+    edge["kind"] = "data"
+    with pytest.raises(ValueError, match="changed view"):
+        verify_requirements(model, spec)
+    del model["diagrams"]["stack"]
+    with pytest.raises(ValueError, match="views"):
+        verify_requirements(model, spec)
