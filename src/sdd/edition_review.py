@@ -115,13 +115,13 @@ def reviewed_digest(stage, titles, links, groups=()):
             for tag, url, label in page["menu"]:
                 if tag != "a":
                     continue
-                path, _, anchor = url.partition("#")
+                path = url
                 key = path.removesuffix(".html")
                 if key == "glossary" and key not in titles:
                     expected_label = pages[path]["headings"][0][2]
                 else:
                     entry = titles[key]
-                    expected_label = entry[anchor or ("menu" if "menu" in entry else "@")][lang]
+                    expected_label = entry["menu" if "menu" in entry else "@"][lang]
                 if label != expected_label:
                     raise ValueError(f"Unreviewed menu entry: {url}")
         for key, expected in titles.items():
@@ -152,7 +152,7 @@ def verify_extension(previous, stage, changed):
     Compare the downloadable articles and embedded drawings, not the whole HTML page:
     all pages legitimately receive new navigation links when adding a chapter.
     """
-    before, after = inventory(previous), inventory(stage)
+    before, after = inventory(previous, check_navigation=False), inventory(stage)
     old, new = set(before["ko"]), set(after["ko"])
     if old - new:
         raise ValueError(f"Removed pages: {sorted(old - new)}")

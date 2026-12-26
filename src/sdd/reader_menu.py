@@ -139,6 +139,7 @@ def project(plan, menu, sections):
     result, strings, published = [], {}, []
     for original in sections:
         row = dict(original)
+        row.pop("nav_links", None)  # Legacy section shortcuts belong to the page TOC.
         key = row["id"]
         group = canonical_group(row.get("group"))
         if key in tasks:
@@ -152,8 +153,6 @@ def project(plan, menu, sections):
                     strings[text] = menu["en"][key][field]
         elif group in [LABELS["ko"][role] for role in ROLES]:
             raise ValueError(f"Reader page missing from plan: {key}")
-        elif key == "index" and plan.get("start"):
-            row["nav_links"] = plan["start"]
         result.append(row)
     for role in ROLES:
         if ([k for k in published if tasks[k]["role"] == role] !=

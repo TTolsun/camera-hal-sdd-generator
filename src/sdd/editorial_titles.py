@@ -3,6 +3,7 @@ import hashlib
 import json
 import re
 from html.parser import HTMLParser
+from urllib.parse import unquote
 
 
 RULE = """장·절·소제목·그림·메뉴는 구체적인 개념과 관계를 담은 짧은 명사구로 씁니다.
@@ -36,6 +37,8 @@ class _Page(HTMLParser):
         super().__init__()
         self.headings, self.figures, self.menu = [], [], []
         self.sidebar = self.article = self.capture = None
+        self.tocs = {}
+        self.toc = None
         self.feed(path.read_text("utf8"))
         self.close()
 
@@ -43,6 +46,14 @@ class _Page(HTMLParser):
         a = dict(attrs)
         if a.get("id") == "sidebar":
             self.sidebar = tag
+        for container, name in (("aside", "page-toc"), ("details", "mobile-toc")):
+            if tag == container and name in (a.get("class") or "").split():
+                if name in self.tocs:
+                    raise ValueError(f"Duplicate {name}")
+                self.toc = (tag, name)
+                self.tocs[name] = []
+        if self.toc and tag == "a":
+            self.capture = [tag, unquote(a.get("href", "")), ""]
         if tag == "article":
             self.article = True
         if tag == "h1" or self.article and tag in ("h2", "h3", "h4", "h5", "h6"):
@@ -57,13 +68,18 @@ class _Page(HTMLParser):
             self.capture[2] += data
 
     def handle_endtag(self, tag):
+        if self.toc and tag == self.toc[0]:
+            self.toc = None
         if tag == self.sidebar:
             self.sidebar = None
         if tag == "article":
             self.article = False
         if self.capture and self.capture[0] == tag:
             self.capture[2] = self.capture[2].strip()
-            (self.menu if tag in ("a", "summary") else self.headings).append(self.capture)
+            if self.toc and tag == "a":
+                self.tocs[self.toc[1]].append(self.capture[1:])
+            else:
+                (self.menu if tag in ("a", "summary") else self.headings).append(self.capture)
             self.capture = None
 
 
@@ -80,14 +96,33 @@ def markdown_titles(text):
             yield "h" + str(len(heading[1])), re.sub(r"\\([_*\[\]])", r"\1", label)
 
 
-def inventory(root):
+def check_navigation_page(page, documents):
+    """Document links belong in the sidebar. Both TOCs follow the article."""
+    links = [url for tag, url, _ in page.menu if tag == "a"]
+    if sorted(links) != sorted(documents):
+        raise ValueError("Expected one sidebar link per document and no fragments")
+    expected = [["#" + key, label] for level, key, label in page.headings if level != "h1"]
+    if any(not key[1:] for key, _ in expected) or len({k for k, _ in expected}) != len(expected):
+        raise ValueError("Missing or duplicate section ID")
+    for name in ("page-toc", "mobile-toc"):
+        if page.tocs.get(name, []) != expected:
+            raise ValueError(f"Section links or labels differ in {name}")
+
+
+def inventory(root, *, check_navigation=True):
     """Read the rendered edition, not the writer's draft. Anchor order is significant."""
     result = {}
     for lang, base in (("ko", root), ("en", root / "en")):
         pages = {}
         documents = set()
-        for path in sorted(base.glob("*.html")):
+        paths = sorted(base.glob("*.html"))
+        for path in paths:
             page = _Page(path)
+            if check_navigation:
+                try:
+                    check_navigation_page(page, [p.name for p in paths])
+                except ValueError as error:
+                    raise ValueError(f"{path}: {error}") from error
             if not page.headings or page.headings[0][0] != "h1":
                 raise ValueError(f"Missing title in {path}")
             seen = set()

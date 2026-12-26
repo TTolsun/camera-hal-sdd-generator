@@ -465,17 +465,6 @@ def _render_pages(cfg, entries, sections, texts, terms, model, source_url, link_
             rendered_pages[rel] = (page_title, meta, link_related_classes(content, _html_path(rel), targets), toc)
     from .next_steps import link_topics
     rendered_pages = link_topics(cfg, model, rendered_pages, sections, page_headings)
-    for path, section in sections.items():
-        anchors = section.get("nav_links", [])
-        if anchors:
-            if (not isinstance(anchors, list) or not all(isinstance(k, str) and k for k in anchors)
-                    or len(set(anchors)) != len(anchors)):
-                raise ValueError(f"Invalid menu anchors in {path}")
-            headings = {h["id"]: html.unescape(re.sub("<[^>]+>", "", h["name"]))
-                        for h in page_headings.get(path, [])}
-            if set(anchors) - headings.keys():
-                raise ValueError(f"Missing menu heading in {path}")
-            sections[path] = dict(section, _menu_headings=[(k, headings[k]) for k in anchors])
     return rendered_pages, search, diagram_sources, visual_sources
 
 
@@ -570,9 +559,6 @@ def _navigation_html(entries, sections, rel, current):
                        f'<summary>하위 문서 {count} 편</summary>')
             branch_open = True
         nav.append(link)
-        for anchor, text in item.get("_menu_headings", []):
-            href = _href(_html_path(nav_rel), current) + "#" + quote(anchor, safe="")
-            nav.append(f'<a class="nav-sub" href="{href}">{html.escape(text)}</a>')
     if branch_open:
         nav.append("</details>")
     if last_section and last_section[1]:
