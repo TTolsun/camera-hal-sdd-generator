@@ -232,6 +232,15 @@ START_PAGE = """# 문서 안내
 """
 
 
+def test_start_reader_distinguishes_product_role_from_app_capabilities():
+    schema = rewrite.ANSWERS["start"]
+    assert {"subject", "capabilities"} <= set(schema["required"])
+    for role in ("vendor", "developer"):
+        assert "capabilities" not in rewrite.ANSWERS[role]["properties"]
+    prompt = rewrite.write_prompt("start")
+    assert "product-overview" in prompt and "key-features" in prompt
+
+
 def test_start_page_links_every_published_page_instead_of_numbers():
     pages = {"queue.md": rewrite.summarize(dict(title="큐 처리", nav_label="큐"), PAGE, "For Developers")}
     assert pages["queue.md"]["headings"] == ["넣기", "꺼내기"] and pages["queue.md"]["menu"] == "큐"
