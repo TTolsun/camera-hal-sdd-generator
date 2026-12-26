@@ -389,6 +389,7 @@ def test_menu_group_decides_the_audience(project):
     "WSL에서는 장치 연결을 확인합니다.",
     "오류 코드를 확인한 뒤 다시 시도하세요.",
     "실측한 지연이 33ms를 넘으면 해상도를 낮추세요.",
+    "실측한 지연이 33.3ms를 넘으면 해상도를 낮추세요.",
     "초기화를 실행하지 않았다면 시작하지 마세요.",
     "장치를 아직 실행하지 않았더라도 이 장을 읽으세요.",
     "구성이 검증되지 않았다면 중단합니다.",
@@ -426,3 +427,9 @@ def test_ambiguous_evidence_requires_review(text):
 def test_qualification_in_a_separate_note_is_not_dropped():
     with pytest.raises(ValueError, match="Review"):
         rewrite._plain_view({"notes": ["지원합니다.", "이 동작은 소스를 읽은 결과이며 실행으로 관찰하지 않았습니다."]})
+
+
+def test_measurement_condition_stays_within_its_sentence():
+    text = "정상 사례이며 실측한 결과가 아닙니다. 큐가 비면 스레드는 대기합니다."
+    assert rewrite.without_work_log(text) == "정상 사례입니다. 큐가 비면 스레드는 대기합니다."
+    assert rewrite.WORK_LOG.search("실측한 화면 지연은 33ms입니다.")
