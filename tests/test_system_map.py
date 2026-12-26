@@ -93,6 +93,13 @@ def test_bundle_shows_only_complete_pairs(tmp_path, model):
     del titles["trace"]
     with pytest.raises(ValueError, match="Incomplete"):
         guide_bundle(model, tmp_path, plan, titles)
+    plan["now"] = {"vendors": "contract"}
+    assert "(contract.md) | — |" in guide_bundle(model, tmp_path, plan, titles)["markdown"]
+    plan["now"] = {"developers": "contract"}
+    assert "| — | [장치 구성](contract.md)" in guide_bundle(model, tmp_path, plan, titles)["markdown"]
+    plan["now"] = {"unknown": "contract"}
+    with pytest.raises(ValueError, match="roles"):
+        guide_bundle(model, tmp_path, plan, titles)
 
 
 def test_prose_only_and_unbound_windows(tmp_path, model):

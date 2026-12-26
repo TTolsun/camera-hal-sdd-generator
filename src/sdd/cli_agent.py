@@ -11,6 +11,7 @@ import tempfile
 import time
 import re
 from contextlib import contextmanager
+from .cli_limits import diagnostic, limited, stream, terminate, track_tree, release_tree
 from .trial_workspace import is_link
 from .cli_schema import schema_bytes, schema_hash, validate_original
 from .config import RUNNERS
@@ -59,8 +60,9 @@ def token_usage(runner, stdout):
 
 
 def failed_status(output):
+    if any(limited(line) for line in output.splitlines()):
+        return 'usage-limit'
     for status, pattern in (
-        ('usage-limit', r'usage.?limit|session.?limit|rate.?limit|quota|사용량'),
         ('authentication', r'not logged in|authentication failed|failed to authenticate|oauth session expired|unauthorized|invalid.api.key|\b401\b|\b403\b'),
         ('network', r'connection (refused|reset)|network (error|unreachable)|failed to connect|dns error'),
     ):
@@ -91,31 +93,24 @@ def run(argv, *, cwd, prompt, timeout, env=None):
                             start_new_session=os.name != 'nt')
     from .execution_lock import worker
     worker(proc.pid)
+    output = {"stdout": [], "stderr": []}
     try:
-        stdout, stderr = proc.communicate(prompt, timeout=timeout)
+        track_tree(proc)
+        for name, line in stream(proc, timeout, prompt):
+            output[name].append(line)
+            if (limited if name == "stderr" else diagnostic)(line):
+                terminate(proc)
+                break
     except BaseException as exc:
-        if os.name == 'nt':
-            subprocess.run(['taskkill', '/PID', str(proc.pid), '/T', '/F'],
-                           capture_output=True, check=False)
-        else:
-            import signal
-            try:
-                os.killpg(proc.pid, signal.SIGKILL)
-            except ProcessLookupError:
-                pass  # The timed-out process can exit before group cleanup.
-        proc.kill()
-        try:
-            partial_out, partial_err = proc.communicate(timeout=5)
-            if not isinstance(exc, subprocess.TimeoutExpired):
-                exc.stdout, exc.stderr = partial_out, partial_err
-        except subprocess.TimeoutExpired:
-            pass
-        if not isinstance(exc, subprocess.TimeoutExpired):
-            raise
-        failure = RuntimeError('CLI 실행 시간이 초과됐습니다. 다른 실행기로 대체하지 않습니다.')
-        failure.stdout, failure.stderr = exc.stdout or b'', exc.stderr or b''
-        raise failure from None
-    return subprocess.CompletedProcess(argv, proc.returncode, stdout, stderr)
+        terminate(proc)
+        if isinstance(exc, subprocess.TimeoutExpired):
+            exc = RuntimeError('CLI 실행 시간이 초과됐습니다. 다른 실행기로 대체하지 않습니다.')
+        exc.stdout = "".join(output["stdout"])
+        exc.stderr = "".join(output["stderr"])
+        raise exc from None
+    finally:
+        release_tree(proc)
+    return subprocess.CompletedProcess(argv, proc.returncode, "".join(output["stdout"]), "".join(output["stderr"]))
 
 
 def check(cfg):
@@ -393,8 +388,10 @@ def chat(cfg, system, user, schema, dump_dir):
             raise
         # Preserve raw output locally even when a CLI exits nonzero or emits bad JSON.
         record = preserve_output(result.stdout, result.stderr)
-        if result.returncode:
-            status = failed_status(result.stdout+'\n'+result.stderr)
+        hit_limit = (any(limited(line) for line in result.stderr.splitlines())
+                     or any(diagnostic(line) for line in result.stdout.splitlines()))
+        if result.returncode or hit_limit:
+            status = 'usage-limit' if hit_limit else failed_status(result.stdout+'\n'+result.stderr)
             if dump_dir:
                 (parent/(work.name+'.failure.json')).write_text(json.dumps(dict(
                     runner=cfg.runner, model=cfg.model, arguments=argv[1:],

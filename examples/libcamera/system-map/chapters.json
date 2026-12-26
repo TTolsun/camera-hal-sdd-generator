@@ -55,10 +55,9 @@
   "frame-control-history-vendors",
   "frame-control-history-developers"
  ],
- "isp-completion-conditions": [
-  "isp-completion-conditions-vendors",
-  "isp-completion-conditions-developers"
- ],
+ "isp-completion-conditions": {
+  "developers": "isp-completion-conditions-developers"
+ },
  "auto-exposure-isp-features": [
   "auto-exposure-isp-features-vendors",
   "auto-exposure-isp-features-developers"

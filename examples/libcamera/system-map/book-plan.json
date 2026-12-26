@@ -1,0 +1,369 @@
+{
+ "first-camera-check": {
+  "concept": "첫 프레임까지의 성공 경계",
+  "depends": [],
+  "owner": "first-camera-check-developers",
+  "tasks": {
+   "first-camera-check-vendors": "대상 SoC handler의 기재 여부와 목록·획득·첫 프레임의 관찰 결과를 나누어 지원 판단에 남은 확인 항목을 정합니다.",
+   "first-camera-check-developers": "발견, 등록, 목록 표시, 획득, 첫 프레임 완료를 구분하고 로그에서 어느 단계가 멈췄는지 추적합니다."
+  },
+  "counter": "목록에 카메라가 보이거나 vimc와 호환 계층에서 성공한 것만으로 대상 제품의 획득과 촬영까지 확인한 것일까요?",
+  "scope": "장치 발견, 등록, 목록 표시, 획득, 첫 프레임 완료의 단계 구분과 cam -l 출력의 해석 범위를 처음 설명합니다.",
+  "boundary": "팩토리 선택은 2장, 알림은 3장, 요청 완료의 상세는 9장, V4L2 호환 계층의 내부는 12장에 맡기고 여기서는 이름과 관찰 결과만 소개합니다.",
+  "evidence": "빈 목록이 나오는 여러 원인, 목록 표시 뒤 획득이 실패하는 조건, vimc와 호환 계층의 성공이 증명하는 범위에 근거가 필요합니다."
+ },
+ "pipeline-factory-handler-lifetime": {
+  "concept": "handler 매칭과 장치 점유의 수명",
+  "depends": [
+   "first-camera-check"
+  ],
+  "owner": "pipeline-factory-handler-lifetime-developers",
+  "tasks": {
+   "pipeline-factory-handler-lifetime-vendors": "시도 로그와 매칭 결과로 공급사 handler가 적용되었는지, 도입 판단에 어떤 확인이 남았는지 분류합니다.",
+   "pipeline-factory-handler-lifetime-developers": "1장의 발견과 등록을 전제로 팩토리 시도 순서, match 판정, 미디어 장치 점유와 해제 책임을 추적합니다."
+  },
+  "counter": "선호 목록에 없는 handler도 자동으로 시도되며 match 실패와 장치 획득 실패를 같은 결과로 볼 수 있을까요?",
+  "scope": "팩토리의 시도 순서와 선호 목록, match의 판정, 미디어 장치 점유, handler의 생성부터 해제까지를 처음 설명합니다.",
+  "boundary": "1장의 발견과 등록 구분을 전제로 하며, 카메라 제거 알림과 애플리케이션의 배타 획득은 3장에 맡깁니다.",
+  "evidence": "handler 참조의 보유자, match 실패 시 장치 점유의 해제 책임, nullptr과 획득 실패의 차이, 중복 ID 거절에 근거가 필요하며 반복 매칭의 이유는 추정으로 표시합니다."
+ },
+ "hotplug-exclusive-access": {
+  "concept": "연결 알림과 배타 획득의 차이",
+  "depends": [
+   "first-camera-check",
+   "pipeline-factory-handler-lifetime"
+  ],
+  "owner": "hotplug-exclusive-access-developers",
+  "tasks": {
+   "hotplug-exclusive-access-vendors": "외장 카메라 분류, 연결·제거 알림과 동시 사용에 필요한 제품 수용 기준을 정합니다.",
+   "hotplug-exclusive-access-developers": "1장의 발견과 2장의 등록·점유를 참조해 추가·제거 알림, 열기 오류와 카메라 참조 수명을 추적합니다."
+  },
+  "counter": "추가 알림을 받았다는 사실이 카메라를 열 수 있고 제거 후에도 기존 참조를 사용할 수 있음을 뜻할까요?",
+  "scope": "카메라 추가와 제거 알림의 의미, 알림과 열기 성공의 차이, 카메라의 배타 획득, 외장 카메라 분류를 처음 설명합니다.",
+  "boundary": "2장의 등록과 미디어 장치 점유는 참조만 하고, 실행 중 요청의 취소는 10장, 호환 계층의 파일별 버퍼 소유권은 12장에 맡깁니다.",
+  "evidence": "제거 뒤 카메라 참조의 수명, 콜백이 없을 때의 처리, 알림 뒤 열기 실패, 위치 속성과 설정 항목의 분류 우선순위에 근거가 필요합니다."
+ },
+ "stream-candidates-pipeline-limits": {
+  "concept": "스트림 후보의 검증과 동시 구성 한계",
+  "depends": [
+   "first-camera-check",
+   "pipeline-factory-handler-lifetime"
+  ],
+  "owner": "stream-candidates-pipeline-limits-developers",
+  "tasks": {
+   "stream-candidates-pipeline-limits-vendors": "필수 스트림 조합과 조정된 설정을 대상 보드가 실제 요구에 맞게 수용하는지 판정합니다.",
+   "stream-candidates-pipeline-limits-developers": "앞 장의 획득과 handler 책임을 전제로 후보 생성, validate의 조정·무효 판정과 configure의 재검증을 추적합니다."
+  },
+  "counter": "후보가 조정 후 유효하다는 결과만으로 요청한 모든 스트림과 원래 설정이 유지될까요?",
+  "scope": "스트림 역할, 후보 설정, validate의 판정, configure의 재검증, 파이프라인의 동시 구성 한계를 처음 설명합니다.",
+  "boundary": "획득과 handler의 책임은 앞 장을 참조하고, 센서 모드 계산은 5장, 링크 적용은 6장, 실패 뒤 요청의 처리는 11장에 맡깁니다.",
+  "evidence": "조정과 무효 판정의 조건, 스트림 상한 초과, imx8-isi의 파이프 분배 실패, configure가 다시 검사하는 책임에 근거가 필요합니다."
+ },
+ "sensor-configuration-validation": {
+  "concept": "센서 형식의 선택과 적용",
+  "depends": [
+   "stream-candidates-pipeline-limits"
+  ],
+  "owner": "sensor-configuration-validation-developers",
+  "tasks": {
+   "sensor-configuration-validation-vendors": "필수 드라이버 control, 센서 helper와 tuning 확보 여부로 새 센서의 도입 가능성과 남은 확인 사항을 판단합니다.",
+   "sensor-configuration-validation-developers": "4장의 검증과 적용을 참조해 센서 모드 선택, 형식 시험과 subdev 적용 결과를 비교하고 실패 지점을 찾습니다."
+  },
+  "counter": "센서 형식 시험이 통과했다면 실제 적용도 반드시 성공할까요?",
+  "scope": "센서 모드의 선택 주체, 형식의 시험과 적용의 차이, 필수 control, 센서 helper의 역할을 처음 설명합니다.",
+  "boundary": "4장의 validate와 configure는 참조만 하고, 센서 이후 구간의 형식 전파는 6장, 게인 변환의 노출 영향과 tuning의 의미는 16장에 맡깁니다.",
+  "evidence": "시험 통과 뒤 적용이 실패하는 조건, 필수 control 누락의 처리 책임, 미지원 형식의 결과에 근거가 필요하며 p13의 식은 대조 전까지 제외합니다."
+ },
+ "media-links-format-negotiation": {
+  "concept": "활성 경로와 구간별 형식 협상",
+  "depends": [
+   "stream-candidates-pipeline-limits",
+   "sensor-configuration-validation"
+  ],
+  "owner": "media-links-format-negotiation-developers",
+  "tasks": {
+   "media-links-format-negotiation-vendors": "대상 경로의 활성 링크와 구간별 형식이 요구와 일치하는지 확인하고 실패 후 재시도 조건을 정합니다.",
+   "media-links-format-negotiation-developers": "4장의 구성과 5장의 센서 선택을 이어 받아 링크 활성화, 형식·색 공간 전파와 실패 뒤 남은 상태를 추적합니다."
+  },
+  "counter": "중간 구간의 설정이 실패하면 앞에서 적용한 링크와 형식도 모두 원상 복구될까요?",
+  "scope": "미디어 그래프의 경로 후보와 활성 링크, 구간별 형식과 색 공간의 협상, 구성 실패 뒤 하드웨어에 남는 상태를 처음 설명합니다.",
+  "boundary": "센서의 형식 선택은 5장을 참조하고, 실패 뒤 스트림 목록과 요청의 판정은 11장, 버퍼 준비는 7장에 맡깁니다.",
+  "evidence": "링크 활성화의 책임 주체, 중간 실패 시 이미 적용된 링크와 형식의 잔존 여부, 색 공간 불일치의 처리에 근거가 필요합니다."
+ },
+ "buffer-planes-import": {
+  "concept": "버퍼 플레인과 장치 등록의 수명",
+  "depends": [
+   "stream-candidates-pipeline-limits",
+   "media-links-format-negotiation"
+  ],
+  "owner": "buffer-planes-import-developers",
+  "tasks": {
+   "buffer-planes-import-vendors": "dmabuf 공급 주체와 플레인 배치, 등록 실패와 중지 뒤 버퍼 회수의 인수 조건을 정합니다.",
+   "buffer-planes-import-developers": "4장과 6장의 형식 결정을 전제로 플레인과 dmabuf, 할당·import, 인덱스 대여·반환과 시작·중지 실패를 추적합니다."
+  },
+  "counter": "버퍼를 준비했다는 사실만으로 각 플레인의 수명과 실패 뒤 인덱스 반환까지 보장될까요?",
+  "scope": "FrameBuffer의 플레인과 dmabuf 배치, 할당과 import의 차이, V4L2 버퍼 인덱스의 대여와 반환, 스트림 시작과 중지에 따른 자원 상태를 처음 설명합니다.",
+  "boundary": "형식 결정은 4장과 6장을 참조하고, 펜스는 8장, 요청 단위의 완료는 9장, 호환 계층의 파일별 소유권은 12장에 맡깁니다.",
+  "evidence": "플레인 fd의 수명, 두 갈래의 import 실패와 memoryType_의 상태, 큐 등록 실패 시 인덱스 반환, streamOff 실패 뒤의 상태, 완료 상태별 metadata의 유효 범위에 근거가 필요합니다."
+ },
+ "fence-ownership": {
+  "concept": "펜스 등록과 회수의 소유권",
+  "depends": [
+   "buffer-planes-import"
+  ],
+  "owner": "fence-ownership-developers",
+  "tasks": {
+   "fence-ownership-vendors": "연동 당사자별 펜스 생성·닫기·만료 처리 책임과 버퍼 재사용 조건을 계약과 시험 항목으로 정합니다.",
+   "fence-ownership-developers": "7장의 버퍼와 fd 수명을 전제로 등록 성공·실패, 신호와 만료에 따라 펜스 소유자가 어떻게 바뀌는지 추적합니다."
+  },
+  "counter": "펜스 등록이 실패하거나 기다림이 만료된 뒤에도 같은 주체가 fd를 정리한다고 가정할 수 있을까요?",
+  "scope": "펜스의 준비 신호로서의 의미, 등록에 따른 소유권 이동, 신호와 만료의 결과, 닫기와 회수의 책임을 처음 설명합니다.",
+  "boundary": "버퍼와 fd의 기본 수명은 7장을 참조하고, 준비된 요청의 제출 순서는 9장, 요청 재사용은 10장, Android의 스트림별 펜스 처리는 20장에 맡깁니다.",
+  "evidence": "등록 성공과 실패 각각의 fd 소유자, 타임아웃 뒤 회수의 책임, 재등록이 허용되는 조건에 근거가 필요하며 p20의 설계 의도는 원문과 대조합니다."
+ },
+ "request-queue-completion": {
+  "concept": "요청 제출과 순서에 따른 완료 발신",
+  "depends": [
+   "buffer-planes-import",
+   "fence-ownership"
+  ],
+  "owner": "request-queue-completion-developers",
+  "tasks": {
+   "request-queue-completion-vendors": "필요한 동시 요청 수, 유효 프레임 조건과 완료 신호 발신 순서를 제품 요구로 정하고 실제 장치에서 각각 시험합니다.",
+   "request-queue-completion-developers": "7장의 버퍼와 8장의 펜스를 전제로 요청 구성, 대기열과 장치 큐, B가 먼저 끝나는 사례의 버퍼 완료와 요청 완료 발신을 설명합니다."
+  },
+  "counter": "뒤 요청의 버퍼가 먼저 끝나거나 접수가 성공했다는 사실이 그 요청의 완료 신호 선발신이나 촬영 성공을 뜻할까요?",
+  "scope": "요청의 구성 요소, 대기열과 장치 큐의 구분, 제출 순서, 버퍼 완료와 요청 완료의 차이와 순서를 처음 설명하고 control과 metadata를 짧게 정의합니다.",
+  "boundary": "펜스의 소유권은 8장을 참조하고, 취소와 재사용의 계약은 10장, control의 적용 프레임은 14장, 통계의 합류 조건은 15장에 맡깁니다.",
+  "evidence": "대기열에서 요청을 보유하는 주체, 장치 큐 한도와 큐 등록 실패의 통지 책임, UVC의 취소 경로, 완료 신호의 호출 문맥에 근거가 필요합니다."
+ },
+ "request-cancel-reuse": {
+  "concept": "중지 시 요청 취소와 재사용 조건",
+  "depends": [
+   "buffer-planes-import",
+   "fence-ownership",
+   "request-queue-completion"
+  ],
+  "owner": "request-cancel-reuse-developers",
+  "tasks": {
+   "request-cancel-reuse-vendors": "중지 후 모든 요청의 통지와 버퍼 반환을 확인하는 제품 회수 계약과 반복 시험 조건을 정합니다.",
+   "request-cancel-reuse-developers": "7장의 버퍼, 8장의 펜스 회수와 9장의 완료 정의를 참조해 중지 시 취소 순서와 요청·버퍼의 재사용 조건을 추적합니다."
+  },
+  "counter": "완료 통지를 받은 요청과 버퍼는 남은 펜스나 재제출 조건을 확인하지 않고 곧바로 재사용할 수 있을까요?",
+  "scope": "중지 시 남은 요청의 취소 순서, 취소 상태의 의미, 요청과 버퍼의 재사용 조건을 처음 설명하고 카메라 상태의 전이를 종합합니다.",
+  "boundary": "완료의 정의는 9장, 펜스 회수는 8장을 참조하고, 호환 계층의 요청 풀은 12장, 샘플의 참조는 19장, Android의 후처리 정지는 20장에 맡깁니다.",
+  "evidence": "완료 뒤 요청과 버퍼의 소유자, 장치에 넣지 못한 요청의 취소 책임, 재제출 실패, 펜스가 남은 재사용의 결과에 근거가 필요합니다."
+ },
+ "reconfigure-request-validation": {
+  "concept": "재설정 실패 뒤 요청의 유효성",
+  "depends": [
+   "stream-candidates-pipeline-limits",
+   "media-links-format-negotiation",
+   "request-queue-completion",
+   "request-cancel-reuse"
+  ],
+  "owner": "reconfigure-request-validation-developers",
+  "tasks": {
+   "reconfigure-request-validation-vendors": "설정 전환 실패 후 복구 절차와 재설정 성공 전후의 요청 수락 여부를 제품 시험 기준으로 정합니다.",
+   "reconfigure-request-validation-developers": "4장의 재검증, 6장의 하드웨어 잔존 상태, 9장의 제출과 10장의 중지를 전제로 스트림 목록 변화와 요청 거절·오류 변환을 추적합니다."
+  },
+  "counter": "재설정이 실패한 뒤 이전 스트림 목록과 장치 상태가 그대로 유지된다고 볼 수 있을까요?",
+  "scope": "재설정 실패 뒤 스트림 목록의 상태, 요청 제출 시의 스트림 검사, 오류 코드 변환으로 사라지는 원인 정보를 처음 설명합니다.",
+  "boundary": "configure의 재검증은 4장, 링크에 남는 상태는 6장, 중지의 순서는 10장을 참조하고, 호환 계층의 열기와 ioctl의 구조는 12장에 맡깁니다.",
+  "evidence": "스트림 목록을 비우고 다시 채우는 시점, 실패 뒤 카메라 상태, 요청을 거절하는 검사 지점, 변환 전후의 오류 코드에 근거가 필요합니다."
+ },
+ "v4l2-buffer-request-pool": {
+  "concept": "호환 계층의 파일별 버퍼와 요청 풀",
+  "depends": [
+   "buffer-planes-import",
+   "request-queue-completion",
+   "request-cancel-reuse",
+   "reconfigure-request-validation"
+  ],
+  "owner": "v4l2-buffer-request-pool-developers",
+  "tasks": {
+   "v4l2-buffer-request-pool-vendors": "기존 V4L2 앱의 ioctl 순서와 재시작 결과를 대상 구성에서 시험해 호환 계층의 채택 여부를 판단합니다.",
+   "v4l2-buffer-request-pool-developers": "7장의 import, 9장의 요청, 10장의 재사용과 11장의 실패 상태를 참조해 파일 열기·ioctl 순서와 파일별 소유권 및 풀 정리를 추적합니다."
+  },
+  "counter": "네이티브 요청 계약을 이해했다는 것만으로 여러 파일이 열린 호환 계층의 버퍼 소유권까지 알 수 있을까요?",
+  "scope": "V4L2 호환 계층의 파일 열기와 ioctl 순서, 파일별 버퍼 소유권, 호환 계층이 보유하는 요청 풀의 생성과 정리를 처음 설명합니다.",
+  "boundary": "버퍼 import는 7장, 요청 재사용은 10장, 재설정 실패와 오류 변환은 11장을 참조하며, 네이티브 API의 요청 계약을 다시 설명하지 않습니다.",
+  "evidence": "버퍼 개수에 따른 소유권의 획득과 해제, 시작이 부분 실패한 뒤 대기 요청의 처리, 중지 뒤 요청 풀의 상태에 근거가 필요하며 미확인 검사는 따로 표시합니다."
+ },
+ "ipa-loading-isolation": {
+  "concept": "IPA 모듈 로드와 격리 경계",
+  "depends": [
+   "pipeline-factory-handler-lifetime",
+   "buffer-planes-import"
+  ],
+  "owner": "ipa-loading-isolation-developers",
+  "tasks": {
+   "ipa-loading-isolation-vendors": "대상 배포의 서명, 격리와 라이선스 조건을 확인해 IPA 배포 방식을 정합니다.",
+   "ipa-loading-isolation-developers": "2장의 handler 수명과 7장의 버퍼 공유를 전제로 모듈 조회, 서명 확인, 격리 결정과 proxy 생성·실패 처리를 추적합니다."
+  },
+  "counter": "모듈을 찾았거나 proxy 객체가 만들어졌다면 IPA를 사용할 수 있다고 바로 판정할 수 있을까요?",
+  "scope": "IPA 모듈의 조회, 서명 확인, 격리 여부의 결정, proxy의 생성과 유효성, handler와 IPA 사이의 호출 경계를 처음 설명합니다.",
+  "boundary": "handler의 수명은 2장, 버퍼 공유의 기초는 7장을 참조하고, 프레임별 control은 14장, 알고리즘은 16장, 설정 파일의 탐색은 21장에 맡깁니다.",
+  "evidence": "proxy와 격리 프로세스의 수명, 유효성 값과 상태 값의 불일치, 로드 실패 뒤 공유 버퍼의 해제 책임에 근거가 필요하며 p11의 호출 순서는 대조 전까지 제외합니다."
+ },
+ "frame-control-history": {
+  "concept": "센서 control 적용 지연과 프레임 이력",
+  "depends": [
+   "sensor-configuration-validation",
+   "request-queue-completion",
+   "ipa-loading-isolation"
+  ],
+  "owner": "frame-control-history-developers",
+  "tasks": {
+   "frame-control-history-vendors": "제품이 허용할 control 반영 지연을 정하고 해당 프레임의 metadata와 관찰 결과로 충족 여부를 시험합니다.",
+   "frame-control-history-developers": "5장의 센서 설정, 9장의 control·metadata 정의와 13장의 IPA 호출을 전제로 프레임 번호, 장치 순번과 지연 이력을 비교합니다."
+  },
+  "counter": "요청에 control을 넣은 프레임과 센서에 그 값이 반영된 프레임이 항상 같을까요?",
+  "scope": "프레임 번호와 장치 순번의 구분, 센서 control의 적용 지연, 지연 이력의 쓰기와 읽기, 반영된 프레임을 metadata로 확인하는 방법을 처음 설명합니다.",
+  "boundary": "control과 metadata의 정의는 9장, IPA 호출은 13장을 참조하고, 통계의 합류는 15장, 노출값의 결정은 16장에 맡깁니다.",
+  "evidence": "이력 항목의 유지 범위, 순번이 건너뛸 때의 대응 책임, 즉시 제어의 보류와 병합, 제어 목록 전달을 건너뛰는 조건에 근거가 필요합니다."
+ },
+ "isp-completion-conditions": {
+  "concept": "영상·통계·metadata의 완료 합류",
+  "depends": [
+   "request-queue-completion",
+   "request-cancel-reuse",
+   "ipa-loading-isolation",
+   "frame-control-history"
+  ],
+  "owner": "isp-completion-conditions-developers",
+  "tasks": {
+   "isp-completion-conditions-developers": "9장의 완료 정의, 10장의 취소, 13장의 IPA와 14장의 프레임 대응을 참조해 통계·파라미터 버퍼와 요청 완료의 합류 조건을 추적합니다."
+  },
+  "counter": "영상 버퍼가 완료되었다면 통계와 metadata 처리도 끝나 요청이 곧바로 완료될까요?",
+  "scope": "ISP의 통계와 파라미터 버퍼, 영상·통계·metadata의 합류 조건, 통계 누락 시 요청이 지연되는 원인을 처음 설명합니다.",
+  "boundary": "버퍼 완료와 요청 완료의 정의는 9장, 프레임 대응은 14장을 참조하고, 통계로 노출을 계산하는 과정은 16장에 맡깁니다.",
+  "evidence": "프레임별 정보의 해제 시점, 합류를 판정하는 책임 주체, 타임아웃의 취소 반환, 중복 완료의 방지에 근거가 필요하며 시험이 보장하는 범위를 함께 적습니다."
+ },
+ "auto-exposure-isp-features": {
+  "concept": "자동 노출 값의 결정과 전환",
+  "depends": [
+   "sensor-configuration-validation",
+   "ipa-loading-isolation",
+   "frame-control-history",
+   "isp-completion-conditions"
+  ],
+  "owner": "auto-exposure-isp-features-developers",
+  "tasks": {
+   "auto-exposure-isp-features-vendors": "필수 ISP 기능을 대상 플랫폼의 지원 상태와 노출 metadata로 확인해 제품 요구 충족 여부를 판정합니다.",
+   "auto-exposure-isp-features-developers": "5장의 helper, 13장의 IPA, 14장의 적용 지연과 15장의 통계 합류를 전제로 AGC 입력·출력과 자동·수동 전환 시 값의 출처를 추적합니다."
+  },
+  "counter": "플랫폼의 기능 표에 자동 제어가 표시되어 있으면 특정 카메라에서도 모든 전환과 노출 동작이 보장될까요?",
+  "scope": "AGC의 입력과 출력, 노출과 게인의 자동·수동 전환, 게인 변환 helper의 영향, tuning의 역할, 플랫폼별 3A 기능의 차이를 처음 설명합니다.",
+  "boundary": "helper의 확보 여부는 5장, 적용 지연은 14장, 통계의 도착과 합류는 15장을 참조하며 이 장은 값의 결정만 다룹니다.",
+  "evidence": "통계 공백 시 이전 값의 유지 여부, 한쪽만 수동일 때의 결정 주체, 수동 값 없는 전환, helper 누락의 결과에 근거가 필요하며 p15의 폐기 규칙은 대조합니다."
+ },
+ "native-app-cam-output": {
+  "concept": "네이티브 촬영 완료와 파일 저장",
+  "depends": [
+   "first-camera-check",
+   "stream-candidates-pipeline-limits",
+   "buffer-planes-import",
+   "request-queue-completion",
+   "request-cancel-reuse"
+  ],
+  "owner": "native-app-cam-output-developers",
+  "tasks": {
+   "native-app-cam-output-vendors": "통합 언어와 버전을 정하고 촬영 완료와 별도로 대상 환경의 파일 저장 결과를 확인합니다.",
+   "native-app-cam-output-developers": "1장의 첫 확인, 4장의 설정, 7장의 버퍼와 9·10장의 요청 완료·재사용을 참조해 앱 호출 순서와 cam 싱크의 버퍼 수명을 추적합니다."
+  },
+  "counter": "요청이 완료되었다면 출력 파일도 정상적으로 저장되었다고 볼 수 있을까요?",
+  "scope": "네이티브 애플리케이션의 호출 순서, cam의 싱크 구조, 요청 완료와 파일 저장 성공의 구분, 출력 파일의 이름 규칙을 처음 설명합니다.",
+  "boundary": "요청 완료는 9장, 재사용 조건은 10장을 참조하고, GStreamer의 출력은 18장과 19장, 성능 측정은 21장에 맡깁니다.",
+  "evidence": "싱크가 버퍼를 보유하는 기간, 쓰기 오류의 전달 책임, 해시 기호에 따른 열기 방식, 출력 준비 실패의 처리에 근거가 필요합니다."
+ },
+ "gstreamer-negotiation": {
+  "concept": "GStreamer caps와 스트림 재협상",
+  "depends": [
+   "stream-candidates-pipeline-limits",
+   "request-queue-completion",
+   "request-cancel-reuse",
+   "reconfigure-request-validation"
+  ],
+  "owner": "gstreamer-negotiation-developers",
+  "tasks": {
+   "gstreamer-negotiation-vendors": "조정된 caps와 실행 중 변경 결과가 제품의 재협상 요구를 충족하는지 판정합니다.",
+   "gstreamer-negotiation-developers": "4장의 설정 검증, 9·10장의 요청 처리와 11장의 재설정 실패를 참조해 caps 변환, 수락 조회, 실제 재협상과 요청 제출을 추적합니다."
+  },
+  "counter": "caps 수락 조회가 성공했다면 실행 중 실제 재협상과 이후 요청 제출도 성공할까요?",
+  "scope": "caps와 스트림 설정의 변환, 수락 조회와 실제 재협상의 차이, libcamerasrc의 요청 생성과 제출을 처음 설명합니다.",
+  "boundary": "validate의 조정은 4장, 요청의 완료는 9장, 재설정 실패 뒤의 상태는 11장을 참조하고, 샘플과 할당자의 참조는 19장에 맡깁니다.",
+  "evidence": "재협상 실패 뒤에도 시작과 큐잉이 이어지는 조건, 오류를 상위로 알리는 책임, 풀 획득 실패 시 요청의 정리에 근거가 필요합니다."
+ },
+ "gstreamer-memory-lifetime": {
+  "concept": "GStreamer 샘플이 유지하는 메모리 수명",
+  "depends": [
+   "buffer-planes-import",
+   "request-cancel-reuse",
+   "gstreamer-negotiation"
+  ],
+  "owner": "gstreamer-memory-lifetime-developers",
+  "tasks": {
+   "gstreamer-memory-lifetime-vendors": "제품의 샘플 보관 또는 복사 방식을 정하고 마지막 참조 해제 뒤 메모리 회수를 관찰합니다.",
+   "gstreamer-memory-lifetime-developers": "7장의 플레인, 10장의 중지·재사용과 18장의 요청 제출을 참조해 메모리 래퍼, cookie, 할당자와 풀의 참조 관계를 추적합니다."
+  },
+  "counter": "소스를 NULL로 전환했다면 앱이 보관한 샘플의 메모리도 즉시 회수되거나 계속 안전하게 읽힌다고 단정할 수 있을까요?",
+  "scope": "GStreamer 메모리 래퍼와 cookie, 할당자와 풀의 참조 관계, NULL 전환 뒤 샘플이 유지하는 메모리의 수명을 처음 설명합니다.",
+  "boundary": "플레인과 버퍼는 7장, 중지와 재사용은 10장, 요청의 제출은 18장을 참조하고 협상 과정은 반복하지 않습니다.",
+  "evidence": "샘플에서 할당자까지의 참조 보유 관계, 일부 평면만 반환했을 때의 회수 조건, 소스 중지 뒤의 읽기 안전성에 근거가 필요하며 기존 시험의 보장 범위 밖은 미확인으로 적습니다."
+ },
+ "android-hal-request-lifetime": {
+  "concept": "Android 요청과 스트림별 결과 수명",
+  "depends": [
+   "hotplug-exclusive-access",
+   "stream-candidates-pipeline-limits",
+   "buffer-planes-import",
+   "fence-ownership",
+   "request-queue-completion",
+   "request-cancel-reuse"
+  ],
+  "owner": "android-hal-request-lifetime-developers",
+  "tasks": {
+   "android-hal-request-lifetime-vendors": "필수 출력과 JPEG 크기, 버퍼 오류 결과를 대상 Android 구성에서 시험해 어댑테이션 계층의 채택을 판단합니다.",
+   "android-hal-request-lifetime-developers": "3장의 외장 카메라 분류, 4장의 스트림, 7·8장의 버퍼와 펜스, 9·10장의 완료·취소를 참조해 요청 기술자, 스트림 종류와 JPEG 후처리의 수명을 추적합니다."
+  },
+  "counter": "libcamera 요청이 완료되었다면 Android의 모든 출력과 JPEG 후처리 결과도 전달할 준비가 끝났을까요?",
+  "scope": "Android 요청 기술자의 수명, Direct·Internal·Mapped 스트림의 차이, JPEG 후처리, Android 결과의 전달 조건을 처음 설명합니다.",
+  "boundary": "펜스의 소유권은 8장, libcamera의 요청 완료는 9장, 취소는 10장을 참조하고, 외장 카메라의 분류와 알림은 3장의 설명을 이용합니다.",
+  "evidence": "요청 기술자의 해제 시점, 스트림 종류별 펜스의 닫기 책임, JPEG 공간 부족과 버퍼 오류의 통지, 정지 중 후처리의 종료 순서에 근거가 필요합니다."
+ },
+ "runtime-diagnostics": {
+  "concept": "설정 우선순위와 재현 가능한 지연 측정",
+  "depends": [
+   "first-camera-check",
+   "request-queue-completion",
+   "ipa-loading-isolation"
+  ],
+  "owner": "runtime-diagnostics-developers",
+  "tasks": {
+   "runtime-diagnostics-vendors": "대상 제품의 설정과 측정 조건을 고정하고 반복 측정값을 수용 기준과 비교합니다.",
+   "runtime-diagnostics-developers": "1장의 기본 로그, 9장의 완료 시점과 13장의 IPA 조회를 참조해 설정 탐색, 환경 변수 우선순위와 추적 지점을 확인하고 같은 입력의 변경 전후를 비교합니다."
+  },
+  "counter": "설정 파일이 존재하거나 측정 시간이 줄었다는 사실만으로 그 설정이 적용되었고 같은 구간을 비교했다고 볼 수 있을까요?",
+  "scope": "설정 파일의 탐색과 환경 변수의 우선순위, 로그와 LTTng 추적 지점, 지연 구간의 정의, 재현 가능한 성능 비교를 처음 설명합니다.",
+  "boundary": "단계별 기본 로그는 1장, 완료 시점은 9장, IPA의 조회와 격리는 13장을 참조하고, 각 장의 기능 시험을 다시 설명하지 않습니다.",
+  "evidence": "처음 발견한 설정만 적용되는 조건, 환경 변수의 우선 범위, proxy_paths의 처리, LTTng 부재 시의 동작, 벤치마크에서 제외된 구간에 근거가 필요합니다."
+ },
+ "build-contribution-code-index": {
+  "concept": "빌드 선택과 변경 책임의 진입점",
+  "depends": [
+   "first-camera-check",
+   "pipeline-factory-handler-lifetime",
+   "runtime-diagnostics"
+  ],
+  "owner": "build-contribution-code-index-developers",
+  "tasks": {
+   "build-contribution-code-index-vendors": "제품에 사용할 버전과 빌드 선택지를 고정하고 변경의 업스트림 반영 여부와 API·ABI 영향을 판단합니다.",
+   "build-contribution-code-index-developers": "1장의 첫 확인, 2장의 구조와 21장의 진단을 바탕으로 코드 색인에서 수정 위치를 찾고 관련 시험과 기여·검토 절차를 연결합니다."
+  },
+  "counter": "다른 버전의 API 색인이나 자동 검사 통과만으로 대상 커밋의 변경 영향과 사람 검토까지 확인한 것일까요?",
+  "scope": "빌드 선택지와 버전 고정, ABI·API 영향, 기여 절차와 검토 조건, 수정 책임을 찾는 코드 색인을 처음 설명합니다.",
+  "boundary": "1장의 첫 확인과 2장의 코드 구조를 전제로 하며, 색인은 각 장으로 연결만 하고 수명과 실패 조건을 다시 설명하지 않습니다.",
+  "evidence": "API 색인의 판과 대상 commit의 일치, checkstyle.py의 오탐 처리, 장기 borrow의 문서화 책임, p19의 AI 생성 문장 제한에 근거가 필요합니다."
+ }
+}

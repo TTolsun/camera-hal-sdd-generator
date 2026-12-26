@@ -605,3 +605,11 @@ python -m sdd.system_map model.json SOURCE_ROOT chapters.json bundle.json --titl
 `order`의 행은 작업 ID, 사건, 설명 순입니다. 두 작업 모두 `submit`, `ready`, `notify`를 한 번씩 거칩니다. 처리 순서가 달라도 발신은 제출 순서를 지켜야 합니다. `timeline`의 `groups: [1, 2, 1]`은 두 대안이 마지막 단계에 모두 합류하므로 양쪽 그림에 `joins: [2]`를 명시합니다. 그룹 번호는 1부터 셉니다. 마지막 단계가 실패 처리라면 성공 경로에도 적용되는지 확인합니다. 합류 표시만으로 소스 대조를 대신할 수 없습니다.
 
 `python -m pytest tests/test_fifo_order.py tests/test_chapter_pair.py tests/test_chapter_routes.py`로 사건 누락, 선행 통지, 한영 구조 차이와 합류 검사를 재현합니다. 사내 장치의 수치와 발신 계약은 해당 구성에서 새로 확인합니다.
+
+## 전권의 대표 개념과 역할별 과업
+
+`python -m sdd.system_map`에 `--book-plan`을 추가하면 독립 장 목록과 개념 지도 순서, 대표 문서, 독자별 과업 및 선행 관계를 검사한다. 기존 두 페이지 배열은 모두 있어야 한다. 한쪽만 필요하면 해당 주제에 `{"developers": "trace"}` 또는 `{"vendors": "acceptance"}`처럼 필요한 역할을 명시한다. 계획의 `tasks` 키에는 발행 경로 ID를 쓴다. 발행하지 않은 주제는 안내 표에 노출하지 않는다. 제품 전용 예제는 `examples/libcamera/system-map/book-plan.json`에 있다.
+
+`book_plan.review_keys`는 전권 계획, 독립 목록, 발행 주제, 페이지별 한영 본문과 근거 지문을 받아 검토 키를 계산한다. 이전 검토 키와 일치하고 검토 기준이 같은 경우에만 판정을 재사용한다. `repeated_passages`는 같은 문단의 위치와 지문을 반환한다. 문장 표현이 다른 중복과 필수 전제의 삭제는 별도로 읽어 판단한다. `cross_reference`로 상대 절의 주소와 번역 단위를 조립하고 브라우저에서 두 언어로 이동한다.
+
+순차 CLI 작업에는 실행마다 새 폴더를 둔다. 다음 요청 전 `cli_limits.check_session`으로 이번 실행의 각 하위 폴더에 있는 `events.jsonl`과 중지 표식을 확인한다. 표준 출력과 오류를 별도 바이트 스트림으로 열고 프로세스를 `cli_limits.monitor`에 전달한다. HTTP 429나 사용 한도가 감지되면 해당 호출을 종료하고 새 요청을 중단한다. 최종 반환값이 성공이어도 중간 제한 응답을 무시하지 않는다. 미완료 ID, 검토 입력과 재개 명령을 보존한다. 한도 확인을 위한 재호출은 하지 않는다.
