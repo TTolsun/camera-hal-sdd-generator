@@ -53,7 +53,9 @@ _QUESTION = re.compile(
 
 def _title(value, seen, english=False):
     key = "".join(value.casefold().split())
-    if (_plain(value) != value or key in seen or key in _VAGUE or _QUESTION.search(value)
+    # A trailing underscore is part of a C++ member name, not emphasis markup.
+    plain = re.sub(r"\b([A-Za-z]\w*)_(?=\s|$)", r"\1", value)
+    if (_plain(plain) != plain or key in seen or key in _VAGUE or _QUESTION.search(value)
             or not re.search(r"[가-힣a-zA-Z]", value) or english and re.search("[가-힣]", value)):
         raise ValueError(f"중복 없이 구체적인 설계 개념을 제목과 메뉴에 쓰세요. {value}")
     seen.add(key)
