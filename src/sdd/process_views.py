@@ -299,6 +299,9 @@ class _Drawing:
     def render(self, view):
         methods = {"sequence": self.sequence, "state": self.transitions,
                    "branch": self.transitions, "timeline": self.timeline, "swimlane": self.swimlane}
+        if self.kind in ("structure", "trace"):
+            from .map_drawing import draw as draw_map
+            methods[self.kind] = lambda data: draw_map(self, data)
         if self.kind not in methods:
             raise ValueError("Unknown process view")
         if self.kind in ("swimlane", "sequence"):

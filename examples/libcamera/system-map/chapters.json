@@ -1,0 +1,90 @@
+{
+ "first-camera-check": [
+  "first-camera-check-vendors",
+  "first-camera-check-developers"
+ ],
+ "pipeline-factory-handler-lifetime": [
+  "pipeline-factory-handler-lifetime-vendors",
+  "pipeline-factory-handler-lifetime-developers"
+ ],
+ "hotplug-exclusive-access": [
+  "hotplug-exclusive-access-vendors",
+  "hotplug-exclusive-access-developers"
+ ],
+ "stream-candidates-pipeline-limits": [
+  "stream-candidates-pipeline-limits-vendors",
+  "stream-candidates-pipeline-limits-developers"
+ ],
+ "sensor-configuration-validation": [
+  "sensor-configuration-validation-vendors",
+  "sensor-configuration-validation-developers"
+ ],
+ "media-links-format-negotiation": [
+  "media-links-format-negotiation-vendors",
+  "media-links-format-negotiation-developers"
+ ],
+ "buffer-planes-import": [
+  "buffer-planes-import-vendors",
+  "buffer-planes-import-developers"
+ ],
+ "fence-ownership": [
+  "fence-ownership-vendors",
+  "fence-ownership-developers"
+ ],
+ "request-queue-completion": [
+  "request-queue-completion-vendors",
+  "request-queue-completion-developers"
+ ],
+ "request-cancel-reuse": [
+  "request-cancel-reuse-vendors",
+  "request-cancel-reuse-developers"
+ ],
+ "reconfigure-request-validation": [
+  "reconfigure-request-validation-vendors",
+  "reconfigure-request-validation-developers"
+ ],
+ "v4l2-buffer-request-pool": [
+  "v4l2-buffer-request-pool-vendors",
+  "v4l2-buffer-request-pool-developers"
+ ],
+ "ipa-loading-isolation": [
+  "ipa-loading-isolation-vendors",
+  "ipa-loading-isolation-developers"
+ ],
+ "frame-control-history": [
+  "frame-control-history-vendors",
+  "frame-control-history-developers"
+ ],
+ "isp-completion-conditions": [
+  "isp-completion-conditions-vendors",
+  "isp-completion-conditions-developers"
+ ],
+ "auto-exposure-isp-features": [
+  "auto-exposure-isp-features-vendors",
+  "auto-exposure-isp-features-developers"
+ ],
+ "native-app-cam-output": [
+  "native-app-cam-output-vendors",
+  "native-app-cam-output-developers"
+ ],
+ "gstreamer-negotiation": [
+  "gstreamer-negotiation-vendors",
+  "gstreamer-negotiation-developers"
+ ],
+ "gstreamer-memory-lifetime": [
+  "gstreamer-memory-lifetime-vendors",
+  "gstreamer-memory-lifetime-developers"
+ ],
+ "android-hal-request-lifetime": [
+  "android-hal-request-lifetime-vendors",
+  "android-hal-request-lifetime-developers"
+ ],
+ "runtime-diagnostics": [
+  "runtime-diagnostics-vendors",
+  "runtime-diagnostics-developers"
+ ],
+ "build-contribution-code-index": [
+  "build-contribution-code-index-vendors",
+  "build-contribution-code-index-developers"
+ ]
+}
