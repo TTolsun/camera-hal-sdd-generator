@@ -205,6 +205,9 @@ def test_installed_paths_from_the_article_stay_absolute():
 def test_each_audience_gets_its_own_reader_and_questions():
     asked, plain = {}, copy.deepcopy(CARD)
     plain["sections"][1]["body"] = "### 넣기 {#push}\n\n`Queue::push`는 요청을 넣습니다.\n\n[[figure-1]]"
+    pages = {"q.md": rewrite.summarize(dict(title="큐"), PAGE, "For Developers")}
+    assert "choice" in rewrite.ANSWERS["start"]["properties"] and "{links}" not in rewrite.write_prompt("start")
+    assert rewrite.make_input(PAGE, {}, SOURCES, "start", pages)["pages"] == pages
     for role in ("developer", "vendor"):
         def calls(number):
             def call(name, value):
@@ -215,6 +218,74 @@ def test_each_audience_gets_its_own_reader_and_questions():
     assert "의사 코드는" not in asked["vendor", "writer"][0]
     assert "decision" in asked["vendor", "reader"][1]["properties"]
     assert "중단 조건" in asked["vendor", "technical"][0] and "중단 조건" not in asked["developer", "technical"][0]
+
+
+START_PAGE = """# 문서 안내
+
+큐를 설명합니다.
+
+## 소개 {#overview}
+
+`queue build`로 빌드한 뒤 `queue run`을 실행합니다. 넣기는 1장에서 다룹니다.
+
+- [넣은 일이 남으면 어디를 볼까요?](queue.md)
+"""
+
+
+def test_start_page_links_every_published_page_instead_of_numbers():
+    pages = {"queue.md": rewrite.summarize(dict(title="큐 처리", nav_label="큐"), PAGE, "For Developers")}
+    assert pages["queue.md"]["headings"] == ["넣기", "꺼내기"] and pages["queue.md"]["menu"] == "큐"
+    item = rewrite.make_input(START_PAGE, {}, {}, "start", pages)
+    card = dict(intro="큐는 처리할 일을 순서대로 보관하는 곳입니다.", additions=[], missing=[],
+                sections=[dict(id="overview", title="소개", body="")])
+
+    def check(text, **changes):
+        card["sections"][0]["body"] = text
+        return "\n".join(rewrite.problems(item, dict(card, **changes)))
+    link = "[넣는 순서](queue.md)를 읽습니다."
+    assert check(link) == ""
+    assert check(f"차례로 실행합니다.\n\n```bash\nqueue build\nqueue run\n```\n\n{link}") == ""
+    assert "코드 블록" in check(f"실행합니다.\n\n```bash\nqueue drop\n```\n\n{link}")
+    assert "queue.md" in check("넣는 순서를 읽습니다.")
+    assert "1장" in check(f"1장은 넣기를 설명합니다. {link}")
+    assert "연결할 수 없는" in check(f"{link} [다음](missing.md)")
+    quote = dict(claim="꺼내기도 다룹니다.", basis="queue.md", quote="꺼내기")
+    assert check(link, additions=[quote]) == ""
+    assert "인용" in check(link, additions=[dict(quote, quote="없는 절")])
+    for role, given in (("start", None), ("developer", pages)):
+        with pytest.raises(ValueError):
+            rewrite.make_input(START_PAGE, {}, {}, role, given)
+
+
+def test_pages_state_facts_without_the_record_of_how_they_were_checked():
+    for text in ("실측에서는 큐가 비어 있었습니다.", "이번 실행에서는 요청이 남았습니다.", "시험 결과는 SKIP입니다.",
+                 "실행으로 시험하지 않았습니다.", "순서는 확인하지 못했습니다.", "방법은 이 장에서 다루지 않습니다."):
+        assert "확인된 사실만" in "\n".join(rewrite.problems(ITEM, body(f"{text}\n\n[[figure-2]]")))
+    for text in ("요청을 확인하지 않으면 남습니다.", "보드에서 시간을 측정합니다.", "실행하지 않은 요청은 남습니다.",
+                 "명령을 실행하지 않았다면 먼저 실행하십시오."):
+        assert rewrite.problems(ITEM, body(f"{text}\n\n[[figure-2]]")) == []
+    table = "아래 표는 결과입니다.\n\n| 값 | 뜻 |\n|---|---|\n| 0 | 성공입니다. |\n| 1 | 실패입니다. |\n"
+    assert "표는 문장으로" in "\n".join(rewrite.problems(ITEM, body(f"{table}\n[[figure-2]]")))
+    assert rewrite.problems(ITEM, body(f"{table}| 2 | 보류입니다. |\n\n[[figure-2]]")) == []
+
+
+def test_figures_and_guide_lose_only_the_checking_record():
+    clean = rewrite.without_work_log
+    assert clean("정상 사례이며 실측한 결과가 아닙니다. 잠금은 유지됩니다.") == "정상 사례입니다. 잠금은 유지됩니다."
+    assert clean("true의 반복은 소스를 읽은 결과이며 실행으로 관찰하지 않았습니다.") == ""
+    assert clean("| 기준 | `a|b`를 봅니다. 위험은 코드 대조에 따른 추론입니다. |") == "| 기준 | `a|b`를 봅니다. |"
+    assert clean("큐에 적용하며, 근거는 코드 대조입니다.") == "큐에 적용합니다."
+    with pytest.raises(ValueError, match="without established facts"):
+        rewrite.make_input(PAGE.replace("| `Queue::push` |", "| 실행하지 않았습니다. |"), {}, SOURCES)
+    graph = 'flowchart TB\n  v1["실측"]'
+    noted = PAGE.replace("대표 순서입니다.", "대표 순서입니다. 실행으로 시험하지 않았습니다.").replace(
+        'flowchart TB\n  v1["넣기"]', graph)
+    figure = rewrite.split(noted)["figures"][0]
+    assert "시험하지" not in figure and graph in figure
+    item = rewrite.make_input(noted, {}, SOURCES)
+    views = [dict(sha256=sha256(g.encode()).hexdigest(), note="대표 순서입니다. 실행으로 시험하지 않았습니다.")
+             for g in (graph, 'flowchart TB\n  v1["꺼내기"]')]
+    assert {v["note"] for v in rewrite.place_views(item, CARD, views)} == {"대표 순서입니다."}
 
 
 def test_dropped_names_are_shown_to_the_reviewer():
@@ -264,6 +335,19 @@ def project(tmp_path, monkeypatch):
         return main(["--config", config, "reader-rewrite", "--reader", config, "--reviewer", config,
                      "--sources", str(tmp_path / "sources.json"), "--out", str(tmp_path / "out"), *extra])
     return tmp_path, answers, command
+
+
+def test_start_page_is_rewritten_only_on_request(project):
+    root, answers, command = project
+    rows = read_json(root / "sections.yaml")["sections"]
+    save(root / "sections.yaml", dict(sections=[dict(id="index", title="문서 안내", output="index.md", group="시작하기"), *rows]))
+    (root / "pages/index.md").write_text(START_PAGE, "utf8")
+    assert command() == 0
+    assert [p.name for p in (root / "out/pages").iterdir()] == ["queue.md"]
+    answers["writer"] = dict(intro="큐는 처리할 일을 보관하는 곳입니다.", additions=[], missing=[],
+                             sections=[dict(id="overview", title="소개", body="[넣는 순서](queue.md)를 읽습니다.")])
+    assert command("--page", "index") == 0
+    assert "(queue.md)" in (root / "out/pages/index.md").read_text("utf8")
 
 
 def test_command_writes_only_passing_pages(project, capsys):
