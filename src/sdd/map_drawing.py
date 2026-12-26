@@ -1,5 +1,5 @@
 """Render a small orthogonal component grid or an ordered message trace."""
-from .process_views import _wrap, INK, MUTED, SOFT, LINE, ACCENT
+from .figure_style import _wrap, INK, MUTED, SOFT, LINE, ACCENT
 
 COLORS = dict(control=ACCENT, optional=MUTED, event="#5145a5", data="#006a62", buffer="#80540d")
 
