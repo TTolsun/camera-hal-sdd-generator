@@ -26,13 +26,18 @@ FIGURE = re.compile(
     r"^### [^\n]+ \{#fig-[^}\n]+\}\n(?:(?!#|~~~)[^\n]*\n)*~~~mermaid\n(?:(?!~~~)[^\n]*\n)*~~~$"
     r"|^~~~mermaid\n(?:(?!~~~)[^\n]*\n)*~~~$", re.M)
 HEADING_ID = re.compile(r"^#{2,4} .+? \{#([^}\n]+)\}$", re.M)
-CODE_BLOCK = re.compile(r"^```(\w*)\n(.*?)^```$", re.M | re.S)
+CODE_BLOCK = re.compile(r"^( *)```(\w*)\n(.*?)^\1```$", re.M | re.S)
 WORD = re.compile(r"[A-Za-z_]\w+", re.A)
 # A shorter line is an ordinary call; a longer identical one is copied source text.
 COPIED = 40
 INSTALLED = re.compile(r"`(/(?:etc|usr|var|opt|dev|sys|proc|vendor|system)/[\w./-]+)`")
 # A title or number in plain text goes stale as soon as the other page is rewritten.
 UNLINKED = re.compile(r"「[^」\n]+」 절|(?<!\d)\d+장에서 (?:다룹|다루|설명|확인)")
+
+
+def _blocks(text):
+    """Code blocks as (language, body); indentation inside a list is not part of the code."""
+    return [(language, re.sub(f"(?m)^{indent}", "", block)) for indent, language, block in CODE_BLOCK.findall(text)]
 
 
 def _list(item, low, high):
@@ -129,15 +134,14 @@ def problems(item, card):
     if "~~~" in text or "mermaid" in text:
         found.append("그림 원문을 만들지 말고 그림 표시만 옮기세요")
 
-    original = {m[0] for m in CODE_BLOCK.finditer(item["article"])}
-    blocks = [m[0] for m in CODE_BLOCK.finditer(text)]
-    if lost := [b for b in sorted(original) if b not in blocks]:
-        found.append("article의 명령·출력·설정 블록을 글자 그대로 옮기세요:\n" + "\n".join(lost))
-    for match in CODE_BLOCK.finditer(text):
+    original, blocks = _blocks(item["article"]), _blocks(text)
+    if lost := [b for b in dict.fromkeys(original) if b not in blocks]:
+        found.append("article의 명령·출력·설정 블록을 글자 그대로 옮기세요:\n"
+                     + "\n".join(f"```{language}\n{block}```" for language, block in lost))
+    for language, block in blocks:
         # Commands, output and settings that readers copy or compare stay exact.
-        if match[0] in original:
+        if (language, block) in original:
             continue
-        language, block = match.groups()
         if item["role"] == "vendor":
             found.append(f"article에 없는 코드 블록은 만들지 마세요: {_squash(block)}")
             continue

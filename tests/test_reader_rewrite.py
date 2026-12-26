@@ -179,6 +179,19 @@ def test_files_named_by_the_article_are_not_source_paths():
     assert any("소스 경로" in p for p in rewrite.problems(ITEM, card))
 
 
+def test_commands_inside_a_list_are_kept_exact_at_any_indentation():
+    block = "```bash\ngrep -E \"A|B\" build/config.h\n  next\n```"
+    listed = "\n".join("    " + line for line in block.splitlines())
+    page = PAGE.replace("실패해도 요청은 남습니다.", f"1. 조회합니다.\n\n{listed}")
+    item = rewrite.make_input(page, {}, SOURCES, "vendor")
+    plain = edited(("sections", 1, "body"), "### 넣기 {#push}\n\n[[figure-1]]")
+    for text in (block, listed):
+        plain["sections"][0]["body"] = f"조회합니다.\n\n{text}\n\n[[figure-2]]"
+        assert rewrite.problems(item, plain) == []
+    plain["sections"][0]["body"] = f"조회합니다.\n\n{block.replace('A|B', 'A')}\n\n[[figure-2]]"
+    assert "글자 그대로" in rewrite.problems(item, plain)[0]
+
+
 def test_installed_paths_from_the_article_stay_absolute():
     page = PAGE.replace("실패해도 요청은", "`/etc/queue/queue.yaml`을 확인합니다. 실패해도 요청은")
     item = rewrite.make_input(page, {}, SOURCES)
