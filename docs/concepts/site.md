@@ -20,6 +20,8 @@
 
 `paths.consistency_file`을 지정하면 [문서 간 계약 대조](contract-consistency.md)의 현재 검토와 원본 CLI 영수증을 확인한 뒤 빌드합니다. 확정 모순·오래된 입력·손상 기록은 게시를 막고, 자동 미판정 목록과 사람 검토 전 상태를 보존합니다. 통과한 보고서는 `contract-consistency.json`으로 동봉하여 같은 manifest에서 대조할 수 있게 합니다.
 
+왼쪽 메뉴는 문서 사이를 이동하는 곳입니다. 문서 안내를 포함해 절은 오른쪽 목차나 모바일의 접이식 목차에서 찾습니다. 예전 계획의 `start`와 섹션의 `nav_links`는 왼쪽 메뉴를 만들 때 무시합니다. 별도 페이지로 발행한 하위 문서는 유지합니다.
+
 홈에서 좁은 화면의 목차를 시작 링크 뒤에 두려면 소개 원고의 해당 위치에 `<!-- sdd:mobile-toc -->`을 한 번 넣습니다. 다른 문서의 목차는 본문 앞에 표시합니다.
 
 소개 문서의 읽기 순서처럼 코드 실행과 다른 질문은 `site.guide_visuals`로 별도 안내 그림을 연결할 수 있습니다. 그림 파일의 `source.file`은 `site.intro`와 같아야 합니다. `site.guide_source: {root: <안내 원문 저장소>, file: <저장소 상대 경로>}`에서 지정한 Git 원문을 그림에 기록된 커밋으로 읽어 소개 문서와 대조합니다. 원문의 SHA-256, 노드·화살표 인용, 해당 H2 본문을 확인한 뒤 기존 그림 렌더러로 배치합니다. 번호 절차 전체를 먼저 보여 주고 그림을 붙이며, 안내 원문과 Mermaid 원문을 함께 제공합니다. 이 근거는 분석 대상 라이브러리의 facts·실행 순서와 구분합니다. 원문·커밋·본문·인용이 다르거나 노드 한도를 넘으면 `visuals.on_stale: omit`이어도 빌드를 실패시키고 기존 사이트를 보존합니다. [이전 공개 설정](https://github.com/TTolsun/camera-hal-sdd-generator/blob/639f0faea4e1aa3d5a22c2c161592f06535511c1/examples/libcamera/sdd.yaml)과 [안내 그림 선언](../../examples/libcamera/site-guide-visuals.json)에서 예시를 확인할 수 있습니다.

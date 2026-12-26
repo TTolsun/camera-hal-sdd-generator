@@ -22,10 +22,10 @@ def test_projection_and_incremental_menu():
     menu = plan_menu(plan, write, translate)
     assert len(menu["changed"]) == 4
     assert plan_menu(plan, None, None, menu)["changed"] == []
-    sections = [dict(id="index", group="시작하기"),
+    sections = [dict(id="index", group="시작하기", nav_links=["obsolete"]),
                 dict(id="first-vendors", group="For Vendors", title="Full title")]
     rows, strings = project(plan, menu, sections)
-    assert rows[0]["nav_links"] == ["overview"]
+    assert "nav_links" not in rows[0] and sections[0]["nav_links"] == ["obsolete"]
     assert rows[1]["title"] == "Full title" and "nav_label" not in sections[1]
     assert strings == {"설정": "Setup", "찾기 first-vendors": "Find first-vendors"}
     plan["published"] = {"first-developers": dict(title="New title")}
@@ -65,9 +65,9 @@ def test_feedback_targets_only_selected_label():
     assert plan_menu(plan, None, None, result)["changed"] == []
 
 
-def test_short_labels_and_start_links():
+def test_short_labels_without_legacy_section_links():
     row = dict(nav_label="A & B", nav_section="Setup", _menu_headings=[("test", "A < B")])
     nav = "".join(_navigation_html([("Start", "Long", "index.md")], {"index.md": row},
                                    "index.md", "index.html"))
     assert "A &amp; B" in nav and "Long" not in nav
-    assert 'index.html#test">A &lt; B' in nav
+    assert 'href="index.html"' in nav and "#" not in nav

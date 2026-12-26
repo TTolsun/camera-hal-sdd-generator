@@ -54,6 +54,12 @@ def _verify(root, output, origin):
                     check_html(page.locator("article").first.inner_html(), prefix+path.name)
                     if page.locator("html").get_attribute("lang") != lang:
                         raise ValueError("Wrong page language")
+                    if page.locator('#sidebar a[href*="#"]').count():
+                        raise ValueError(f"Section in document menu: {path.name}")
+                    if page.locator("article h2").count():
+                        toc = ".mobile-toc" if width == 390 else ".page-toc"
+                        if not page.locator(toc).is_visible():
+                            raise ValueError(f"Hidden page contents: {path.name}")
                     picker = page.locator(".site-header details.language-selector")
                     groups = page.locator("#sidebar nav > details.nav-group > summary").all_text_contents()
                     if (picker.count() != 1 or len(groups) != 3

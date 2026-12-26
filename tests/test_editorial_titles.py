@@ -55,6 +55,9 @@ def test_published_title_gate(tmp_path):
         folder.mkdir(parents=True)
         title, label = [p[lang] for p in titles["index"].values()]
         (root / "index.html").write_text(
+            f'<aside id="sidebar"><a href="index.html">{title}</a></aside>'
+            f'<aside class="page-toc"><a href="#device">{label}</a></aside>'
+            f'<details class="mobile-toc"><a href="#device">{label}</a></details>'
             f'<h1>{title}</h1><article><h2 id="device">{label}</h2>'
             f'<svg data-view="branch" aria-label="{label}"></svg></article>', "utf8")
         (folder / "index.md").write_text(f"# {title}\n## {label}", "utf8")
@@ -95,6 +98,10 @@ def test_extension_protects_reused_pages_and_internal_links(tmp_path):
     def write(base, name, title, anchor="start", body="example", node="source"):
         (base / "download/pages").mkdir(parents=True, exist_ok=True)
         (base / name).write_text(
+            '<aside id="sidebar"><a href="index.html">Device setup</a>'
+            '<a href="extra.html">Buffer lifetime</a></aside>'
+            f'<aside class="page-toc"><a href="#{anchor}">Device layout</a></aside>'
+            f'<details class="mobile-toc"><a href="#{anchor}">Device layout</a></details>'
             f'<h1>{title}</h1><article><h2 id="{anchor}">Device layout</h2>'
             f'<p>{body}</p><svg data-view="branch" aria-label="Device layout">{node}</svg></article>')
         (base / "download/pages" / name.replace(".html", ".md")).write_text(
@@ -102,8 +109,11 @@ def test_extension_protects_reused_pages_and_internal_links(tmp_path):
 
     for base in (old, old / "en"):
         write(base, "index.html", "Device setup")
+        path = base / "index.html"
+        path.write_text(path.read_text().replace('href="extra.html"', 'href="index.html#start"'))
     copytree(old, new)
     for base in (new, new / "en"):
+        write(base, "index.html", "Device setup")
         write(base, "extra.html", "Buffer lifetime")
     with pytest.raises(ValueError, match="scope"):
         verify_extension(old, new, [])
@@ -116,3 +126,36 @@ def test_extension_protects_reused_pages_and_internal_links(tmp_path):
     write(new, "index.html", "Device setup", anchor="new")
     with pytest.raises(ValueError, match="anchor"):
         verify_extension(old, new, ["extra.html", "index.html"])
+
+
+@pytest.mark.parametrize("bad,reason", [
+    ('href="index.html#device"', "sidebar"),
+    ('href="#device"', "sidebar"),
+    ('href="other.html"', "sidebar"),
+    ('class="missing"', "page-toc"),
+    ('href="#gone"', "mobile-toc"),
+    ('>Wrong label<', "mobile-toc"),
+])
+def test_document_navigation_and_both_contents(tmp_path, bad, reason):
+    from sdd.editorial_titles import _Page, check_navigation_page
+
+    page = tmp_path / "index.html"
+    menu = '<aside id="sidebar"><a href="index.html">Guide</a></aside>'
+    link = '<a href="#device">Device layout</a>'
+    right = f'<aside class="page-toc">{link}</aside>'
+    mobile = f'<details class="mobile-toc">{link}</details>'
+    body = '<article><h2 id="device">Device layout</h2><a href="#device">Jump</a></article>'
+
+    def check():
+        page.write_text(menu + mobile + body + right, "utf8")
+        check_navigation_page(_Page(page), [page.name])
+
+    check()
+    if reason == "sidebar":
+        menu = menu.replace('href="index.html"', bad)
+    elif reason == "page-toc":
+        right = right.replace('class="page-toc"', bad)
+    else:
+        mobile = mobile.replace('href="#device"' if bad.startswith("href") else ">Device layout<", bad)
+    with pytest.raises(ValueError, match=reason):
+        check()
