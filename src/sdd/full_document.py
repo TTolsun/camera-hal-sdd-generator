@@ -659,6 +659,9 @@ class _Markdown:
                     for group in _find(svg, 'g'):
                         if ref := group.attrs.get('data-refs'):
                             title = next(_find(group, 'title'))
+                            # A join has several incoming links, not one continuous path.
+                            if ref.count('>') > 1:
+                                ref = ' · '.join(ref.split())
                             lines.append(ref.replace('>', ' → ') + ' · ' + self.escape(self.plain_text(title)))
                 return '> ' + '  \n> '.join(lines)
         run = max((len(m) for m in re.findall(r'`{3,}', value)), default=2)

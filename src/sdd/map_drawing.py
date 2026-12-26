@@ -46,7 +46,9 @@ def draw(d, view):
         arrow(d, x, d.y+12, x+35, kind)
         single(d, x+width//2+20, d.y+17, view["legend"][kind], width-44, 14, COLORS[kind])
     d.y += 42
-    if "groups" in view:
+    if "layers" in view:
+        draw_layers(d, view)
+    elif "groups" in view:
         draw_groups(d, view)
     elif d.kind == "structure":
         grid = view["positions"]
@@ -93,6 +95,101 @@ def draw(d, view):
             arrow(d, 258, d.y+44, 569, kind)
             d.add("</g>")
             d.y += 76
+
+
+def draw_layers(d, view):
+    """Draw each component once. Each link needs a clear vertical corridor."""
+    layers = view["layers"]
+    boxes = layers["boxes"]
+    bands = layers["bands"]
+    if not boxes or set(boxes) != set(view["roles"]) or layers["focus"] not in boxes:
+        raise ValueError("Invalid layer coverage")
+    occupied = []
+
+    def reserve(left, top, right, bottom):
+        for x, y, end, base in occupied:
+            if left < end and x < right and top < base and y < bottom:
+                raise ValueError(f"Overlapping layer components or routes at {left}, {top} and {x}, {y}")
+        occupied.append((left, top, right, bottom))
+
+    for row, left, right in boxes.values():
+        if (any(type(v) is not int for v in (row, left, right))
+                or not 0 <= row < 7 or not 24 <= left < right <= 768 or right-left < 90):
+            raise ValueError("Invalid layer coordinates")
+    rows = {r for r, _, _ in boxes.values()}
+    starts = [r for r, _ in bands]
+    if (not starts or any(type(r) is not int or r not in rows for r in starts)
+            or starts != sorted(set(starts)) or rows != set(range(max(rows)+1))):
+        raise ValueError("Invalid layer bands")
+    top = d.y + 36
+    pitch, height = 158, 56
+    bottom = top + max(rows)*pitch + height + 12
+    for i, (row, title) in enumerate(bands):
+        y = top + pitch*row - (36 if row == 0 else 94)
+        end = top + pitch*starts[i+1]-94 if i+1 < len(starts) else bottom
+        d.box(14, y, 764, end-y, ("#f1f5f9", "#fff3e9")[i % 2], LINE, 6)
+        width = int(_measure(title, 15))+6
+        reserve(24, y+3, 24+width, y+27)
+        d.text(26, y+21, title, width, 15, MUTED, 700)
+    for frame in layers["frames"]:
+        members = [boxes[k] for k in frame]
+        first, last = min(r for r, _, _ in members), max(r for r, _, _ in members)
+        left, right = min(x for _, x, _ in members), max(x for _, _, x in members)
+        if (any(first < r <= last for r in starts)
+                or any(first <= r <= last and x < right and end > left
+                       for k, (r, x, end) in boxes.items() if k not in frame)):
+            raise ValueError("Invalid layer frame")
+        d.box(left-3, top+first*pitch-5, right-left+6, (last-first)*pitch+height+10,
+              "#e1edf9", "#567596")
+    for ref, (row, left, right) in boxes.items():
+        y = top + row*pitch
+        reserve(left, y, right, y+height)
+        active = ref == layers["focus"]
+        d.bind(dict(refs=ref))
+        if ref in layers["related"]:
+            d.box(left, y, right-left, height, "#e2f6f0", "#006a62", 25)
+        else:
+            d.box(left, y, right-left, height, ACCENT if active else "white", LINE)
+        size = 20 if active else 16
+        lines = _wrap(d.labels[ref], right-left-8, size)
+        if len(lines) > 2:
+            raise ValueError("Shorten layer component")
+        for i, line in enumerate(lines):
+            single(d, (left+right)//2, y+34+26*i-13*(len(lines)-1), line,
+                   right-left-8, size, "white" if active else INK, 700)
+        d.add("</g>")
+    for (a, b, kind), lane in zip(view["links"], layers["lanes"], strict=True):
+        r, x, end = boxes[a]
+        s, u, stop = boxes[b]
+        left, right = max(x, u), min(end, stop)
+        if lane is not None:
+            lo, hi = lane
+            if type(lo) is not int or type(hi) is not int or lo < left or hi > right:
+                raise ValueError("Invalid layer lane")
+            left, right = lo, hi
+        if s <= r or right-left < 80 or kind not in ("control", "optional"):
+            raise ValueError("Invalid downward layer route")
+        center = (left+right)//2
+        y, target = top+r*pitch+height, top+s*pitch
+        reserve(center-3, y, center+3, target)
+        key = a+">"+b
+        width = right-left-10
+        lines = _wrap(d.labels[key], width, 14)
+        mid = (y+target)//2
+        pad = len(lines)*12+2
+        if mid-pad < y+12:
+            raise ValueError("Shorten layer relation")
+        # Reserve the label against everything except its own connector.
+        wire = occupied.pop()
+        reserve(left+3, mid-pad, right-3, mid+pad)
+        occupied.append(wire)
+        d.bind(dict(refs=key))
+        d.line(f"M{center} {y}V{mid-pad}", COLORS[kind], kind == "optional")
+        arrow(d, center, mid+pad, target-2, kind, True)
+        for i, line in enumerate(lines):
+            single(d, center, mid-pad+19+i*24, line, width, 14, COLORS[kind])
+        d.add("</g>")
+    d.y = bottom+14
 
 
 def trace_rows(links, branches):

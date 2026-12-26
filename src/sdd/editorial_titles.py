@@ -38,6 +38,11 @@ class _Page(HTMLParser):
         self.headings, self.figures, self.menu = [], [], []
         self.sidebar = self.article = self.capture = None
         self.maps = []
+        self.route = None
+        self.in_route = False
+        self.drawings = []
+        self.in_drawing = False
+        self.section = ""
         self.map_content = None
         self.tocs = {}
         self.toc = None
@@ -46,6 +51,20 @@ class _Page(HTMLParser):
 
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
+        if self.article and tag == "p" and "chapter-route" in a.get("class", "").split():
+            if self.route is not None:
+                raise ValueError("Duplicate chapter route")
+            self.route = []
+            self.in_route = True
+        if self.in_route and tag == "a":
+            self.route.append(a.get("href", ""))
+        if self.article and tag in ("h2", "h3"):
+            self.section = a.get("id", "")
+        if self.article and tag == "svg" and "data-view" in a:
+            self.in_drawing = True
+            self.drawings.append([self.section, a["data-view"], []])
+        if self.in_drawing and tag == "g" and "data-refs" in a:
+            self.drawings[-1][2].append(a["data-refs"])
         if self.article and tag == "svg" and a.get("data-view") in ("structure", "trace"):
             self.map_content = []
             self.maps.append(dict(kind=a["data-view"], links=[]))
@@ -81,6 +100,10 @@ class _Page(HTMLParser):
             self.capture[2] += data
 
     def handle_endtag(self, tag):
+        if tag == "p":
+            self.in_route = False
+        if tag == "svg":
+            self.in_drawing = False
         if self.map_content is not None:
             self.map_content.append("/" + tag)
             if tag == "svg":
@@ -163,11 +186,24 @@ def inventory(root, *, check_navigation=True):
             pages[path.name] = dict(headings=page.headings, figures=page.figures, menu=page.menu)
             if page.maps:
                 pages[path.name]["maps"] = page.maps
+            if page.route is not None:
+                if (len(page.route) != 2 or not page.route[1].startswith("#")
+                        or sum(d[0] == page.route[1][1:] for d in page.drawings) != 1):
+                    raise ValueError(f"Invalid chapter illustration route: {path}")
+                pages[path.name].update(route=page.route, drawings=page.drawings,
+                                        article=fingerprint(path.read_text("utf8").split("<article>", 1)[-1]
+                                                            .split("</article>", 1)[0]))
+        targets = {f"{name}#{anchor}" for name, p in pages.items() if p.get("maps")
+                   for _, anchor, label in p["headings"] if label in p["figures"]}
+        for name, p in pages.items():
+            if "route" in p and p["route"][0] not in targets:
+                raise ValueError(f"Invalid overview illustration route: {name}")
         result[lang] = pages
     def shape(pages):
         return {key: ([h[:2] for h in p["headings"]], len(p["figures"]),
                       [m[:2] for m in p["menu"]],
-                      [(m["kind"], m["links"]) for m in p.get("maps", [])])
+                      [(m["kind"], m["links"]) for m in p.get("maps", [])],
+                      p.get("route"), p.get("drawings"))
                 for key, p in pages.items()}
     if not result["ko"] or shape(result["ko"]) != shape(result["en"]):
         raise ValueError("Different bilingual title locations")

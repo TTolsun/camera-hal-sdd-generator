@@ -1,0 +1,383 @@
+{
+  "camera-basics": {
+    "page": "first-camera-check-vendors",
+    "anchor": "map-camera-basics",
+    "pair": {
+      "ko": {
+        "title": "카메라 조회의 역할 분담",
+        "note": "연결은 호출 순서가 아니라 설명된 역할의 분담을 나타냅니다.",
+        "kind": "tree",
+        "rows": [
+          [
+            0,
+            "cam",
+            ""
+          ],
+          [
+            1,
+            "카메라 관리자",
+            "시작하고 목록 조회"
+          ],
+          [
+            2,
+            "handler",
+            "장치별 처리 분담"
+          ]
+        ]
+      },
+      "en": {
+        "title": "Camera Discovery Responsibilities",
+        "note": "The connections show the division of responsibilities described here rather than call order.",
+        "kind": "tree",
+        "rows": [
+          [
+            0,
+            "cam",
+            ""
+          ],
+          [
+            1,
+            "Camera manager",
+            "Starts and lists cameras"
+          ],
+          [
+            2,
+            "handler",
+            "Handles each device"
+          ]
+        ]
+      }
+    }
+  },
+  "handler-basics": {
+    "page": "pipeline-factory-handler-lifetime-vendors",
+    "anchor": "map-handler-basics",
+    "pair": {
+      "ko": {
+        "title": "장치 탐색의 담당 관계",
+        "note": "연결은 실제 호출만이 아니라 생성과 점유를 포함한 책임 관계입니다.",
+        "kind": "tree",
+        "rows": [
+          [
+            0,
+            "카메라 관리자",
+            ""
+          ],
+          [
+            1,
+            "팩토리",
+            "선택하여 생성 요청"
+          ],
+          [
+            2,
+            "handler",
+            "새 객체 생성"
+          ],
+          [
+            3,
+            "미디어 장치",
+            "찾아서 점유"
+          ]
+        ]
+      },
+      "en": {
+        "title": "Device Discovery Responsibilities",
+        "note": "The connections show responsibilities including creation and ownership as well as calls.",
+        "kind": "tree",
+        "rows": [
+          [
+            0,
+            "Camera manager",
+            ""
+          ],
+          [
+            1,
+            "Factory",
+            "Selects and requests creation"
+          ],
+          [
+            2,
+            "handler",
+            "Creates a new object"
+          ],
+          [
+            3,
+            "Media device",
+            "Finds and acquires"
+          ]
+        ]
+      }
+    }
+  },
+  "vendor-candidate-and-active-route-part-2": {
+    "page": "media-links-format-negotiation-vendors",
+    "anchor": "map-vendor-candidate-and-active-route-part-2",
+    "pair": {
+      "ko": {
+        "title": "라우트와 형식의 적용 시점",
+        "note": "획득 단계의 처음과 이후는 서로 다른 경우이며 차례로 모두 실행되는 단계가 아닙니다.",
+        "kind": "timeline",
+        "rows": [
+          [
+            "탐색",
+            "경로 기록과 표 작성",
+            "이때 링크와 라우트를 바꾸거나 라우트 표를 장치에 쓰지 않습니다."
+          ],
+          [
+            "처음",
+            "첫 획득의 표 적용",
+            "라우트 표 적용에 실패하면 카메라 획득도 실패합니다."
+          ],
+          [
+            "이후",
+            "이미 획득한 경우",
+            "이미 획득한 카메라가 있으면 라우트 표를 다시 적용하지 않습니다."
+          ],
+          [
+            "구성",
+            "링크와 형식 설정",
+            "링크를 먼저 켜고 센서 형식을 뒤의 장치들에 전달합니다."
+          ],
+          [
+            "확인",
+            "성공 뒤 상태 판정",
+            "라우트는 획득 성공 뒤에, 링크와 형식은 구성 성공 뒤에 확인합니다."
+          ]
+        ]
+      },
+      "en": {
+        "title": "Route and Format Application",
+        "note": "The first and subsequent acquisition cases are alternatives rather than sequential steps.",
+        "kind": "timeline",
+        "rows": [
+          [
+            "Discover",
+            "Record paths and build the table",
+            "Links and routes are not changed and the route table is not written to the device at this point."
+          ],
+          [
+            "First",
+            "Apply the table on first acquisition",
+            "If applying the route table fails camera acquisition also fails."
+          ],
+          [
+            "Later",
+            "Camera already acquired",
+            "If a camera is already acquired the route table is not applied again."
+          ],
+          [
+            "Configure",
+            "Set links and formats",
+            "Links are enabled first and the sensor format is passed to downstream devices."
+          ],
+          [
+            "Check",
+            "Determine state after success",
+            "Routes are checked after successful acquisition and links and formats after successful configuration."
+          ]
+        ]
+      },
+      "groups": [
+        1,
+        2,
+        1,
+        1
+      ]
+    }
+  },
+  "participants": {
+    "page": "first-camera-check-developers",
+    "anchor": "map-participants",
+    "pair": {
+      "ko": {
+        "title": "발견과 등록의 책임",
+        "note": "연결은 호출 순서가 아니라 발견과 등록에 관한 책임 관계입니다.",
+        "kind": "tree",
+        "rows": [
+          [
+            0,
+            "handler",
+            ""
+          ],
+          [
+            1,
+            "Camera",
+            "생성한다"
+          ],
+          [
+            1,
+            "CameraManager",
+            "카메라를 등록한다"
+          ],
+          [
+            3,
+            "탐색기",
+            "장치 탐색을 맡긴다"
+          ]
+        ]
+      },
+      "en": {
+        "title": "Discovery and Registration Responsibilities",
+        "note": "The connections show discovery and registration responsibilities rather than call order.",
+        "kind": "tree",
+        "rows": [
+          [
+            0,
+            "handler",
+            ""
+          ],
+          [
+            1,
+            "Camera",
+            "creates"
+          ],
+          [
+            1,
+            "CameraManager",
+            "registers cameras with"
+          ],
+          [
+            3,
+            "Enumerator",
+            "delegates device discovery to"
+          ]
+        ]
+      }
+    }
+  },
+  "parts-and-connections": {
+    "page": "media-links-format-negotiation-developers",
+    "anchor": "map-parts-and-connections",
+    "pair": {
+      "ko": {
+        "title": "영상이 지나는 장치",
+        "note": "포매터는 제품 구성에 따라 없을 수 있으며 각 행은 연결된 장치의 순서입니다.",
+        "kind": "timeline",
+        "rows": [
+          [
+            "센서",
+            "영상 데이터 출력",
+            "센서가 빛을 받아 영상 데이터를 내보냅니다."
+          ],
+          [
+            "중간",
+            "포매터의 형식 조정",
+            "포매터가 있는 구성에서는 중간에서 화소 데이터의 형식을 맞춥니다."
+          ],
+          [
+            "전환",
+            "crossbar의 경로 연결",
+            "crossbar가 센서 입력을 ISI의 처리 경로에 연결합니다."
+          ],
+          [
+            "처리",
+            "ISI의 크기와 형식 처리",
+            "ISI가 영상 입력을 받아 크기와 형식을 처리합니다."
+          ]
+        ]
+      },
+      "en": {
+        "title": "Image Data Path",
+        "note": "The formatter may be absent depending on the product configuration. The rows show the order of connected devices.",
+        "kind": "timeline",
+        "rows": [
+          [
+            "Sensor",
+            "Output image data",
+            "The sensor receives light and outputs image data."
+          ],
+          [
+            "Middle",
+            "Adjust format in the formatter",
+            "When present the formatter adjusts the pixel data format along the path."
+          ],
+          [
+            "Switch",
+            "Connect paths in the crossbar",
+            "The crossbar connects the sensor input to an ISI processing path."
+          ],
+          [
+            "Process",
+            "Process size and format in ISI",
+            "ISI receives the image input and processes its size and format."
+          ]
+        ]
+      }
+    }
+  },
+  "dev-route-candidates-and-call-order-part-2": {
+    "page": "media-links-format-negotiation-developers",
+    "anchor": "map-dev-route-candidates-and-call-order-part-2",
+    "pair": {
+      "ko": {
+        "title": "포매터 링크의 후보 판정",
+        "note": "공통 탐색 뒤의 A만과 둘 다는 서로 다른 경우이며 순차 단계가 아닙니다.",
+        "kind": "timeline",
+        "rows": [
+          [
+            "탐색",
+            "센서부터 가까운 장치 확인",
+            "센서는 모든 소스 패드를 살피고 다음 장치부터 들어온 싱크 패드의 라우트를 확인합니다."
+          ],
+          [
+            "A만",
+            "A 링크만 후보",
+            "포매터의 A 쪽 라우트만 활성이면 A 링크만 후보가 됩니다."
+          ],
+          [
+            "둘 다",
+            "A와 B 모두 후보",
+            "양쪽이 비활성이거나 장치 열기 또는 라우트 조회에 실패해도 두 링크가 후보가 됩니다."
+          ],
+          [
+            "둘 다",
+            "지원과 번호 예외",
+            "stream 기능을 지원하지 않거나 소스 패드 번호가 잘못된 경우에도 두 링크가 후보가 됩니다."
+          ],
+          [
+            "선택",
+            "가장 짧은 경로",
+            "링크의 켜짐은 확인하지 않으며 장치 수가 같으면 앞 장치를 먼저 기록한 경로가 남습니다."
+          ]
+        ]
+      },
+      "en": {
+        "title": "Formatter Link Candidate Selection",
+        "note": "After the common discovery step A only and both are alternative cases rather than sequential steps.",
+        "kind": "timeline",
+        "rows": [
+          [
+            "Discover",
+            "Check devices from the sensor outward",
+            "Examine all sensor source pads and check routes from the incoming sink pad on each subsequent device."
+          ],
+          [
+            "A only",
+            "Only link A is a candidate",
+            "If only the formatter route on side A is active only link A becomes a candidate."
+          ],
+          [
+            "Both",
+            "Links A and B are candidates",
+            "Both links become candidates if both sides are inactive or if opening the device or querying routes fails."
+          ],
+          [
+            "Both",
+            "Support and numbering exceptions",
+            "Both links also become candidates if the stream feature is unsupported or the source pad number is invalid."
+          ],
+          [
+            "Select",
+            "Shortest path",
+            "Link enablement is not checked. If paths have the same number of devices the path whose earlier device was recorded first is retained."
+          ]
+        ]
+      },
+      "groups": [
+        1,
+        3,
+        1
+      ]
+    }
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "first-camera-check-vendors": "097be5d38659ef08abfbe624856e8d904cad00fc77e100b174450b5f4988f036",
+  "first-camera-check-developers": "bd3fce20a4c6b7de04d23bcc0ef824352678706648c0d881bf4348fbc3120442",
+  "pipeline-factory-handler-lifetime-vendors": "18138f8459e0aa3adfa98737d00215b5e43595e8ad841cafba62392b26c70c66",
+  "pipeline-factory-handler-lifetime-developers": "0821cddbbfadcd2e13f91c0e5c49d28d56de293b2d1b24b6c2bae46f3a20a266",
+  "hotplug-exclusive-access-vendors": "cb92d4a64c671f1fd483d624778ca3ea9c729cda156ff3370f7a5bd867077961",
+  "hotplug-exclusive-access-developers": "d396d545142fb257b847d11e56cbe89fbeac51877a868d3794ae3d455598ca1f",
+  "stream-candidates-pipeline-limits-vendors": "b2434048e3b5d92a60742cf9293eec14e516d9260c6edf1180f124579824cb16",
+  "stream-candidates-pipeline-limits-developers": "787b675dcccc41067c30414c9fdc604dadb7cb1ea3cd7b1130961defbe4d2fd3",
+  "sensor-configuration-validation-vendors": "4635fb02f86faaecb4cd4151935226d9d60ca48a690aff93479104fde0f7e5ec",
+  "sensor-configuration-validation-developers": "b414e9692447fc3c51c1633bbd417b47aa105728febaa822dfabd1297b39cb6c",
+  "media-links-format-negotiation-vendors": "6e1f05148015df4189317ed28dfe2bb92c26e0bd83c3176a78bf627ea5badc44",
+  "media-links-format-negotiation-developers": "3f4f2e4fc8bfa2889f1e50045b531eb3a71bbe105b3cdab74e4b8a90784501d5",
+  "buffer-planes-import-vendors": "bb1b698cc5e91c217c3014a9738140e392cafe9615870626a9a553e19b0ca5cc",
+  "buffer-planes-import-developers": "693a40ed611bda6fe4fa178c1ff6d10529346e92c2c953843a5311e3f0075d1b",
+  "fence-ownership-vendors": "b03c0a241a28e05d5c59a2c3dd9257a3e382ef3cec416207ac6d07be12d0cc07",
+  "fence-ownership-developers": "e941806701c55cba118085af56c6cdb4e0a778f4c6d2d6bb21f2095df115ad20"
+}

@@ -272,8 +272,8 @@
   },
   "isolation": {
    "name": {
-    "ko": "프로세스 격리",
-    "en": "Process isolation"
+    "ko": "IPA 프로세스 격리",
+    "en": "IPA process isolation"
    },
    "role": {
     "ko": "조건부 알고리즘 격리",
@@ -971,8 +971,8 @@
    "target": "isolation",
    "kind": "optional",
    "label": {
-    "ko": "서명과 강제 설정에 따른 실행 방식 선택",
-    "en": "Execution Mode by Signature and Isolation"
+    "ko": "서명과 강제 격리 설정에 따른 선택",
+    "en": "Signature + forced isolation set mode"
    },
    "proof": [
     "proxy",
@@ -1830,36 +1830,113 @@
     "stack-lib-video",
     "stack-lib-subdev"
    ],
-   "groups": [
-    {
-     "title": {
-      "ko": "앱과 연결 방식",
-      "en": "Apps and Connections"
-     },
-     "edges": [
-      "stack-cpp-lib",
-      "stack-pythonapp-binding",
-      "stack-binding-lib",
-      "stack-v4lapp-compat",
-      "stack-compat-lib",
-      "stack-gstapp-gst",
-      "stack-gst-lib",
-      "stack-androidapp-androidhal",
-      "stack-androidhal-lib"
+   "layers": {
+    "boxes": {
+     "cpp": [
+      0,
+      24,
+      166
+     ],
+     "pythonapp": [
+      0,
+      174,
+      316
+     ],
+     "v4lapp": [
+      0,
+      324,
+      466
+     ],
+     "gstapp": [
+      0,
+      474,
+      616
+     ],
+     "androidapp": [
+      0,
+      624,
+      768
+     ],
+     "binding": [
+      1,
+      174,
+      316
+     ],
+     "compat": [
+      1,
+      324,
+      466
+     ],
+     "gst": [
+      1,
+      474,
+      616
+     ],
+     "androidhal": [
+      1,
+      624,
+      768
+     ],
+     "lib": [
+      2,
+      24,
+      768
+     ],
+     "media": [
+      3,
+      24,
+      296
+     ],
+     "video": [
+      3,
+      308,
+      528
+     ],
+     "subdev": [
+      3,
+      540,
+      768
      ]
     },
-    {
-     "title": {
-      "ko": "사용자 공간과 커널 경계",
-      "en": "User-Space and Kernel Boundary"
-     },
-     "edges": [
-      "stack-lib-media",
-      "stack-lib-video",
-      "stack-lib-subdev"
+    "bands": [
+     [
+      0,
+      {
+       "ko": "사용자 공간 · 앱별 진입 경로 선택지",
+       "en": "User space · App-specific entry route options"
+      }
+     ],
+     [
+      3,
+      {
+       "ko": "커널 공간",
+       "en": "Kernel space"
+      }
      ]
-    }
-   ]
+    ],
+    "focus": "lib",
+    "frames": [
+     [
+      "cpp"
+     ],
+     [
+      "pythonapp",
+      "binding"
+     ],
+     [
+      "v4lapp",
+      "compat"
+     ],
+     [
+      "gstapp",
+      "gst"
+     ],
+     [
+      "androidapp",
+      "androidhal"
+     ]
+    ]
+   }
   },
   "architecture": {
    "title": {
@@ -1912,36 +1989,105 @@
     "architecture-manager-ipamgr",
     "architecture-ipamgr-isolation"
    ],
-   "groups": [
-    {
-     "title": {
-      "ko": "공개 인터페이스와 공통 처리",
-      "en": "Public Interface and Common Processing"
-     },
-     "edges": [
-      "architecture-app-publicapi",
-      "architecture-publicapi-manager",
-      "architecture-publicapi-camera",
-      "architecture-manager-thread",
-      "architecture-manager-handler",
-      "architecture-camera-core",
-      "architecture-core-handler"
+   "layers": {
+    "boxes": {
+     "app": [
+      0,
+      250,
+      542
+     ],
+     "publicapi": [
+      1,
+      24,
+      768
+     ],
+     "manager": [
+      2,
+      24,
+      538
+     ],
+     "camera": [
+      2,
+      550,
+      768
+     ],
+     "thread": [
+      3,
+      212,
+      370
+     ],
+     "ipamgr": [
+      3,
+      24,
+      202
+     ],
+     "isolation": [
+      4,
+      24,
+      202
+     ],
+     "core": [
+      3,
+      550,
+      768
+     ],
+     "handler": [
+      5,
+      24,
+      768
+     ],
+     "helpers": [
+      6,
+      540,
+      768
+     ],
+     "kernel": [
+      6,
+      308,
+      528
+     ],
+     "ipa": [
+      6,
+      24,
+      296
      ]
     },
-    {
-     "title": {
-      "ko": "장치별 처리와 선택적 격리",
-      "en": "Device Handling and Optional Isolation"
-     },
-     "edges": [
-      "architecture-handler-helpers",
-      "architecture-handler-kernel",
-      "architecture-handler-ipa",
-      "architecture-manager-ipamgr",
-      "architecture-ipamgr-isolation"
+    "bands": [
+     [
+      1,
+      {
+       "ko": "공개 API·관리·공통 처리·격리",
+       "en": "API, core & isolation"
+      }
+     ],
+     [
+      5,
+      {
+       "ko": "장치별 처리와 연결 대상",
+       "en": "Devices and connections"
+      }
      ]
-    }
-   ]
+    ],
+    "focus": "handler",
+    "lanes": {
+     "architecture-manager-handler": [
+      380,
+      538
+     ]
+    },
+    "frames": [
+     [
+      "publicapi",
+      "manager",
+      "camera"
+     ]
+    ],
+    "related": [
+     "ipamgr",
+     "isolation",
+     "ipa"
+    ]
+   }
   },
   "objects": {
    "title": {

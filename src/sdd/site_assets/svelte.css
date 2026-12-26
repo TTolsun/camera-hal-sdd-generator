@@ -61,3 +61,15 @@ code,kbd,pre:not(.mermaid){font-family:"Fira Mono","Cascadia Mono",Consolas,mono
   h1{font-size:32px}article h2{font-size:25px;margin-top:32px}article h3{font-size:21px}
   article,article>p:first-child{font-size:16px;line-height:1.8}article .mermaid{padding:3px}
 }
+
+/* Keep the question, decision and both illustration links together. */
+article .chapter-route {
+  display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;
+  margin:12px 0 26px;padding:12px 0;border-block:1px solid var(--line);
+  font:600 15px/1.55 var(--ui);color:var(--muted);break-inside:avoid;
+}
+article .chapter-route a {overflow-wrap:anywhere;text-underline-offset:4px}
+@media(max-width:760px){
+  article .chapter-route {display:grid;gap:6px;font-size:0}
+  article .chapter-route a {font-size:15px}
+}

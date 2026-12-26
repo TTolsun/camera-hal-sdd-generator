@@ -1,0 +1,213 @@
+{
+  "first-camera-check-vendors": {
+    "guide": "discovery",
+    "node": "registration",
+    "detail": "fig-empty-list-verdict",
+    "question": {
+      "ko": "cam -l에서 빈 목록이 나오면 미지원 장치일까요?",
+      "en": "Does an empty list from cam -l mean the device is unsupported?"
+    },
+    "decision": {
+      "ko": "시작에 성공해도 목록은 비어 있을 수 있습니다. 그림만으로는 빈 목록의 원인을 알 수 없습니다.",
+      "en": "The list can be empty even if startup succeeds. The diagram alone does not explain why."
+    }
+  },
+  "first-camera-check-developers": {
+    "guide": "discovery",
+    "node": "matching",
+    "detail": "view-registered-handler-paradox",
+    "question": {
+      "ko": "UVC factory 발견 로그가 있는데 목록은 왜 비어 있을까요?",
+      "en": "Why is the list empty when the log shows that the UVC factory was found?"
+    },
+    "decision": {
+      "ko": "factory 발견은 카메라 등록과 다른 단계입니다. 장치 확보나 초기화에 실패하면 등록 전에 false를 반환하고 중복 ID는 목록에 추가되지 않습니다.",
+      "en": "Finding the factory is separate from registering a camera. If device acquisition or initialization fails, false is returned before registration. A duplicate ID is not added to the list."
+    }
+  },
+  "pipeline-factory-handler-lifetime-vendors": {
+    "guide": "discovery",
+    "node": "matching",
+    "detail": "fig-preferred-list",
+    "question": {
+      "ko": "선호 목록이 있으면 다른 handler도 시도할까요?",
+      "en": "If there is a preference list, are other handlers tried too?"
+    },
+    "decision": {
+      "ko": "목록이 있으면 그 목록에 있는 이름만 시도하고 모르는 이름은 건너뜁니다. match()가 false를 반환해야 다음 대상으로 넘어갑니다.",
+      "en": "If a list exists, only its names are tried and unknown names are skipped. The search moves to the next target only when match() returns false."
+    }
+  },
+  "pipeline-factory-handler-lifetime-developers": {
+    "guide": "architecture",
+    "node": "handler",
+    "detail": "fig-match-loop",
+    "question": {
+      "ko": "match()가 성공한 뒤에도 handler를 새로 만드는 이유는 무엇인가요?",
+      "en": "Why create another handler after match() succeeds?"
+    },
+    "decision": {
+      "ko": "match()가 true를 반환하면 새 handler를 만들어 다시 시도하고 false에서 반복을 끝냅니다. 반복 횟수에는 상한이 없습니다.",
+      "en": "When match() returns true, a new handler is created and tried again. The loop ends when it returns false. There is no limit on the number of iterations."
+    }
+  },
+  "hotplug-exclusive-access-vendors": {
+    "guide": "stack",
+    "node": "androidhal",
+    "detail": "fig-vendor-present-not-open",
+    "question": {
+      "ko": "PRESENT 알림을 받은 외장 카메라가 열리지 않을 수 있나요?",
+      "en": "Can an external camera fail to open after a PRESENT notification?"
+    },
+    "decision": {
+      "ko": "알림 뒤에도 카메라 ID가 목록에 없거나 사용권 획득에 실패하면 열기 오류가 반환됩니다. 등록 중 획득이나 초기화에 실패하면 알림 자체가 없습니다.",
+      "en": "An open error is returned if the camera ID is no longer in the list or exclusive access cannot be acquired. If acquisition or initialization fails during registration, no notification is sent."
+    }
+  },
+  "hotplug-exclusive-access-developers": {
+    "guide": "stack",
+    "node": "androidhal",
+    "detail": "fig-dev-removal-branches",
+    "question": {
+      "ko": "콜백 등록 전에 외장 카메라가 분리되면 어떻게 되나요?",
+      "en": "What happens if an external camera is disconnected before callbacks are registered?"
+    },
+    "decision": {
+      "ko": "CameraHalManager 목록에 등록된 외장 카메라라면 콜백이 없을 때 null 포인터를 역참조합니다. 목록에 없으면 바로 반환합니다.",
+      "en": "If the external camera is registered in the CameraHalManager list, a null pointer is dereferenced when no callback is set. If it is not in the list, the function returns immediately."
+    }
+  },
+  "stream-candidates-pipeline-limits-vendors": {
+    "guide": "discovery",
+    "node": "validation",
+    "detail": "fig-vendor-raw-and-preview",
+    "question": {
+      "ko": "미리보기와 Raw의 조합 후보가 없으면 시험을 멈춰야 하나요?",
+      "en": "Should testing stop if there is no candidate for the preview and Raw combination?"
+    },
+    "decision": {
+      "ko": "역할 조합 요청이 nullptr을 반환해도 각 단일 역할의 후보를 모두 확보할 수 있다면, 한 후보에 다른 후보의 항목을 직접 추가해 두 순서로 시험합니다. 필요한 단일 역할 후보도 nullptr이면 이 직접 추가 시험은 수행할 수 없습니다. validate() 결과가 Invalid이거나 요구를 충족하지 못하면 해당 구성의 시험을 중단합니다. 아래 그림의 직접 추가 경로도 필요한 단일 역할 후보를 모두 확보한 경우에만 적용됩니다.",
+      "en": "Even if the role combination request returns nullptr, if candidates for all required individual roles can be obtained, directly add an entry from one candidate to the other and test both orders. If a required individual role candidate is also nullptr, this direct-addition test cannot be performed. If validate() returns Invalid or the result does not meet the requirements, stop testing that configuration. The direct-addition path in the diagram below also applies only when candidates for all required individual roles have been obtained."
+    }
+  },
+  "stream-candidates-pipeline-limits-developers": {
+    "guide": "discovery",
+    "node": "configuration",
+    "detail": "fig-dev-configure-revalidation",
+    "question": {
+      "ko": "validate()의 조정을 수락했는데 configure()가 거절할 수 있나요?",
+      "en": "Can configure() reject a configuration after validate() adjustments were accepted?"
+    },
+    "decision": {
+      "ko": "Camera는 configure()에서 다시 검증하며 Valid만 통과시킵니다. 재검증 결과가 Adjusted 또는 Invalid이면 오류를 반환합니다.",
+      "en": "Camera validates again in configure() and accepts only Valid. It returns an error if revalidation returns Adjusted or Invalid."
+    }
+  },
+  "sensor-configuration-validation-vendors": {
+    "guide": "discovery",
+    "node": "configuration",
+    "detail": "fig-vendor-device-comparison",
+    "question": {
+      "ko": "계산한 프레임 간격과 실측값이 다르면 무엇을 확인하나요?",
+      "en": "What should I check if the calculated frame interval differs from the measured value?"
+    },
+    "decision": {
+      "ko": "요청값과 적용된 형식 및 영역을 확인한 뒤 현재 타이밍 값으로 다시 계산합니다. 영상 출력 중 프레임 간격을 측정해 계산값과 비교합니다.",
+      "en": "Check the requested values and the applied format and regions, then recalculate using the current timing values. Measure the frame interval during video output and compare it with the calculation."
+    }
+  },
+  "sensor-configuration-validation-developers": {
+    "guide": "architecture",
+    "node": "handler",
+    "detail": "fig-developer-sensor-apply-configuration",
+    "question": {
+      "ko": "센서 형식 후보가 없거나 flip을 지원하지 않으면 어떻게 되나요?",
+      "en": "What happens if there is no sensor format candidate or flip is unsupported?"
+    },
+    "decision": {
+      "ko": "유효한 설정에서 요청한 bit depth에 맞는 code와 정확한 출력 크기의 후보가 없으면 -EINVAL을 반환합니다. flip을 지원하지 않으면 flip 설정 없이 형식을 설정합니다. setFormat이 성공해도 이 함수는 드라이버가 돌려준 code와 크기를 선택한 값과 비교하지 않으므로 호출자가 확인해야 합니다. sensorFormat을 제공했다면 성공 시 실제 적용 형식이 그곳에 반환됩니다. flip으로 Bayer 순서와 code가 바뀔 수도 있습니다.",
+      "en": "For a valid configuration, the function returns -EINVAL if there is no candidate with a code matching the requested bit depth and the exact output size. If flip is unsupported, it sets the format without setting flip. Even if setFormat succeeds, this function does not compare the code and size returned by the driver with the selected values, so the caller must check them. If sensorFormat was provided, the actual applied format is returned there on success. Flip may also change the Bayer order and code."
+    }
+  },
+  "media-links-format-negotiation-vendors": {
+    "guide": "discovery",
+    "node": "configuration",
+    "detail": "fig-vendor-retry-and-test-trust",
+    "question": {
+      "ko": "경로 설정이 실패하면 재시도 전에 무엇을 확인하나요?",
+      "en": "What should I check before retrying a failed path configuration?"
+    },
+    "decision": {
+      "ko": "실패 단계와 반환값을 확인하고 링크와 라우트 및 형식을 커널에서 다시 조회합니다. 링크 상태를 flags() 캐시와 비교한 뒤 handler의 링크 재설정 방식을 확인합니다.",
+      "en": "Check the failed step and return value, then query the links, routes and formats from the kernel again. Compare the link state with the flags() cache, then check how the handler resets links."
+    }
+  },
+  "media-links-format-negotiation-developers": {
+    "guide": "architecture",
+    "node": "handler",
+    "detail": "fig-dev-format-propagation-and-color-space",
+    "question": {
+      "ko": "싱크 패드의 형식이 달라지면 MediaPipeline은 언제 오류를 반환하나요?",
+      "en": "When does MediaPipeline return an error if the sink pad format changes?"
+    },
+    "decision": {
+      "ko": "setFormat이 성공한 뒤 code나 크기가 다르면 조정된 형식을 남기고 -EINVAL을 반환합니다. code와 크기가 같으면 색 공간이 달라도 계속 진행합니다.",
+      "en": "After setFormat succeeds, if the code or size differs, it leaves the adjusted format in place and returns -EINVAL. If the code and size match, it continues even if the color space differs."
+    }
+  },
+  "buffer-planes-import-vendors": {
+    "guide": "discovery",
+    "node": "starting",
+    "detail": "fig-vendor-first-frame",
+    "question": {
+      "ko": "UVC 카메라 설정이 성공한 뒤 첫 프레임을 기다리려면 무엇이 필요한가요?",
+      "en": "What is needed to wait for the first frame after UVC camera configuration succeeds?"
+    },
+    "decision": {
+      "ko": "버퍼를 확보하고 가져오기 슬롯 준비와 스트림 시작을 성공해야 합니다. 그 뒤 fd 전달과 큐 등록까지 성공해야 첫 프레임을 기다릴 수 있습니다.",
+      "en": "Buffers must be allocated, import slots prepared and the stream started successfully. Passing the fd and queuing must then succeed before the first frame can be awaited."
+    }
+  },
+  "buffer-planes-import-developers": {
+    "guide": "frame",
+    "node": "handler",
+    "detail": "fig-dev-streamoff-state",
+    "question": {
+      "ko": "UVC에서 STREAMOFF가 실패한 뒤 버퍼를 해제하면 어떤 상태가 남나요?",
+      "en": "What state remains if buffers are released after STREAMOFF fails on UVC?"
+    },
+    "decision": {
+      "ko": "STREAMOFF 실패 당시 큐에 기록된 버퍼가 남아 있고 캐시가 있는 경우, 정지 실패 상태에서 releaseBuffers가 호출되면 캐시는 없어지지만 해당 큐 기록은 정리되지 않습니다. 이 경우 정상 정지 상태에 도달했다고 볼 수 없습니다. 아래 그림의 큐 기록 잔존은 이 조건에 해당합니다.",
+      "en": "If buffers remain recorded in the queue and a cache exists when STREAMOFF fails, calling releaseBuffers while the stop failure state persists removes the cache but does not clear those queue records. In this case, the queue cannot be considered to have reached a normal stopped state. The remaining queue records shown in the diagram below correspond to this condition."
+    },
+    "identifiers": [
+      "STREAMOFF"
+    ]
+  },
+  "fence-ownership-vendors": {
+    "guide": "objects",
+    "node": "buffer",
+    "detail": "fig-vendor-partial-signal",
+    "question": {
+      "ko": "두 버퍼 중 A만 신호된 채 시간이 만료되면 펜스는 어떻게 되나요?",
+      "en": "What happens to the fences if time expires after only buffer A has signaled?"
+    },
+    "decision": {
+      "ko": "A와 B가 같은 요청에 속하고 각각 유효한 펜스를 가진 경우를 봅니다. A의 신호가 알림으로 처리되어 펜스가 해제된 뒤에도 B가 기다리는 상태에서 준비 타이머 300ms가 만료되면 두 버퍼가 함께 취소됩니다. 요청 완료 뒤 A의 회수 결과는 널이고 B의 펜스는 회수할 수 있습니다. 아래 그림도 이 조건을 전제로 합니다.",
+      "en": "Consider A and B belonging to the same request, each with a valid fence. If A's signal is processed as a notification and its fence is released, but the 300 ms readiness timer expires while B is still waiting, both buffers are cancelled together. After the request completes, reclaiming A returns null, while B's fence can be reclaimed. The diagram below also assumes these conditions."
+    }
+  },
+  "fence-ownership-developers": {
+    "guide": "objects",
+    "node": "request",
+    "detail": "fig-dev-signal-cancel",
+    "question": {
+      "ko": "펜스 대기가 만료되면 요청은 언제 취소 상태로 확정되나요?",
+      "en": "When is a request finalized as cancelled after a fence wait expires?"
+    },
+    "decision": {
+      "ko": "만료 시 버퍼를 취소하고 prepared를 내보냅니다. 이후 취소된 요청의 큐 차례에 장치 제출을 생략하고 RequestCancelled를 확정하므로 두 시점은 다를 수 있습니다.",
+      "en": "On expiry, the buffers are cancelled and prepared is emitted. Later, when the cancelled request reaches its turn in the queue, device submission is skipped and RequestCancelled is finalized. These can occur at different times."
+    }
+  }
+}

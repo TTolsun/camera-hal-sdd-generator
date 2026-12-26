@@ -235,11 +235,14 @@ class _Drawing:
     def timeline(self, view):
         for i, row in enumerate(view["rows"], 1):
             y = self.y
-            self.cards(row["items"], 182)
+            alternatives = not row["phase"] and len(row["items"]) > 1
+            self.cards(row["items"], 70 if alternatives else 182)
             if i < len(view["rows"]):
                 self.line(f"M41 {y+23}V{self.y+23}", LINE)
             self.box(25, y+7, 32, 32, ACCENT, r=16)
             self.text(41, y+29, str(i), 30, 16, "white", 700, True)
+            if alternatives:
+                continue
             if len(_wrap(row["phase"], 108, 16)) != 1:
                 raise ValueError("Shorten the time marker")
             self.text(69, y+29, row["phase"], 108, 16, DARK, 700)
