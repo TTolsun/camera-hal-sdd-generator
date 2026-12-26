@@ -70,3 +70,17 @@ def test_published_title_gate(tmp_path):
     (folder / "index.md").write_text("# Different")
     with pytest.raises(ValueError, match="drift"):
         verify_titles(tmp_path, digest)
+
+
+def test_navigation_inherits_document_title(tmp_path):
+    for root in (tmp_path, tmp_path / "en"):
+        (root / "download/pages").mkdir(parents=True)
+        (root / "download/pages/index.md").write_text("# Device layout")
+        (root / "index.html").write_text(
+            '<aside id="sidebar"><summary>Setup</summary><a href="index.html">Old label</a></aside>'
+            '<h1>Device layout</h1>')
+    titles = {"index": {"@": dict(ko="Device layout", en="Device layout")}}
+    with pytest.raises(ValueError, match="groups"):
+        reviewed_digest(tmp_path, titles, {"index": []})
+    with pytest.raises(ValueError, match="entry"):
+        reviewed_digest(tmp_path, titles, {"index": []}, [dict(ko="Setup", en="Setup")])

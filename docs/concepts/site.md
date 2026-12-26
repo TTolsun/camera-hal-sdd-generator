@@ -549,5 +549,5 @@ edges:
 
 1. 집필과 번역에 `sdd.editorial_titles.RULE`을 적용합니다. 본문을 가리고 목차만 읽어 각 장의 책임과 중복을 확인한 뒤 제목을 한영 본문과 대조합니다. 표시 제목과 그림 제목이 같은 개념이면 ID를 공유합니다. 한 절에 여러 그림이 있으면 각각 독립 ID를 부여합니다.
 2. `titles.json`에는 페이지 경로에서 확장자를 뺀 키별로 장 제목(`@`), 별도 탐색어(`menu`), 절·소제목의 앵커와 그림 ID를 기록합니다. 각 값은 `{"ko":"버퍼 반환","en":"Buffer return"}` 형식입니다. `links.json`에는 같은 페이지 키마다 그림 ID를 실제 그림 순서대로 나열합니다. 그림이 없으면 빈 배열입니다. `sdd.edition_review.apply_titles`로 검토한 제목을 원고·메뉴·그림 입력에 반영하고 번역 카탈로그와 다운로드를 다시 만듭니다. 배치 공간이 부족하면 그림 레이아웃을 다시 생성합니다.
-3. `python -m sdd.edition_review titles STAGE titles.json links.json`으로 검토한 식별자와 실제 한영 제목, 메뉴, SVG, Markdown을 대조합니다. 성공 시 출력한 SHA-256 한 줄만 게시 저장소의 `title_lock` 파일에 저장합니다. 원고 외의 용어집도 최종 지문에 포함됩니다. 제목이 달라지면 먼저 검토를 다시 합니다.
+3. `python -m sdd.edition_review titles STAGE titles.json links.json --groups groups.json`으로 검토한 식별자와 실제 한영 제목, 메뉴, SVG, Markdown을 대조합니다. 접이식 메뉴가 있으면 groups.json에 검토한 그룹 이름을 한영 쌍의 배열로 순서대로 지정합니다. 별도 탐색어가 없으면 메뉴의 문구가 장 제목과 일치해야 합니다. 성공 시 출력한 SHA-256 한 줄만 게시 저장소의 `title_lock` 파일에 저장합니다. 원고 외의 용어집도 최종 지문에 포함됩니다. 제목이 달라지면 먼저 검토를 다시 합니다.
 4. 발행 프로필에 선택적으로 `"title_lock": "publication/titles.sha256"`을 지정합니다. 경로는 게시 저장소 기준입니다. 게시와 실주소 검사에서 같은 지문을 요구합니다. 게시 CI에는 생성기의 `src/sdd/editorial_titles.py`를 그대로 복사하고 `verify_titles(root, expected)`를 호출할 수 있습니다. 이 모듈은 Python 표준 라이브러리만 사용합니다. 제목 검사를 쓰지 않는 기존 사내 게시 설정은 유지합니다.

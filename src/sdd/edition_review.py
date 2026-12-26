@@ -102,13 +102,28 @@ def apply_titles(article, section, views, localized, titles, links, translations
     return "".join(lines), section, views, figures
 
 
-def reviewed_digest(stage, titles, links):
+def reviewed_digest(stage, titles, links, groups=()):
     """Bind rendered names to reviewed IDs before handing off only a digest to CI."""
     actual = inventory(stage)
     if (not titles or links.keys() != titles.keys()
             or set(actual["ko"]) - {"glossary.html"} - {key + ".html" for key in titles}):
         raise ValueError("Missing title or figure map")
     for lang, pages in actual.items():
+        for page in pages.values():
+            if [s for tag, _, s in page["menu"] if tag == "summary"] != [g[lang] for g in groups]:
+                raise ValueError(f"Unreviewed menu groups in {lang}")
+            for tag, url, label in page["menu"]:
+                if tag != "a":
+                    continue
+                path, _, anchor = url.partition("#")
+                key = path.removesuffix(".html")
+                if key == "glossary" and key not in titles:
+                    expected_label = pages[path]["headings"][0][2]
+                else:
+                    entry = titles[key]
+                    expected_label = entry[anchor or ("menu" if "menu" in entry else "@")][lang]
+                if label != expected_label:
+                    raise ValueError(f"Unreviewed menu entry: {url}")
         for key, expected in titles.items():
             name = key + ".html"
             page = pages[name]
@@ -119,11 +134,12 @@ def reviewed_digest(stage, titles, links):
             for anchor, label in zip(links[key], page["figures"], strict=True):
                 if values.setdefault(anchor, label) != label:
                     raise ValueError(f"Figure and heading disagree: {key}#{anchor}")
-            if "menu" in expected:
-                for other in pages.values():
-                    labels = [s for tag, url, s in other["menu"] if tag == "a" and url == name]
-                    if labels != [expected["menu"][lang]]:
+            for other in pages.values():
+                if other["menu"] or "menu" in expected:
+                    urls = [url for tag, url, _ in other["menu"] if tag == "a"]
+                    if urls.count(name) != 1:
                         raise ValueError(f"Expected one reviewed menu entry for {name}")
+            if "menu" in expected:
                 values["menu"] = expected["menu"][lang]
             if values != {anchor: pair[lang] for anchor, pair in expected.items()}:
                 raise ValueError(f"Unreviewed title in {lang}/{name}")
@@ -137,6 +153,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     modes = parser.add_subparsers(dest="mode", required=True)
     check = modes.add_parser("titles")
+    check.add_argument("--groups", type=Path)
     for key in ("stage", "titles", "links"):
         check.add_argument(key, type=Path)
     evidence = modes.add_parser("evidence")
@@ -145,7 +162,8 @@ def main():
     evidence.add_argument("--previous", type=Path)
     args = parser.parse_args()
     if args.mode == "titles":
-        print(reviewed_digest(args.stage, read_json(args.titles), read_json(args.links)))
+        print(reviewed_digest(args.stage, read_json(args.titles), read_json(args.links),
+                              read_json(args.groups) if args.groups else ()))
     else:
         save(args.out, evidence_index(args.source, read_json(args.plan), read_json(args.pages),
                                      read_json(args.previous) if args.previous else None))
