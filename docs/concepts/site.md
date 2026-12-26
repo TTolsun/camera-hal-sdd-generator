@@ -597,3 +597,11 @@ python -m sdd.system_map model.json SOURCE_ROOT chapters.json bundle.json --titl
 `python -m sdd.system_map`의 기존 입력에 `--titles`, `--figure-links`, `--routes`, `--route-review`를 함께 전달하면 발행된 각 역할별 장에 대한 `chapter_routes`와 번역 단위를 얻습니다. `--requirements`의 원문 증거 검사도 유지합니다. `routes`에는 전체 그림 ID, 소속 노드, 실제 장별 그림 절 주소, 한영 질문과 판단을 둡니다. `route-review`는 독립 검토 뒤 확정한 페이지·경로·구조·관계·노드 이름·목적지 제목의 순서 있는 목록을 `editorial_titles.fingerprint`로 기록합니다. 입력 변경 시 검토를 거치고 발행 과정에서 지문을 덮어쓰지 않습니다.
 
 `chapter_routes.apply_route`로 원고에 질문과 연결을 추가합니다. 대표 그림 직전의 답이 어떤 반환값·수명·예외에 의존하는지 실제 코드로 확인합니다. `verify_section_reviews`는 전체 절 목록, 입력 지문과 선택 이유, 심각도별 검토 결과, 새 그림을 함께 검사합니다. `chapter_illustrations.insert_illustration`에 장 원고와 한영 그림, 제목, 절 주소 목록을 함께 전달해 같은 순서에 새 그림을 넣습니다. 주제와 언어별 개수와 주소, HTML·PDF·Markdown의 문구와 관계를 비교합니다. 공개 검사기에는 검토된 지문과 공통 검사 코드만 전달합니다.
+
+## 한영 장 원고와 완료 순서의 검증
+
+`sdd.chapter_pair.chapter_pair(ko, en, prefix)`에 언어별 `title`, `menu`, `intro`, `sections`를 전달합니다. 각 절은 같은 `id`와 `heading`, 문단 배열 `body`, 머리행을 포함한 `table` 또는 빈 배열, `figure` 또는 null을 가집니다. 반환한 `article`, `titles`, `links`, `views`, `localized`, `strings`를 기존 경로 검토와 사이트 내보내기에 전달합니다. 원고와 번역은 신뢰할 수 있는 검토 입력으로 제한합니다.
+
+`order`의 행은 작업 ID, 사건, 설명 순입니다. 두 작업 모두 `submit`, `ready`, `notify`를 한 번씩 거칩니다. 처리 순서가 달라도 발신은 제출 순서를 지켜야 합니다. `timeline`의 `groups: [1, 2, 1]`은 두 대안이 마지막 단계에 모두 합류하므로 양쪽 그림에 `joins: [2]`를 명시합니다. 그룹 번호는 1부터 셉니다. 마지막 단계가 실패 처리라면 성공 경로에도 적용되는지 확인합니다. 합류 표시만으로 소스 대조를 대신할 수 없습니다.
+
+`python -m pytest tests/test_fifo_order.py tests/test_chapter_pair.py tests/test_chapter_routes.py`로 사건 누락, 선행 통지, 한영 구조 차이와 합류 검사를 재현합니다. 사내 장치의 수치와 발신 계약은 해당 구성에서 새로 확인합니다.

@@ -247,6 +247,26 @@ class _Drawing:
                 raise ValueError("Shorten the time marker")
             self.text(69, y+29, row["phase"], 108, 16, DARK, 700)
 
+    def order(self, view):
+        lanes = view["lanes"]
+        if len(lanes) != 2 or len(set(lanes)) != 2:
+            raise ValueError("Expected two FIFO lanes")
+        for x, name in zip((62, 142), lanes):
+            if len(_wrap(name, 68, 17)) != 1:
+                raise ValueError("Shorten the FIFO lane name")
+            self.text(x, self.y+18, name, 68, 17, DARK, 700, True)
+        self.y += 32
+        for i, row in enumerate(view["rows"], 1):
+            y = self.y+24
+            self.cards(row["items"], 202)
+            if i < len(view["rows"]):
+                for x in (62, 142):
+                    self.line(f"M{x} {y}V{self.y+24}", LINE)
+            x = 62 + 80*lanes.index(row["phase"])
+            self.line(f"M{x} {y}H194")
+            self.box(x-17, y-17, 34, 34, ACCENT, r=17)
+            self.text(x, y+6, str(i), 32, 16, "white", 700, True)
+
     def swimlane(self, view):
         left, right = view["lanes"]
         for x, name in [(24, left), (424, right)]:
@@ -279,7 +299,7 @@ class _Drawing:
                 self.box(x, start, 344, self.y-start-12, "#f5f8f7")
 
     def render(self, view):
-        methods = {"sequence": self.sequence, "state": self.transitions,
+        methods = {"sequence": self.sequence, "state": self.transitions, "order": self.order,
                    "branch": self.transitions, "timeline": self.timeline, "swimlane": self.swimlane}
         if self.kind in ("structure", "trace"):
             from .map_drawing import draw as draw_map
