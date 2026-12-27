@@ -21,6 +21,8 @@ kbd{border:1px solid var(--line);border-radius:3px;padding:0 5px;font:11px/1.8 "
   .layout>main{max-width:1284px;padding-inline:clamp(18px,calc(50vw - 630px),42px)}
   article>:is(p,ul,ol,blockquote):not(.chapter-route){max-width:860px}
   article .mermaid>svg.sdd-process{width:100%}
+  article .mermaid[data-size="compact"]{max-width:860px}
+  article .mermaid[data-size="medium"]{max-width:1000px}
 }
 body.resizing-sidebar,body.resizing-sidebar *{cursor:col-resize!important;user-select:none!important}
 /* Keep title wrapping stable when expanding branches introduces a scrollbar. */

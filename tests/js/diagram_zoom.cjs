@@ -149,3 +149,30 @@ const invisibleChild=diagramNode(0,0);invisibleChild.parentElement=invisiblePare
 diagramNodes=[invisibleChild,diagramNode(1000,30)];open();
 assert.ok(viewport.scrollLeft>500,'a transparent ancestor cannot capture the initial viewport');
 console.log('readable opening, first visible node, bounds, transformations, resize modes and restore passed');
+
+function diagramLayout(nodes, lines, heading, rule = 'M24 96H768', caption = 'Other') {
+  const group = {localName: 'rect', getAttribute: () => '156',
+    nextElementSibling: {localName: 'text', textContent: caption}};
+  const divider = {localName: 'path', getAttribute: () => rule,
+    nextElementSibling: {localName: 'text', textContent: 'Roles', nextElementSibling: group}};
+  const second = {localName: 'text', textContent: 'flow', nextElementSibling: divider};
+  const first = {localName: 'text', textContent: 'Camera', nextElementSibling: second};
+  const drawing = {
+    dataset: {view: 'structure'}, firstElementChild: {nextElementSibling: first},
+    querySelectorAll: selector => ({length: selector === '.node' ? nodes : lines}),
+    getAttribute: () => 'Camera flow',
+    viewBox: {baseVal: {x: 0, y: 0, width: 792, height: 600}},
+    setAttribute(name, value) { assert.equal(name, 'viewBox'); this.frame = value; }
+  };
+  const diagram = {dataset: {}, querySelector: () => drawing};
+  context.layoutProcessDiagram(diagram, {textContent: heading});
+  return [diagram.dataset.size, drawing.frame];
+}
+
+assert.deepEqual(diagramLayout(7, 16, 'Camera  flow'), ['compact', '0 98 792 502']);
+assert.deepEqual(diagramLayout(8, 16, 'Camera'), ['medium', undefined]);
+assert.deepEqual(diagramLayout(3, 17, 'Overview'), ['medium', undefined]);
+assert.deepEqual(diagramLayout(11, 20, 'Camera flow'), ['wide', '0 98 792 502']);
+assert.deepEqual(diagramLayout(4, 26, 'Camera flow', 'M24 700H768'), ['wide', undefined]);
+assert.deepEqual(diagramLayout(4, 10, 'Camera flow', 'M24 64V90'), ['compact', undefined]);
+assert.deepEqual(diagramLayout(7, 11, 'Camera flow', 'M24 96H768', 'Roles'), ['compact', '0 152 792 448']);
