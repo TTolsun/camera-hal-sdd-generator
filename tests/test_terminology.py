@@ -124,3 +124,24 @@ def test_review_inventory():
         if item['decision'] in ('add', 'alias'):
             assert item['name'] in g.known()
     assert all(t.pronunciation and t.category for t in g.terms)
+
+
+def test_public_error_codes_keep_their_meaning():
+    g = glossary.load(load(ROOT / 'examples/libcamera/sdd.yaml'))
+    rows = {t.term: t for t in g.terms}
+    assert 'EXDEV' not in rows['errno'].names()
+    assert rows['EXDEV'].entry == 'Camera::queueRequest'
+    assert 'VIDIOC_QBUF' in rows['QBUF'].names()
+    assert 'NDEBUG' in rows['ASSERT'].related
+
+
+def test_edition_cannot_replace_a_published_label_by_an_alias(tmp_path):
+    from sdd.term_edition import catalogs
+    t = glossary.Term('errno', '오류 번호', aliases=['EXDEV'])
+    for base in (tmp_path, tmp_path / 'en'):
+        (base / 'assets').mkdir(parents=True)
+        (base / 'assets/glossary.json').write_text(json.dumps([
+            dict(id='term-exdev', term='EXDEV', names=['EXDEV'], definition='Error')
+        ]), 'utf8')
+    with pytest.raises(ValueError, match='EXDEV'):
+        catalogs(tmp_path, None, glossary.Glossary([t], set(), True), Spelling([t]))
