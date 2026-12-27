@@ -174,8 +174,10 @@ class InlineCode:
         spellings = set(names) | {n.replace('_', r'\_') for n in names}
         alternatives = '|'.join(map(re.escape, sorted(spellings, key=len, reverse=True)))
         ident = r'[A-Za-z_][A-Za-z0-9_]*'
+        # Match long options as a unit, including a simple assigned value.
+        option = r'--[a-zA-Z][a-zA-Z0-9_-]*(?:=[a-zA-Z0-9_+/-]+(?:\.[a-zA-Z0-9_+-]+)*)?'
         self.token = re.compile(
-            rf'(?<![\w:/#.-])(?:{ident}(?:::{ident})+(?:\(\))?|{ident}\(\)|-E[A-Z]{{2,}}|{alternatives})'
+            rf'(?<![\w:/#.-])(?:{option}(?![=])|{ident}(?:::{ident})+(?:\(\))?|{ident}\(\)|-E[A-Z]{{2,}}|{alternatives})'
             r'(?![\w:/-]|\.[A-Za-z]|\()', re.ASCII) if names else None
 
     def apply(self, text, *, html=False):

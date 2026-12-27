@@ -129,3 +129,20 @@ def test_inline_api_names_in_reader_and_download():
         assert styled == expected + literal
         assert style.apply(styled, html=html) == styled
         assert InlineCode([]).apply(raw, html=html) == raw
+
+
+def test_cli_options_members_and_keys_preserve_values_and_particles():
+    from sdd.prose_edits import InlineCode
+    style = InlineCode(['pixelFormat', 'memoryType_', 'pipelines_match_list'])
+    raw = '--capture=1과 --strict-formats를 pixelFormat 및 memoryType_과 pipelines_match_list로'
+    tokens = ['--capture=1', '--strict-formats', 'pixelFormat', 'memoryType_', 'pipelines_match_list']
+    for html, wrapper in ((True, '<code>{}</code>'), (False, '`{}`')):
+        expected = raw
+        for token in tokens:
+            expected = expected.replace(token, wrapper.format(token))
+        assert style.apply(raw, html=html) == expected
+        assert style.apply(expected, html=html) == expected
+    assert style.apply(r'pipelines\_match\_list는') == '`pipelines_match_list`는'
+    literal = '<pre>cam --capture=1</pre><a href="--key">--key</a><code>--key</code>'
+    assert style.apply(literal, html=True) == literal
+    assert style.apply('size x--key --key= --') == 'size x--key --key= --'

@@ -2052,6 +2052,32 @@ english_terms: true
 reviewed_prose: reviewed-prose.json
 # Ordinary nouns in Korean prose. Keep technical labels and identifiers searchable.
 inline_identifiers:
+  - pixelFormat
+  - frameSize
+  - sensorFormat
+  - bufferCount
+  - nonBlocking
+  - bufferAvailableCount_
+  - bufferCount_
+  - completedBuffers_
+  - config_
+  - configuration_
+  - currentBuf_
+  - memoryType_
+  - refcount_
+  - requestPool_
+  - stream_
+  - useCount_
+  - vcam_
+  - video_
+  - waitingRequests_
+  - pipelines_match_list
+  - LIBCAMERA_LOG_LEVELS
+  - LIBCAMERA_PIPELINES_MATCH_LIST
+  - LIBCAMERA_SYSCONF_DIR
+  - LIBCAMERA_DATA_DIR
+  - XDG_CONFIG_HOME
+  - LD_PRELOAD
   - Adjusted
   - Valid
   - Invalid
