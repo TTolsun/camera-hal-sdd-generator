@@ -362,6 +362,7 @@ terms:
   category: Image
   pronunciation: 알오아이
 - term: QBUF
+  section: v4l2-buffer-request-pool-vendors.html#normal-capture-flow
   aliases:
   - VIDIOC_QBUF
   definition: V4L2에서 Buffer를 대기열에 넣는 요청이며, 호환 계층은 이를 Request에 담아 바로 제출하거나 시작 전까지 보관합니다.
@@ -2018,6 +2019,7 @@ terms:
   english: A build macro that, when defined, disables ASSERT debug checks but does not disable the Fatal abort behavior of
     LOG.
 - term: S_FMT
+  section: v4l2-buffer-request-pool-vendors.html#normal-capture-flow
   kind: exact
   category: Linux
   pronunciation: 에스 포맷
