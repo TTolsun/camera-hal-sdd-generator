@@ -1,0 +1,342 @@
+{
+  "source": "9b18b4427c28a51ceb895f92847adc5f60cfbdfd",
+  "base": "63ec3489060bdd04cdb4005dd1ebf4fb7b5fb41d1cdd3750fd4b643b512ccd4c",
+  "sha256": "109ed692d0f2ff01f46bbdf7aad6d6928d0e80b77802d9a322568da7c63a17e5",
+  "pages": {
+    "V1": [
+      "first-camera-check-vendors"
+    ],
+    "V2": [
+      "pipeline-factory-handler-lifetime-vendors",
+      "media-links-format-negotiation-vendors"
+    ],
+    "V3": [
+      "sensor-configuration-validation-vendors"
+    ],
+    "V4": [
+      "stream-candidates-pipeline-limits-vendors"
+    ],
+    "V5": [
+      "buffer-planes-import-vendors",
+      "fence-ownership-vendors"
+    ],
+    "V6": [
+      "request-queue-completion-vendors",
+      "request-cancel-reuse-vendors",
+      "reconfigure-request-validation-vendors"
+    ],
+    "V7": [
+      "hotplug-exclusive-access-vendors"
+    ],
+    "D1": [
+      "first-camera-check-developers"
+    ],
+    "D2": [
+      "pipeline-factory-handler-lifetime-developers"
+    ],
+    "D3": [
+      "hotplug-exclusive-access-developers"
+    ],
+    "D4": [
+      "stream-candidates-pipeline-limits-developers"
+    ],
+    "D5": [
+      "sensor-configuration-validation-developers"
+    ],
+    "D6": [
+      "media-links-format-negotiation-developers"
+    ],
+    "D7": [
+      "buffer-planes-import-developers"
+    ],
+    "D8": [
+      "fence-ownership-developers"
+    ],
+    "D9": [
+      "request-queue-completion-developers"
+    ],
+    "D10": [
+      "request-cancel-reuse-developers"
+    ],
+    "D11": [
+      "reconfigure-request-validation-developers"
+    ]
+  },
+  "sections": {
+    "first-camera-check-vendors": [
+      "camera-basics",
+      "first-success-boundaries",
+      "support-scope-classification",
+      "empty-list-verdict",
+      "observation-next-action"
+    ],
+    "pipeline-factory-handler-lifetime-vendors": [
+      "vendor-registration",
+      "preferred-list",
+      "same-exit-code"
+    ],
+    "media-links-format-negotiation-vendors": [
+      "vendor-path-overview",
+      "vendor-candidate-and-active-route",
+      "vendor-retry-and-test-trust"
+    ],
+    "sensor-configuration-validation-vendors": [
+      "vendor-driver-requirements",
+      "vendor-helper-tuning",
+      "vendor-sensor-mode-request",
+      "vendor-try-versus-apply",
+      "vendor-frame-time-estimate",
+      "vendor-device-comparison",
+      "vendor-supported-sensor-list"
+    ],
+    "stream-candidates-pipeline-limits-vendors": [
+      "vendor-basics",
+      "vendor-raw-and-preview",
+      "vendor-stream-limits",
+      "vendor-raspberry-pi-raw-mix",
+      "vendor-counts-and-stop"
+    ],
+    "buffer-planes-import-vendors": [
+      "vendor-first-frame",
+      "vendor-plane-layout",
+      "vendor-buffer-count",
+      "vendor-completion-metadata",
+      "vendor-failure-recovery",
+      "vendor-acceptance-values"
+    ],
+    "fence-ownership-vendors": [
+      "vendor-fence-responsibility",
+      "vendor-registration-contract",
+      "vendor-wait-timeout",
+      "vendor-partial-signal",
+      "vendor-recovery"
+    ],
+    "request-queue-completion-vendors": [
+      "request",
+      "outcome",
+      "order",
+      "capacity",
+      "acceptance"
+    ],
+    "request-cancel-reuse-vendors": [
+      "restart-case",
+      "stop",
+      "repeat-verdict"
+    ],
+    "reconfigure-request-validation-vendors": [
+      "preview-switch",
+      "validity",
+      "safe-test"
+    ],
+    "hotplug-exclusive-access-vendors": [
+      "vendor-parts",
+      "vendor-classification-exceptions",
+      "vendor-present-not-open",
+      "vendor-first-checks"
+    ],
+    "first-camera-check-developers": [
+      "participants",
+      "normal-flow",
+      "startup-notification-order",
+      "empty-snapshot-path",
+      "registered-handler-paradox",
+      "selection-acquire-fork",
+      "ownership-release-duty",
+      "reader-guide"
+    ],
+    "pipeline-factory-handler-lifetime-developers": [
+      "overview",
+      "factory-registration",
+      "factory-selection",
+      "match-loop",
+      "device-match",
+      "acquire-and-lock",
+      "rkisp1-branches",
+      "duplicate-camera-id",
+      "object-lifetime",
+      "test-coverage",
+      "reader-guide"
+    ],
+    "hotplug-exclusive-access-developers": [
+      "dev-entry-points",
+      "dev-add-notification",
+      "dev-identity-priority",
+      "dev-callback-replay",
+      "dev-temporary-acquire",
+      "dev-return-values",
+      "dev-removal-branches",
+      "dev-locks-reentrancy",
+      "dev-test-scope",
+      "reader-guide"
+    ],
+    "stream-candidates-pipeline-limits-developers": [
+      "dev-basic-parts",
+      "dev-candidate-flow",
+      "dev-configure-revalidation",
+      "dev-rkisp1-paths",
+      "dev-isi-distribution",
+      "dev-rpi-direct-raw",
+      "dev-requests-and-buffers",
+      "dev-cam-request-loop",
+      "dev-isi-partial-failure",
+      "dev-test-scope",
+      "reader-guide"
+    ],
+    "sensor-configuration-validation-developers": [
+      "developer-sensor-format-overview",
+      "developer-sensor-mode-model",
+      "developer-sensor-apply-configuration",
+      "developer-rkisp1-path-format",
+      "developer-raspberry-pi-validation",
+      "developer-try-versus-set-format",
+      "developer-rkisp1-configure-failure",
+      "developer-raspberry-pi-configure-failure",
+      "developer-sensor-exceptions-test-scope",
+      "reader-guide"
+    ],
+    "media-links-format-negotiation-developers": [
+      "parts-and-connections",
+      "dev-route-candidates-and-call-order",
+      "dev-link-activation-callers",
+      "dev-format-propagation-and-color-space",
+      "dev-state-after-configure-failure",
+      "dev-test-coverage-limits",
+      "reader-guide"
+    ],
+    "buffer-planes-import-developers": [
+      "dev-uvc-one-frame",
+      "dev-allocation",
+      "dev-offset-contiguity",
+      "dev-device-open",
+      "dev-path-start",
+      "dev-import-failure",
+      "dev-queue-index",
+      "dev-completion",
+      "dev-streamoff-state",
+      "dev-cam-and-tests",
+      "dev-open-boundaries",
+      "reader-guide"
+    ],
+    "fence-ownership-developers": [
+      "dev-overview",
+      "dev-add-buffer",
+      "dev-prepare-timeout",
+      "dev-signal-cancel",
+      "dev-release-reuse",
+      "dev-ownership-results",
+      "dev-fence-test",
+      "reader-guide"
+    ],
+    "request-queue-completion-developers": [
+      "request",
+      "order",
+      "queue",
+      "uvc",
+      "status",
+      "reader-guide"
+    ],
+    "request-cancel-reuse-developers": [
+      "state-transition",
+      "stop",
+      "completion-callback",
+      "reuse-fence",
+      "resubmit-failure",
+      "reader-guide"
+    ],
+    "reconfigure-request-validation-developers": [
+      "dev-scene",
+      "validity",
+      "configure-failures",
+      "stream-identity",
+      "error-conversion",
+      "reader-guide"
+    ]
+  },
+  "aliases": {
+    "media-links-format-negotiation-vendors": [
+      "pipeline-factory-handler-lifetime-vendors",
+      {
+        "vendor-path-overview": "vendor-path-overview",
+        "vendor-candidate-and-active-route": "vendor-candidate-and-active-route",
+        "vendor-candidate-and-active-route-part-1": "vendor-candidate-and-active-route-part-1",
+        "fig-vendor-candidate-and-active-route": "fig-vendor-candidate-and-active-route",
+        "vendor-candidate-and-active-route-part-2": "vendor-candidate-and-active-route-part-2",
+        "map-vendor-candidate-and-active-route-part-2": "map-vendor-candidate-and-active-route-part-2",
+        "vendor-candidate-and-active-route-part-3": "vendor-candidate-and-active-route-part-3",
+        "vendor-candidate-and-active-route-part-4": "vendor-candidate-and-active-route-part-4",
+        "vendor-candidate-and-active-route-part-5": "vendor-candidate-and-active-route-part-5",
+        "vendor-retry-and-test-trust": "vendor-retry-and-test-trust",
+        "vendor-retry-and-test-trust-part-1": "vendor-retry-and-test-trust-part-1",
+        "vendor-retry-and-test-trust-part-2": "vendor-retry-and-test-trust-part-2",
+        "fig-vendor-retry-and-test-trust": "fig-vendor-retry-and-test-trust",
+        "vendor-retry-and-test-trust-part-3": "vendor-retry-and-test-trust-part-3",
+        "vendor-retry-and-test-trust-part-5": "vendor-retry-and-test-trust-part-5",
+        "vendor-retry-and-test-trust-part-4": "vendor-retry-and-test-trust-part-4",
+        "reader-guide": "vendor-path-overview"
+      },
+      "vendor-path-overview"
+    ],
+    "fence-ownership-vendors": [
+      "buffer-planes-import-vendors",
+      {
+        "vendor-fence-responsibility": "vendor-fence-responsibility",
+        "vendor-fence-responsibility-part-1": "vendor-fence-responsibility-part-1",
+        "vendor-fence-responsibility-part-2": "vendor-fence-responsibility-part-2",
+        "vendor-fence-responsibility-part-3": "vendor-fence-responsibility-part-3",
+        "vendor-fence-responsibility-part-4": "vendor-fence-responsibility-part-4",
+        "vendor-fence-responsibility-part-5": "vendor-fence-responsibility-part-5",
+        "vendor-registration-contract": "vendor-registration-contract",
+        "vendor-registration-contract-part-1": "vendor-registration-contract-part-1",
+        "vendor-registration-contract-part-2": "vendor-registration-contract-part-2",
+        "vendor-registration-contract-part-3": "vendor-registration-contract-part-3",
+        "fig-vendor-registration-contract": "fig-vendor-registration-contract",
+        "vendor-registration-contract-part-4": "vendor-registration-contract-part-4",
+        "vendor-wait-timeout": "vendor-wait-timeout",
+        "fig-vendor-wait-timeout": "fig-vendor-wait-timeout",
+        "vendor-wait-timeout-part-1": "vendor-wait-timeout-part-1",
+        "vendor-partial-signal": "vendor-partial-signal",
+        "fig-vendor-partial-signal": "fig-vendor-partial-signal",
+        "vendor-partial-signal-part-1": "vendor-partial-signal-part-1",
+        "vendor-partial-signal-part-2": "vendor-partial-signal-part-2",
+        "vendor-recovery": "vendor-recovery",
+        "vendor-recovery-part-1": "vendor-recovery-part-1",
+        "fig-vendor-recovery": "fig-vendor-recovery",
+        "vendor-recovery-part-2": "vendor-recovery-part-2",
+        "vendor-recovery-part-3": "vendor-recovery-part-3",
+        "vendor-recovery-part-4": "vendor-recovery-part-4",
+        "vendor-verification": "vendor-fence-responsibility",
+        "vendor-verification-part-1": "vendor-fence-responsibility",
+        "reader-guide": "vendor-fence-responsibility"
+      },
+      "vendor-fence-responsibility"
+    ],
+    "request-cancel-reuse-vendors": [
+      "request-queue-completion-vendors",
+      {
+        "restart-case": "restart-case",
+        "stop": "stop",
+        "fig-vendors-stop": "fig-vendors-stop",
+        "repeat-verdict": "repeat-verdict",
+        "fig-vendors-repeat-verdict": "fig-vendors-repeat-verdict",
+        "hold-conditions": "restart-case",
+        "test-record": "restart-case",
+        "reader-guide": "restart-case"
+      },
+      "restart-case"
+    ],
+    "reconfigure-request-validation-vendors": [
+      "request-queue-completion-vendors",
+      {
+        "preview-switch": "preview-switch",
+        "validity": "validity",
+        "fig-vendors-validity": "fig-vendors-validity",
+        "pass-criteria": "preview-switch",
+        "safe-test": "safe-test",
+        "fig-vendors-safe-test": "fig-vendors-safe-test",
+        "test-record": "preview-switch",
+        "reader-guide": "preview-switch"
+      },
+      "preview-switch"
+    ]
+  }
+}
