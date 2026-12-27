@@ -199,3 +199,25 @@ class InlineCode:
             start = m.end()
         pieces.append(self.token.sub(template, text[start:]))
         return ''.join(pieces)
+
+
+# Include attached particles and endings, keeping the suffix outside the code
+# element so copy, search and Markdown conversion retain the original name.
+_ATTACHED = re.compile(r'(?P<paren>\()?(?:<code>[^<\n]+</code>)(?(paren)\))[가-힣]+')
+_PROTECTED = re.compile(
+    r'<!--.*?-->|<(?P<skip>script|style|pre|svg|nav|a)\b[^>]*>.*?</(?P=skip)>'
+    r'|<span class="code-unit">.*?</span>|<li><strong id="(?:d\d+-)?term-.*?</li>', re.S)
+
+
+def keep_code_suffixes(text):
+    """Bind short code references to Korean suffixes in exported HTML only."""
+    def wrap(m):
+        return '<span class="code-unit">' + m[0] + '</span>'
+
+    parts = []
+    start = 0
+    for match in _PROTECTED.finditer(text):
+        parts.extend((_ATTACHED.sub(wrap, text[start:match.start()]), match[0]))
+        start = match.end()
+    parts.append(_ATTACHED.sub(wrap, text[start:]))
+    return ''.join(parts)

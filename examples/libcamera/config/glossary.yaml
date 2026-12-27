@@ -2052,6 +2052,7 @@ english_terms: true
 reviewed_prose: reviewed-prose.json
 # Ordinary nouns in Korean prose. Keep technical labels and identifiers searchable.
 inline_identifiers:
+  - stride
   - pixelFormat
   - frameSize
   - sensorFormat

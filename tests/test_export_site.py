@@ -838,3 +838,34 @@ def test_partial_render_uses_untouched_class_declarations(tmp_cfg,sample_model):
     partial,_,_,_=_render_pages(tmp_cfg,entries[:1],*args[2:],class_documents={'reference.html':full['reference.md'][2]})
     assert partial['guide.md'][2]==full['guide.md'][2]
     assert 'reference.md' not in partial
+
+
+def test_direct_hal_export_applies_reader_style_without_public_edition(tmp_cfg, sample_model):
+    import json
+    prepare(tmp_cfg, sample_model)
+    tmp_cfg.raw['site']['full_document'] = True
+    (tmp_cfg.config_dir / 'glossary.yaml').write_text(
+        'prose_terms: {Stream: 스트림}\ninline_identifiers: [rowPitch]\n', encoding='utf8')
+    with (tmp_cfg.sdd_dir / 'device.md').open('a', encoding='utf8') as page:
+        page.write('\n## Stream 설정\n\nStream에서 rowPitch를 `capture()`와 비교합니다.\n')
+    out = export_site(tmp_cfg)
+    for file in ['device.html', 'download/full.html']:
+        html = (out / file).read_text('utf8')
+        assert '스트림 설정' in html
+        assert '스트림에서 <span class="code-unit"><code>rowPitch</code>를</span>' in html
+        assert '<span class="code-unit"><code>capture()</code>와</span>' in html
+    assert '스트림 설정' in [x['title'] for x in json.loads((out / 'assets/search.json').read_bytes())]
+    md = (out / 'download/full.md').read_text('utf8')
+    assert '`rowPitch`를' in md and 'code-unit' not in md
+
+
+def test_inhouse_glossary_works_on_mock_hal(tmp_cfg, sample_model):
+    prepare(tmp_cfg, sample_model)
+    template = Path(__file__).resolve().parents[1] / 'examples/inhouse-template/config/glossary.yaml'
+    (tmp_cfg.config_dir / 'glossary.yaml').write_bytes(template.read_bytes())
+    with (tmp_cfg.sdd_dir / 'device.md').open('a', encoding='utf8') as page:
+        page.write('\n## Stream 설정\n\nBuffer의 frameSize를 검사합니다.\n')
+    out = export_site(tmp_cfg)
+    html = (out / 'device.html').read_text('utf8')
+    assert '스트림 설정' in html
+    assert '버퍼의 <span class="code-unit"><code>frameSize</code>를</span>' in html
