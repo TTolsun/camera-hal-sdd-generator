@@ -81,7 +81,7 @@ class ProseEdits:
 class ProseTerms:
     """Project opt-in Korean wording for explanations, after reviewed edits."""
 
-    def __init__(self, terms):
+    def __init__(self, terms, *, full_names=()):
         if not isinstance(terms, dict) or any(
                 not isinstance(k, str) or not re.fullmatch(r'[A-Za-z][가-힣A-Za-z ]*', k)
                 or not isinstance(v, str) or not re.fullmatch(r'[가-힣]+(?: [가-힣]+)*', v)
@@ -89,7 +89,13 @@ class ProseTerms:
             raise ValueError("Invalid prose_terms")
         self.terms = terms
         names = '|'.join(map(re.escape, sorted(terms, key=len, reverse=True)))
-        self.word = re.compile(r'(?<![a-zA-Z0-9_:/#.-])(' + names + r')([가-힣]*)(?![a-zA-Z0-9_:/-]|\((?![가-힣])|\.[A-Za-z])')
+        # Match full names before individual words (e.g. USB Video Class).
+        protected = '|'.join(map(re.escape, sorted({n for n in full_names if n}, key=len, reverse=True)))
+        keep = rf'(?P<full>{protected})(?![a-zA-Z0-9_])|' if protected else ''
+        self.word = re.compile(
+            r'[a-zA-Z_][a-zA-Z0-9_]*\([a-zA-Z0-9_.,: ]*\)|'
+            r'(?<![a-zA-Z0-9_:/#.-])(?:' + keep + r'(?P<term>' + names + r')(?P<suffix>[가-힣]*)'
+            r'(?![a-zA-Z0-9_:/-]|\((?![A-Za-z]*[가-힣])|\.[A-Za-z]))')
 
     def label(self, text):
         """Use the prose spelling for a visible label, never for its destination."""
@@ -107,8 +113,10 @@ class ProseTerms:
     def _text(self, text):
         from .spelling import particle
         def replace(m):
-            label = self.terms[m[1]]
-            return label + particle(label, m[2])
+            if m['term'] is None:
+                return m[0]
+            label = self.terms[m['term']]
+            return label + particle(label, m['suffix'])
         return self.word.sub(replace, text)
 
     def apply(self, text, *, html=False):

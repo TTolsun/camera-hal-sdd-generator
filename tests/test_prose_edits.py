@@ -88,3 +88,15 @@ def test_reader_labels_use_prose_terms_without_renaming_links_or_nodes():
     md = ("## Stream 설정 {#Stream}\n[Sensor 연결](Stream.md#Sensor)\n"
           "`Stream`\n~~~mermaid\n[Sensor 연결](Stream.md)\n~~~\n")
     assert words.markdown_labels(md) == md.replace("Stream 설정", "스트림 설정").replace("Sensor 연결", "센서 연결", 1)
+
+
+def test_prose_terms_preserve_full_names_and_localize_parenthetical_glosses():
+    from sdd.prose_edits import ProseTerms
+    terms = ProseTerms({"Class": "클래스", "Pixel": "픽셀", "Format": "포맷",
+                        "Frame": "프레임", "Frame Rate": "프레임 속도"},
+                       full_names=["USB Video Class"])
+    assert terms.apply("USB Video Class의 Class를") == "USB Video Class의 클래스를"
+    assert terms.apply("Pixel Format(Pixel을 표현하는 방식)") == "픽셀 포맷(픽셀을 표현하는 방식)"
+    assert terms.apply("Frame Rate를 확인합니다.") == "프레임 속도를 확인합니다."
+    assert terms.apply("Format(Pixel) Format()") == "Format(Pixel) Format()"
+    assert terms.apply("<p>USB Video Class의 Frame Rate</p>", html=True) == "<p>USB Video Class의 프레임 속도</p>"
