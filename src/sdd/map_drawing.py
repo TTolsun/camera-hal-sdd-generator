@@ -84,17 +84,17 @@ def draw(d, view):
             seen.update((a, b))
             d.bind(dict(refs=" ".join(refs)))
             fill = SOFT if row % 2 else "white"
-            d.box(24, d.y, 744, 68, fill if number else "#fff4e5", LINE, 5)
+            d.box(24, d.y, 744, 52, fill if number else "#fff4e5", LINE, 5)
             if not number:
-                d.line(f"M34 {d.y-10}v44h20l-5 -5m5 5l-5 5", MUTED)
+                d.line(f"M34 {d.y-8}v34h20l-5 -5m5 5l-5 5", MUTED)
             else:
-                single(d, 48, d.y+40, str(number), 32, 15, COLORS[kind], 700)
-            single(d, 155, d.y+40, d.labels[a], 180, 16)
-            single(d, 673, d.y+40, d.labels[b], 184, 16)
-            single(d, 414, d.y+26, d.labels[key], 326, 15, COLORS[kind])
-            arrow(d, 258, d.y+44, 569, kind)
+                single(d, 48, d.y+32, str(number), 32, 15, COLORS[kind], 700)
+            single(d, 155, d.y+32, d.labels[a], 180, 16)
+            single(d, 673, d.y+32, d.labels[b], 184, 16)
+            single(d, 414, d.y+21, d.labels[key], 326, 15, COLORS[kind])
+            arrow(d, 258, d.y+36, 569, kind)
             d.add("</g>")
-            d.y += 76
+            d.y += 58
 
 
 def draw_layers(d, view):
@@ -121,14 +121,40 @@ def draw_layers(d, view):
     if (not starts or any(type(r) is not int or r not in rows for r in starts)
             or starts != sorted(set(starts)) or rows != set(range(max(rows)+1))):
         raise ValueError("Invalid layer bands")
-    top = d.y + 36
-    pitch, height = 158, 56
-    bottom = top + max(rows)*pitch + height + 12
-    for i, (row, title) in enumerate(bands):
-        y = top + pitch*row - (36 if row == 0 else 94)
-        end = top + pitch*starts[i+1]-94 if i+1 < len(starts) else bottom
+    top = d.y + (36 if 0 in starts else 8)
+    height = 56
+    # Allocate each channel for its longest adjacent label and two arrow stubs.
+    # A band heading can sit beside a connector, but never behind its label.
+    headings = {row: 30 + int(_measure(title, 15)) for row, title in bands}
+    gaps = [56] * max(rows)
+    routes = []
+    for (a, b, kind), lane in zip(view["links"], layers["lanes"], strict=True):
+        r, x, end = boxes[a]
+        s, u, stop = boxes[b]
+        left, right = max(x, u), min(end, stop)
+        if lane is not None:
+            lo, hi = lane
+            if type(lo) is not int or type(hi) is not int or lo < left or hi > right:
+                raise ValueError("Invalid layer lane")
+            left, right = lo, hi
+        if s <= r or right-left < 80 or kind not in ("control", "optional"):
+            raise ValueError("Invalid downward layer route")
+        key = a+">"+b
+        lines = _wrap(d.labels[key], right-left-10, 14)
+        if s == r+1:
+            if left < headings.get(s, 0):
+                gaps[r] = 102
+            else:
+                gaps[r] = max(gaps[r], min(102, 24*len(lines)+32))
+        routes.append((r, s, left, right, kind, key, lines))
+    tops = [top]
+    for gap in gaps:
+        tops.append(tops[-1]+height+gap)
+    bottom = tops[-1]+height+12
+    boundaries = [d.y if row == 0 else tops[row-1]+height+8 for row in starts] + [bottom]
+    for i, ((row, title), y, end) in enumerate(zip(bands, boundaries, boundaries[1:])):
         d.box(14, y, 764, end-y, ("#f1f5f9", "#fff3e9")[i % 2], LINE, 6)
-        width = int(_measure(title, 15))+6
+        width = headings[row]-24
         reserve(24, y+3, 24+width, y+27)
         d.text(26, y+21, title, width, 15, MUTED, 700)
     for frame in layers["frames"]:
@@ -139,10 +165,10 @@ def draw_layers(d, view):
                 or any(first <= r <= last and x < right and end > left
                        for k, (r, x, end) in boxes.items() if k not in frame)):
             raise ValueError("Invalid layer frame")
-        d.box(left-3, top+first*pitch-5, right-left+6, (last-first)*pitch+height+10,
+        d.box(left-3, tops[first]-5, right-left+6, tops[last]-tops[first]+height+10,
               "#e1edf9", "#567596")
     for ref, (row, left, right) in boxes.items():
-        y = top + row*pitch
+        y = tops[row]
         reserve(left, y, right, y+height)
         active = ref == layers["focus"]
         d.bind(dict(refs=ref))
@@ -158,23 +184,10 @@ def draw_layers(d, view):
             single(d, (left+right)//2, y+34+26*i-13*(len(lines)-1), line,
                    right-left-8, size, "white" if active else INK, 700)
         d.add("</g>")
-    for (a, b, kind), lane in zip(view["links"], layers["lanes"], strict=True):
-        r, x, end = boxes[a]
-        s, u, stop = boxes[b]
-        left, right = max(x, u), min(end, stop)
-        if lane is not None:
-            lo, hi = lane
-            if type(lo) is not int or type(hi) is not int or lo < left or hi > right:
-                raise ValueError("Invalid layer lane")
-            left, right = lo, hi
-        if s <= r or right-left < 80 or kind not in ("control", "optional"):
-            raise ValueError("Invalid downward layer route")
+    for r, s, left, right, kind, key, lines in routes:
         center = (left+right)//2
-        y, target = top+r*pitch+height, top+s*pitch
+        y, target = tops[r]+height, tops[s]
         reserve(center-3, y, center+3, target)
-        key = a+">"+b
-        width = right-left-10
-        lines = _wrap(d.labels[key], width, 14)
         mid = (y+target)//2
         pad = len(lines)*12+2
         if mid-pad < y+12:
@@ -187,7 +200,7 @@ def draw_layers(d, view):
         d.line(f"M{center} {y}V{mid-pad}", COLORS[kind], kind == "optional")
         arrow(d, center, mid+pad, target-2, kind, True)
         for i, line in enumerate(lines):
-            single(d, center, mid-pad+19+i*24, line, width, 14, COLORS[kind])
+            single(d, center, mid-pad+19+i*24, line, right-left-10, 14, COLORS[kind])
         d.add("</g>")
     d.y = bottom+14
 
@@ -229,14 +242,14 @@ def draw_groups(d, view):
             lines = _wrap(d.labels[key], 288, 15)
             if len(lines) > 2:
                 raise ValueError(f"Shorten grouped relation: {d.labels[key]}")
-            extra = 25 * (len(lines) - 1)
-            single(d, 136, d.y+31+extra//2, d.labels[a], 218, 16)
-            single(d, 656, d.y+31+extra//2, d.labels[b], 218, 16)
+            extra = 21 * (len(lines) - 1)
+            single(d, 136, d.y+27+extra//2, d.labels[a], 218, 16)
+            single(d, 656, d.y+27+extra//2, d.labels[b], 218, 16)
             for i, label in enumerate(lines):
-                single(d, 396, d.y+19+i*25, label, 288, 15, COLORS[kind])
-            arrow(d, 251, d.y+33+extra, 541, kind)
+                single(d, 396, d.y+16+i*21, label, 288, 15, COLORS[kind])
+            arrow(d, 251, d.y+29+extra, 541, kind)
             d.add("</g>")
-            d.y += 54 + extra
+            d.y += 45 + extra
         offset += count
     if offset != len(links):
         raise ValueError("Incomplete relationship groups")

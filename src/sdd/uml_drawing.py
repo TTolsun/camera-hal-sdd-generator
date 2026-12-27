@@ -92,10 +92,16 @@ def draw(d, view, wrap, colors, incoming):
                     raise ValueError("Implicit transfer across partitions")
                 start = ends[parent["refs"]]
                 height = rows_height([("["+edge["condition"]+"]",14)],305)
-                y = start+height+32
-                arrow(x,start,y-2)
-                d.box(x-164,start+8,328,height+1,"white",r=0)
-                guard(edge,x,start+25,305)
+                if not split and height == 25:
+                    # A short guard fits beside the connector in a single lane.
+                    y = start+32
+                    arrow(x,start,y-2)
+                    guard(edge,x+170,start+21,305)
+                else:
+                    y = start+height+32
+                    arrow(x,start,y-2)
+                    d.box(x-164,start+8,328,height+1,"white",r=0)
+                    guard(edge,x,start+25,305)
             bottom = action(r,x,y,336 if split else 520)
             if len(r["routes"])>1:
                 targets = {e["target"] for e in r["routes"]}

@@ -107,10 +107,10 @@ def draw(d, rows, kind, node, height, colors):
             routes = row["routes"]
             if len(routes) == 1 and positions[routes[0]["target"]] == index + 1:
                 edge = routes[0]
-                end = d.y + height(edge["condition"], 604, 14) + 38
+                end = d.y + height(edge["condition"], 604, 14) + 30
                 d.line(f"M396 {d.y}V{end-4}m-5 -6l5 6 5 -6")
-                d.box(90, d.y+12, 612, end-d.y-26, "white", r=0)
-                condition(edge, 396, d.y+28, 604)
+                d.box(90, d.y+8, 612, end-d.y-22, "white", r=0)
+                condition(edge, 396, d.y+24, 604)
                 d.y = end
                 continue
             if routes:
@@ -128,12 +128,12 @@ def draw(d, rows, kind, node, height, colors):
                     mid = left+width/2
                     d.line(f"M{mid} {d.y}v14m-5 -6l5 6 5 -6")
                     d.bind(edge)
-                    h = height(edge["condition"], width-16, 14) + height(label, width-16, 15) + 12
+                    h = height(edge["condition"], width-16, 14) + height(label, width-16, 15) + 6
                     d.box(left, d.y+18, width, h, "white", line)
-                    y = d.text(mid, d.y+39, edge["condition"], width-16, 14, accent, 600, True)
+                    y = d.text(mid, d.y+36, edge["condition"], width-16, 14, accent, 600, True)
                     d.text(mid, y, label, width-16, 15, ink, 700, True)
                     d.add("</g>")
                     bottom = max(bottom, d.y+18+h)
                 d.y = bottom
-            d.y += 20
+            d.y += 12
     d.add("</g>")
