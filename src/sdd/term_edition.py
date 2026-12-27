@@ -43,7 +43,7 @@ def catalogs(root, cfg, terms, spell):
             e.update(term=term.term, names=list(dict.fromkeys([term.term, *e['names']])))
         if HANGUL.search(k['term']):
             raise ValueError(k['term'])
-        k['definition'] = spell.markdown(k['definition'])
+        k['definition'] = terms.edits.apply(spell.markdown(k['definition']), 'glossary')
         if term and term.english:
             k['definition'] = term.definition
             e['definition'] = term.english
@@ -316,10 +316,14 @@ def compile_edition(source, output, cfg):
                     text = fit_nodes(text)
             if path.stem in ('glossary', 'full'):
                 text = index_block(text, items, md)
+            if not lang:
+                text = terms.edits.apply(text, path.stem, html=not md)
             path.write_bytes(text.encode())
     manifest['inputs']['terminology'] = dict(parent=manifest['build_id'], common=digest(COMMON),
                                              project=digest(glossary.glossary_file(cfg)))
-    for module in ('term_edition.py', 'terminology.py', 'spelling.py', 'glossary.py'):
+    if terms.edits.path:
+        manifest['inputs']['terminology']['reviewed_prose'] = digest(terms.edits.path)
+    for module in ('prose_edits.py', 'term_edition.py', 'terminology.py', 'spelling.py', 'glossary.py'):
         manifest['engine'][module] = digest(Path(__file__).with_name(module))
     write_manifest(output, manifest, manifest['outputs'])
     return verify_site(output)
