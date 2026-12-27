@@ -18,7 +18,8 @@ def system_prompt(cfg, mode=None):
     path = cfg.prompts_dir / 'focused-design-system.md'
     if not path.is_file() or not path.read_text(encoding='utf-8').strip():
         raise ValueError('focused 모드에는 비어 있지 않은 focused-design-system.md가 필요합니다.')
-    return expand_writing_prompt(path.read_text(encoding='utf-8').strip())
+    from .terminology import instruction
+    return expand_writing_prompt(path.read_text(encoding='utf-8').strip()) + instruction(cfg)
 
 
 def user_prompt(topic, sources, requirements=None):
