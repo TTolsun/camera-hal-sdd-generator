@@ -71,3 +71,20 @@ def test_explanatory_parentheses_and_identifiers_in_korean_prose():
     code = "Format() Format(value) PixelFormat Format::valid Format.h /Format"
     assert terms.apply(code) == code
     assert terms.apply("`Format(설명)`") == "`Format(설명)`"
+
+
+def test_reader_labels_use_prose_terms_without_renaming_links_or_nodes():
+    from sdd.prose_edits import ProseTerms
+    from sdd.spelling import Spelling
+    from sdd.term_edition import Reader
+    words = ProseTerms({"Stream": "스트림", "Sensor": "센서"})
+    html = ('<title>Stream 설정</title><summary>Sensor 연결</summary>'
+            '<a href="Stream.html#Sensor"><small>다음</small>Stream 설정</a>'
+            '<h2 id="Stream">Stream 설정</h2><code>Stream</code>'
+            '<svg data-view="branch" aria-label="Stream 설정"><rect/>'
+            '<text>Stream 설정</text><path/><title>Stream</title><text>Stream</text></svg>')
+    result = Reader(html, Spelling([]), [], 'version', 'script', labels=words).result
+    assert result == html.replace("Stream 설정", "스트림 설정").replace("Sensor 연결", "센서 연결")
+    md = ("## Stream 설정 {#Stream}\n[Sensor 연결](Stream.md#Sensor)\n"
+          "`Stream`\n~~~mermaid\n[Sensor 연결](Stream.md)\n~~~\n")
+    assert words.markdown_labels(md) == md.replace("Stream 설정", "스트림 설정").replace("Sensor 연결", "센서 연결", 1)
