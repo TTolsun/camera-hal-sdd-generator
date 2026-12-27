@@ -169,13 +169,15 @@ function diagramLayout(nodes, lines, heading, rule = 'M24 96H768', caption = 'Ot
   return [diagram.dataset.size, drawing.frame];
 }
 
+assert.deepEqual(diagramLayout(7, 12, 'Overview'), ['simple', undefined]);
+assert.deepEqual(diagramLayout(7, 13, 'Overview'), ['compact', undefined]);
 assert.deepEqual(diagramLayout(7, 16, 'Camera  flow'), ['compact', '0 98 792 502']);
 assert.deepEqual(diagramLayout(8, 16, 'Camera'), ['medium', undefined]);
 assert.deepEqual(diagramLayout(3, 17, 'Overview'), ['medium', undefined]);
 assert.deepEqual(diagramLayout(11, 20, 'Camera flow'), ['wide', '0 98 792 502']);
 assert.deepEqual(diagramLayout(4, 26, 'Camera flow', 'M24 700H768'), ['wide', undefined]);
-assert.deepEqual(diagramLayout(4, 10, 'Camera flow', 'M24 64V90'), ['compact', undefined]);
-assert.deepEqual(diagramLayout(7, 11, 'Camera flow', 'M24 96H768', 'Roles'), ['compact', '0 152 792 448']);
+assert.deepEqual(diagramLayout(4, 10, 'Camera flow', 'M24 64V90'), ['simple', undefined]);
+assert.deepEqual(diagramLayout(7, 11, 'Camera flow', 'M24 96H768', 'Roles'), ['simple', '0 152 792 448']);
 
 // An earlier Mermaid block may render after static drawings. Only one hint moves.
 context.Node = {DOCUMENT_POSITION_FOLLOWING: 4};

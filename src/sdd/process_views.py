@@ -320,7 +320,7 @@ class _Drawing:
         if not view.get("compact"):
             self.y += 6
             self.line(f"M24 {self.y}H768", LINE)
-            bottom = self.text(24, self.y+30, view["note"], 742, 16, DARK, 600)
+            bottom = self.text(24, self.y+30, view["note"], 742, 16, MUTED, 400)
         height = bottom+6
         background = f'<rect width="792" height="{height}" fill="white"/>'
         return _svg(792, height, [background, *self.parts]).replace(

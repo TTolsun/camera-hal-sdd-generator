@@ -27,6 +27,8 @@ kbd{border:1px solid var(--line);border-radius:3px;padding:0 5px;font:11px/1.8 "
   article .mermaid[data-size]{
     max-width:clamp(860px,calc((84vh - 26px) * var(--diagram-ratio) + 26px),var(--diagram-limit,100%))
   }
+  article .mermaid[data-size="simple"],
+  article .mermaid[data-size="simple"] + .diagram-hint{max-width:752px}
 }
 body.resizing-sidebar,body.resizing-sidebar *{cursor:col-resize!important;user-select:none!important}
 /* Keep title wrapping stable when expanding branches introduces a scrollbar. */

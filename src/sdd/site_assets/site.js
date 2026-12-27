@@ -497,7 +497,8 @@
     // Count rendered steps and label lines, including edge explanations.
     const nodes = svg.querySelectorAll('.node').length;
     const lines = svg.querySelectorAll('text').length;
-    diagram.dataset.size = nodes <= 7 && lines <= 16 ? 'compact'
+    diagram.dataset.size = nodes <= 7 && lines <= 12 ? 'simple'
+      : nodes <= 7 && lines <= 16 ? 'compact'
       : nodes <= 10 && lines <= 25 ? 'medium' : 'wide';
 
     // Only trim the process_views title band. Other SVG formats and distinct
