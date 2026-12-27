@@ -132,3 +132,10 @@ def test_skip_full_oversized_or_ambiguous_bullet_context():
     for text, body in [(block, block), ('Return on failure.', block + 'x' * 1200),
                        ('Return on failure.', block + '\n\n' + block)]:
         assert not enrich({'a': sample(text)}, {}, {'guide.md': body}, KnowledgeModel(), None)
+
+
+@pytest.mark.parametrize('other', ['+ Separate.', '* Separate.', '  - Nested.', '---'])
+def test_bullet_context_stops_on_different_marker_or_depth(other):
+    body = '- Reject invalid input.\n' + other
+    assert not enrich({'a': sample('Reject invalid input.')},
+                      {}, {'guide.md': body}, KnowledgeModel(), None)

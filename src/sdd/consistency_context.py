@@ -75,7 +75,10 @@ def _nearby(blocks, text):
     # surrounding conditions without treating unordered items as ordered steps.
     if kind == 'paragraph' and len(block) <= 1200 and needle != _plain(block):
         lines = block.splitlines()
-        if len(lines) > 1 and all(re.match(r'^\s*[-+*]\s+', line) for line in lines):
+        marker = re.match(r'^ {0,3}[-+*](?=\s)', lines[0])
+        if marker and len(lines) > 1 and all(
+                line.startswith(marker[0]) and line[len(marker[0]):].startswith((' ', '\t'))
+                for line in lines[1:]):
             yield 'bullet_list', block
     if kind == 'step':
         first = i
