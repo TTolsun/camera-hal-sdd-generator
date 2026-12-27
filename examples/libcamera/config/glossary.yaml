@@ -1,786 +1,1964 @@
 terms:
 - term: ISI
   definition: i.MX8 계열에서 영상 입력을 받아 크기와 형식을 처리하는 Image Sensing Interface입니다.
+  kind: acronym
+  category: Camera
+  pronunciation: 아이에스아이
 - term: DMA
   full: Direct Memory Access
   definition: DMA(Direct Memory Access)는 I/O 장치가 시스템 메모리를 직접 읽거나 쓰는 방식을 뜻하는 용어입니다.
   aliases: []
+  kind: acronym
+  category: Memory
+  pronunciation: 디엠에이
 - term: Frame Buffer
-  definition: 영상 데이터를 저장할 메모리 영역을 나타내는 FrameBuffer 객체입니다. 각 메모리 평면의 파일 기술자·오프셋·길이와 프레임별 메타데이터를 제공합니다. 촬영 성공·오류·취소에 따라 데이터와 메타데이터의 유효
-    범위가 달라집니다.
+  definition: 영상 데이터를 저장할 메모리 영역을 나타내는 FrameBuffer 객체입니다. 각 메모리 평면의 파일 기술자·오프셋·길이와 프레임별 메타데이터를 제공합니다. 촬영 성공·오류·취소에 따라 데이터와
+    메타데이터의 유효 범위가 달라집니다.
   aliases:
   - 프레임 버퍼
+  kind: concept
+  category: Memory
+  pronunciation: 프레임 버퍼
 - term: CCM
   definition: IPU3 컬러 교정 행렬 알고리즘을 의미합니다.
   aliases: []
+  kind: acronym
+  category: Image
+  pronunciation: 씨씨엠
 - term: FBO
   definition: 텍처를 부착할 프레임 버퍼 객체를 의미합니다.
   aliases: []
+  kind: acronym
+  category: Image
+  pronunciation: 에프비오
 - term: GR
   definition: 렌즈 음영 보정 표의 녹색 R 음영 계수를 의미합니다.
   aliases: []
+  kind: acronym
+  category: Image
+  pronunciation: 지알
 - term: GB
   definition: 렌즈 음영 보정 표의 녹색 B 음영 계수를 의미합니다.
   aliases: []
+  kind: acronym
+  category: Image
+  pronunciation: 지비
 - term: LOG
   definition: 호출자가 지정하는 카테고리와 심각도 수준을 사용합니다.
   aliases: []
+  kind: exact
+  category: Operation
+  pronunciation: 로그
 - term: EGL
   definition: 그래픽 API와 운영 환경의 디스플레이·이미지·버퍼를 연결하는 인터페이스입니다. 이 문서에서는 공유 버퍼를 그래픽 이미지로 가져오는 경계를 다룹니다.
   aliases: []
+  kind: acronym
+  category: Image
+  pronunciation: 이 지 엘
 - term: DRM
   full: Direct Rendering Manager
   definition: Linux 그래픽 장치를 관리하는 커널 하위 시스템입니다. DRM 픽셀 형식은 버퍼 안의 채널 배치를 식별합니다.
   aliases: []
+  kind: acronym
+  category: Linux
+  pronunciation: 디알엠
 - term: GL
   definition: OpenGL 계열 그래픽 API의 식별자에 쓰이는 접두사입니다. 이 문서의 GL 형식은 텍스처의 채널 구성을 나타냅니다.
   aliases: []
+  kind: acronym
+  category: Image
+  pronunciation: 지엘
 - term: Pending
   aliases:
   - RequestPending
   definition: 아직 완료 또는 취소로 바뀌지 않은 요청 상태입니다. 장치 처리가 시작됐다는 뜻은 아니며, 앞 요청이 이 상태이면 뒤 요청의 반환도 대기할 수 있습니다.
+  kind: concept
+  category: Operation
+  pronunciation: 펜딩
 - term: Control Info Map
   definition: 카메라에서 사용할 제어 항목과 범위를 나타내는 정보입니다. 요청의 컨트롤 목록은 해당 카메라의 정보 맵을 참조해야 합니다.
   aliases:
   - 컨트롤 정보 맵
+  kind: concept
+  category: Camera
+  pronunciation: 컨트롤 인포 맵
 - term: Active Stream
   definition: 현재 카메라 구성에 연결된 Stream입니다. 요청 버퍼가 다른 구성의 스트림을 가리키면 제출 검사에서 거절됩니다.
   aliases:
   - 활성 스트림
+  kind: concept
+  category: Camera
+  pronunciation: 액티브 스트림
 - term: IPA
   full: Image Processing Algorithms
-  definition: 화질 알고리즘을 담은 별도 모듈(.so)입니다. ISP가 보낸 통계를 보고 다음 프레임에 쓸 ISP 설정값을 계산합니다. 제조사가 소스를 공개하지 않고 제공할 수 있도록 libcamera 본체와 분리되어 있습니다.
+  definition: 화질 알고리즘을 담은 별도 모듈(.so)입니다. ISP가 보낸 통계를 보고 다음 프레임에 쓸 ISP 설정값을 계산합니다. 제조사가 소스를 공개하지 않고 제공할 수 있도록 libcamera 본체와
+    분리되어 있습니다.
   aliases:
   - IPA 모듈
+  kind: acronym
+  category: Camera
+  pronunciation: 아이피에이
 - term: ISP
   full: Image Signal Processor
   definition: 센서가 출력한 원시(bayer) 데이터를 화면에 쓸 수 있는 영상으로 바꾸는 처리 장치입니다. 블랙 레벨 보정, 렌즈 음영 보정, 화이트 밸런스, 디베이어 등을 수행합니다.
   aliases: []
+  kind: acronym
+  category: Camera
+  pronunciation: 아이에스피
 - term: Software ISP
   definition: 하드웨어 ISP가 없는 장치에서 CPU나 GPU로 ISP 처리를 대신하는 libcamera 구성 요소입니다. 소스에서는 software_isp, softisp라는 이름을 씁니다.
   aliases:
   - 소프트웨어 ISP
+  kind: concept
+  category: Camera
+  pronunciation: 소프트웨어 아이에스피
 - term: 3A
   definition: 자동 노출(AE·AGC), 자동 화이트 밸런스(AWB), 자동 초점(AF)을 함께 부르는 말입니다. IPA가 계산하는 대표 알고리즘입니다.
   aliases: []
+  kind: exact
+  category: Camera
+  pronunciation: 쓰리 에이
 - term: AGC
   full: Automatic Gain Control
   definition: 장면 밝기에 맞춰 노출 시간과 센서 게인을 정하는 자동 노출 알고리즘입니다.
   aliases:
   - AE
+  kind: acronym
+  category: Camera
+  pronunciation: 에이지씨
 - term: AWB
   full: Auto White Balance
   definition: 조명의 색온도를 추정하고, 흰색이 흰색으로 보이도록 R·G·B 채널별 게인을 정하는 알고리즘입니다.
   aliases: []
+  kind: acronym
+  category: Camera
+  pronunciation: 에이더블유비
 - term: AF
   full: Auto Focus
   definition: 렌즈 위치를 움직여 초점을 맞추는 알고리즘입니다.
   aliases: []
+  kind: acronym
+  category: Camera
+  pronunciation: 에이에프
 - term: LSC
   full: Lens Shading Correction
   definition: 렌즈 특성 때문에 영상 가장자리가 중앙보다 어둡거나 색이 틀어지는 현상(렌즈 음영)을 보정하는 처리입니다. 화면을 격자로 나눈 보정 표를 곱해서 적용합니다.
   aliases:
   - 렌즈 음영 보정
+  kind: acronym
+  category: Image
+  pronunciation: 엘에스씨
 - term: Black Level
   definition: 빛이 전혀 없을 때도 센서가 내는 기준값입니다. ISP 처리의 첫 단계에서 이 값을 뺍니다.
   aliases:
   - 블랙 레벨
-- term: bayer
+  kind: concept
+  category: Image
+  pronunciation: 블랙 레벨
+- term: Bayer
   definition: 센서의 화소마다 R·G·B 중 한 색만 기록하는 색 필터 배열입니다. 이 형식의 원시 데이터는 디베이어를 거쳐야 화소마다 RGB 값을 가집니다.
   aliases:
   - 베이어
+  kind: concept
+  category: Image
+  pronunciation: 베이어
 - term: Debayer
   definition: bayer 원시 데이터에서 화소마다 빠진 색을 주변 화소로 보간해 RGB 영상을 만드는 처리입니다. 디모자이크라고도 합니다.
   aliases:
   - 디베이어
+  kind: concept
+  category: Image
+  pronunciation: 디베이어
 - term: Shader
   definition: GPU에서 실행되는 작은 프로그램입니다. 소프트웨어 ISP는 디베이어와 색 보정을 GPU 셰이더로 수행할 수 있습니다.
   aliases:
   - 셰이더
+  kind: concept
+  category: Image
+  pronunciation: 셰이더
 - term: LUT
   full: Look-Up Table
   definition: 계산 결과를 미리 표로 만들어 두고 입력값으로 바로 찾는 방식입니다. LSC 보정 표가 여기에 해당합니다.
   aliases: []
+  kind: acronym
+  category: Image
+  pronunciation: 엘유티
 - term: UQ
   definition: 부호 없는 고정소수점 형식입니다. UQ<m, n>은 정수부 m비트와 소수부 n비트로 값을 나타냅니다.
   aliases: []
+  kind: acronym
+  category: Image
+  pronunciation: 유큐
 - term: IPC
   full: Inter-Process Communication
   definition: 서로 다른 프로세스가 메시지를 주고받는 방식입니다. 서명이 없는 IPA 모듈은 별도 프로세스에서 실행되므로 libcamera가 IPC로 호출합니다.
   aliases: []
+  kind: acronym
+  category: Concurrency
+  pronunciation: 아이피씨
 - term: Proxy
   definition: IPA 모듈을 직접 부르지 않고, 같은 인터페이스로 호출을 받아 IPA 스레드나 별도 프로세스로 전달하는 대리 객체입니다. 빌드할 때 mojom 정의에서 자동 생성됩니다.
   aliases:
   - 프록시
+  kind: concept
+  category: Operation
+  pronunciation: 프록시
 - term: mojom
   definition: IPA 인터페이스의 함수와 자료형을 정의하는 파일 형식입니다. 빌드할 때 이 정의로 프록시 코드를 만듭니다.
   aliases: []
+  kind: exact
+  category: Operation
+  pronunciation: 모좀
 - term: IPU3
   full: Intel Image Processing Unit 3
   definition: 일부 Intel 노트북 프로세서에 들어 있는 카메라 ISP입니다. libcamera에는 이 장치용 Pipeline Handler와 IPA가 있습니다.
   aliases: []
+  kind: exact
+  category: Camera
+  pronunciation: 아이피유 쓰리
 - term: mali-c55
   definition: Arm Mali-C55 카메라 ISP입니다. libcamera에는 이 장치용 Pipeline Handler와 IPA가 있습니다.
   aliases: []
+  kind: exact
+  category: Camera
+  pronunciation: 말리 씨 오십오
 - term: Distortion Correction
   definition: 렌즈 때문에 휘어진 영상을 곧게 펴는 처리입니다. RKISP1 파이프라인은 DW100 장치에 좌표 표(vertex map)를 넣어 수행합니다.
   aliases:
   - 왜곡 보정
+  kind: concept
+  category: Image
+  pronunciation: 디스토션 코렉션
 - term: DW100
   definition: 좌표 표에 따라 영상을 다시 배치해 왜곡을 보정하는 별도 하드웨어 장치입니다. NXP i.MX8MP 등에 들어 있습니다.
   aliases: []
+  kind: exact
+  category: Image
+  pronunciation: 디더블유 백
 - term: UVC
   full: USB Video Class
   definition: USB 웹캠이 따르는 표준입니다. libcamera는 이 장치를 uvcvideo Pipeline Handler로 다룹니다.
   aliases: []
+  kind: acronym
+  category: Camera
+  pronunciation: 유브이씨
 - term: V4L2
   full: Video4Linux2
   definition: Linux 커널이 카메라와 영상 장치를 다루는 API입니다. libcamera는 이 API로 센서와 ISP 장치를 제어합니다.
   aliases: []
+  kind: exact
+  category: Linux
+  pronunciation: 브이포엘투
+  related:
+  - V4L2 Control
+  - Device Node
+  identifiers:
+  - Video4Linux2
 - term: HAL
   full: Hardware Abstraction Layer
   definition: 운영체제가 제조사마다 다른 하드웨어를 같은 인터페이스로 다루게 하는 계층입니다. 이 프로젝트의 최종 적용 대상은 사내 Android Camera HAL입니다.
   aliases: []
+  kind: acronym
+  category: Camera
+  pronunciation: 할
 - term: errno
-  definition: Linux 함수가 실패 원인을 알리는 표준 오류 번호입니다. libcamera 함수는 이 값을 음수로 돌려줍니다. 예를 들어 -ENODEV는 장치 없음, -EACCES는 접근 거부, -EINVAL은 잘못된 인자,
-    -ENOMEM은 메모리 부족, -EXDEV는 다른 객체에 속한 자원을 뜻합니다.
+  definition: Linux 함수가 실패 원인을 알리는 표준 오류 번호입니다. libcamera 함수는 이 값을 음수로 돌려줍니다. 예를 들어 -ENODEV는 장치 없음, -EACCES는 접근 거부, -EINVAL은
+    잘못된 인자, -ENOMEM은 메모리 부족, -EXDEV는 다른 객체에 속한 자원을 뜻합니다.
   aliases:
-  - EACCES
-  - ENODEV
   - EXDEV
   - EIO
+  kind: exact
+  category: Error
+  pronunciation: 에러 넘버
 - term: ASSERT
   definition: libcamera의 디버그 검사 매크로입니다. 디버그 빌드에서 조건이 거짓이면 치명적 로그를 남기고 실행을 중단합니다.
   aliases: []
+  kind: exact
+  category: Error
+  pronunciation: 어설트
 - term: FPS
   definition: 초당 프레임 수입니다.
   aliases: []
+  kind: acronym
+  category: Camera
+  pronunciation: 에프피에스
 - term: WSL2
   full: Windows Subsystem for Linux 2
   definition: Windows에서 Linux를 실행하는 환경입니다. 이 사이트는 libcamera를 WSL2에서 빌드하고 추출한 결과로 만듭니다.
   aliases: []
+  kind: exact
+  category: Linux
+  pronunciation: 더블유에스엘 투
 - term: OMM
   definition: 이 사이트의 읽기 화면 배치와 그림 확대·검색 규칙이 참고한 외부 문서 도구입니다. 실행기를 쓰지 않고 규칙만 적용했습니다.
   aliases: []
+  kind: acronym
+  category: Camera
+  pronunciation: 오엠엠
 - term: EEXIST
   definition: 버퍼에 아직 해제되지 않은 펜스가 남아있거나 동일한 스트림에 이미 버퍼가 등록되어 있을 때 -EEXIST 오류를 반환합니다.
   aliases: []
+  kind: exact
+  category: Error
+  pronunciation: 이이그지스트
 - term: ETIMEDOUT
   definition: IPC 응답 대기 타이머가 만료됐음을 나타내는 오류 코드입니다. 이 문서의 타이머 설정값은 2000ms입니다.
   aliases: []
+  kind: exact
+  category: Error
+  pronunciation: 이타임드아웃
 - term: IPU
   full: Image Processing Unit
   definition: Intel의 이미지 처리 장치 계열 이름입니다. IPU3와 IPU6처럼 세대 번호가 붙습니다.
   aliases: []
+  kind: acronym
+  category: Camera
+  pronunciation: 아이피유
 - term: IPU6
   definition: Intel 이미지 처리 장치(IPU)의 한 세대입니다. 공식 문서에는 전용 핸들러 대신 simple 파이프라인의 지원 대상으로 나옵니다.
   aliases: []
+  kind: exact
+  category: Camera
+  pronunciation: 아이피유 식스
 - term: RK3399
   definition: Rockchip의 시스템 반도체(SoC)입니다. 공식 문서에는 rkisp1 파이프라인 핸들러의 지원 대상으로 나옵니다.
   aliases: []
+  kind: exact
+  category: Camera
+  pronunciation: 알케이 삼삼구구
 - term: DEBUG
   definition: 로그의 심각도 수준 중 가장 자세한 진단 정보를 뜻하는 이름입니다. 로그 수준 환경 변수에 `DEBUG`를 지정하면 상세한 로그를 얻습니다.
   aliases: []
+  kind: exact
+  category: Operation
+  pronunciation: 디버그
 - term: EBUSY
   definition: 이미 버퍼가 할당된 스트림에 대해 FrameBufferAllocator::allocate()를 다시 호출하면 -EBUSY를 반환합니다.
   aliases: []
+  kind: exact
+  category: Error
+  pronunciation: 이비지
 - term: TID
   full: Linux thread ID
   definition: TID는 gettid 시스템 호출이 반환하는 Linux 스레드 ID입니다.
   aliases: []
+  kind: acronym
+  category: Concurrency
+  pronunciation: 티아이디
 - term: ROI
   full: Return on Investment
   definition: ROI(투자 수익률)는 수익을 투자 비용과 비교하는 개념이며, 이 공개 libcamera 문서의 예시에서는 측정하지 않습니다.
+  kind: acronym
+  category: Image
+  pronunciation: 알오아이
 - term: QBUF
   aliases:
   - VIDIOC_QBUF
   definition: V4L2 장치의 큐에 버퍼를 추가하도록 요청하는 ioctl입니다.
+  kind: exact
+  category: Camera
+  pronunciation: 큐 버프
 - term: STREAMOFF
   aliases:
   - VIDIOC_STREAMOFF
   definition: V4L2 장치의 지정된 버퍼 유형에 대한 스트리밍을 중지하도록 요청하는 ioctl입니다.
+  kind: exact
+  category: Camera
+  pronunciation: 스트림 오프
 - term: DQBUF
   aliases:
   - VIDIOC_DQBUF
   definition: DQBUF는 V4L2 장치에서 다음 사용 가능한 버퍼를 꺼내도록 요청하는 ioctl 명령입니다.
+  kind: exact
+  category: Camera
+  pronunciation: 디큐 버프
 - term: Pipeline
   aliases:
   - 파이프라인
   definition: Sensor에서 나온 영상 데이터가 여러 장치를 거쳐 처리되고 전달되는 흐름입니다. libcamera에서는 장치별로 다른 이 흐름을 Pipeline Handler가 관리합니다.
-  english: The flow of image data from a sensor through devices that process and deliver it. In libcamera, a Pipeline Handler manages
-    this flow for a particular device.
+  english: The flow of image data from a sensor through devices that process and deliver it. In libcamera, a Pipeline Handler
+    manages this flow for a particular device.
   override: true
+  kind: concept
+  category: Camera
+  pronunciation: 파이프라인
 - term: Handler
   aliases:
   - 핸들러
   definition: 특정 장치나 작업의 처리를 맡는 객체입니다. 예를 들어 Pipeline Handler는 카메라 장치별 동작을 처리합니다.
-  english: An object responsible for handling a particular device or task. For example, a Pipeline Handler handles device-specific camera
-    operations.
+  english: An object responsible for handling a particular device or task. For example, a Pipeline Handler handles device-specific
+    camera operations.
   override: true
+  kind: concept
+  category: Operation
+  pronunciation: 핸들러
 - term: Factory
   aliases:
   - 팩토리
   definition: 필요한 객체를 만드는 역할을 맡은 객체입니다. libcamera에서는 등록된 Factory가 장치에 맞는 Pipeline Handler를 만드는 데 쓰입니다.
-  english: An object responsible for creating other objects. In libcamera, registered factories are used to create Pipeline Handlers
-    for devices.
+  english: An object responsible for creating other objects. In libcamera, registered factories are used to create Pipeline
+    Handlers for devices.
   override: true
+  kind: concept
+  category: Cpp
+  pronunciation: 팩토리
 - term: Cache
   aliases:
   - 캐시
   definition: 다시 확인하거나 사용하기 쉽도록 정보를 보관하는 곳입니다. Buffer Cache에는 장치의 Buffer 번호에 연결된 dmabuf와 사용 여부가 기록됩니다.
-  english: A place where information is kept for convenient reuse or lookup. A Buffer Cache records the dmabuf and usage status associated
-    with each device buffer index.
+  english: A place where information is kept for convenient reuse or lookup. A Buffer Cache records the dmabuf and usage status
+    associated with each device buffer index.
   override: true
+  kind: concept
+  category: Memory
+  pronunciation: 캐시
 - term: Driver
   aliases:
   - 드라이버
   definition: 운영체제에서 하드웨어 장치를 제어하는 소프트웨어입니다. libcamera는 Driver에 Buffer를 요청하거나 등록해 영상 장치와 데이터를 주고받습니다.
-  english: Software that controls a hardware device in the operating system. libcamera requests or registers buffers with drivers to
-    exchange data with video devices.
+  english: Software that controls a hardware device in the operating system. libcamera requests or registers buffers with
+    drivers to exchange data with video devices.
   override: true
+  kind: concept
+  category: Linux
+  pronunciation: 드라이버
 - term: Object
   aliases:
   - 객체
   definition: 데이터와 그 데이터를 다루는 동작을 함께 가진 프로그램의 구성 요소입니다. 예를 들어 video 장치 객체는 V4L2 영상 장치 하나를 다룹니다.
-  english: A program component that combines data with operations on that data. For example, a video device object represents a V4L2
-    video device.
+  english: A program component that combines data with operations on that data. For example, a video device object represents
+    a V4L2 video device.
   override: true
+  kind: concept
+  category: Cpp
+  pronunciation: 오브젝트
 - term: Route
   aliases:
   - 라우트
   definition: Subdevice 내부에서 Sink Pad의 Stream과 Source Pad의 Stream을 연결하는 설정입니다. 현재 사용하도록 설정된 Route를 활성 Route라고 합니다.
-  english: A configuration that connects a stream on a sink pad to a stream on a source pad within a subdevice. A route configured for
-    use is called an active route.
+  english: A configuration that connects a stream on a sink pad to a stream on a source pad within a subdevice. A route configured
+    for use is called an active route.
   override: true
+  kind: concept
+  category: Camera
+  pronunciation: 라우트
 - term: Index
   aliases:
   - 인덱스
   definition: 여러 항목 가운데 특정 항목을 구별하기 위해 붙이는 번호입니다. Buffer Cache에서는 장치의 Buffer 번호를 Index로 사용해 연결된 dmabuf와 사용 여부를 관리합니다.
-  english: A number used to identify an item among others. A Buffer Cache uses device buffer indices to manage associated dmabufs and
-    usage status.
+  english: A number used to identify an item among others. A Buffer Cache uses device buffer indices to manage associated
+    dmabufs and usage status.
   override: true
+  kind: concept
+  category: Operation
+  pronunciation: 인덱스
 - term: Instance
   aliases:
   - 인스턴스
   definition: 어떤 프로그램이나 객체가 실제로 만들어져 동작하는 개별 단위입니다. 여러 libcamera Instance가 같은 장치에 접근하려 할 수 있어 장치 사용권을 확인합니다.
-  english: An individual occurrence of a program or object created to run or be used. Multiple libcamera instances may try to access
-    the same device, so device access rights are checked.
+  english: An individual occurrence of a program or object created to run or be used. Multiple libcamera instances may try
+    to access the same device, so device access rights are checked.
   override: true
+  kind: concept
+  category: Cpp
+  pronunciation: 인스턴스
 - term: Algorithm
   aliases:
   - 알고리즘
   definition: 문제를 해결하거나 결과를 계산하는 절차입니다. libcamera의 영상 Algorithm은 예를 들어 촬영 상태에 맞는 화질 설정값을 계산합니다.
-  english: A procedure for solving a problem or calculating a result. A libcamera image algorithm may calculate image quality settings
-    suited to capture conditions.
+  english: A procedure for solving a problem or calculating a result. A libcamera image algorithm may calculate image quality
+    settings suited to capture conditions.
   override: true
+  kind: concept
+  category: Operation
+  pronunciation: 알고리즘
 - term: Media Device
   aliases:
   - 미디어 장치
   definition: 영상 장치와 그 연결 구성을 관리하는 Linux의 장치입니다.
   english: A Linux device that exposes media components and their connections.
-- term: pipeline handler
+  kind: concept
+  category: Camera
+  pronunciation: 미디어 디바이스
+- term: Pipeline Handler
   aliases:
   - 파이프라인 핸들러
-  definition: 장치 종류마다 다른 처리를 맡는 담당자입니다. 예를 들어 `uvcvideo` handler는 USB 비디오 클래스 카메라를 맡습니다.
-  english: The component that provides the processing specific to each kind of device. For example, the `uvcvideo` handler is responsible
-    for USB Video Class cameras.
+  definition: Pipeline Handler는 장치 종류에 따라 다른 처리를 맡는 Object입니다. 예를 들어 UVC 카메라는 PipelineHandlerUVC가 처리하므로, 동작을 조사할 때는 해당 장치를
+    맡는 Handler부터 확인하세요.
+  english: A Pipeline Handler is an Object responsible for device-specific processing. For example, PipelineHandlerUVC handles
+    UVC cameras, so start with the Handler for the device you are investigating.
   identifiers:
   - PipelineHandler
-- term: Media entity
+  kind: concept
+  category: Camera
+  pronunciation: 파이프라인 핸들러
+  related:
+  - Factory Registration
+  - REGISTER_PIPELINE_HANDLER
+  entry: PipelineHandler::match
+  section: pipeline-factory-handler-lifetime-developers.html#overview
+- term: Media Entity
   aliases:
   - 미디어 엔티티
   definition: 미디어 장치의 그래프를 이루는 구성 요소입니다.
   english: A building block of the graph of a media device.
-- term: Device node
+  kind: concept
+  category: Camera
+  pronunciation: 미디어 엔티티
+- term: Device Node
   aliases:
   - 장치 노드
   definition: entity를 열어 사용할 수 있게 운영체제가 제공하는 장치 접근 지점입니다.
   english: A device access point provided by the operating system so that an entity can be opened and used.
-- term: Raw
-  aliases:
-  - RAW
-  definition: ISP의 처리 영상 형식으로 바꾸기 전의 센서 Bayer 데이터입니다.
-  english: Sensor Bayer data before the ISP converts it into a processed video format.
-- term: V4L2 control
+  kind: concept
+  category: Linux
+  pronunciation: 디바이스 노드
+- term: RAW
+  aliases: []
+  definition: Sensor가 내보낸 데이터를 완성된 영상 Format으로 처리하기 전의 영상 데이터입니다. Sensor에 따라 Bayer 데이터나 단색 데이터 등이 될 수 있습니다.
+  english: RAW is image data from a Sensor before it is processed into a finished image format. Depending on the Sensor, it
+    may contain Bayer or monochrome data.
+  kind: concept
+  category: Image
+  pronunciation: 로
+- term: V4L2 Control
   aliases:
   - V4L2 컨트롤
   definition: 노출이나 게인처럼 드라이버의 설정값을 읽거나 바꾸는 V4L2의 항목입니다.
   english: A V4L2 item for reading or changing a driver setting such as exposure or gain.
-- term: tuning file
+  kind: concept
+  category: Camera
+  pronunciation: 브이포엘투 컨트롤
+- term: Tuning File
   aliases:
   - 튜닝 파일
   definition: 특정 센서와 플랫폼의 영상 처리를 조정하는 값을 담은 파일입니다.
   english: A file containing values that tune image processing for a particular sensor and platform.
-- term: media graph
+  kind: concept
+  category: Camera
+  pronunciation: 튜닝 파일
+- term: Media Graph
   aliases:
   - 미디어 그래프
   definition: 카메라를 이루는 장치와 패드, 링크의 연결 관계를 나타낸 그래프입니다.
   english: A graph showing how the devices, pads and links that make up a camera are connected.
-- term: pad
+  kind: concept
+  category: Camera
+  pronunciation: 미디어 그래프
+- term: Pad
   aliases:
   - 패드
   definition: 장치에서 데이터가 들어오거나 나가는 연결 지점입니다. 들어오는 쪽이 싱크 패드이고 나가는 쪽이 소스 패드입니다.
-  english: A connection point where data enters or leaves a device. The entering side is a sink pad and the leaving side is a source
-    pad.
-- term: media link
+  english: A connection point where data enters or leaves a device. The entering side is a sink pad and the leaving side is
+    a source pad.
+  kind: concept
+  category: Camera
+  pronunciation: 패드
+- term: Media Link
   aliases:
   - 링크
   - 미디어 링크
   definition: 한 장치의 소스 패드와 다른 장치의 싱크 패드를 잇는 연결이며, 활성화 상태를 플래그로 나타냅니다.
   english: A connection from a source pad of one device to a sink pad of another, with its enabled state expressed as a flag.
-- term: active route
+  kind: concept
+  category: Camera
+  pronunciation: 미디어 링크
+- term: Active Route
   aliases:
   - 활성 라우트
   definition: 한 subdev 내부에서 싱크 쪽 stream과 소스 쪽 stream이 현재 이어지도록 설정된 라우트입니다.
   english: A route inside one subdev, currently set to connect a sink-side stream to a source-side stream.
-- term: color space
+  kind: concept
+  category: Camera
+  pronunciation: 액티브 라우트
+- term: Color Space
   aliases:
   - 색 공간
   definition: 색의 원색, 전달 함수, YCbCr 인코딩, 값의 범위를 정하는 정보입니다.
   english: Information that defines the color primaries, transfer function, YCbCr encoding and value range.
+  kind: concept
+  category: Image
+  pronunciation: 컬러 스페이스
+  identifiers:
+  - ColorSpace
 - term: Format
   aliases:
   - 형식
   definition: 장치끼리 영상을 주고받을 때 맞춰야 하는 크기와 데이터 표현 방식입니다. 이어진 두 패드의 형식이 맞아야 영상을 흘려보낼 수 있습니다.
-  english: The size and data representation that must match when devices exchange images. The formats of two connected pads must match
-    before images can flow between them.
+  english: The size and data representation that must match when devices exchange images. The formats of two connected pads
+    must match before images can flow between them.
+  kind: concept
+  category: Image
+  pronunciation: 포맷
 - term: Formatter
   aliases:
   - 포매터
   definition: 센서에서 영상 입력 장치로 가는 경로 중간에서 화소 데이터의 형식을 맞추는 장치입니다. 제품 구성에 따라 없을 수 있습니다.
-  english: A device that adjusts the format of pixel data partway along the path from the sensor to the video input device. It may be
-    absent, depending on the product configuration.
-- term: Dependency node
+  english: A device that adjusts the format of pixel data partway along the path from the sensor to the video input device.
+    It may be absent, depending on the product configuration.
+  kind: concept
+  category: Operation
+  pronunciation: 포매터
+- term: Dependency Node
   aliases:
   - 의존 노드
-  definition: 미디어 장치를 사용하기 전에 먼저 준비되어야 하는 장치 노드입니다. 미디어 장치의 구성 요소마다 대응하는 노드가 있을 수 있으며, 아직 없는 노드가 있으면 libcamera는 그 미디어 장치의 추가를 미룹니다.
+  definition: 미디어 장치를 사용하기 전에 먼저 준비되어야 하는 장치 노드입니다. 미디어 장치의 구성 요소마다 대응하는 노드가 있을 수 있으며, 아직 없는 노드가 있으면 libcamera는 그 미디어 장치의
+    추가를 미룹니다.
   english: A device node that must be ready before a media device is used. Each component of a media device may have a corresponding
     node, and if any node does not exist yet, libcamera postpones adding that media device.
-- term: root privileges
+  kind: concept
+  category: Operation
+  pronunciation: 디펜던시 노드
+- term: Root Privileges
   aliases:
   - root 권한
   definition: Linux에서 시스템의 모든 설정과 장치를 바꿀 수 있는 최고 관리자 권한입니다.
   english: The highest administrator privilege on Linux, which can change every setting and device on the system.
+  kind: concept
+  category: Linux
+  pronunciation: 루트 프리빌리지
 - term: RkISP1
   aliases:
   - rkisp1
   - RKISP1
   definition: Rockchip의 일부 칩 등에 들어가는 ISP와 이를 움직이는 커널 드라이버의 이름입니다. libcamera에는 이 ISP를 맡는 같은 이름의 pipeline handler가 있습니다.
-  english: The name of the ISP found in, for example, some Rockchip chips, and of the Kernel driver that operates it. libcamera has
-    a pipeline handler of the same name that is responsible for this ISP.
-- term: mapping
+  english: The name of the ISP found in, for example, some Rockchip chips, and of the Kernel driver that operates it. libcamera
+    has a pipeline handler of the same name that is responsible for this ISP.
+  kind: exact
+  category: Camera
+  pronunciation: 알케이 아이에스피 원
+- term: Mapping
   aliases:
   - 매핑
   definition: 버퍼를 프로그램이나 출력 장치가 사용할 수 있게 연결하는 일입니다. 예를 들어 cam이 파일로 저장할 때는 버퍼의 내용을 읽을 수 있도록 프로그램의 메모리 주소에 연결합니다.
-  english: Connecting a Buffer so that a program or an output device can use it. For example, when cam saves to a file, it maps the
-    Buffer to a memory address of the program so that its contents can be read.
-- term: ISI channel
+  english: Connecting a Buffer so that a program or an output device can use it. For example, when cam saves to a file, it
+    maps the Buffer to a memory address of the program so that its contents can be read.
+  kind: concept
+  category: Memory
+  pronunciation: 매핑
+- term: ISI Channel
   aliases:
   - ISI 채널
   definition: ISI 안에서 영상 입력을 처리하는 하드웨어 단위입니다. i.MX8MP의 ISI에는 2개가 있습니다.
   english: A hardware unit inside the ISI that processes video input. The ISI on i.MX8MP has two of them.
-- term: Internal pipe
+  kind: concept
+  category: Camera
+  pronunciation: 아이에스아이 채널
+- term: Internal Pipe
   aliases:
   - 내부 pipe
   definition: RkISP1에서 센서부터 ISP까지 영상 데이터가 지나가는 장치와 링크의 묶음입니다. pipeline handler는 센서에 설정한 형식을 이 경로를 따라 ISP까지 전달합니다.
-  english: In RkISP1, the set of devices and links that video data passes through from the Sensor to the ISP. The pipeline handler propagates
-    the Format set on the Sensor along this path to the ISP.
-- term: Dedicated handler
+  english: In RkISP1, the set of devices and links that video data passes through from the Sensor to the ISP. The pipeline
+    handler propagates the Format set on the Sensor along this path to the ISP.
+  kind: concept
+  category: Camera
+  pronunciation: 인터널 파이프
+- term: Dedicated Handler
   aliases:
   - 전용 handler
   definition: 특정 하드웨어 플랫폼을 위해 따로 만든 pipeline handler입니다. 공식 문서의 지원 목록에 대상 플랫폼과 함께 적혀 있습니다.
-  english: A pipeline handler made separately for a specific hardware platform. It is listed with its target platform in the support
-    list of the official documentation.
-- term: Generic handler
+  english: A pipeline handler made separately for a specific hardware platform. It is listed with its target platform in the
+    support list of the official documentation.
+  kind: concept
+  category: Camera
+  pronunciation: 데디케이티드 핸들러
+- term: Generic Handler
   aliases:
   - 범용 handler
   definition: 특정 플랫폼 하나가 아니라 USB 카메라처럼 같은 방식으로 다룰 수 있는 여러 장치를 맡는 pipeline handler입니다.
-  english: A pipeline handler that is not for one specific platform, but handles multiple devices that can be treated in the same way,
-    such as USB cameras.
-- term: Competing link
+  english: A pipeline handler that is not for one specific platform, but handles multiple devices that can be treated in the
+    same way, such as USB cameras.
+  kind: concept
+  category: Camera
+  pronunciation: 제네릭 핸들러
+- term: Competing Link
   aliases:
   - 경쟁 링크
   definition: 사용할 경로의 장치에 이어져 있지만 그 경로에는 쓰지 않는 다른 링크입니다. 어떤 장치는 여러 링크를 함께 켤 수 없어서 이런 링크를 먼저 꺼야 합니다.
-  english: Other links that are connected to devices on the path to be used but are not used by that path. Some devices cannot enable
-    several links together, so these links must be disabled first.
-- term: Resource cost
+  english: Other links that are connected to devices on the path to be used but are not used by that path. Some devices cannot
+    enable several links together, so these links must be disabled first.
+  kind: concept
+  category: Camera
+  pronunciation: 컴피팅 링크
+- term: Resource Cost
   aliases:
   - 자원 비용
-  definition: 카메라를 사용할 때 드는 공유 하드웨어의 사용량을 0부터 100까지로 추정한 값이며, 클수록 많이 씁니다. HAL이 카메라마다 보고합니다. 함께 쓸 수 없는 장치로 보고되지 않은 카메라들의 합이 100 이하이면
-    Android는 동시에 열 수 있다고 봅니다.
-  english: An estimate, from 0 to 100, of how much of the shared hardware is taken up when a camera is used. A larger value means more
-    use. The HAL reports it for each camera. If the sum for cameras that are not reported as conflicting devices is 100 or less, Android
-    considers that they can be opened at the same time.
-- term: Secure execution environment
+  definition: 카메라를 사용할 때 드는 공유 하드웨어의 사용량을 0부터 100까지로 추정한 값이며, 클수록 많이 씁니다. HAL이 카메라마다 보고합니다. 함께 쓸 수 없는 장치로 보고되지 않은 카메라들의 합이
+    100 이하이면 Android는 동시에 열 수 있다고 봅니다.
+  english: An estimate, from 0 to 100, of how much of the shared hardware is taken up when a camera is used. A larger value
+    means more use. The HAL reports it for each camera. If the sum for cameras that are not reported as conflicting devices
+    is 100 or less, Android considers that they can be opened at the same time.
+  kind: concept
+  category: Camera
+  pronunciation: 리소스 코스트
+- term: Secure Execution Environment
   aliases:
   - 보안 실행 환경
-  definition: 실행 파일을 실행한 사용자보다 높은 권한으로 동작할 때처럼 Linux가 보안을 위해 일부 기능을 제한하는 상태입니다. 이때 libcamera는 일부 환경 변수를 읽지 않을 수 있습니다. Android처럼 이 상태를
-    검사하지 않는 환경에서는 평소처럼 읽습니다.
-  english: A state in which Linux restricts some features for security, such as when an executable runs with higher privileges than
-    the user who ran it. In this state, libcamera may not read some environment variables. In environments that do not check for this
-    state, such as Android, it reads them as usual.
-- term: dmabuf
+  definition: 실행 파일을 실행한 사용자보다 높은 권한으로 동작할 때처럼 Linux가 보안을 위해 일부 기능을 제한하는 상태입니다. 이때 libcamera는 일부 환경 변수를 읽지 않을 수 있습니다. Android처럼
+    이 상태를 검사하지 않는 환경에서는 평소처럼 읽습니다.
+  english: A state in which Linux restricts some features for security, such as when an executable runs with higher privileges
+    than the user who ran it. In this state, libcamera may not read some environment variables. In environments that do not
+    check for this state, such as Android, it reads them as usual.
+  kind: concept
+  category: Operation
+  pronunciation: 시큐어 익스큐션 인바이런먼트
+- term: DMA-BUF
   aliases:
   - DMABUF
-  definition: 장치와 프로세스 사이에서 같은 메모리를 파일 디스크립터로 공유하는 리눅스의 버퍼 객체입니다.
-  english: A Linux buffer object that shares the same memory between devices and processes through a file descriptor.
-- term: buffer cache
+  - dmabuf
+  definition: dmabuf는 장치와 Process가 File Descriptor를 통해 같은 Memory를 공유할 수 있게 하는 Linux Buffer Object입니다. 장치가 만든 Buffer를 내보내는
+    경우와 이미 있는 dmabuf를 가져오는 경우를 구분해 확인하세요.
+  english: A dmabuf is a Linux Buffer Object that lets devices and Processes share the same Memory through a File Descriptor.
+    Distinguish between exporting a Buffer created by a device and importing an existing dmabuf.
+  kind: concept
+  category: Memory
+  pronunciation: 디엠에이 버프
+  related:
+  - FrameBuffer::Plane
+  - File Descriptor
+  entry: FrameBuffer::Plane
+  section: buffer-planes-import-developers.html#dev-offset-contiguity
+- term: Buffer Cache
   aliases:
   - 버퍼 캐시
   definition: V4L2 버퍼 인덱스와 dmabuf의 연결 및 사용 여부를 기록하는 자료 구조입니다.
   english: A data structure that records the association between a V4L2 buffer index and a dmabuf, and whether it is in use.
+  kind: concept
+  category: Memory
+  pronunciation: 버퍼 캐시
 - term: FrameBuffer::Plane
-  definition: Frame의 한 plane을 저장할 메모리 영역을 나타내는 정적 정보입니다. dmabuf file descriptor인 fd, dmabuf 시작점부터의 byte offset, 영역의 byte length로 구성됩니다.
-    여러 plane이 같은 dmabuf를 공유할 수 있지만 offset은 달라야 하며, offset과 length로 정한 영역은 서로 겹치면 안 됩니다.
-  english: Static information describing the memory region for one frame plane. It consists of a dmabuf file descriptor (fd), a byte
-    offset from the start of the dmabuf, and the region's byte length. Multiple planes may share a dmabuf, but they must have different
-    offsets and their regions, defined by offset and length, must not overlap.
+  definition: FrameBuffer::Plane은 Frame의 한 Plane을 저장할 영역을 dmabuf File Descriptor, 시작 Offset, Length로 나타냅니다. 여러 Plane이 같은 dmabuf를
+    쓴다면 Offset이 서로 달라야 하고, Offset과 Length로 정한 영역도 겹치지 않아야 합니다.
+  english: FrameBuffer::Plane describes the storage region for one Plane of a Frame using a dmabuf File Descriptor, an Offset,
+    and a Length. When multiple Planes share a dmabuf, their Offsets must differ and the regions defined by their Offsets
+    and Lengths must not overlap.
+  kind: exact
+  category: Memory
+  pronunciation: 프레임 버퍼 플레인
+  related:
+  - FrameMetadata::Plane
+  - DMA-BUF
+  entry: FrameBuffer::planes
+  section: buffer-planes-import-developers.html#dev-offset-contiguity
 - term: FrameMetadata::Plane
-  definition: Frame의 각 plane에 대한 동적 Metadata입니다. bytesused는 line padding을 포함해 plane의 데이터가 차지하는 byte 수입니다. 압축 Format에서는 Frame마다 달라질 수
-    있고, 비압축 Format에서는 일정하지만 FrameBuffer 크기보다 작을 수 있습니다. FrameBuffer::Plane은 저장 영역을 정의합니다. Metadata 필드의 유효성은 FrameMetadata의 status에 따라
-    달라지며, 동적 Metadata는 Buffer 완료부터 FrameBuffer를 새 Request에서 재사용하거나 삭제하기 전까지 유효합니다.
-  english: Dynamic metadata for each plane of a frame. bytesused is the number of bytes occupied by the plane's data, including line
-    padding. It may vary between frames for compressed formats; for uncompressed formats it is constant but may be smaller than the
-    FrameBuffer size. FrameBuffer::Plane defines the storage region. The validity of metadata fields depends on FrameMetadata status,
-    and dynamic metadata is valid from buffer completion until the FrameBuffer is reused in a new request or deleted.
-- term: Camera list (snapshot)
+  definition: FrameMetadata::Plane의 bytesused는 Line Padding을 포함해 해당 Plane의 데이터가 차지하는 Byte 수이며, 압축 Format에서는 Frame마다 달라질 수
+    있습니다. 저장 영역을 나타내는 FrameBuffer::Plane과 구분하고, Metadata 필드가 FrameMetadata의 status에서 유효한지와 FrameBuffer가 아직 재사용되거나 삭제되지 않았는지
+    확인하세요.
+  english: The bytesused field in FrameMetadata::Plane counts the Bytes occupied by a Plane's data, including Line Padding,
+    and can vary between Frames in a compressed Format. Distinguish it from FrameBuffer::Plane, which describes the storage
+    region, and check both whether the field is valid for the FrameMetadata status and whether the FrameBuffer has been reused
+    or deleted.
+  kind: exact
+  category: Memory
+  pronunciation: 프레임 메타데이터 플레인
+  related:
+  - FrameBuffer::Plane
+  - FrameMetadata
+  entry: FrameMetadata::planes
+  section: buffer-planes-import-developers.html#dev-completion
+- term: Camera List (Snapshot)
   definition: '`cameras()`를 호출한 그 순간의 목록을 복사한 것입니다. 사진을 한 장 찍어 둔 것과 같아서, 이후에 장치가 늘거나 줄어도 이미 받은 복사본은 바뀌지 않습니다.'
-  english: 'A copy of the list as it was at the moment `cameras()` was called. It is like a photograph: if devices are added or removed
-    later, the copy you already received does not change.'
+  english: 'A copy of the list as it was at the moment `cameras()` was called. It is like a photograph: if devices are added
+    or removed later, the copy you already received does not change.'
+  kind: concept
+  category: Camera
+  pronunciation: 카메라 리스트 스냅샷
 - term: CameraManager
-  definition: 프로그램이 libcamera에 처음 말을 거는 창구입니다. 장치를 찾고, 카메라 목록을 관리하며, 전용 스레드에서 일합니다.
-  english: The entry point through which a program first talks to libcamera. It finds devices, manages the camera list and works on
-    a dedicated thread.
-- term: Factory registration
+  definition: CameraManager는 프로그램이 libcamera에서 카메라를 찾고 목록을 관리할 때 사용하는 창구이며, 전용 Thread에서 동작합니다. 초기화가 성공해도 카메라 목록은 비어 있을 수 있으므로,
+    빈 목록이 나왔다면 장치 매칭과 카메라 등록 과정을 확인하세요.
+  english: CameraManager is the entry point a program uses to find cameras and manage the camera list in libcamera, and it
+    runs on a dedicated Thread. Initialization can succeed even when the list is empty, so check device matching and camera
+    registration when no cameras appear.
+  kind: exact
+  category: Camera
+  pronunciation: 카메라 매니저
+  related:
+  - CameraSession
+  - Pipeline Handler
+  entry: CameraManager::start
+  section: first-camera-check-developers.html#normal-flow
+- term: Factory Registration
   definition: 담당자를 만들 수 있는 명단에 이름이 올라 있는 상태입니다. 명단에 이름이 있어도 담당할 장치를 찾았다는 뜻은 아닙니다.
-  english: The state of being on the roster of handlers that can be created. Being on the roster does not mean that a device for the
-    handler has been found.
+  english: The state of being on the roster of handlers that can be created. Being on the roster does not mean that a device
+    for the handler has been found.
+  kind: concept
+  category: Cpp
+  pronunciation: 팩토리 레지스트레이션
 - term: match
   definition: handler가 자신이 맡을 장치를 찾아 카메라를 구성해 보는 단계입니다.
   english: The stage in which a handler looks for the devices it is responsible for and tries to build a camera from them.
+  kind: exact
+  category: Operation
+  pronunciation: 매치
 - term: MediaDevice
   definition: 커널의 미디어 장치 하나를 libcamera 안에서 나타내는 객체입니다.
   english: An object that represents one kernel media device inside libcamera.
+  kind: exact
+  category: Camera
+  pronunciation: 미디어 디바이스
 - term: Acquisition (acquire)
   definition: 목록에서 고른 카메라를 사용하겠다고 사용권을 얻는 단계입니다. 목록에 보인다고 해서 획득까지 된 것은 아닙니다.
-  english: The stage in which you obtain the right to use a camera chosen from the list. A camera that is visible in the list has not
-    thereby been acquired.
+  english: The stage in which you obtain the right to use a camera chosen from the list. A camera that is visible in the list
+    has not thereby been acquired.
+  kind: exact
+  category: Operation
+  pronunciation: 애퀴지션 어콰이어
 - term: Release (release)
   definition: 획득한 사용권을 돌려주는 단계입니다.
   english: The stage in which the acquired right of use is handed back.
+  kind: exact
+  category: Operation
+  pronunciation: 릴리스 릴리스
 - term: CameraSession
-  definition: '`cam` 프로그램이 카메라 하나를 고르고, 획득하고, 설정하기 위해 만드는 객체입니다.'
-  english: The object that the `cam` program creates to select, acquire and configure one camera.
-- term: Frame completion
+  definition: CameraSession은 cam 프로그램에서 카메라 하나를 선택하고 획득해 설정하는 Object입니다. 선택에 실패한 것과 선택한 카메라의 획득에 실패한 것은 다른 단계이므로 오류 Message를
+    구분해 확인하세요.
+  english: CameraSession is the Object in the cam program that selects, acquires, and configures one camera. Selection and
+    acquisition can fail at different stages, so check the error Message to see which step failed.
+  kind: exact
+  category: Operation
+  pronunciation: 카메라 세션
+  related:
+  - CameraManager
+  - Request
+  entry: CameraSession::start
+- term: Frame Completion
   definition: 캡처를 요청한 영상 한 장이 처리를 마치고 프로그램에 돌아온 상태입니다.
   english: The state in which one requested image has finished processing and has been returned to the program.
+  kind: concept
+  category: Operation
+  pronunciation: 프레임 컴플리션
 - term: vimc
   definition: 실제 카메라 없이 시험하는 데 쓰는 가상 미디어 드라이버입니다.
   english: A virtual media driver used for testing without a physical camera.
+  kind: exact
+  category: Linux
+  pronunciation: 빔씨
 - term: API
   definition: 프로그램이 다른 소프트웨어의 기능을 정해진 방식으로 요청하고 사용할 수 있게 하는 접점입니다.
   english: A defined interface through which a program requests and uses the functions of other software.
+  kind: acronym
+  category: Operation
+  pronunciation: 에이피아이
 - term: ID
   definition: 여러 대상 가운데 특정한 하나를 구별하기 위해 붙이는 이름이나 번호입니다.
   english: A name or number assigned to distinguish one particular item from others.
+  kind: acronym
+  category: Operation
+  pronunciation: 아이디
 - term: NXP
   definition: 자동차와 산업 기기 등에 쓰이는 프로세서와 반도체를 만드는 회사의 이름입니다.
-  english: The name of a company that makes processors and other semiconductors for products such as vehicles and industrial equipment.
+  english: The name of a company that makes processors and other semiconductors for products such as vehicles and industrial
+    equipment.
+  kind: acronym
+  category: Camera
+  pronunciation: 엔엑스피
 - term: USB
   definition: 컴퓨터와 주변 장치를 연결하여 데이터를 주고받고 전원을 공급할 수 있게 하는 표준 규격입니다.
   english: A standard for connecting computers and peripheral devices so they can exchange data and supply power.
-- term: Preferred pipeline list
+  kind: acronym
+  category: Camera
+  pronunciation: 유에스비
+- term: Preferred Pipeline List
   definition: 시도할 handler의 이름과 순서를 정하는 설정입니다. 값이 있으면 목록 밖의 handler는 시도하지 않습니다.
-  english: A setting that defines the names and order of the handlers to try. If it has a value, handlers outside the list are not tried.
+  english: A setting that defines the names and order of the handlers to try. If it has a value, handlers outside the list
+    are not tried.
+  kind: concept
+  category: Camera
+  pronunciation: 프리퍼드 파이프라인 리스트
+  identifiers:
+  - LIBCAMERA_PIPELINES_MATCH_LIST
 - term: DeviceMatch
   definition: 드라이버 이름과 entity 조건으로 원하는 미디어 장치를 설명하는 검색 조건입니다.
   english: A search condition that describes the wanted media device by driver name and entity conditions.
-- term: Device lock
+  kind: exact
+  category: Camera
+  pronunciation: 디바이스 매치
+- term: Device Lock
   definition: 카메라를 사용하는 동안 다른 libcamera 프로세스의 사용을 막으려고 거는 잠금입니다. 같은 방식을 따르는 참여자 사이에서 유효합니다.
-  english: A lock taken while a camera is in use to prevent other libcamera processes from using it. It is effective among participants
-    that follow the same scheme.
-- term: Deferred deletion
+  english: A lock taken while a camera is in use to prevent other libcamera processes from using it. It is effective among
+    participants that follow the same scheme.
+  kind: concept
+  category: Concurrency
+  pronunciation: 디바이스 락
+- term: Deferred Deletion
   definition: 객체를 바로 삭제하지 않고 소속 스레드가 나중에 삭제하도록 요청하는 방식입니다.
   english: A method that does not delete an object immediately, but requests that its owning thread delete it later.
+  kind: concept
+  category: Memory
+  pronunciation: 디퍼드 딜리션
 - term: AI
   definition: 학습, 추론, 판단처럼 사람의 지능이 필요한 작업을 컴퓨터가 수행하도록 만드는 기술입니다.
-  english: Technology that enables computers to perform tasks that call for human intelligence, such as learning, reasoning, and making
-    judgments.
+  english: Technology that enables computers to perform tasks that call for human intelligence, such as learning, reasoning,
+    and making judgments.
+  kind: acronym
+  category: Image
+  pronunciation: 에이아이
 - term: SDD
   definition: 소프트웨어의 구조, 구성 요소 사이의 관계, 동작 방식과 설계 이유를 정리한 설계 문서입니다.
-  english: A design document that describes the structure of software, the relationships among its parts, how it behaves, and the reasons
-    behind its design.
+  english: A design document that describes the structure of software, the relationships among its parts, how it behaves,
+    and the reasons behind its design.
+  kind: acronym
+  category: Operation
+  pronunciation: 에스디디
 - term: PRESENT
   definition: Android 어댑터가 카메라가 존재한다고 프레임워크에 알리는 상태 값입니다. 열기 성공을 보장하지는 않습니다.
-  english: A status value with which the Android adapter tells the framework that a camera exists. It does not guarantee that opening
-    succeeds.
+  english: A status value with which the Android adapter tells the framework that a camera exists. It does not guarantee that
+    opening succeeds.
+  kind: exact
+  category: Camera
+  pronunciation: 프레젠트
 - term: NOT_PRESENT
   definition: 카메라가 없어졌다고 프레임워크에 알리는 상태 값입니다.
   english: A status value that tells the framework a camera is gone.
+  kind: exact
+  category: Camera
+  pronunciation: 낫 프레젠트
 - term: Facing
   definition: 카메라가 앞면, 뒷면, 외장 중 어느 방향으로 보고되는지를 나타내는 값입니다.
   english: A value indicating whether a camera is reported as front, back, or external.
+  kind: concept
+  category: Camera
+  pronunciation: 페이싱
 - term: EXTERNAL
   definition: 카메라가 기기의 앞면이나 뒷면이 아니라 기기 바깥에 연결된 것으로 분류됨을 나타내는 방향 값입니다.
-  english: A facing value indicating that a camera is classified as attached outside the device rather than on its front or back.
+  english: A facing value indicating that a camera is classified as attached outside the device rather than on its front or
+    back.
+  kind: exact
+  category: Camera
+  pronunciation: 익스터널
 - term: EUSERS
   definition: EUSERS는 Android 열기 진입점이 EBUSY를 받았을 때 바꾸어 반환하는 오류이며, 다른 프로세스가 카메라를 사용 중이라는 원인을 확정하지는 않습니다.
-  english: EUSERS is what the Android open entry point returns in place of EBUSY, and it does not prove that another process is using
-    the camera.
+  english: EUSERS is what the Android open entry point returns in place of EBUSY, and it does not prove that another process
+    is using the camera.
+  kind: exact
+  category: Error
+  pronunciation: 이유저스
 - term: StreamRole
   definition: 미리보기, 녹화, 정지 영상, Raw처럼 원하는 용도를 알려 주는 값입니다.
   english: A value stating the intended use, such as preview, recording, still image, or Raw.
+  kind: exact
+  category: Operation
+  pronunciation: 스트림 롤
+  related:
+  - StreamConfiguration
+  section: stream-candidates-pipeline-limits-developers.html#dev-basic-parts
 - term: CameraConfiguration
-  definition: 스트림 설정을 순서대로 담고 함께 검증하는 객체입니다.
-  english: An object that holds stream configurations in order and validates them together.
-- term: main path / self path
+  definition: CameraConfiguration은 여러 StreamConfiguration을 순서대로 담아 함께 검증하는 Object입니다. CameraConfiguration::validate가 Adjusted를
+    반환하면 설정이 바뀐 것이므로, 적용하기 전에 조정된 내용을 확인하세요.
+  english: CameraConfiguration holds StreamConfiguration objects in order and validates them together. If CameraConfiguration::validate
+    returns Adjusted, check what changed before applying the configuration.
+  kind: exact
+  category: Camera
+  pronunciation: 카메라 컨피규레이션
+  related:
+  - StreamConfiguration
+  - CameraConfigured
+  entry: CameraConfiguration::validate
+  section: stream-candidates-pipeline-limits-developers.html#dev-basic-parts
+- term: Main Path / Self Path
   definition: rkisp1 ISP의 두 출력 경로이며, 받을 수 있는 형식과 크기가 다를 수 있습니다.
   english: The two output paths of the rkisp1 ISP; the formats and sizes each can accept may differ.
-- term: dewarper
+  kind: concept
+  category: Camera
+  pronunciation: 메인 패스  셀프 패스
+- term: Dewarper
   definition: 렌즈 왜곡 보정 등을 위해 ISP 출력 뒤에서 영상을 다시 처리하는 장치입니다.
   english: A device that processes video again after the ISP output, for tasks such as lens distortion correction.
-- term: crossbar
+  kind: concept
+  category: Image
+  pronunciation: 디워퍼
+- term: Crossbar
   definition: 여러 센서 입력을 ISI 파이프에 연결하는 전환 장치입니다.
   english: A switching device that connects multiple sensor inputs to ISI pipes.
-- term: media bus code
+  kind: concept
+  category: Camera
+  pronunciation: 크로스바
+- term: Media Bus Code
   definition: 센서와 하드웨어 블록 사이에서 주고받는 데이터 형식을 나타내는 값입니다.
   english: A value representing the data format exchanged between a sensor and hardware blocks.
+  kind: concept
+  category: Camera
+  pronunciation: 미디어 버스 코드
 - term: Request
-  definition: 캡처에 사용할 버퍼와 제어 값을 담아 카메라 큐에 넣는 작업 단위입니다.
-  english: A unit of work that holds the buffers and control values for capture and is queued to the camera.
+  definition: Request는 촬영에 쓸 Buffer와 제어 값을 담아 카메라 Queue에 넣는 작업 단위입니다. Camera::queueRequest가 0을 반환해도 실제 처리가 끝났다는 뜻은 아니므로, 완료
+    결과는 따로 확인하세요.
+  english: A Request is a unit of work containing the Buffers and control values for capture, which is queued to the camera.
+    A return value of 0 from Camera::queueRequest does not mean processing has finished, so check the completion result separately.
+  kind: concept
+  category: Operation
+  pronunciation: 리퀘스트
+  related:
+  - Stream
+  - FrameBuffer
+  - RequestComplete
+  - RequestCancelled
+  entry: Camera::queueRequest
+  section: request-queue-completion-developers.html#request
 - term: bufferCount
   definition: 스트림 하나에 사용할 버퍼의 수를 나타내는 설정 값입니다.
   english: A configuration value giving the number of buffers to use for one stream.
+  kind: exact
+  category: Camera
+  pronunciation: 버퍼 카운트
 - term: EINVAL
   definition: 함수에 전달한 값이나 요청 내용이 올바르지 않을 때 이를 알리는 오류 이름이며, 반환값에는 음수 부호를 붙여 나타내기도 합니다.
-  english: An error name indicating that a value or request passed to a function is not valid, often shown with a minus sign when used
-    as a return value.
+  english: An error name indicating that a value or request passed to a function is not valid, often shown with a minus sign
+    when used as a return value.
+  kind: exact
+  category: Error
+  pronunciation: 이인밸
 - term: RGB
   definition: 빨강, 초록, 파랑의 세 가지 색 성분을 조합하여 화소의 색을 나타내는 방식입니다.
   english: A way of representing the color of each pixel by combining red, green, and blue components.
+  kind: acronym
+  category: Image
+  pronunciation: 알지비
 - term: VC4
   definition: 라즈베리 파이의 일부 모델에 들어 있는 브로드컴 영상 처리 하드웨어 계열을 가리키는 이름이며, 이 장에서는 해당 계열용 카메라 플랫폼을 구분할 때 씁니다.
-  english: A name for a family of Broadcom graphics and imaging hardware found in some Raspberry Pi models, used in this chapter to
-    identify the camera platform for that family.
+  english: A name for a family of Broadcom graphics and imaging hardware found in some Raspberry Pi models, used in this chapter
+    to identify the camera platform for that family.
+  kind: exact
+  category: Camera
+  pronunciation: 브이씨 포
 - term: YUV
   definition: 영상의 색을 밝기 성분 하나와 색 차이 성분 두 개로 나누어 나타내는 방식입니다.
   english: A way of representing image color as one brightness component and two color difference components.
+  kind: acronym
+  category: Image
+  pronunciation: 와이유브이
 - term: subdev
   definition: 센서처럼 영상 장치를 구성하는 부품을 사용자 공간에서 개별로 제어하도록 드러낸 V4L2 장치입니다.
   english: A V4L2 device that exposes a component of a video device, such as a sensor, so that user space can control it individually.
+  kind: exact
+  category: Linux
+  pronunciation: 서브데브
 - term: Selection API
   definition: 센서의 읽기 가능 영역, 활성 영역, crop 영역 같은 사각형 범위를 조회하거나 지정하는 V4L2 인터페이스입니다.
-  english: A V4L2 interface for querying or setting rectangular areas such as a sensor's readable area, active area, and crop area.
+  english: A V4L2 interface for querying or setting rectangular areas such as a sensor's readable area, active area, and crop
+    area.
+  kind: exact
+  category: Camera
+  pronunciation: 셀렉션 에이피아이
 - term: CameraSensorHelper
   definition: 센서별 gain code와 실제 게인 배율을 서로 변환하는 구성 요소입니다.
   english: A component that converts between a sensor-specific gain code and the actual gain multiplier.
+  kind: exact
+  category: Sensor
+  pronunciation: 카메라 센서 헬퍼
 - term: SensorConfiguration
   definition: 애플리케이션이 센서의 bit depth, crop, 축소 방식, 출력 크기를 지정하는 설정 묶음입니다.
-  english: A set of settings with which an application specifies the sensor's bit depth, crop, downscaling method, and output size.
-- term: analog crop
+  english: A set of settings with which an application specifies the sensor's bit depth, crop, downscaling method, and output
+    size.
+  kind: exact
+  category: Sensor
+  pronunciation: 센서 컨피규레이션
+  related:
+  - Sensor
+  - ScalerCropMaximum
+- term: Analog Crop
   definition: pixel array의 활성 영역 가운데 센서가 읽어 내는 부분을 고르는 것입니다.
   english: Selecting the portion of the pixel array's active area that the sensor reads out.
-- term: digital crop
-  definition: 축소한 영상 데이터에서 일부 영역을 다시 잘라 내는 것입니다.
-  english: Cropping a region again from the downscaled image data.
-- term: binning
+  kind: concept
+  category: Sensor
+  pronunciation: 아날로그 크롭
+- term: Digital Crop
+  definition: 영상 데이터에서 필요한 일부 영역을 잘라 내는 것입니다.
+  english: Digital Crop selects a portion of image data.
+  kind: concept
+  category: Image
+  pronunciation: 디지털 크롭
+- term: Binning
   definition: 같은 색의 인접 화소 값을 평균하거나 합해 영상 크기를 줄이는 방식입니다.
   english: A method that reduces image size by averaging or summing the values of adjacent pixels of the same color.
-- term: skipping
+  kind: concept
+  category: Sensor
+  pronunciation: 비닝
+- term: Skipping
   definition: 인접한 일부 화소를 읽지 않고 건너뛰어 영상 크기를 줄이는 방식입니다.
   english: A method that reduces image size by skipping some adjacent pixels without reading them.
+  kind: concept
+  category: Sensor
+  pronunciation: 스키핑
 - term: HBLANK
   definition: 한 줄에서 보이는 화소 뒤에 더해지는 수평 여백입니다.
   english: The horizontal blanking added after the visible pixels in one line.
+  kind: exact
+  category: Sensor
+  pronunciation: 에이치 블랭크
+  identifiers:
+  - V4L2_CID_HBLANK
 - term: VBLANK
   definition: 한 프레임에서 보이는 줄 뒤에 더해지는 수직 여백입니다.
   english: The vertical blanking added after the visible lines in one frame.
-- term: pixel rate
+  kind: exact
+  category: Sensor
+  pronunciation: 브이 블랭크
+  identifiers:
+  - V4L2_CID_VBLANK
+- term: Pixel Rate
   definition: 센서 출력의 타이밍 계산에 쓰는 초당 화소 수입니다.
   english: The number of pixels per second used to calculate sensor output timing.
-- term: Bayer pattern
+  kind: concept
+  category: Sensor
+  pronunciation: 픽셀 레이트
+  identifiers:
+  - V4L2_CID_PIXEL_RATE
+- term: Bayer Pattern
   definition: RAW 센서에서 빨강, 초록, 파랑 화소가 배열되는 순서입니다.
   english: The order in which red, green, and blue pixels are arranged in a RAW sensor.
-- term: line length
+  kind: concept
+  category: Image
+  pronunciation: 베이어 패턴
+- term: Line Length
   definition: 센서가 한 줄을 처리하는 길이를 pixel 단위로 나타낸 값이며, 출력 너비와 HBLANK의 합입니다.
   english: The length of one line as processed by the sensor, in pixels. It is the sum of the output width and HBLANK.
-- term: frame length
+  kind: concept
+  category: Sensor
+  pronunciation: 라인 렝스
+- term: Frame Length
   definition: 한 프레임의 전체 길이를 line 단위로 나타낸 값이며, 출력 높이와 VBLANK의 합입니다.
   english: The total length of one frame, in lines. It is the sum of the output height and VBLANK.
-- term: flip
+  kind: concept
+  category: Sensor
+  pronunciation: 프레임 렝스
+- term: Flip
   definition: 영상을 좌우 또는 상하로 뒤집는 동작입니다. 센서에 따라 Bayer 순서가 바뀔 수 있습니다.
   english: Flipping the image horizontally or vertically. Depending on the sensor, this can change the Bayer order.
-- term: transform
+  kind: concept
+  category: Image
+  pronunciation: 플립
+- term: Transform
   definition: 회전이나 뒤집기처럼 영상의 방향에 적용할 변환입니다.
   english: A transform to apply to the image orientation, such as rotation or flipping.
+  kind: concept
+  category: Image
+  pronunciation: 트랜스폼
 - term: TryFormat
   definition: 활성 상태를 바꾸지 않고 subdev가 어떤 형식을 받아들이는지 시험하는 설정 방식입니다.
   english: A configuration mode that tries which format a subdev accepts without changing the active state.
+  kind: exact
+  category: Camera
+  pronunciation: 트라이 포맷
+  related:
+  - ActiveFormat
 - term: FourCC
   definition: 픽셀 형식을 네 문자로 식별하는 코드입니다.
   english: A code that identifies a pixel format with four characters.
-- term: stride
+  kind: exact
+  category: Image
+  pronunciation: 포씨씨
+- term: Stride
   definition: 메모리에서 영상 한 줄의 시작부터 다음 줄의 시작까지의 바이트 수입니다.
   english: The number of bytes in memory from the start of one image line to the start of the next.
-- term: candidate path
+  kind: concept
+  category: Image
+  pronunciation: 스트라이드
+- term: Candidate Path
   definition: 경로 탐색에서 살펴보는 연결입니다. 링크가 켜졌거나 데이터가 흐른다는 뜻은 아닙니다.
   english: A connection examined during path discovery. It does not mean the link is enabled or that data is flowing.
-- term: immutable link
+  kind: concept
+  category: Camera
+  pronunciation: 캔디데이트 패스
+- term: Immutable Link
   definition: 사용자 공간에서 활성화 상태를 바꿀 수 없는 링크입니다.
   english: A link whose enabled state cannot be changed from user space.
+  kind: concept
+  category: Camera
+  pronunciation: 이뮤터블 링크
+  related:
+  - MEDIA_LNK_FL_ENABLED
+  identifiers:
+  - IMMUTABLE
+  - MEDIA_LNK_FL_IMMUTABLE
+  section: media-links-format-negotiation-developers.html#dev-link-activation-callers
 - term: CSC
   definition: 색 공간 변환을 뜻합니다. 여기에서는 소스 패드에 색 공간 지정을 요청하는 플래그와 관련됩니다.
   english: Color space conversion. Here it relates to the flag that requests a color space setting on a source pad.
+  kind: acronym
+  category: Image
+  pronunciation: 시 에스 시
 - term: ENOLINK
   definition: '`MediaPipeline::init`이 목표 장치까지의 경로를 찾지 못했을 때 음수로 반환하는 오류 값입니다.'
   english: The negative error value that `MediaPipeline::init` returns when it finds no path to the target device.
+  kind: exact
+  category: Error
+  pronunciation: 이노링크
 - term: CPU
   definition: CPU는 컴퓨터에서 프로그램의 명령을 실행하는 중앙 처리 장치이며, 이 문맥에서는 호스트 CPU가 영상 처리 장치인 ISP를 제어하는 플랫폼에서만 IPA가 필요합니다.
-  english: A CPU (central processing unit) is the processor that executes a computer program's instructions, and in this context IPA
-    is needed only on platforms where the host CPU controls the image signal processor (ISP).
-- term: bit depth
+  english: A CPU (central processing unit) is the processor that executes a computer program's instructions, and in this context
+    IPA is needed only on platforms where the host CPU controls the image signal processor (ISP).
+  kind: acronym
+  category: Operation
+  pronunciation: 시피유
+- term: Bit Depth
   definition: 화소 값 하나를 나타내는 데 쓰는 비트 수입니다.
   english: The number of bits used to represent one pixel value.
-- term: pixel array
+  kind: concept
+  category: Image
+  pronunciation: 비트 뎁스
+- term: Pixel Array
   definition: 센서에 놓인 전체 화소의 격자입니다. 영상에 쓰지 않는 화소도 포함합니다.
   english: The grid of all pixels placed on the sensor. It also includes pixels that are not used for the image.
+  kind: concept
+  category: Sensor
+  pronunciation: 픽셀 어레이
 - term: libcamera
   definition: Linux, Android, ChromeOS에서 구조가 복잡한 카메라를 다루기 위한 오픈 소스 라이브러리입니다.
   english: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
+  kind: exact
+  category: Camera
+  pronunciation: 립카메라
 - term: udev
   definition: Linux에서 장치가 연결되거나 분리되는 것을 감지하고, 장치에 접근할 노드를 관리하는 시스템 구성 요소입니다. libcamera는 이를 이용해 장치를 찾고 변화를 통지받습니다.
-  english: A system component on Linux that detects when devices are connected or disconnected and manages the nodes used to access
-    them. libcamera uses it to find devices and to be notified of changes.
+  english: A system component on Linux that detects when devices are connected or disconnected and manages the nodes used
+    to access them. libcamera uses it to find devices and to be notified of changes.
+  kind: exact
+  category: Linux
+  pronunciation: 유데브
 - term: lockf
   definition: 파일이나 장치에 잠금을 걸거나 푸는 함수입니다. libcamera는 여러 libcamera 인스턴스가 같은 미디어 장치를 함께 사용하지 못하게 하려고 씁니다.
-  english: A function that places or releases a lock on a file or device. libcamera uses it to prevent multiple libcamera instances
-    from using the same media device together.
+  english: A function that places or releases a lock on a file or device. libcamera uses it to prevent multiple libcamera
+    instances from using the same media device together.
+  kind: exact
+  category: Linux
+  pronunciation: 락 에프
 - term: unbind
   definition: 커널 드라이버와 장치의 연결을 끊는 일입니다. Hotplug 시험은 카메라를 실제로 뽑는 대신 이 동작을 사용합니다.
-  english: Disconnecting a device from its Kernel driver. The Hotplug test uses this operation instead of physically unplugging the
-    camera.
+  english: Disconnecting a device from its Kernel driver. The Hotplug test uses this operation instead of physically unplugging
+    the camera.
+  kind: exact
+  category: Operation
+  pronunciation: 언바인드
 - term: bind
   definition: 장치를 커널 드라이버에 연결하는 일입니다. Hotplug 시험은 카메라를 실제로 다시 꽂는 대신 이 동작을 사용합니다.
-  english: Connecting a device to a Kernel driver. The Hotplug test uses this operation instead of physically plugging the camera back
-    in.
+  english: Connecting a device to a Kernel driver. The Hotplug test uses this operation instead of physically plugging the
+    camera back in.
+  kind: exact
+  category: Operation
+  pronunciation: 바인드
 - term: stats
   definition: RkISP1의 ISP가 만든 영상 통계를 받는 장치 노드입니다. IPA는 이 통계를 보고 다음 설정값을 계산합니다.
-  english: A device node that receives the image statistics produced by the ISP of RkISP1. The IPA looks at these statistics and calculates
-    the next setting values.
+  english: A device node that receives the image statistics produced by the ISP of RkISP1. The IPA looks at these statistics
+    and calculates the next setting values.
+  kind: exact
+  category: Camera
+  pronunciation: 스탯츠
 - term: params
   definition: RkISP1의 ISP에 처리 설정값을 전달하는 장치 노드입니다.
   english: A device node that passes processing settings to the ISP of RkISP1.
-- term: params block
+  kind: exact
+  category: Camera
+  pronunciation: 파람스
+- term: Params Block
   definition: RkISP1의 ISP에 전달하는 처리 설정값을 기능별로 나눈 묶음입니다. 드라이버가 지원하는 묶음의 종류는 다를 수 있습니다.
-  english: A group of processing settings passed to the ISP of RkISP1, divided by function. The kinds of groups the driver supports
-    can differ.
+  english: A group of processing settings passed to the ISP of RkISP1, divided by function. The kinds of groups the driver
+    supports can differ.
+  kind: concept
+  category: Camera
+  pronunciation: 파람스 블록
 - term: SoC
   definition: 프로세서와 ISP, 영상 입력 장치 같은 여러 기능을 칩 하나에 모은 부품입니다. System on Chip의 약자입니다.
-  english: A component that brings several functions, such as a processor, an ISP, and video input devices, together on a single chip.
-    It is short for System on Chip.
+  english: A component that brings several functions, such as a processor, an ISP, and video input devices, together on a
+    single chip. It is short for System on Chip.
+  kind: exact
+  category: Camera
+  pronunciation: 에스오씨
 - term: PiSP
   definition: Raspberry Pi 5에 쓰이는 영상 처리 하드웨어의 이름입니다. libcamera는 VC4 계열과 별도의 pipeline handler로 다룹니다.
-  english: The name of the image processing hardware used in Raspberry Pi 5. libcamera handles it with a pipeline handler separate from
-    the one for the VC4 family.
+  english: The name of the image processing hardware used in Raspberry Pi 5. libcamera handles it with a pipeline handler
+    separate from the one for the VC4 family.
+  kind: exact
+  category: Camera
+  pronunciation: 파이스프
 - term: Meson
   definition: 소스 코드를 실행 파일과 라이브러리로 만드는 과정을 설정하는 빌드 도구입니다. libcamera는 이 도구로 빌드하고 시험을 실행합니다.
-  english: A build tool that configures how source code is turned into executables and libraries. libcamera uses this tool to build
-    and to run tests.
+  english: A build tool that configures how source code is turned into executables and libraries. libcamera uses this tool
+    to build and to run tests.
+  kind: exact
+  category: Operation
+  pronunciation: 메손
 - term: lc-compliance
   definition: 카메라가 libcamera에서 기대하는 대로 동작하는지 시험하는 libcamera의 명령행 프로그램입니다.
   english: A libcamera command-line program that tests whether a camera behaves as libcamera expects.
+  kind: exact
+  category: Camera
+  pronunciation: 엘씨 컴플라이언스
 - term: D-PHY
   definition: 카메라와 칩 사이에서 영상 신호를 주고받는 물리 계층의 표준입니다. MIPI가 정한 여러 물리 계층 가운데 하나입니다.
-  english: A physical layer standard for exchanging video signals between a camera and a chip. It is one of several physical layers
-    defined by MIPI.
+  english: A physical layer standard for exchanging video signals between a camera and a chip. It is one of several physical
+    layers defined by MIPI.
+  kind: exact
+  category: Camera
+  pronunciation: 디파이
 - term: MIPI
   definition: 카메라나 화면 같은 모바일 기기 부품 사이의 연결 표준을 정하는 업계 단체이며, 그 단체가 정한 표준을 가리킬 때도 씁니다.
-  english: An industry organization that defines connection standards between components of mobile devices, such as cameras and displays.
-    The name is also used to refer to the standards it defines.
-- term: resizer
+  english: An industry organization that defines connection standards between components of mobile devices, such as cameras
+    and displays. The name is also used to refer to the standards it defines.
+  kind: acronym
+  category: Camera
+  pronunciation: 미피
+- term: Resizer
   definition: RkISP1의 출력 경로에서 ISP가 보낸 영상을 자르거나 크기를 바꾸는 장치입니다. 영상을 받는 video node 앞에 있습니다. i.MX8MP처럼 여기에서 자르기를 지원하지 않는 칩도 있습니다.
-  english: A device on an output path of RkISP1 that crops or resizes the video sent by the ISP. It sits in front of the video node
-    that receives the video. Some chips, such as i.MX8MP, do not support cropping here.
-- term: bridge
+  english: A device on an output path of RkISP1 that crops or resizes the video sent by the ISP. It sits in front of the video
+    node that receives the video. Some chips, such as i.MX8MP, do not support cropping here.
+  kind: concept
+  category: Image
+  pronunciation: 리사이저
+- term: Bridge
   definition: 센서와 영상 수신부 사이에 놓여 영상 데이터를 이어 주는 중간 장치입니다. Raspberry Pi의 구성에서는 여러 개가 이어져 있을 수 있습니다.
-  english: An intermediate device placed between the Sensor and the video receiver that carries video data from one to the other. In
-    Raspberry Pi configurations, several of them may be chained.
-- term: video node
+  english: An intermediate device placed between the Sensor and the video receiver that carries video data from one to the
+    other. In Raspberry Pi configurations, several of them may be chained.
+  kind: concept
+  category: Camera
+  pronunciation: 브리지
+- term: Video Node
   definition: 프로그램이 영상 데이터를 주고받을 때 여는 V4L2 장치 노드입니다.
   english: A V4L2 device node that a program opens to exchange video data.
-- term: subdev stream
+  kind: concept
+  category: Linux
+  pronunciation: 비디오 노드
+- term: Subdev Stream
   definition: subdev의 패드 하나를 지나는 데이터 흐름을 구별하는 단위입니다. 패드 번호와 stream 번호를 묶어 가리킵니다.
-  english: A unit that distinguishes a data flow passing through one pad of a subdev. It refers to a pad number and a stream number
-    together.
-- term: packing
+  english: A unit that distinguishes a data flow passing through one pad of a subdev. It refers to a pad number and a stream
+    number together.
+  kind: concept
+  category: Camera
+  pronunciation: 서브데브 스트림
+- term: Packing
   definition: 화소 값을 메모리에 담는 방식입니다. 비트를 빈틈없이 이어 담는 방식, 압축해 담는 방식, 따로 묶지 않는 방식이 있습니다. 비트 깊이가 같아도 이 방식이 다르면 데이터의 배치가 다릅니다.
-  english: The way pixel values are stored in memory. There is a method that stores bits contiguously without gaps, a method that stores
-    them compressed, and a method that does not pack them together. Even with the same bit depth, the data layout differs if this method
-    differs.
+  english: The way pixel values are stored in memory. There is a method that stores bits contiguously without gaps, a method
+    that stores them compressed, and a method that does not pack them together. Even with the same bit depth, the data layout
+    differs if this method differs.
+  kind: concept
+  category: Image
+  pronunciation: 패킹
 - term: FrameBuffer
-  definition: 프레임을 담는 플레인 배치와 완료 메타데이터를 함께 가지는 객체입니다.
-  english: An object that has both the layout of the planes holding a frame and the completion metadata.
+  definition: FrameBuffer는 Frame을 담는 Plane의 Memory 배치와 완료 Metadata를 함께 가진 Object입니다. 저장 영역의 배치와 촬영 결과는 서로 다른 정보이므로 각각 확인하세요.
+  english: 'A FrameBuffer is an Object that holds the Memory layout of the Planes for a Frame together with completion Metadata.
+    Check the storage layout and capture result separately: they describe different things.'
+  kind: exact
+  category: Memory
+  pronunciation: 프레임 버퍼
+  related:
+  - FrameBuffer::Plane
+  - FrameMetadata
+  - Fence
+  entry: FrameBuffer::planes
+  section: buffer-planes-import-developers.html#dev-offset-contiguity
 - term: FrameBufferAllocator
   definition: 응용이 다른 곳에서 버퍼를 구하기 어려울 때 카메라를 통해 버퍼를 만드는 선택적 할당기입니다.
-  english: An optional allocator that creates buffers through the camera when it is difficult for the application to obtain buffers
-    elsewhere.
-- term: export
+  english: An optional allocator that creates buffers through the camera when it is difficult for the application to obtain
+    buffers elsewhere.
+  kind: exact
+  category: Memory
+  pronunciation: 프레임 버퍼 얼로케이터
+- term: Export
   definition: 장치가 만든 버퍼를 다른 곳에서 쓸 수 있도록 dmabuf로 내보내는 작업입니다.
   english: The operation that exports buffers created by the device as dmabufs so that they can be used elsewhere.
-- term: import
+  kind: concept
+  category: Operation
+  pronunciation: 익스포트
+- term: Import
   definition: 이미 있는 dmabuf를 장치가 받아 쓸 수 있도록 버퍼 관리를 준비하는 작업입니다.
   english: The operation that prepares buffer management so that the device can receive and use existing dmabufs.
+  kind: concept
+  category: Operation
+  pronunciation: 임포트
 - term: MMAP
   definition: V4L2 드라이버가 할당한 버퍼를 사용하는 메모리 방식입니다.
   english: A memory method that uses buffers allocated by the V4L2 driver.
+  kind: acronym
+  category: Memory
+  pronunciation: 엠맵
 - term: inode
   definition: 파일 객체를 식별하는 번호이며, 서로 다른 fd가 같은 객체를 가리키는지 비교할 때 사용합니다.
   english: A number that identifies a file object. It is used when comparing whether different fds refer to the same object.
+  kind: exact
+  category: Linux
+  pronunciation: 아이노드
 - term: FrameMetadata
-  definition: 완료 상태, 순번, 시각, 플레인별 사용 바이트를 담는 정보입니다.
-  english: Information that holds the completion status, sequence number, timestamp, and bytes used per plane.
+  definition: FrameMetadata에는 Buffer의 완료 상태와 순번, 시각, Plane별 사용 Byte가 담깁니다. Request의 상태만 보고 Frame이 유효하다고 판단하지 말고 FrameMetadata의
+    상태도 확인하세요.
+  english: FrameMetadata holds a Buffer's completion status, sequence number, timestamp, and Bytes used per Plane. Do not
+    judge a Frame's validity from the Request status alone; check the FrameMetadata status too.
+  kind: exact
+  category: Memory
+  pronunciation: 프레임 메타데이터
+  related:
+  - FrameSuccess
+  - FrameError
+  - FrameCancelled
+  - FrameStartup
+  entry: FrameBuffer::metadata
+  section: request-queue-completion-developers.html#status
 - term: ENOMEM
   definition: 필요한 메모리나 버퍼를 확보하지 못했음을 나타내는 오류 코드입니다.
   english: An error code indicating that the required memory or buffers could not be obtained.
+  kind: exact
+  category: Error
+  pronunciation: 이노멤
 - term: ENOENT
   definition: 필요한 항목이 없음을 나타내는 오류 코드이며, 여기서는 버퍼나 빈 인덱스가 없을 때 사용합니다.
-  english: An error code indicating that a required item does not exist. Here, it is used when there is no buffer or no free index.
+  english: An error code indicating that a required item does not exist. Here, it is used when there is no buffer or no free
+    index.
+  kind: exact
+  category: Error
+  pronunciation: 이노엔트
 - term: ESHUTDOWN
   definition: 정지 중인 대상에 작업을 요청했음을 나타내는 오류 코드입니다.
   english: An error code indicating that an operation was requested on a target that is stopping.
+  kind: exact
+  category: Error
+  pronunciation: 이셧다운
 - term: SKIP
   definition: 시험 결과가 건너뜀(SKIP)으로 표시되면 성공도 실패도 아닙니다. 건너뛴 시험은 어느 동작의 검증 근거로도 사용하지 않습니다.
   english: If a test result is marked skipped (SKIP), it is neither a pass nor a failure. Do not use a skipped test as verification
     evidence for any behavior.
+  kind: exact
+  category: Operation
+  pronunciation: 스킵
 - term: UniqueFD
   definition: fd 하나를 단독으로 소유하고 소멸할 때 닫는 객체입니다.
   english: An object that solely owns one fd and closes it when destroyed.
+  kind: exact
+  category: Memory
+  pronunciation: 유니크 에프디
 - term: std::unique_ptr
   definition: 객체 하나를 단독으로 소유하는 C++ 스마트 포인터입니다.
   english: A C++ smart pointer that solely owns one object.
+  kind: exact
+  category: Cpp
+  pronunciation: 스탠다드 유니크 포인터
 - term: std::move
   definition: 객체를 이동할 수 있는 대상으로 바꾸는 형변환이며, 그 자체로는 이동을 수행하지 않습니다.
   english: A cast that turns an object into one that can be moved from. It does not perform the move by itself.
+  kind: exact
+  category: Cpp
+  pronunciation: 스탠다드 무브
 - term: eventfd
   definition: 값을 쓰면 읽기 이벤트가 생기는 Linux의 fd이며, 시험에서 펜스 대용으로 씁니다.
   english: A Linux fd that produces a read event when a value is written to it. Tests use it as a stand-in for a fence.
+  kind: exact
+  category: Linux
+  pronunciation: 이벤트 에프디
 - term: sync_file
   definition: Linux 커널이 펜스를 fd로 전달하는 방식입니다.
   english: This is how the Linux Kernel passes a fence as an fd.
+  kind: exact
+  category: Linux
+  pronunciation: 싱크 파일
 - term: CSI
   definition: CSI는 카메라 센서의 영상 신호를 수신 장치로 전달하는 카메라 직렬 인터페이스입니다.
   english: CSI is a camera serial interface that carries video signals from a camera sensor to a receiver.
+  kind: acronym
+  category: Camera
+  pronunciation: 시 에스 아이
 - term: Reentrancy
-  definition: Reentrancy는 한 동작이 끝나기 전에 실행 흐름이 같은 함수나 같은 객체의 다른 함수로 다시 진입하는 것입니다. 이 예제에서는 CameraHalManager가 mutex를 잡은 채 callback을 호출할
-    때, callback이 같은 CameraHalManager의 공개 함수인 open이나 getCameraInfo를 호출하면 다시 진입하면서 같은 mutex를 기다려 deadlock이 발생할 수 있습니다.
-  english: Reentrancy occurs when execution enters the same function or another function of the same object before an earlier operation
-    has finished. In this example, if a callback invoked by CameraHalManager while holding its mutex calls a public function such as
-    open or getCameraInfo on the same manager, it can deadlock while waiting for that mutex.
+  definition: Reentrancy는 한 동작이 끝나기 전에 같은 Function이나 같은 Object의 다른 Function에 다시 진입하는 일입니다. 예를 들어 CameraHalManager가 Mutex를
+    잡은 채 Callback을 호출하고 그 Callback이 같은 Manager의 open이나 getCameraInfo를 호출하면, 같은 Mutex를 기다리다 Deadlock이 생길 수 있습니다.
+  english: Reentrancy occurs when execution enters the same Function or another Function of the same Object before an earlier
+    operation has finished. For example, if CameraHalManager calls a Callback while holding a Mutex and the Callback calls
+    open or getCameraInfo on the same Manager, it can deadlock while waiting for that Mutex.
   override: true
   aliases:
   - 재진입
+  kind: concept
+  category: Concurrency
+  pronunciation: 리엔트런시
+  related:
+  - Mutex
+  - Deadlock
+  - Callback
+  entry: CameraHalManager::open
+- term: Pixel Format
+  aliases:
+  - 픽셀 형식
+  definition: Pixel Format은 영상의 Pixel 값을 데이터로 표현하는 방식입니다. Format에 따라 색 성분이 Buffer의 Plane에 배치되는 방식이 달라지므로, 영상 크기만 보고 Memory
+    배치를 가정하지 마세요.
+  english: A Pixel Format describes how an image's Pixel values are represented as data. It affects how color components are
+    arranged in Buffer Planes, so do not assume a Memory layout from the image size alone.
+  kind: concept
+  category: Image
+  pronunciation: 픽셀 포맷
+  override: true
+  related:
+  - YUYV
+  - NV12
+  entry: StreamConfiguration
+- term: Weak Reference
+  aliases:
+  - 약한 참조
+  definition: Weak Reference는 대상을 가리키지만 대상의 수명을 늘리지는 않는 참조입니다. 다른 곳에 강한 참조가 남아 있는지에 따라 대상이 사라질 수 있으므로, Weak Reference만 보고
+    대상이 계속 살아 있다고 가정하지 마세요.
+  english: A Weak Reference points to an Object without extending its lifetime. The Object can disappear when no strong references
+    remain, so do not assume it is still alive merely because a Weak Reference exists.
+  kind: concept
+  category: Cpp
+  pronunciation: 위크 레퍼런스
+  override: true
+  related:
+  - Shared Pointer
+  entry: std::weak_ptr
+  section: pipeline-factory-handler-lifetime-developers.html#object-lifetime
+- term: Stream
+  aliases:
+  - 스트림
+  definition: Stream은 카메라가 영상을 내보내는 출력 하나를 나타내는 Object입니다. Request는 이 출력에 사용할 Buffer와 제어 값을 담는 별도의 작업 단위이므로 둘을 구분해 보세요.
+  english: A Stream is an Object representing one camera output. A Request is a separate unit of work that holds the Buffer
+    and control values for that output, so distinguish the two.
+  kind: concept
+  category: Operation
+  pronunciation: 스트림
+  override: true
+  related:
+  - StreamConfiguration
+  - Request
+  entry: Camera::generateConfiguration
+  section: stream-candidates-pipeline-limits-developers.html#dev-basic-parts
+- term: Buffer
+  aliases:
+  - 버퍼
+  definition: Buffer는 데이터를 담아 두는 Memory 영역입니다. 영상 전체가 항상 하나의 Buffer에 담긴다고 가정하지 말고, 용도와 Format에 따라 어떤 부분을 저장하고 전달하는지 확인하세요.
+  english: A Buffer is a region of Memory used to hold data. Do not assume that one Buffer always contains a whole image;
+    check what it stores and transfers for the chosen use and Format.
+  kind: concept
+  category: Memory
+  pronunciation: 버퍼
+  override: true
+  related:
+  - FrameBuffer
+  - Fence
+  entry: FrameBufferAllocator::allocate
+  section: buffer-planes-import-developers.html#dev-allocation
+- term: File Descriptor
+  aliases:
+  - 파일 디스크립터
+  definition: File Descriptor는 프로그램이 연 파일이나 장치를 가리키는 번호입니다. 예를 들어 dmabuf를 공유하거나 이미 열린 장치를 전달할 때 이 번호가 무엇을 가리키는지 확인하세요.
+  english: A File Descriptor is a number referring to a file or device opened by a program. When sharing a dmabuf or passing
+    an already opened device, check what the File Descriptor refers to.
+  kind: concept
+  category: Memory
+  pronunciation: 파일 디스크립터
+  override: true
+  related:
+  - DMA-BUF
+  - Fence
+  entry: UniqueFD
+  section: buffer-planes-import-developers.html#dev-allocation
+- term: Event Loop
+  aliases:
+  - 이벤트 루프
+  definition: Event Loop는 Thread에 도착한 Event와 Message를 반복해서 꺼내 처리합니다. Event Loop가 돌지 않는 동안에는 그 Thread에 맡긴 지연 삭제도 자동으로 처리되지
+    않으므로 종료 순서를 확인하세요.
+  english: An Event Loop repeatedly takes and processes Events and Messages arriving on a Thread. Deferred deletions assigned
+    to that Thread are not processed automatically while its Event Loop is stopped, so check the shutdown order.
+  kind: concept
+  category: Concurrency
+  pronunciation: 이벤트 루프
+  override: true
+  related:
+  - Thread
+  - Deferred Deletion
+  entry: Thread::exec
+- term: Field of View
+  aliases:
+  - 화각
+  definition: Field of View는 카메라가 한 번에 담는 장면의 범위입니다. 같은 출력 크기라도 Sensor에서 읽는 영역이 다르면 이 범위가 달라질 수 있으므로, Resolution만 보고 원하는 장면이
+    담긴다고 판단하지 마세요.
+  english: Field of View is the extent of the scene a camera captures at one time. The same output size can cover a different
+    area of the scene if a different part of the Sensor is read, so do not judge the captured view by Resolution alone.
+  kind: concept
+  category: Image
+  pronunciation: 필드 오브 뷰
+  override: true
+  related:
+  - Digital Crop
+  - Sensor
+  entry: SensorConfiguration
+  section: sensor-configuration-validation-developers.html#developer-sensor-mode-model
+- term: Shared Pointer
+  identifiers:
+  - std::shared_ptr
+  aliases:
+  - 공유 포인터
+  definition: Shared Pointer는 여러 곳에서 Object의 소유권을 나누어 갖게 하는 C++ 도구입니다. 공유 소유자가 하나라도 남아 있으면 Object가 유지되고 마지막 소유자가 사라질 때 삭제
+    작업이 실행되므로, 예상보다 오래 살아 있는 Object를 조사할 때 보관된 Shared Pointer를 확인하세요.
+  english: A Shared Pointer is a C++ tool for sharing ownership of an Object. The Object remains alive while a shared owner
+    exists, and its deleter runs when the last owner is gone, so check for retained Shared Pointers if an Object lives longer
+    than expected.
+  kind: concept
+  category: Memory
+  pronunciation: 셰어드 포인터
+  override: true
+  related:
+  - Weak Reference
+  - std::unique_ptr
+  entry: std::shared_ptr
+  section: pipeline-factory-handler-lifetime-developers.html#object-lifetime
+- term: Fence
+  aliases:
+  - 펜스
+  definition: Fence는 앞선 작업이 끝났다는 준비 신호를 File Descriptor로 감싼 Object입니다. Request::addBuffer()가 기존 Fence 때문에 -EEXIST를 반환할 수 있으므로,
+    Buffer를 다시 등록할 때 남아 있는 Fence를 확인하세요.
+  english: A Fence is an Object that wraps a File Descriptor carrying a signal that earlier work has finished. Request::addBuffer()
+    can return -EEXIST when a Fence is already present, so check for one before registering the Buffer again.
+  kind: concept
+  category: Memory
+  pronunciation: 펜스
+  override: true
+  related:
+  - ReuseBuffers
+  - FrameBuffer
+  entry: Request::addBuffer
+  section: fence-ownership-developers.html#dev-overview
+- term: RequestCancelled
+  kind: exact
+  pronunciation: 리퀘스트 캔슬드
+  category: Operation
+  definition: 촬영 중단으로 Request가 취소되어 완료되었음을 나타내는 상태입니다. 연결된 Buffer 중 취소된 것이 있으면 완료 상태가 RequestComplete 대신 이 값으로 설정됩니다.
+  english: This status indicates that a Request completed after being cancelled because capture stopped. If any associated
+    Buffer was cancelled, the completed Request receives this status instead of RequestComplete.
+  related:
+  - RequestComplete
+  - FrameCancelled
+  entry: Request::status
+  section: request-queue-completion-developers.html#status
+- term: ReuseBuffers
+  kind: exact
+  pronunciation: 리유즈 버퍼스
+  category: Memory
+  definition: Request를 재사용할 때 addBuffer()로 이전에 등록한 Buffer를 유지하는 선택값입니다. Fence는 재사용되지 않으며 취소 후에도 Buffer에 남아 있을 수 있으므로 Fence를
+    사용할 때는 이 선택값을 쓰지 않아야 합니다.
+  english: This option retains Buffers previously added with addBuffer() when reusing a Request. Fences are not reused and
+    may remain attached to Buffers after cancellation, so this option should not be used when Fences are used.
+  related:
+  - Request
+  - Fence
+  entry: Request::reuse
+  section: request-cancel-reuse-developers.html#reuse-fence
+- term: FrameCancelled
+  kind: exact
+  pronunciation: 프레임 캔슬드
+  category: Error
+  definition: Frame이 완성되기 전에 촬영이 중단되었음을 나타내는 FrameMetadata 상태입니다. 이때 영상 데이터와 status를 제외한 모든 Metadata 필드는 유효하지 않습니다.
+  english: This FrameMetadata status indicates that capture stopped before the Frame completed. The image data and all Metadata
+    fields except status are invalid.
+  related:
+  - FrameMetadata
+  - Frame
+  entry: FrameMetadata
+  section: request-queue-completion-developers.html#status
+- term: FrameError
+  kind: exact
+  pronunciation: 프레임 에러
+  category: Error
+  definition: Frame 데이터가 일부 또는 전부 손상되거나 누락되는 등 유효하지 않음을 나타내는 FrameMetadata 상태입니다. 이때 status, sequence, timestamp는 유효하지만 다른
+    Metadata 필드는 유효하지 않을 수 있습니다.
+  english: This FrameMetadata status indicates that Frame data is partly or fully corrupted, missing, or otherwise invalid.
+    The status, sequence, and timestamp fields are valid, but other Metadata fields may be invalid.
+  related:
+  - FrameMetadata
+  - Frame
+  entry: FrameMetadata
+  section: request-queue-completion-developers.html#status
+- term: FrameStartup
+  kind: exact
+  pronunciation: 프레임 스타트업
+  category: Image
+  definition: Frame은 촬영되었지만 IPA가 초기 시작 또는 재설정 단계에 있음을 나타내는 FrameMetadata 상태입니다. Metadata 필드는 모두 유효하지만 영상 품질 때문에 해당 Frame을
+    사용하지 않도록 권고합니다.
+  english: This FrameMetadata status indicates that the Frame was captured while the IPA was in a cold-start or reset phase.
+    All Metadata fields are valid, but applications are advised not to consume the Frame because of its image quality.
+  related:
+  - FrameMetadata
+  - IPA
+  entry: FrameMetadata
+  section: request-queue-completion-developers.html#status
+- term: FrameSuccess
+  kind: exact
+  pronunciation: 프레임 석세스
+  category: Image
+  definition: Frame이 성공적으로 촬영되어 유효한 데이터를 담고 있음을 나타내는 FrameMetadata 상태입니다. 이 상태에서는 FrameMetadata의 모든 필드가 유효합니다.
+  english: This FrameMetadata status indicates that the Frame was captured successfully and contains valid data. All FrameMetadata
+    fields are valid in this state.
+  related:
+  - FrameMetadata
+  - Frame
+  entry: FrameMetadata
+  section: request-queue-completion-developers.html#status
+- term: SensorTimestamp
+  kind: exact
+  pronunciation: 센서 타임스탬프
+  category: Sensor
+  definition: Sensor의 유효 Pixel 배열에서 첫 번째 행이 노출되는 시각을 나타내며 Metadata로 반환되는 값입니다. 시스템 부팅 이후의 시간을 Nanosecond로 표현하며, 취소된 Buffer의
+    timestamp를 복사한 경우 그 값은 유효하지 않을 수 있습니다.
+  english: This value is returned in Metadata and represents the time when the first row of the Sensor's active pixel array
+    is exposed. It is expressed in nanoseconds since system boot, and may be invalid if copied from the timestamp of a cancelled
+    Buffer.
+  related:
+  - Metadata
+  - Sensor
+  entry: Request::metadata
+  section: buffer-planes-import-developers.html#dev-completion
+- term: StreamConfiguration
+  kind: exact
+  pronunciation: 스트림 컨피규레이션
+  category: Camera
+  definition: 하나의 영상 Stream에 적용할 설정을 담는 구조입니다. Pixel Format과 크기, stride, frameSize, bufferCount를 확인해 적용된 설정과 필요한 Buffer 구성을
+    파악할 수 있습니다.
+  english: This structure holds configuration parameters for one video Stream. Its Pixel Format, size, stride, frameSize,
+    and bufferCount help identify the applied settings and required Buffer configuration.
+  related:
+  - Stream
+  - CameraConfiguration
+  entry: StreamConfiguration
+  section: stream-candidates-pipeline-limits-developers.html#dev-basic-parts
+- term: ActiveFormat
+  kind: exact
+  pronunciation: 액티브 포맷
+  category: Linux
+  definition: V4L2 Subdevice의 Format 조회나 설정이 실제 적용 상태를 대상으로 함을 나타내는 선택값입니다. 이를 사용하면 시험용 상태인 TryFormat 대신 활성 Format을 확인하거나
+    변경합니다.
+  english: This option makes a V4L2 Subdevice Format query or update target the active state. It reads or changes the active
+    Format instead of the trial state selected by TryFormat.
+  related:
+  - TryFormat
+  - Format
+  entry: V4L2Subdevice::setFormat
+  section: media-links-format-negotiation-developers.html#dev-format-propagation-and-color-space
+- term: LIBCAMERA_LOG_LEVELS
+  kind: exact
+  pronunciation: 립카메라 로그 레벨스
+  category: Operation
+  definition: libcamera의 Log 수준을 범주별로 지정하는 Environment Variable입니다. 범주와 수준을 지정하면 문제 조사에 필요한 상세 Log를 선택해 볼 수 있습니다.
+  english: This Environment Variable sets libcamera Log levels by category. Specifying categories and levels lets you select
+    detailed Logs for troubleshooting.
+  related:
+  - Environment Variable
+  - DEBUG
+- term: REGISTER_PIPELINE_HANDLER
+  kind: exact
+  pronunciation: 레지스터 파이프라인 핸들러
+  category: Camera
+  definition: Pipeline Handler 구현을 libcamera에 등록하는 Macro입니다. 새 구현을 등록하면 해당 Handler를 생성하는 Factory가 목록에 포함됩니다.
+  english: This Macro registers a Pipeline Handler implementation with libcamera. Registering a new implementation adds its
+    creation Factory to the list.
+  related:
+  - Pipeline Handler
+  - Factory Registration
+  entry: PipelineHandler
+  section: pipeline-factory-handler-lifetime-developers.html#factory-registration
+- term: RequestComplete
+  kind: exact
+  pronunciation: 리퀘스트 컴플리트
+  category: Operation
+  definition: 취소된 Buffer 없이 Request 처리가 완료되었음을 나타내는 상태입니다. 이 상태만으로 영상의 유효성이 보장되지는 않으므로 각 Frame의 상태를 확인해야 합니다.
+  english: This status indicates that Request processing completed without a cancelled Buffer. It does not guarantee valid
+    image data, so the status of each Frame must be checked.
+  related:
+  - FrameMetadata
+  - FrameError
+  entry: Request::status
+  section: request-queue-completion-developers.html#status
+- term: SystemDevices
+  kind: exact
+  pronunciation: 시스템 디바이시즈
+  category: Linux
+  definition: Camera 동작에 사용되는 시스템 장치의 Major 및 Minor 번호 목록을 담는 속성입니다. V4L2 호환 계층은 이 번호로 Device Node를 Camera에 연결하며 여러 Camera가
+    같은 장치를 보고할 수 있습니다.
+  english: This property contains the major and minor numbers of system devices used by a Camera. The V4L2 compatibility layer
+    uses these numbers to map Device Nodes to Cameras, and multiple Cameras may report the same device.
+  related:
+  - Device Node
+  - V4L2
+  entry: CameraManager
+- term: V4L2_COLORSPACE_DEFAULT
+  kind: exact
+  pronunciation: 브이 포 엘 투 컬러 스페이스 디폴트
+  category: Image
+  definition: V4L2에서 기본 Color Space를 나타내는 값입니다. Subdevice가 이 값을 반환하면 libcamera는 명시적인 Color Space가 없는 것으로 표현합니다.
+  english: This V4L2 value represents a default Color Space. When a Subdevice returns it, libcamera represents the Color Space
+    as unspecified.
+  related:
+  - V4L2
+  - Color Space
+  entry: V4L2Subdevice::getFormat
+  section: media-links-format-negotiation-developers.html#dev-format-propagation-and-color-space
+- term: YUYV
+  kind: exact
+  pronunciation: 와이 유 와이 브이
+  category: Image
+  definition: 두 Pixel이 색차 한 쌍을 공유하며 밝기와 색차를 하나의 논리 Plane에 함께 담는 YUV 4:2:2 Pixel Format입니다. Pixel 두 개가 한 묶음이므로 홀수 폭의 마지막 묶음에는
+    추가 밝기 표본을 채워야 합니다.
+  english: This YUV 4:2:2 Pixel Format stores luminance and chroma together in one logical Plane, with each pair of Pixels
+    sharing a chroma pair. Because Pixels are grouped in pairs, the final group of an odd-width image needs a padded luminance
+    sample.
+  related:
+  - Pixel Format
+  - YUV
+- term: CameraConfigured
+  kind: exact
+  pronunciation: 카메라 컨피겨드
+  category: Operation
+  definition: Camera 설정이 완료되어 시작할 수 있음을 나타내는 내부 상태입니다. start는 이 상태에서 진행하며 실행 중인 Camera의 stop이 완료되면 다시 이 상태가 됩니다.
+  english: This internal state indicates that the Camera is configured and can be started. start proceeds from this state,
+    and the Camera returns to it after stopping from the running state.
+  related:
+  - CameraRunning
+  - CameraConfiguration
+  entry: Camera::start
+  section: request-cancel-reuse-developers.html#state-transition
+- term: CameraRunning
+  kind: exact
+  pronunciation: 카메라 러닝
+  category: Operation
+  definition: Camera의 Pipeline이 시작된 내부 상태입니다. start에서 Pipeline 시작이 성공하면 이 상태가 되며 stop을 호출하면 중지 절차가 시작됩니다.
+  english: This internal state indicates that the Camera's Pipeline has started. The Camera enters it when the Pipeline starts
+    successfully during start, and stop begins the stopping procedure.
+  related:
+  - Capture
+  - Request
+  entry: Camera::start
+  section: request-cancel-reuse-developers.html#state-transition
+- term: CameraStopping
+  kind: exact
+  pronunciation: 카메라 스토핑
+  category: Operation
+  definition: 실행 중이던 Camera가 중지 절차를 진행하는 내부 상태입니다. Pipeline의 stop이 끝나면 CameraConfigured로 바뀝니다.
+  english: This internal state indicates that a running Camera is being stopped. Once the Pipeline's stop operation finishes,
+    the state changes to CameraConfigured.
+  related:
+  - CameraRunning
+  - CameraConfigured
+  entry: Camera::stop
+  section: request-cancel-reuse-developers.html#state-transition
+- term: ControlList
+  kind: exact
+  pronunciation: 컨트롤 리스트
+  category: Camera
+  definition: 객체가 제공하는 Control과 그 값을 연결해 담는 목록입니다. Request에 사용할 때는 해당 Camera가 지원하는 Control을 넣어야 하며 지원하지 않는 항목을 추가하면 동작이 정의되지
+    않습니다.
+  english: This list associates Controls exposed by an object with their values. For a Request, use Controls supported by
+    its Camera; adding unsupported entries results in undefined behavior.
+  related:
+  - Control
+  - Request
+  entry: Request::controls
+  section: request-queue-completion-developers.html#request
+- term: DelayedControls
+  kind: exact
+  pronunciation: 딜레이드 컨트롤스
+  category: Sensor
+  definition: 효과가 즉시 나타나지 않는 Sensor Control의 처리를 돕는 Class입니다. Control의 적용 지연과 Frame 시작을 고려해 설정과 Frame의 관계를 다룹니다.
+  english: This Class helps handle Sensor Controls whose effects are delayed. It considers control delays and Frame starts
+    when managing the relationship between settings and Frames.
+  related:
+  - Control
+  - Frame
+  entry: DelayedControls
+  section: index.html#architecture
+- term: GlobalConfiguration
+  kind: exact
+  pronunciation: 글로벌 컨피겨레이션
+  category: Camera
+  definition: libcamera의 전역 설정을 읽고 관리하는 구성 요소로 사용자 위치부터 설정 파일을 찾습니다. 처음 찾은 파일만 사용하고 병합하지 않으며 해당 설정에 비어 있지 않은 Environment Variable이
+    지정된 경우 파일의 값을 덮어쓸 수 있습니다.
+  english: This component reads and manages global libcamera settings, looking for a configuration file in the user location
+    first. It uses only the first file found without merging, and a nonempty Environment Variable for a particular setting
+    can override the file's value.
+  related:
+  - Environment Variable
+  - Preferred Pipeline List
+  entry: GlobalConfiguration
+- term: MEDIA_LNK_FL_ENABLED
+  kind: exact
+  pronunciation: 미디어 링크 에프엘 이네이블드
+  category: Linux
+  definition: Media Link가 활성화되어 있음을 나타내는 Flag입니다. 영상 경로를 구성할 때 이 Flag로 해당 Link가 켜져 있는지 확인할 수 있습니다.
+  english: This Flag indicates that a Media Link is enabled. It can be checked when configuring an image path to see whether
+    the Link is active.
+  related:
+  - Media Link
+  - Flag
+  entry: MediaLink::setEnabled
+  section: media-links-format-negotiation-developers.html#dev-link-activation-callers
+- term: NV12
+  kind: exact
+  pronunciation: 엔브이 트웰브
+  category: Image
+  definition: 밝기와 교대로 배열된 Cb·Cr 색차를 두 논리 Plane으로 나누는 YUV 4:2:0 Pixel Format입니다. 색차는 가로와 세로 방향으로 표본을 줄이며 실제 Buffer에서 Plane의
+    저장 배치는 별도로 확인해야 합니다.
+  english: This YUV 4:2:0 Pixel Format divides luminance and interleaved Cb and Cr chroma into two logical Planes. Chroma
+    is subsampled horizontally and vertically, and the Planes' storage arrangement in the actual Buffer must be checked separately.
+  related:
+  - Pixel Format
+  - YUV
+  entry: StreamConfiguration
+- term: ScalerCropMaximum
+  kind: exact
+  pronunciation: 스케일러 크롭 맥시멈
+  category: Image
+  definition: Sensor의 유효 Pixel 배열에서 controls::ScalerCrop에 사용할 수 있는 최대 사각형을 나타내는 Camera 속성입니다. Camera 설정이 성공한 뒤에만 유효하며 새 설정을
+    적용하면 값이 바뀔 수 있습니다.
+  english: This Camera property describes the maximum rectangle in the Sensor's active pixel array that can be used for controls::ScalerCrop.
+    It is valid only after successful Camera configuration and may change when a new configuration is applied.
+  related:
+  - Digital Crop
+  - Sensor
+  entry: properties::ScalerCropMaximum
+- term: XDG_CONFIG_HOME
+  kind: exact
+  pronunciation: 엑스디지 컨피그 홈
+  category: Linux
+  definition: 사용자별 설정 디렉터리 위치를 지정하는 Environment Variable입니다. libcamera는 이 변수가 존재하면 해당 값을 사용자 설정 위치로 사용하고, 없으면 HOME을 기준으로 위치를
+    정합니다.
+  english: This Environment Variable specifies the user's configuration directory. If it is present, libcamera uses its value
+    as the user configuration location; otherwise, it derives the location from HOME.
+  related:
+  - Environment Variable
+  - libcamera
+  entry: GlobalConfiguration::load
+- term: EACCES
+  kind: exact
+  category: Error
+  pronunciation: 이액세스
+  definition: Camera::queueRequest는 카메라가 Running 상태가 아니면 요청을 Queue에 넣지 않고 -EACCES를 반환합니다. 다만 연결이 끊겼는지를 상태보다 먼저 확인하므로, 연결이
+    끊긴 카메라에는 -ENODEV를 반환합니다.
+  english: Camera::queueRequest returns -EACCES without queuing the Request when the camera is not in the Running state. It
+    checks for disconnection first, however, and returns -ENODEV if the camera is disconnected.
+  related:
+  - ENODEV
+  - CameraRunning
+  entry: Camera::queueRequest
+  section: request-cancel-reuse-developers.html#resubmit-failure
+- term: ENODEV
+  kind: exact
+  category: Error
+  pronunciation: 이노데브
+  definition: Camera::queueRequest에서 -ENODEV는 카메라 연결이 끊어졌을 때 반환되는 오류입니다. 연결 상태를 Running 상태보다 먼저 확인하므로, 이 오류를 받았다면 먼저 카메라 연결을
+    살펴보세요.
+  english: In Camera::queueRequest, -ENODEV is returned when the camera is disconnected. The function checks for disconnection
+    before checking the Running state, so first check the camera connection when you receive this error.
+  related:
+  - EACCES
+  - Hotplug
+  entry: Camera::queueRequest
+  section: request-cancel-reuse-developers.html#resubmit-failure
+- term: Sensor
+  aliases:
+  - 센서
+  definition: 빛을 받아 화소 값으로 바꾸어 영상 데이터를 내보내는 부품입니다.
+  english: A component that receives light, converts it into pixel values, and outputs image data.
+  kind: concept
+  category: Sensor
+  pronunciation: 센서
+  override: true
+  related:
+  - SensorTimestamp
+  - SensorConfiguration
+  section: sensor-configuration-validation-developers.html#developer-sensor-format-overview
 common:
-- NOT
+- HOME
 - ERROR
 - GPU
 - LLM
@@ -801,10 +1979,6 @@ forms:
   화소 형식: Pixel Format
   내부 파이프: Internal pipe
   노드 번호: Node 번호
-  자원 비용을: Resource cost를
-  자원 비용은: Resource cost는
-  자원 비용이: Resource cost가
-  자원 비용과: Resource cost와
 preserve_phrases:
 - 아래 형식
 - 값의 형식

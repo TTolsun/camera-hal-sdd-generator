@@ -17,13 +17,14 @@ def test_public_technical_spelling():
     spell = Spelling(g.terms, g.exceptions, g.forms)
     assert '버퍼 → Buffer' in instruction(cfg)
     assert spell.text('프레임워크의 프레임과 버퍼를 사용합니다.') == 'Framework의 Frame과 Buffer를 사용합니다.'
-    assert spell.text('문서 형식과 픽셀 형식, 화각을 확인합니다.') == '문서 형식과 Pixel Format, Field of view를 확인합니다.'
-    assert spell.text('Android 프레임워크와 ISI 채널') == 'Android framework와 ISI channel'
+    assert spell.text('문서 형식과 픽셀 형식, 화각을 확인합니다.') == '문서 형식과 Pixel Format, Field of View를 확인합니다.'
+    assert spell.text('Android 프레임워크와 ISI 채널') == 'Android Framework와 ISI Channel'
     assert spell.text('30프레임, 2바이트') == '30 Frame, 2 Byte'
     assert all(t.term.isascii() for t in g.terms)
     entries = glossary.search_entries(g, '용어집')
     assert any(t['title'] == 'Buffer' and '버퍼' in t['aliases'] for t in entries)
     assert 'std::shared_ptr' in g.known()
+    assert spell.text('DMABUF 방식으로 dmabuf를 공유') == 'DMABUF 방식으로 DMA-BUF를 공유'
     assert not any('형식' in row['names'] for row in glossary.data(g))
 
 
@@ -66,3 +67,60 @@ def test_edition_preserves_fragment_script_and_code():
     assert 'href="#term-버퍼">B' in html and 'id="term-버퍼">Buffer' in html
     md = index_block('바로가기: [A](#d1-term-a)\n\n- **A**: test\n\n## Next', items, True)
     assert '[B](#d1-term-버퍼)' in md and md.endswith('## Next')
+
+
+@pytest.mark.parametrize(('reading', 'before', 'after'), [
+    ('버퍼', '을', '를'), ('스레드', '은', '는'), ('스트림', '를', '을'),
+    ('커널', '으로', '로'), ('커널', '로부터', '로부터'), ('펑션', '나', '이나'),
+    ('펑션', '며', '이며'), ('펑션', '면', '이면'), ('펑션', '로서', '으로서'),
+    ('펑션', '라는', '이라는'), ('아이에스피', '이라도', '라도'),
+    ('프레임 레이트', '이라면', '라면'), ('프레임 레이트', '이', '가'),
+    ('셰어드 포인터', '과', '와'), ('할', '는', '은'),
+    ('버퍼', '입니다', '입니다'), ('버퍼', '이므로', '이므로'),
+    ('버퍼', '이나마', '이나마'), ('', '가', '가'),
+])
+def test_particles(reading, before, after):
+    from sdd.spelling import particle
+    assert particle(reading, before + ' 확인') == after + ' 확인'
+
+
+def test_casing_and_code_boundaries():
+    from sdd.spelling import canonical
+    assert canonical('field of view', 'concept') == 'Field of View'
+    assert canonical('v4l2', 'acronym') == 'V4L2'
+    assert canonical('std::shared_ptr', 'exact') == 'std::shared_ptr'
+    terms = [glossary.Term('Buffer', '설명', kind='concept', pronunciation='버퍼'),
+             glossary.Term('ISP', '설명', kind='acronym', pronunciation='아이에스피')]
+    spell = Spelling(terms)
+    literal = '~~~text\nFound registered buffer\n~~~'
+    assert spell.markdown(literal) == literal
+    assert spell.text('buffer을 isp이 씁니다.') == 'Buffer를 ISP가 씁니다.'
+    assert spell.text(r'buffer\_ buffer() obj.buffer /buffer/a my_buffer') == r'buffer\_ buffer() obj.buffer /buffer/a my_buffer'
+    assert spell.markdown(chr(96) + 'Buffer' + chr(96) + '은') == chr(96) + 'Buffer' + chr(96) + '는'
+    assert Reader('<code>Buffer</code>은', spell, [], '', '').result == '<code>Buffer</code>는'
+
+
+def test_project_readings_and_relationships(tmp_cfg):
+    path = glossary.glossary_file(tmp_cfg)
+    path.write_text('english_terms: true\nreadings: {Buffer: 버펄}\nterms:\n'
+                    '  - {term: flow map, kind: concept, definition: 테스트, related: [Buffer]}\n', 'utf8')
+    g = glossary.load(tmp_cfg)
+    assert Spelling(g.terms).text('Buffer를') == 'Buffer을'
+    doc = glossary.page(g)
+    assert 'Flow Map' in doc and '[Buffer](#term-buffer)' in doc
+    path.write_text(path.read_text('utf8').replace('[Buffer]', '[Missing]'), 'utf8')
+    with pytest.raises(ValueError, match='related'):
+        glossary.load(tmp_cfg)
+
+
+def test_review_inventory():
+    import yaml
+    base = ROOT / 'examples/libcamera'
+    review = yaml.safe_load((base / 'validation/term-review-9b18b442.yaml').read_bytes())
+    g = glossary.load(load(base / 'sdd.yaml'))
+    assert len({i['name'] for i in review['items']}) == len(review['items']) == 82
+    for item in review['items']:
+        assert item['reason'] and item['windows']
+        if item['decision'] in ('add', 'alias'):
+            assert item['name'] in g.known()
+    assert all(t.pronunciation and t.category for t in g.terms)

@@ -15,15 +15,25 @@ english_terms: true
 preserve_phrases: [문서 형식, 아래 형식]
 terms:
   - term: Capture Task
+    kind: concept
+    category: Operation
+    pronunciation: 캡처 태스크
+    related: [Buffer, Frame]
     definition: 촬영 한 건의 처리 상태를 관리하는 작업입니다.
     aliases: [촬영 작업]
     identifiers: [CaptureTask]
-forms:
-  촬영 작업을: Capture Task를
+readings:
+  HAL: 할
 ```
 
+일반 개념은 `kind: concept`로 지정합니다. 단어의 첫 글자를 대문자로 쓰되 중간에 오는 짧은 전치사와 접속사는 소문자로 둡니다. 예를 들어 `Field of View`와 `Shared Pointer`로 표시합니다. 약어는 `kind: acronym`으로 지정해 `ISP`처럼 씁니다. 공식 명칭과 코드 이름에는 `kind: exact`를 사용합니다. `libcamera`, `SoC`, `V4L2`, `FrameBuffer`, `std::move`는 이 규칙을 따릅니다. 종류를 지정하지 않은 기존 항목은 원래 철자를 유지합니다.
+
+`pronunciation`에는 프로젝트에서 실제로 읽는 한글 발음을 적습니다. 마지막 음절에 받침이 있는지 확인해 ‘Function이나’, ‘Buffer를’, ‘Stream을’로 표시합니다. ㄹ 받침 뒤에는 ‘Kernel로’를 씁니다. 같은 단어를 다르게 읽으면 프로젝트의 `readings`에서 표기별로 발음을 바꿀 수 있습니다. 발음이 없으면 조사를 추측하지 않습니다. ‘입니다’나 ‘이므로’처럼 조사와 구분해야 하는 표현은 유지합니다.
+
+`category`는 분야별 탐색에 사용합니다. `Camera`, `Operation`, `Memory`, `Image`, `Sensor`, `Linux`, `Cpp`, `Concurrency`, `Error` 중 하나를 고릅니다. `related`에는 같은 사전의 다른 대표 이름을 적습니다. `entry`에는 처음 열 클래스나 메서드를 적습니다. 한영 배포본에서는 `section`에 두 언어가 함께 쓰는 페이지와 절의 주소를 지정할 수 있습니다. 예를 들어 `request-queue-completion-developers.html#status`는 요청 완료와 영상 상태가 갈리는 조건을 설명합니다. 주소를 지정하지 않은 경우 관련 용어나 코드 진입점이 있는 항목은 실제로 용어가 등장하는 본문에서 읽을 절을 찾습니다.
+
 - 공통 항목은 `src/sdd/common_terms.yaml`에 둡니다. 프로젝트의 `config/glossary.yaml`에서 같은 이름에 `override: true`를 명시하면 그 항목 전체를 교체합니다. 별칭과 식별자도 함께 적습니다. 중복과 이름 충돌은 빌드 오류입니다.
-- `aliases`에 등록한 한국어는 원고와 그림에서 영어로 표시됩니다. ‘요청하다’와 `Request`처럼 뜻이 다른 경우에는 ‘요청 객체’처럼 구체적인 구절만 `forms`에 적습니다. 조사까지 달라지는 표현도 여기에 둡니다. 일반 문구를 보존하려면 `preserve_phrases`에 넣습니다. 형태소 분석이나 문맥 추론을 하지 않으므로 새 표현은 실제 문장을 대조합니다.
+- `aliases`에 등록한 한국어는 원고와 그림에서 영어로 표시됩니다. ‘요청하다’와 `Request`처럼 뜻이 다른 경우에는 ‘요청 객체’처럼 구체적인 구절만 `forms`에 적습니다. 일반적인 조사 선택은 발음 규칙에 맡깁니다. 일반 문구를 보존하려면 `preserve_phrases`에 넣습니다. 형태소 분석이나 문맥 추론을 하지 않으므로 새 표현은 실제 문장을 대조합니다.
 - `identifiers`는 원래 철자로 검색하고 설명을 연결할 코드 이름입니다. 클래스와 개념의 뜻이 다르면 별도 항목으로 둡니다.
 - 기존 설정에서 이 방식을 켜면 집필 지침이 변경됩니다. 변경된 원고와 번역 입력을 프로젝트 검토 절차에 따라 다시 확인하세요.
 
@@ -36,7 +46,7 @@ python -m sdd.terminology sdd.yaml src build/sdd > before.json
 python -m sdd.terminology sdd.yaml src build/sdd --baseline before.json > after.json
 ```
 
-`new`는 이전 보고서에 없던 약어와 복합 식별자 후보입니다. `mentioned`에서 실제 Markdown 파일에 등장하는 후보와 파일 수를 먼저 확인합니다. `spellings`에는 문서별로 등록한 한글 표기가 남은 횟수가 나옵니다. 소스 주석이나 예제의 단어도 포함될 수 있습니다. 후보는 자동 등록하지 않습니다. 파일 위치가 담긴 보고서는 내부에서만 사용합니다.
+`new`는 이전 보고서에 없던 약어와 복합 식별자 후보입니다. `mentioned`에서 실제 Markdown 파일에 등장하는 후보와 파일 수를 먼저 확인합니다. `spellings`에는 문서별로 등록한 한글 표기가 남은 횟수가 나옵니다. `particles`는 등록된 발음과 다른 조사 후보, `missing_readings`는 발음 정보가 없는 용어를 보여 줍니다. 소스 주석이나 예제의 단어도 포함될 수 있습니다. 후보는 자동 등록하지 않습니다. 파일 위치가 담긴 보고서는 내부에서만 사용합니다.
 
 ### 기존 한영 배포본의 표기 갱신
 

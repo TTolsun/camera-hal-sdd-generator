@@ -14,33 +14,58 @@
 english_terms: true
 preserve_phrases: [문서 형식, 파일 형식, 아래 형식]
 terms:
-  - term: HAL
-    full: Hardware Abstraction Layer
-    definition: >-
-      Android 프레임워크가 제조사마다 다른 카메라 하드웨어를 같은 인터페이스로 다루게 하는 계층입니다.
-      이 문서가 설명하는 사내 코드가 여기에 해당합니다.
-  - term: ISP
-    full: Image Signal Processor
-    definition: 센서가 출력한 원시 데이터를 영상으로 바꾸는 처리 장치입니다. 블랙 레벨, 렌즈 음영, 화이트 밸런스, 디모자이크 등을 수행합니다.
-  - term: 3A
-    definition: 자동 노출(AE), 자동 화이트 밸런스(AWB), 자동 초점(AF)을 함께 부르는 말입니다.
-  - term: AE
-    full: Auto Exposure
-    definition: 장면 밝기에 맞춰 노출 시간과 게인을 정하는 알고리즘입니다.
-  - term: AWB
-    full: Auto White Balance
-    definition: 조명의 색온도를 추정하고 R·G·B 채널별 게인을 정하는 알고리즘입니다.
-  - term: AF
-    full: Auto Focus
-    definition: 렌즈 위치를 움직여 초점을 맞추는 알고리즘입니다.
-  - term: capture request
-    definition: >-
-      프레임워크가 프레임 하나를 요청하며 HAL에 넘기는 단위입니다. 출력 버퍼와 그 프레임에 적용할 설정(metadata)을 담습니다.
-    aliases: [캡처 요청]
-  - term: NDK
-    full: Native Development Kit
-    definition: Android에서 C/C++ 코드를 빌드하는 도구 모음입니다. 이 생성기는 NDK 빌드 설정으로 compile DB를 만듭니다.
-  - term: DB
-    definition: 이 문서에서는 소스 파일별 컴파일 명령을 모은 compile_commands.json(compile DB)을 뜻합니다.
+- term: HAL
+  full: Hardware Abstraction Layer
+  definition: Android 프레임워크가 제조사마다 다른 카메라 하드웨어를 같은 인터페이스로 다루게 하는 계층입니다. 이 문서가 설명하는 사내 코드가 여기에 해당합니다.
+  kind: acronym
+  category: Camera
+  pronunciation: 할
+- term: ISP
+  full: Image Signal Processor
+  definition: 센서가 출력한 원시 데이터를 영상으로 바꾸는 처리 장치입니다. 블랙 레벨, 렌즈 음영, 화이트 밸런스, 디모자이크 등을 수행합니다.
+  kind: acronym
+  category: Camera
+  pronunciation: 아이에스피
+- term: 3A
+  definition: 자동 노출(AE), 자동 화이트 밸런스(AWB), 자동 초점(AF)을 함께 부르는 말입니다.
+  kind: exact
+  category: Camera
+  pronunciation: 쓰리 에이
+- term: AE
+  full: Auto Exposure
+  definition: 장면 밝기에 맞춰 노출 시간과 게인을 정하는 알고리즘입니다.
+  kind: acronym
+  category: Camera
+  pronunciation: 에이이
+- term: AWB
+  full: Auto White Balance
+  definition: 조명의 색온도를 추정하고 R·G·B 채널별 게인을 정하는 알고리즘입니다.
+  kind: acronym
+  category: Camera
+  pronunciation: 에이더블유비
+- term: AF
+  full: Auto Focus
+  definition: 렌즈 위치를 움직여 초점을 맞추는 알고리즘입니다.
+  kind: acronym
+  category: Camera
+  pronunciation: 에이에프
+- term: Capture Request
+  definition: 프레임워크가 프레임 하나를 요청하며 HAL에 넘기는 단위입니다. 출력 버퍼와 그 프레임에 적용할 설정(metadata)을 담습니다.
+  aliases:
+  - 캡처 요청
+  kind: concept
+  category: Camera
+  pronunciation: 캡처 리퀘스트
+- term: NDK
+  full: Native Development Kit
+  definition: Android에서 C/C++ 코드를 빌드하는 도구 모음입니다. 이 생성기는 NDK 빌드 설정으로 compile DB를 만듭니다.
+  kind: acronym
+  category: Operation
+  pronunciation: 엔디케이
+- term: DB
+  definition: 이 문서에서는 소스 파일별 컴파일 명령을 모은 compile_commands.json(compile DB)을 뜻합니다.
+  kind: acronym
+  category: Operation
+  pronunciation: 디비
 
-common: [API, CPU, GPU, ID, LLM, RGB, TODO, USB, YAML]
+common: ['API', 'CPU', 'GPU', 'ID', 'LLM', 'RGB', 'TODO', 'USB', 'YAML']
