@@ -184,3 +184,22 @@ def test_earlier_destination_without_cycle_is_not_a_return():
     graph, view = project_events(panel("ac", "ad", "cb", "cd"))
     svg = render_view(graph, view)
     assert "return-map" not in svg and "돌아감" not in svg and "Back to" not in svg
+
+
+@pytest.mark.parametrize("fence", ["~~~", "```"])
+def test_article_omits_only_local_repeated_note(fence):
+    from sdd.auto_views import article_views
+
+    graph, view = project_events(panel("ab"))
+    block = f"{fence}mermaid\n{graph}\n{fence}"
+    for paragraph in ["Scope", "Scope\n\n`start()` returns 0."]:
+        copy, = article_views(f"{paragraph}\n\n{block}", [view])
+        svg = render_view(graph, copy)
+        assert "Scope" not in svg and '<circle cx="33"' not in svg
+    assert not article_views("Scope\r\n\r\n" + block.replace("\n", "\r\n"), [view])[0]["notes"]
+    assert "Scope" in render_view(graph, view)
+    for paragraph in ["Scope changes.", "Scope\n\n## Other", "Scope\n\nFirst\n\nSecond"]:
+        assert article_views(f"{paragraph}\n\n{block}", [view]) == [view]
+    multiple = dict(view, notes=["Scope", "Exception"], note="Scope · Exception")
+    assert article_views("Scope\n\n" + block, [multiple]) == [multiple]
+    assert article_views("Scope\n\n" + block.replace("ready", "unknown"), [view]) == [view]

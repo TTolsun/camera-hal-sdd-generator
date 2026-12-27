@@ -11,7 +11,8 @@ def figures(previous, limit, translate):
     views = previous/"views"
     article = (previous/"review/pages/developer.md").read_text("utf8")
     graphs = auto_views.diagrams(article, limit).values()
-    for graph, original in zip(graphs, read_json(views/"views.json"), strict=True):
+    display = auto_views.article_views(article, read_json(views/"views.json"))
+    for graph, original in zip(graphs, display, strict=True):
         render_view(graph, original)
         view = deepcopy(original)
         for key in ("title", "summary"):
