@@ -48,6 +48,7 @@ class Term:
     entry: str = ''
     english: str = ''
     section: str = ''
+    contexts: dict = field(default_factory=dict)
 
     def names(self) -> list[str]:
         return [self.term, *self.aliases, *self.identifiers]
@@ -117,6 +118,7 @@ def load(cfg: Config) -> Glossary:
             entry.entry = raw.get('entry', '')
             entry.english = raw.get('english', '')
             entry.section = raw.get('section', '')
+            entry.contexts = raw.get('contexts', {})
             if entry.category and entry.category not in CATEGORIES:
                 raise ValueError(f'Invalid category: {entry.category}')
             if entry.entry and not re.fullmatch(r'[A-Za-z_][A-Za-z0-9_:]*(?:\(\))?', entry.entry):
@@ -267,11 +269,11 @@ def _group(term: Term) -> str:
 
 CATEGORIES = {
     'Camera': ('카메라 구조', 'Camera architecture'),
-    'Operation': ('촬영과 요청 처리', 'Capture and requests'),
-    'Memory': ('메모리와 버퍼', 'Memory and buffers'),
+    'Operation': ('촬영과 Request 처리', 'Capture and requests'),
+    'Memory': ('Memory와 Buffer', 'Memory and buffers'),
     'Image': ('영상 처리', 'Image processing'),
-    'Sensor': ('센서와 노출', 'Sensors and exposure'),
-    'Linux': ('Linux 미디어 장치', 'Linux media devices'),
+    'Sensor': ('Sensor와 노출', 'Sensors and exposure'),
+    'Linux': ('Linux Media Device', 'Linux media devices'),
     'Cpp': ('C++과 프로그래밍', 'C++ and programming'),
     'Concurrency': ('동시 실행과 동기화', 'Concurrency and synchronization'),
     'Error': ('오류와 복구', 'Errors and recovery'),

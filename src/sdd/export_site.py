@@ -408,6 +408,10 @@ def _prepare_page_body(cfg, rel, texts, sections, terms, model):
         spelling = Spelling(terms.terms, terms.exceptions, terms.forms)
         body = spelling.markdown(body)
         page_title = spelling.text(page_title)
+        if diagram_source:
+            diagram_source = spelling.mermaid(diagram_source)
+        visuals = [(item, block, spelling.mermaid(source) if source else source)
+                   for item, block, source in visuals]
     return page_title, meta, body, diagram_source, visuals
 
 

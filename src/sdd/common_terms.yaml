@@ -730,7 +730,16 @@ forms:
   상속하는: Inheritance를 사용하는
   상속한: Inheritance를 적용한
   화소라면: Pixel이라면
-  캡처합니다: Capture를 수행합니다
-  캡처하는: Capture를 수행하는
-  캡처할: Capture를 수행할
-  캡처해: Capture를 수행해
+  캡처합니다: Capture합니다
+  캡처하는: Capture하는
+  캡처할: Capture할
+  캡처해: Capture해
+  대기열(Queue): Queue
+  대기열: Queue
+  응용 프로그램: Application
+  응용프로그램: Application
+  시간 초과: Timeout
+  Capture를 수행하는: Capture하는
+  Capture를 수행할: Capture할
+  Capture를 수행해: Capture해
+  Capture를 수행합니다: Capture합니다

@@ -111,6 +111,8 @@ class Reader(HTMLParser):
         super().__init__(convert_charrefs=False)
         self.spell, self.search, self.version, self.script = spell, search, version, script
         self.block = self.inline = None
+        self.tag = None
+        self.role = None
         self.prose_blocks = prose_blocks
         self.changes = []
         self.offsets = [0] + [m.end() for m in re.finditer('\n', value)]
@@ -130,6 +132,9 @@ class Reader(HTMLParser):
 
     def handle_starttag(self, tag, attrs):
         self.inline = None
+        self.tag = tag
+        if tag in ('svg', 'title'):
+            self.role = None
         raw = self.get_starttag_text()
         if tag == 'code' and 'hidden' in dict(attrs):
             return
@@ -142,12 +147,16 @@ class Reader(HTMLParser):
         self.change(raw, re.sub(r'assets/site\.js\?v=\w+', 'assets/site.js?v=' + self.script, updated))
 
     def handle_endtag(self, tag):
+        self.tag = None
+        if tag == 'svg':
+            self.role = None
         if tag == self.block or (tag == 'script' and self.block == 'config'):
             self.block = None
 
     def handle_data(self, data):
         if self.block == 'code':
-            self.inline = data
+            self.inline = self.spell.inline_labels.get(data, data)
+            self.change(data, self.inline)
         if self.block == 'config':
             config = json.loads(data)
             if 'offlineSearch' in config:
@@ -160,7 +169,40 @@ class Reader(HTMLParser):
             if self.inline:
                 data = self.spell.after(self.inline, data)
                 self.inline = None
-            self.change(original, self.spell.text(data))
+            rendered = self.spell.text(data)
+            # Some diagrams repeat the first part of the full node title
+            # in a separate lane heading. Keep that heading in context.
+            if self.tag == 'title' and ' · ' in original:
+                self.role = (original.partition(' · ')[0], rendered.partition(' · ')[0])
+            if self.tag == 'text' and self.role and original == self.role[0]:
+                rendered = self.role[1]
+            self.change(original, rendered)
+            self.inline = rendered if self.tag in ('a', 'em', 'strong', 'span') else None
+
+
+def fit_nodes(html):
+    """Wrap long multi-word labels inside a single, fixed-height SVG node."""
+    def fit(match):
+        rect, text, label = match.groups()
+        if not label.isascii() or ' ' not in label or '&' in label:
+            return match[0]
+        def number(tag, key):
+            value = re.search(r' ' + key + r'="([\d.]+)"', tag)
+            return float(value[1]) if value else 0
+        size, width = number(text, 'font-size'), number(rect, 'width')
+        if not size or not width or number(rect, 'height') < 3 * size:
+            return match[0]
+        limit = (width - 12) / (size * .56)
+        if len(label) <= limit:
+            return match[0]
+        split = min((i for i, c in enumerate(label) if c == ' '), key=lambda i: abs(i-len(label)/2))
+        if max(split, len(label)-split-1) > limit:
+            return match[0]
+        x = number(text, 'x')
+        return (f'{rect}{text}<tspan x="{x:g}" dy="-0.6em">{label[:split]} </tspan>'
+                f'<tspan x="{x:g}" dy="1.2em">{label[split+1:]}</tspan></text>')
+    return re.sub(r'(<rect [^>]+/>)(<text [^>]*text-anchor="middle"[^>]*>)([^<]+)</text>(?=</g>)',
+                  fit, html)
 
 
 def reading_sections(root, items, spell, terms):
@@ -270,6 +312,8 @@ def compile_edition(source, output, cfg):
             else:
                 text = re.sub(r'assets/reading\.css\?v=\w+', 'assets/reading.css?v=' + css_version, text)
                 text = Reader(text, converter, search, digest(data)[:10], digest(js)[:10], prose_blocks).result
+                if not lang:
+                    text = fit_nodes(text)
             if path.stem in ('glossary', 'full'):
                 text = index_block(text, items, md)
             path.write_bytes(text.encode())
