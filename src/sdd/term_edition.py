@@ -10,7 +10,7 @@ import shutil
 
 from . import glossary
 from .config import load
-from .prose_edits import ProseTerms
+from .prose_edits import InlineCode, ProseTerms
 from .site_build import MANIFEST, digest, verify_site, write_manifest
 from .spelling import COMMON, HANGUL, Spelling
 
@@ -194,7 +194,7 @@ class Reader(HTMLParser):
                 self.role = (original.partition(' · ')[0], rendered.partition(' · ')[0])
             if self.tag == 'text' and self.role and original == self.role[0]:
                 rendered = self.role[1]
-            if self.labels and (self.label_tag or (self.tag == 'text' and self.diagram_header)):
+            if self.labels and (self.label_tag or self.in_svg):
                 rendered = self.labels.label(rendered)
             self.change(original, rendered)
             self.inline = rendered if self.tag in ('a', 'em', 'strong', 'span') else None
@@ -281,6 +281,7 @@ def compile_edition(source, output, cfg):
     if not terms.english:
         raise ValueError('Enable english_terms')
     spell = Spelling(terms.terms, terms.exceptions, terms.forms)
+    code = InlineCode(terms.inline_identifiers)
     prose = ProseTerms(terms.prose_terms, full_names=(term.full for term in terms.terms))
     catalogs_by_language = catalogs(source, cfg, terms, spell)
     if output.resolve().is_relative_to(source.resolve()) or output.exists():
@@ -360,6 +361,9 @@ def compile_edition(source, output, cfg):
                 text = terms.edits.apply(text, path.stem, html=not md)
                 if path.stem != "glossary":
                     text = prose.apply(text, html=not md)
+                    text = prose.diagram_labels(text, html=not md)
+            if path.stem != 'glossary':
+                text = code.apply(text, html=not md)
             path.write_bytes(text.encode())
     manifest['inputs']['terminology'] = dict(parent=manifest['build_id'], common=digest(COMMON),
                                              project=digest(glossary.glossary_file(cfg)))
