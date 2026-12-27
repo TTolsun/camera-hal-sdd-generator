@@ -33,6 +33,9 @@ def catalogs(root, cfg, terms, spell):
     for k in ko:
         e = translations[k['id']]
         term = lookup.get(k['term'].casefold())
+        if term and k['term'] != term.term and k['term'] in term.names()[1:] and (
+                not HANGUL.search(k['term']) and term.kind == 'exact'):
+            raise ValueError(f"Published term {k['term']} conflicts with alias of {term.term}")
         if term != lookup.get(e['term'].casefold()) or (not term and k['term'] != e['term']):
             raise ValueError(f"Check translation of {k['term']} / {e['term']}")
         if term:

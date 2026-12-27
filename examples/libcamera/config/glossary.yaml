@@ -44,11 +44,17 @@ terms:
   category: Image
   pronunciation: 지비
 - term: LOG
-  definition: 호출자가 지정하는 카테고리와 심각도 수준을 사용합니다.
+  section: reconfigure-request-validation-developers.html#configure-failures
+  definition: 심각도에 따라 Message를 기록하는 Macro이며, Fatal 심각도는 디버그 검사와 달리 NDEBUG 정의 여부와 관계없이 Process를 중단합니다.
   aliases: []
   kind: exact
   category: Operation
   pronunciation: 로그
+  related:
+  - ASSERT
+  - NDEBUG
+  english: A macro that records a message at a given severity, where Fatal severity aborts the process regardless of whether
+    NDEBUG is defined, unlike a debug assertion.
 - term: EGL
   definition: 그래픽 API와 운영 환경의 디스플레이·이미지·버퍼를 연결하는 인터페이스입니다. 이 문서에서는 공유 버퍼를 그래픽 이미지로 가져오는 경계를 다룹니다.
   aliases: []
@@ -265,17 +271,21 @@ terms:
   definition: Linux 함수가 실패 원인을 알리는 표준 오류 번호입니다. libcamera 함수는 이 값을 음수로 돌려줍니다. 예를 들어 -ENODEV는 장치 없음, -EACCES는 접근 거부, -EINVAL은
     잘못된 인자, -ENOMEM은 메모리 부족, -EXDEV는 다른 객체에 속한 자원을 뜻합니다.
   aliases:
-  - EXDEV
   - EIO
   kind: exact
   category: Error
   pronunciation: 에러 넘버
 - term: ASSERT
-  definition: libcamera의 디버그 검사 매크로입니다. 디버그 빌드에서 조건이 거짓이면 치명적 로그를 남기고 실행을 중단합니다.
+  definition: 조건이 거짓이면 Fatal 로그를 남기고 Process를 중단하는 디버그 검사 Macro이며, NDEBUG를 정의한 빌드에서는 조건을 평가하지 않습니다.
   aliases: []
   kind: exact
   category: Error
-  pronunciation: 어설트
+  pronunciation: 어서트
+  related:
+  - NDEBUG
+  - LOG
+  english: A debug assertion macro that logs a Fatal message and aborts the process when its condition is false, but does
+    not evaluate the condition in builds that define NDEBUG.
 - term: FPS
   definition: 초당 프레임 수입니다.
   aliases: []
@@ -354,10 +364,15 @@ terms:
 - term: QBUF
   aliases:
   - VIDIOC_QBUF
-  definition: V4L2 장치의 큐에 버퍼를 추가하도록 요청하는 ioctl입니다.
+  definition: V4L2에서 Buffer를 대기열에 넣는 요청이며, 호환 계층은 이를 Request에 담아 바로 제출하거나 시작 전까지 보관합니다.
   kind: exact
-  category: Camera
+  category: Linux
   pronunciation: 큐 버프
+  related:
+  - V4L2
+  - STREAMON
+  english: A V4L2 operation that queues a Buffer, which the compatibility layer attaches to a Request and either submits immediately
+    or holds until streaming starts.
 - term: STREAMOFF
   aliases:
   - VIDIOC_STREAMOFF
@@ -1957,6 +1972,47 @@ terms:
   - SensorTimestamp
   - SensorConfiguration
   section: sensor-configuration-validation-developers.html#developer-sensor-format-overview
+- term: EXDEV
+  kind: exact
+  category: Error
+  pronunciation: 이엑스데브
+  related:
+  - Request
+  - EACCES
+  definition: EXDEV는 여기서 Request를 만든 Camera와 제출받은 Camera가 다름을 나타내는 오류 코드입니다.
+  english: EXDEV is an error code indicating here that a Request was submitted to a Camera other than the one that created
+    it.
+  entry: Camera::queueRequest
+- term: NDEBUG
+  kind: exact
+  category: Error
+  pronunciation: 엔디버그
+  related:
+  - ASSERT
+  - LOG
+  definition: 정의하면 ASSERT의 디버그 검사를 비활성화하지만 LOG의 Fatal 중단 동작은 끄지 않는 빌드 Macro입니다.
+  english: A build macro that, when defined, disables ASSERT debug checks but does not disable the Fatal abort behavior of
+    LOG.
+- term: S_FMT
+  kind: exact
+  category: Linux
+  pronunciation: 에스 포맷
+  related:
+  - V4L2
+  - Format
+  definition: V4L2에서 영상 Format의 설정을 요청하는 동작이며, 호환 계층은 Format을 확인한 뒤 Camera의 configure()로 적용합니다.
+  english: A V4L2 operation that sets the video format, which the compatibility layer checks and then applies through the
+    Camera configure() function.
+- term: STREAMON
+  kind: exact
+  category: Linux
+  pronunciation: 스트림 온
+  related:
+  - QBUF
+  - Request
+  definition: V4L2에서 영상 Stream의 시작을 요청하는 동작이며, 호환 계층은 Camera를 시작한 뒤 대기 중인 Request를 제출합니다.
+  english: A V4L2 operation that starts video streaming, for which the compatibility layer starts the Camera and then submits
+    pending Requests.
 common:
 - HOME
 - ERROR
