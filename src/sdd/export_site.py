@@ -406,7 +406,7 @@ def _prepare_page_body(cfg, rel, texts, sections, terms, model):
     if isinstance(terms, glossary.Glossary) and terms.english:
         from .spelling import Spelling
         spelling = Spelling(terms.terms, terms.exceptions, terms.forms)
-        body = spelling.markdown(body)
+        body = terms.edits.apply(spelling.markdown(body), rel)
         page_title = spelling.text(page_title)
         if diagram_source:
             diagram_source = spelling.mermaid(diagram_source)

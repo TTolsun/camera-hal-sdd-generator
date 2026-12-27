@@ -19,6 +19,7 @@ from pathlib import Path
 
 
 from .config import Config
+from .prose_edits import ProseEdits
 from .validation_stage import load_yaml
 
 PAGE = "glossary.md"
@@ -62,6 +63,7 @@ class Glossary:
     english: bool = False
     exceptions: tuple[str, ...] = ()
     forms: dict[str, str] = field(default_factory=dict)
+    edits: ProseEdits = field(default_factory=ProseEdits)
 
     def known(self) -> set[str]:
         return {name for t in self.terms for name in t.names()} | self.common
@@ -84,7 +86,13 @@ def load(cfg: Config) -> Glossary:
     if not isinstance(exceptions, list) or not all(isinstance(s, str) and s.strip() for s in exceptions):
         raise ValueError("preserve_phrases must be a list of phrases")
     forms = {}
+    edits = ProseEdits()
     if english:
+        name = data.get('reviewed_prose')
+        if name is not None:
+            if not isinstance(name, str) or not re.fullmatch(r'[\w-]+\.json', name):
+                raise ValueError('reviewed_prose must name a sibling JSON file')
+            edits = ProseEdits(path.with_name(name))
         shared = load_yaml(COMMON)
         forms = {**shared['forms'], **data.get('forms', {})}
         if not all(isinstance(s, str) and s.strip() for pair in forms.items() for s in pair):
@@ -149,12 +157,12 @@ def load(cfg: Config) -> Glossary:
             for name in entry.names():
                 if owners.setdefault(name.casefold(), entry.term) != entry.term:
                     raise ValueError(f"Ambiguous term or alias: {name}")
-            entry.definition = spell.markdown(entry.definition)
+            entry.definition = edits.apply(spell.markdown(entry.definition), 'glossary')
         labels = {t.term for t in terms}
         for entry in terms:
             if set(entry.related) - (labels - {entry.term}):
                 raise ValueError(f'Unknown or recursive related term: {entry.term}')
-    return Glossary(terms, common, True, english, tuple(exceptions), forms)
+    return Glossary(terms, common, True, english, tuple(exceptions), forms, edits)
 
 
 def prose(markdown: str) -> str:
