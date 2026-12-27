@@ -1,0 +1,424 @@
+{
+  "phase7inc": [
+    {
+      "model": "gpt-6.1-terra",
+      "effort": "medium",
+      "role": "translation",
+      "returned": 6
+    },
+    {
+      "model": "gpt-6.2-sol",
+      "effort": "high",
+      "role": "graph-check",
+      "returned": 4
+    },
+    {
+      "model": "gpt-6.2-sol",
+      "effort": "high",
+      "role": "review",
+      "returned": 6
+    },
+    {
+      "model": "gpt-6.2-sol",
+      "effort": "high",
+      "role": "technical",
+      "returned": 9
+    },
+    {
+      "model": "gpt-6.2-sol",
+      "effort": "medium",
+      "role": "plan",
+      "returned": 3
+    },
+    {
+      "model": "gpt-6.2-sol",
+      "effort": "medium",
+      "role": "reader-1",
+      "returned": 9
+    },
+    {
+      "model": "gpt-6.2-sol",
+      "effort": "medium",
+      "role": "write",
+      "returned": 6
+    },
+    {
+      "model": "gpt-6.3-astra",
+      "effort": "high",
+      "role": "design",
+      "returned": 3
+    }
+  ],
+  "ch8": [
+    {
+      "model": "claude-opus-5-6",
+      "effort": "medium",
+      "role": "gate",
+      "returned": 1
+    },
+    {
+      "model": "claude-opus-5-6",
+      "effort": "medium",
+      "role": "generator",
+      "returned": 1
+    },
+    {
+      "model": "claude-opus-5-6",
+      "effort": "medium",
+      "role": "public-review",
+      "returned": 1
+    },
+    {
+      "model": "claude-sonnet-5-6",
+      "effort": "medium",
+      "role": "fig-0",
+      "returned": 1
+    },
+    {
+      "model": "claude-sonnet-5-6",
+      "effort": "medium",
+      "role": "fig-3",
+      "returned": 1
+    },
+    {
+      "model": "claude-sonnet-5-6",
+      "effort": "medium",
+      "role": "fig-6",
+      "returned": 1
+    },
+    {
+      "model": "claude-sonnet-5-6",
+      "effort": "medium",
+      "role": "gate-en",
+      "returned": 1
+    },
+    {
+      "model": "claude-sonnet-5-6",
+      "effort": "medium",
+      "role": "guide8",
+      "returned": 1
+    },
+    {
+      "model": "claude-sonnet-5-6",
+      "effort": "medium",
+      "role": "ko01",
+      "returned": 1
+    },
+    {
+      "model": "claude-sonnet-5-6",
+      "effort": "medium",
+      "role": "proof-review",
+      "returned": 1
+    },
+    {
+      "model": "claude-sonnet-5-6",
+      "effort": "medium",
+      "role": "reader",
+      "returned": 5
+    },
+    {
+      "model": "claude-sonnet-5-6",
+      "effort": "medium",
+      "role": "technical",
+      "returned": 18
+    },
+    {
+      "model": "claude-sonnet-5-6",
+      "effort": "medium",
+      "role": "titles-translate",
+      "returned": 1
+    },
+    {
+      "model": "claude-sonnet-5-6",
+      "effort": "medium",
+      "role": "titles-writer",
+      "returned": 1
+    },
+    {
+      "model": "claude-sonnet-5-6",
+      "effort": "medium",
+      "role": "titles8-developers",
+      "returned": 1
+    },
+    {
+      "model": "claude-sonnet-5-6",
+      "effort": "medium",
+      "role": "titles8-vendors",
+      "returned": 1
+    },
+    {
+      "model": "claude-sonnet-5-6",
+      "effort": "medium",
+      "role": "translate",
+      "returned": 14
+    },
+    {
+      "model": "claude-sonnet-5-6",
+      "effort": "medium",
+      "role": "writer",
+      "returned": 8
+    }
+  ],
+  "atlas": [
+    {
+      "model": "claude-opus-5-6",
+      "effort": "medium",
+      "role": "deps-review",
+      "returned": 1
+    },
+    {
+      "model": "claude-opus-5-6",
+      "effort": "medium",
+      "role": "gate",
+      "returned": 1
+    },
+    {
+      "model": "claude-opus-5-6",
+      "effort": "medium",
+      "role": "gen-review",
+      "returned": 1
+    },
+    {
+      "model": "claude-opus-5-6",
+      "effort": "medium",
+      "role": "gen-review2",
+      "returned": 1
+    },
+    {
+      "model": "claude-opus-5-6",
+      "effort": "medium",
+      "role": "pub-review",
+      "returned": 1
+    },
+    {
+      "model": "claude-sonnet-5-6",
+      "effort": "medium",
+      "role": "edit",
+      "returned": 1
+    },
+    {
+      "model": "claude-sonnet-5-6",
+      "effort": "medium",
+      "role": "gate-en",
+      "returned": 1
+    },
+    {
+      "model": "claude-sonnet-5-6",
+      "effort": "medium",
+      "role": "gate-ko",
+      "returned": 1
+    },
+    {
+      "model": "claude-sonnet-5-6",
+      "effort": "medium",
+      "role": "source-review",
+      "returned": 1
+    },
+    {
+      "model": "claude-sonnet-5-6",
+      "effort": "medium",
+      "role": "translate",
+      "returned": 1
+    },
+    {
+      "model": "claude-sonnet-5-6",
+      "effort": "medium",
+      "role": "write",
+      "returned": 1
+    }
+  ],
+  "editorial": [
+    {
+      "model": "claude-opus-5-6",
+      "effort": "medium",
+      "role": "gate",
+      "returned": 1
+    },
+    {
+      "model": "claude-opus-5-6",
+      "effort": "medium",
+      "role": "gen-review",
+      "returned": 1
+    },
+    {
+      "model": "claude-opus-5-6",
+      "effort": "medium",
+      "role": "gen-review2",
+      "returned": 1
+    },
+    {
+      "model": "claude-opus-5-6",
+      "effort": "medium",
+      "role": "outline",
+      "returned": 1
+    },
+    {
+      "model": "claude-opus-5-6",
+      "effort": "medium",
+      "role": "public-review",
+      "returned": 1
+    },
+    {
+      "model": "claude-opus-5-6",
+      "effort": "medium",
+      "role": "v1-review0",
+      "returned": 1
+    },
+    {
+      "model": "claude-sonnet-5-6",
+      "effort": "medium",
+      "role": "draft0",
+      "returned": 1
+    },
+    {
+      "model": "claude-sonnet-5-6",
+      "effort": "medium",
+      "role": "draft1",
+      "returned": 1
+    },
+    {
+      "model": "claude-sonnet-5-6",
+      "effort": "medium",
+      "role": "draft10",
+      "returned": 1
+    },
+    {
+      "model": "claude-sonnet-5-6",
+      "effort": "medium",
+      "role": "draft11",
+      "returned": 1
+    },
+    {
+      "model": "claude-sonnet-5-6",
+      "effort": "medium",
+      "role": "draft12",
+      "returned": 1
+    },
+    {
+      "model": "claude-sonnet-5-6",
+      "effort": "medium",
+      "role": "draft13",
+      "returned": 1
+    },
+    {
+      "model": "claude-sonnet-5-6",
+      "effort": "medium",
+      "role": "draft14",
+      "returned": 1
+    },
+    {
+      "model": "claude-sonnet-5-6",
+      "effort": "medium",
+      "role": "draft2",
+      "returned": 1
+    },
+    {
+      "model": "claude-sonnet-5-6",
+      "effort": "medium",
+      "role": "draft3",
+      "returned": 1
+    },
+    {
+      "model": "claude-sonnet-5-6",
+      "effort": "medium",
+      "role": "draft4",
+      "returned": 1
+    },
+    {
+      "model": "claude-sonnet-5-6",
+      "effort": "medium",
+      "role": "draft5",
+      "returned": 1
+    },
+    {
+      "model": "claude-sonnet-5-6",
+      "effort": "medium",
+      "role": "draft6",
+      "returned": 1
+    },
+    {
+      "model": "claude-sonnet-5-6",
+      "effort": "medium",
+      "role": "draft7",
+      "returned": 1
+    },
+    {
+      "model": "claude-sonnet-5-6",
+      "effort": "medium",
+      "role": "draft8",
+      "returned": 1
+    },
+    {
+      "model": "claude-sonnet-5-6",
+      "effort": "medium",
+      "role": "draft9",
+      "returned": 1
+    },
+    {
+      "model": "claude-sonnet-5-6",
+      "effort": "medium",
+      "role": "fix-next",
+      "returned": 1
+    },
+    {
+      "model": "claude-sonnet-5-6",
+      "effort": "medium",
+      "role": "planes2",
+      "returned": 1
+    },
+    {
+      "model": "claude-sonnet-5-6",
+      "effort": "medium",
+      "role": "short2",
+      "returned": 1
+    },
+    {
+      "model": "claude-sonnet-5-6",
+      "effort": "medium",
+      "role": "tokens",
+      "returned": 1
+    },
+    {
+      "model": "claude-sonnet-5-6",
+      "effort": "medium",
+      "role": "v1-review1",
+      "returned": 1
+    },
+    {
+      "model": "claude-sonnet-5-6",
+      "effort": "medium",
+      "role": "v1-review2",
+      "returned": 1
+    },
+    {
+      "model": "claude-sonnet-5-6",
+      "effort": "medium",
+      "role": "v1-review3",
+      "returned": 1
+    },
+    {
+      "model": "claude-sonnet-5-6",
+      "effort": "medium",
+      "role": "v1-review4",
+      "returned": 1
+    },
+    {
+      "model": "claude-sonnet-5-6",
+      "effort": "medium",
+      "role": "v1-review5",
+      "returned": 1
+    },
+    {
+      "model": "claude-sonnet-5-6",
+      "effort": "medium",
+      "role": "v1-review6",
+      "returned": 1
+    },
+    {
+      "model": "claude-sonnet-5-6",
+      "effort": "medium",
+      "role": "v1-review7",
+      "returned": 1
+    }
+  ]
+}

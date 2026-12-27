@@ -16,5 +16,7 @@
   "fence-ownership-vendors": "b03c0a241a28e05d5c59a2c3dd9257a3e382ef3cec416207ac6d07be12d0cc07",
   "fence-ownership-developers": "e941806701c55cba118085af56c6cdb4e0a778f4c6d2d6bb21f2095df115ad20",
   "request-queue-completion-vendors": "abedede5e03abf6a620033364bd2db2456a5e09bc4622b32d945492ef68e176f",
-  "request-queue-completion-developers": "a28b6a0aa4c53159044d5075637717468254e3829ebaa1ed0df1f1ab819db2e6"
+  "request-queue-completion-developers": "a28b6a0aa4c53159044d5075637717468254e3829ebaa1ed0df1f1ab819db2e6",
+  "request-cancel-reuse-vendors": "70caf696b3b545e63e4b9e6ec1b6a69357493d958203ac60e5a1b77a9c1f910d",
+  "request-cancel-reuse-developers": "e4ee4f284dcd5cb9589d8ddc61f6269e6a859e49c6fac80966f6442a823f87ed"
 }
