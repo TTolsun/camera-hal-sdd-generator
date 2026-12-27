@@ -77,6 +77,7 @@ class ProseEdits:
             return value
         return pattern.sub(lambda m: rules.get(m[0], m[0]), value)
 
+
 class ProseTerms:
     """Project opt-in Korean wording for explanations, after reviewed edits."""
 
@@ -88,7 +89,7 @@ class ProseTerms:
             raise ValueError("Invalid prose_terms")
         self.terms = terms
         names = '|'.join(map(re.escape, sorted(terms, key=len, reverse=True)))
-        self.word = re.compile(r'(?<![a-zA-Z0-9_:/#.-])(' + names + r')([가-힣]*)(?![a-zA-Z0-9_:/(-]|\.[A-Za-z])')
+        self.word = re.compile(r'(?<![a-zA-Z0-9_:/#.-])(' + names + r')([가-힣]*)(?![a-zA-Z0-9_:/-]|\((?![가-힣])|\.[A-Za-z])')
 
     def _text(self, text):
         from .spelling import particle
