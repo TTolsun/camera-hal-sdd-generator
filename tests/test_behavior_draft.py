@@ -61,7 +61,12 @@ def test_real_writer_request_uses_four_skills_and_local_sources(tmp_path, monkey
     def invoke(config, folder, role):
         def call(prompt, data, schema):
             request = revision_prompt(role, prompt, data)
-            for part in ("독자가 예상한 결과", "첫 인터페이스", "같은 주어", "고객사가 코드 없이도"):
+            for part in (
+                "독자가 예상한 결과", "첫 인터페이스", "같은 주어",
+                "제품 특징과 Vendor 기능 구현 진입점",
+                "신입 개발자가 프로젝트에 빠르게 적응",
+                "지원 여부나 함수 이름만 답하면 해당 과제를 통과시키지 마세요",
+            ):
                 assert part in request
             assert data["sources"] == SOURCES
             return response()
