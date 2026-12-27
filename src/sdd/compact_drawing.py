@@ -171,5 +171,5 @@ def draw(d, view, wrap, colors):
     d.y += 12
     for note in view["notes"]:
         d.add(f'<circle cx="33" cy="{d.y+12}" r="3" fill="{green}"/>')
-        d.y = d.text(47, d.y+17, note, 715, 15, muted, 500) - 14
+        d.y = d.text(47, d.y+17, note, 715, 15, muted, 400) - 14
     d.y += 10

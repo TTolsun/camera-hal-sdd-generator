@@ -298,3 +298,23 @@ def test_layer_spacing_follows_wrapped_relation(tmp_path, model):
         return int(box("v2").get("y")) - int(box("v1").get("y")) - int(box("v1").get("height"))
 
     assert spacing("Setup") < spacing("Configure the device status") <= 102
+
+
+def test_layer_heights_follow_names_and_notes_stay_secondary(tmp_path, model):
+    from xml.etree import ElementTree
+    from sdd.figure_style import MUTED
+
+    figure = model["diagrams"]["grid"]
+    del figure["positions"]
+    figure["layers"] = dict(focus="device", bands=[[0, dict(ko="공간", en="Space")]],
+                            frames=[], boxes=dict(client=[0, 24, 260], device=[1, 24, 768]))
+    del model["diagrams"]["steps"]
+    model["nodes"]["client"] = dict(model["nodes"]["client"], name=dict(
+        ko="장치", en="Camera configuration manager"))
+    views = project(model, tmp_path, ["now", "later"])["grid"]
+    for lang, height in (("ko", "44"), ("en", "56")):
+        root = ElementTree.fromstring(views[lang]["svg"])
+        assert root.find(".//{*}g[@data-refs='v1']/{*}rect").get("height") == height
+        assert root.find(".//{*}g[@data-refs='v2']/{*}rect").get("height") == "44"
+        assert root[-1].get("fill") == MUTED
+        assert root[-1].get("font-weight") == "400"

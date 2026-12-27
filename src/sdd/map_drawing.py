@@ -122,11 +122,21 @@ def draw_layers(d, view):
             or starts != sorted(set(starts)) or rows != set(range(max(rows)+1))):
         raise ValueError("Invalid layer bands")
     top = d.y + (36 if 0 in starts else 8)
-    height = 56
+    # Only rows with wrapped names need room for a second baseline.
+    heights = [44] * len(rows)
+    labels = {}
+    for ref, (row, left, right) in boxes.items():
+        size = 20 if ref == layers["focus"] else 16
+        lines = _wrap(d.labels[ref], right-left-8, size)
+        if len(lines) > 2:
+            raise ValueError("Shorten layer component")
+        if len(lines) == 2:
+            heights[row] = 56
+        labels[ref] = size, lines
     # Allocate each channel for its longest adjacent label and two arrow stubs.
     # A band heading can sit beside a connector, but never behind its label.
     headings = {row: 30 + int(_measure(title, 15)) for row, title in bands}
-    gaps = [56] * max(rows)
+    gaps = [50] * max(rows)
     routes = []
     for (a, b, kind), lane in zip(view["links"], layers["lanes"], strict=True):
         r, x, end = boxes[a]
@@ -141,17 +151,20 @@ def draw_layers(d, view):
             raise ValueError("Invalid downward layer route")
         key = a+">"+b
         lines = _wrap(d.labels[key], right-left-10, 14)
+        half = max(_measure(line, 14) for line in lines) / 2 + 2
         if s == r+1:
-            if left < headings.get(s, 0):
+            # Use the actual centered text span, not the full lane, when
+            # deciding whether a new band needs its own heading space.
+            if (left+right)//2 - half < headings.get(s, 0) + 4:
                 gaps[r] = 102
             else:
-                gaps[r] = max(gaps[r], min(102, 24*len(lines)+32))
-        routes.append((r, s, left, right, kind, key, lines))
+                gaps[r] = max(gaps[r], min(102, 22*len(lines)+28))
+        routes.append((r, s, left, right, kind, key, lines, half))
     tops = [top]
-    for gap in gaps:
+    for height, gap in zip(heights, gaps):
         tops.append(tops[-1]+height+gap)
-    bottom = tops[-1]+height+12
-    boundaries = [d.y if row == 0 else tops[row-1]+height+8 for row in starts] + [bottom]
+    bottom = tops[-1]+heights[-1]+12
+    boundaries = [d.y if row == 0 else tops[row-1]+heights[row-1]+8 for row in starts] + [bottom]
     for i, ((row, title), y, end) in enumerate(zip(bands, boundaries, boundaries[1:])):
         d.box(14, y, 764, end-y, ("#f1f5f9", "#fff3e9")[i % 2], LINE, 6)
         width = headings[row]-24
@@ -165,10 +178,11 @@ def draw_layers(d, view):
                 or any(first <= r <= last and x < right and end > left
                        for k, (r, x, end) in boxes.items() if k not in frame)):
             raise ValueError("Invalid layer frame")
-        d.box(left-3, tops[first]-5, right-left+6, tops[last]-tops[first]+height+10,
+        d.box(left-3, tops[first]-5, right-left+6, tops[last]-tops[first]+heights[last]+10,
               "#e1edf9", "#567596")
     for ref, (row, left, right) in boxes.items():
         y = tops[row]
+        height = heights[row]
         reserve(left, y, right, y+height)
         active = ref == layers["focus"]
         d.bind(dict(refs=ref))
@@ -176,31 +190,28 @@ def draw_layers(d, view):
             d.box(left, y, right-left, height, "#e2f6f0", "#006a62", 25)
         else:
             d.box(left, y, right-left, height, ACCENT if active else "white", LINE)
-        size = 20 if active else 16
-        lines = _wrap(d.labels[ref], right-left-8, size)
-        if len(lines) > 2:
-            raise ValueError("Shorten layer component")
+        size, lines = labels[ref]
         for i, line in enumerate(lines):
-            single(d, (left+right)//2, y+34+26*i-13*(len(lines)-1), line,
+            single(d, (left+right)//2, y+height//2+6+26*i-13*(len(lines)-1), line,
                    right-left-8, size, "white" if active else INK, 700)
         d.add("</g>")
-    for r, s, left, right, kind, key, lines in routes:
+    for r, s, left, right, kind, key, lines, half in routes:
         center = (left+right)//2
-        y, target = tops[r]+height, tops[s]
+        y, target = tops[r]+heights[r], tops[s]
         reserve(center-3, y, center+3, target)
         mid = (y+target)//2
-        pad = len(lines)*12+2
+        pad = len(lines)*11+2
         if mid-pad < y+12:
             raise ValueError("Shorten layer relation")
         # Reserve the label against everything except its own connector.
         wire = occupied.pop()
-        reserve(left+3, mid-pad, right-3, mid+pad)
+        reserve(center-half, mid-pad, center+half, mid+pad)
         occupied.append(wire)
         d.bind(dict(refs=key))
         d.line(f"M{center} {y}V{mid-pad}", COLORS[kind], kind == "optional")
         arrow(d, center, mid+pad, target-2, kind, True)
         for i, line in enumerate(lines):
-            single(d, center, mid-pad+19+i*24, line, right-left-10, 14, COLORS[kind])
+            single(d, center, mid-pad+18+i*22, line, right-left-10, 14, COLORS[kind])
         d.add("</g>")
     d.y = bottom+14
 
