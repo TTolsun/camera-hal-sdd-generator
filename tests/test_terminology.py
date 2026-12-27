@@ -24,6 +24,7 @@ def test_public_technical_spelling():
     entries = glossary.search_entries(g, '용어집')
     assert any(t['title'] == 'Buffer' and '버퍼' in t['aliases'] for t in entries)
     assert 'std::shared_ptr' in g.known()
+    assert not any('형식' in row['names'] for row in glossary.data(g))
 
 
 def test_literal_examples_and_mermaid():

@@ -770,8 +770,16 @@ terms:
 - term: CSI
   definition: CSI는 카메라 센서의 영상 신호를 수신 장치로 전달하는 카메라 직렬 인터페이스입니다.
   english: CSI is a camera serial interface that carries video signals from a camera sensor to a receiver.
+- term: Reentrancy
+  definition: Reentrancy는 한 동작이 끝나기 전에 실행 흐름이 같은 함수나 같은 객체의 다른 함수로 다시 진입하는 것입니다. 이 예제에서는 CameraHalManager가 mutex를 잡은 채 callback을 호출할
+    때, callback이 같은 CameraHalManager의 공개 함수인 open이나 getCameraInfo를 호출하면 다시 진입하면서 같은 mutex를 기다려 deadlock이 발생할 수 있습니다.
+  english: Reentrancy occurs when execution enters the same function or another function of the same object before an earlier operation
+    has finished. In this example, if a callback invoked by CameraHalManager while holding its mutex calls a public function such as
+    open or getCameraInfo on the same manager, it can deadlock while waiting for that mutex.
+  override: true
+  aliases:
+  - 재진입
 common:
-# Markdown에서 NOT_PRESENT의 밑줄이 이스케이프된 경우의 접두어
 - NOT
 - ERROR
 - GPU

@@ -67,7 +67,7 @@ def load(cfg: Config) -> Glossary:
     if not path.is_file():
         return Glossary([], set(), False)
     data = load_yaml(path)
-    from .terminology import COMMON, HANGUL, Spelling
+    from .spelling import COMMON, HANGUL, Spelling
     english = data.get('english_terms', False)
     if not isinstance(english, bool):
         raise ValueError("english_terms must be boolean")
@@ -272,7 +272,9 @@ def search_entries(glossary: Glossary, page_title: str) -> list[dict]:
 
 def data(glossary: Glossary) -> list[dict]:
     """사이트 스크립트가 본문 용어에 밑줄과 뜻 상자를 붙일 때 읽는 자료(assets/glossary.json)."""
-    return [{"id": anchor(t), "term": t.term, "names": t.names(), "definition": t.definition}
+    from .spelling import HANGUL
+    return [{"id": anchor(t), "term": t.term, "definition": t.definition,
+             "names": [name for name in t.names() if not glossary.english or not HANGUL.search(name)]}
             for t in glossary.terms]
 
 

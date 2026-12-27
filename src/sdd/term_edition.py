@@ -11,7 +11,7 @@ import shutil
 from . import glossary
 from .config import load
 from .site_build import MANIFEST, digest, verify_site, write_manifest
-from .terminology import COMMON, HANGUL, Spelling
+from .spelling import COMMON, HANGUL, Spelling
 from .validation_stage import load_yaml
 
 
@@ -171,7 +171,9 @@ def compile_edition(source, output, cfg):
         originals = {x['id']: x['definition'] for x in read(data)}
         corrections = [(originals[i['id']], i['definition']) for i in items
                        if i['id'] in originals and converter.text(originals[i['id']]) != i['definition']]
-        data.write_bytes(encode(items).encode())
+        # Korean aliases are for search, not for underlining ordinary Korean words.
+        popup = [dict(item, names=[n for n in item['names'] if not HANGUL.search(n)]) for item in items]
+        data.write_bytes(encode(popup).encode())
         search_file = root / 'assets/search.json'
         search = []
         for item in read(search_file):
@@ -208,7 +210,7 @@ def compile_edition(source, output, cfg):
             path.write_bytes(text.encode())
     manifest['inputs']['terminology'] = dict(parent=manifest['build_id'], common=digest(COMMON),
                                              project=digest(glossary.glossary_file(cfg)))
-    for module in ('term_edition.py', 'terminology.py', 'glossary.py'):
+    for module in ('term_edition.py', 'terminology.py', 'spelling.py', 'glossary.py'):
         manifest['engine'][module] = digest(Path(__file__).with_name(module))
     write_manifest(output, manifest, manifest['outputs'])
     return verify_site(output)

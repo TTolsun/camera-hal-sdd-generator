@@ -404,7 +404,7 @@ def _prepare_page_body(cfg, rel, texts, sections, terms, model):
             first, separator, rest = body.lstrip('\n').partition('\n\n')
             body = first + '\n\n' + block + (separator + rest if separator else '')
     if isinstance(terms, glossary.Glossary) and terms.english:
-        from .terminology import Spelling
+        from .spelling import Spelling
         spelling = Spelling(terms.terms, terms.exceptions, terms.forms)
         body = spelling.markdown(body)
         page_title = spelling.text(page_title)
@@ -726,6 +726,10 @@ def _render_site(cfg: Config, out: Path | None = None, mermaid_src: str | None =
     sections, entries = _site_navigation(cfg, settings, retired)
     texts, approval_states, ledger, terms, model = _prepare_site_pages(cfg, settings, sections, entries,
                                                                    check_consistency=check_consistency)
+    if terms.english:
+        from .spelling import Spelling
+        labels = Spelling(terms.terms, terms.exceptions, terms.forms)
+        entries = [(group, labels.text(name), rel) for group, name, rel in entries]
     rendered_pages, search, diagram_sources, visual_sources = _render_pages(
         cfg, entries, sections, texts, terms, model, source_url, link_template)
     asset_version, terms_version = _write_assets(cfg, out, mermaid_dir, visual_sources, terms)
