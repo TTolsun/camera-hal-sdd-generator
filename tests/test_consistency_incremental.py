@@ -389,7 +389,7 @@ def test_batches_split_by_claim_hash_and_size_one_is_per_claim(review_case):
 
 def test_policy_hash_covers_only_review_semantics(monkeypatch):
     from sdd import consistency
-    assert consistency.POLICY_FILES == ('consistency.py', 'consistency_sources.py',
+    assert consistency.POLICY_FILES == ('consistency.py', 'consistency_context.py', 'consistency_sources.py',
                                         'consistency_analysis.py', 'cli_schema.py')
     seen = []
     original = consistency.Path.read_bytes
