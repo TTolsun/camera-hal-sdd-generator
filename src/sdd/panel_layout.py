@@ -163,16 +163,16 @@ def draw(d, lookup, levels, node, height, colors):
             merging = len(level) == 1
             width = 756 // (len(previous) if merging else len(level)) - 26
             h = max(height(e["condition"], width, 14) for _, e in links)
-            bottom = d.y + h + 52
+            bottom = d.y + h + 40
             for key, edge in links:
                 a, b = previous[key], centers[edge["target"]]
                 x = a if merging else b
-                bend = bottom-16 if merging else d.y+12
+                bend = bottom-14 if merging else d.y+10
                 d.bind(edge)
                 d.line(f"M{a} {d.y}V{bend}H{b}V{bottom-3}m-5 -6l5 6 5 -6")
                 if edge["condition"]:
-                    d.box(x-width/2, d.y+17, width, h+2, "white", r=0)
-                    d.text(x, d.y+33, edge["condition"], width, 14, accent, 600, True)
+                    d.box(x-width/2, d.y+13, width, h+2, "white", r=0)
+                    d.text(x, d.y+29, edge["condition"], width, 14, accent, 600, True)
                 d.add("</g>")
             d.y = bottom
         width = min(540, pitch-16)

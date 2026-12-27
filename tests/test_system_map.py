@@ -280,3 +280,21 @@ def test_layered_component_map(tmp_path, model):
         figure["layers"] = {**layers, **invalid}
         with pytest.raises(ValueError, match="layer"):
             project(model, tmp_path, ["now", "later"])
+
+def test_layer_spacing_follows_wrapped_relation(tmp_path, model):
+    from xml.etree import ElementTree
+
+    figure = model["diagrams"]["grid"]
+    del figure["positions"]
+    figure["layers"] = dict(focus="device", bands=[[0, dict(ko="공간", en="Space")]],
+                            frames=[], boxes=dict(client=[0, 24, 260], device=[1, 24, 768]))
+
+    def spacing(label):
+        model["edges"]["setup"]["label"] = dict(ko="설정", en=label)
+        svg = project(model, tmp_path, ["now", "later"])["grid"]["en"]["svg"]
+        root = ElementTree.fromstring(svg)
+        def box(key):
+            return root.find(f".//{{*}}g[@data-refs='{key}']/{{*}}rect")
+        return int(box("v2").get("y")) - int(box("v1").get("y")) - int(box("v1").get("height"))
+
+    assert spacing("Setup") < spacing("Configure the device status") <= 102

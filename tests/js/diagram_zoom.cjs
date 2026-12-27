@@ -176,3 +176,23 @@ assert.deepEqual(diagramLayout(11, 20, 'Camera flow'), ['wide', '0 98 792 502'])
 assert.deepEqual(diagramLayout(4, 26, 'Camera flow', 'M24 700H768'), ['wide', undefined]);
 assert.deepEqual(diagramLayout(4, 10, 'Camera flow', 'M24 64V90'), ['compact', undefined]);
 assert.deepEqual(diagramLayout(7, 11, 'Camera flow', 'M24 96H768', 'Roles'), ['compact', '0 152 792 448']);
+
+// An earlier Mermaid block may render after static drawings. Only one hint moves.
+context.Node = {DOCUMENT_POSITION_FOLLOWING: 4};
+let created = 0;
+context.document.createElement = () => { created++; return new Element(); };
+function ready(position) {
+  const item = Object.assign(new Element(), {
+    position, dataset: {}, querySelector: () => null, setAttribute() {},
+    compareDocumentPosition(other) { return position < other.position ? 4 : 2; },
+    after(hint) { elements['.diagram-hint'] = hint; hint.owner = this; }
+  });
+  context.activateDiagram(item);
+  assert.ok(item.events.click && item.events.keydown);
+  return item;
+}
+ready(2);
+const firstReadyInDocument = ready(1);
+ready(3);
+assert.equal(created, 1);
+assert.equal(elements['.diagram-hint'].owner, firstReadyInDocument);

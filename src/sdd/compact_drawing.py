@@ -43,11 +43,11 @@ def draw(d, view, wrap, colors):
 
     def node(r, x, y, w, actor=False):
         label = (r["actor"] + " · " if actor else "") + r["label"]
-        h = height(label, w-32, 17) + effects(r, w-32, 15) + 16
+        h = height(label, w-32, 17) + effects(r, w-32, 15) + 10
         end = not r["routes"]
         d.bind(r)
         d.box(x, y, w, h, dark if end else soft, line, 12)
-        dy = d.text(x+w/2, y+26, label, w-32, 17, "white" if end else dark, 700, True)
+        dy = d.text(x+w/2, y+23, label, w-32, 17, "white" if end else dark, 700, True)
         effects(r, w-32, 15, x+w/2, dy, end, True)
         d.add("</g>")
         return y+h
