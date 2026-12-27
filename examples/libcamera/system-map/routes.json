@@ -261,5 +261,31 @@
       "ko": "완료 처리가 대기 요청을 장치에 다시 넣는 일을 막고, 앞서 장치에 넣은 요청부터 끝내기 위해서입니다. stopDevice 함수가 장치 쪽 요청을 모두 완료한다는 조건에서 이 순서가 유지됩니다.",
       "en": "This prevents completion handling from queuing pending requests to the device again, and finishes the requests queued to the device earlier first. This order holds on the condition that stopDevice completes all requests on the device side."
     }
+  },
+  "reconfigure-request-validation-vendors": {
+    "guide": "objects",
+    "node": "camera",
+    "detail": "fig-vendors-validity",
+    "question": {
+      "ko": "미리보기 A를 중지하고 B로 전환하다 실패한 제품은 언제 다시 요청을 제출해도 될까요?",
+      "en": "When may a product submit requests again after stopping preview A and failing to switch to B?"
+    },
+    "decision": {
+      "ko": "제품은 A 복귀와 B 재시도 가운데 복구할 설정을 먼저 정해야 합니다. Camera가 연결되어 있고 A의 중지가 끝났다는 전제에서, 어느 쪽이든 새 configure()가 0을 반환하고 그 결과로 Stream, Buffer, Request를 다시 준비한 뒤에 시작하기를 권합니다. 요청은 start()도 0을 반환한 뒤에만 제출합니다. 결과 영상은 선택한 설정의 크기와 형식에 대조합니다. 이는 라이브러리가 모두 강제하는 동작이 아니라 제품 정책 제안입니다.",
+      "en": "The product must first choose which configuration to recover to: a return to A or a retry of B. Assuming that the Camera is connected and A has finished stopping, the recommendation in either case is to start only after a new configure() returns 0 and Stream, Buffer, and Request objects are prepared again from its result. Submit requests only after start() also returns 0. Compare the output video with the size and format of the chosen configuration. This is a proposed product policy, not behavior that the library enforces in full."
+    }
+  },
+  "reconfigure-request-validation-developers": {
+    "guide": "objects",
+    "node": "camera",
+    "detail": "fig-developers-validity",
+    "question": {
+      "ko": "B 설정 실패 뒤 A의 Request를 제출하면 어느 검사에서 걸리고 어디까지 통과할 수 있을까요?",
+      "en": "If a Request of A is submitted after configuration B fails, which check stops it and how far can it pass?"
+    },
+    "decision": {
+      "ko": "A를 중지한 뒤 start() 없이 제출하면 연결된 Camera는 상태 검사에서 -EACCES를 반환합니다. start()가 성공했다고 가정해도 완료되거나 취소된 Request를 reuse() 없이 제출하면 Pending 검사에서 -EINVAL이 됩니다. reuse()와 Buffer 구성까지 마쳐 나머지 조건을 모두 갖추면, handler 실패 뒤 activeStreams_에 남은 A의 Stream 때문에 0을 반환하며 접수될 수 있습니다. 이 접수는 A의 객체가 유효하거나 안전하다는 보장이 아닙니다.",
+      "en": "If submitted without start() after A is stopped, a connected Camera returns -EACCES at the state check. Even assuming that start() succeeded, submitting a completed or cancelled Request without reuse() results in -EINVAL at the Pending check. If reuse() and Buffer setup are done and every other condition is met, the Request may be accepted with a return value of 0 because the Stream of A remains in activeStreams_ after the handler failure. This acceptance does not guarantee that the objects of A are valid or safe."
+    }
   }
 }
