@@ -1,0 +1,924 @@
+source_commit: 9b18b4427c28a51ceb895f92847adc5f60cfbdfd
+base_build: e29fa218992042632a7ba6f473487ff7e043c897b2615c2fbb2d42487bc0a7ed
+review: Codex CLI gpt-6.1-terra high
+scope: 82 source identifiers also detected in the published Markdown. Source windows and reader context only; no human approval.
+items:
+- name: ChromeOS
+  decision: product
+  reason: libcamera를 사용할 수 있는 운영체제의 제품명입니다.
+  pages:
+  - index.md
+  windows:
+  - - src/android/camera_stream.cpp
+    - 147
+  - - src/libcamera/pipeline/ipu3/ipu3.cpp
+    - 311
+- name: RequestCancelled
+  decision: add
+  reason: 요청의 취소 여부를 확인하고 완료된 영상의 사용 가능성을 판단하는 데 필요한 상태값입니다.
+  pages:
+  - buffer-planes-import-developers.md
+  - buffer-planes-import-vendors.md
+  - fence-ownership-developers.md
+  - fence-ownership-vendors.md
+  - first-camera-check-vendors.md
+  - request-queue-completion-developers.md
+  - request-queue-completion-vendors.md
+  windows:
+  - - src/libcamera/request.cpp
+    - 123
+  - - include/libcamera/request.h
+    - 37
+  - - src/v4l2/v4l2_camera.cpp
+    - 85
+- name: ReuseBuffers
+  decision: add
+  reason: Request를 재사용할 때 기존 Buffer의 유지 여부와 Fence 처리 방법을 바꾸는 선택값입니다.
+  pages:
+  - fence-ownership-developers.md
+  - fence-ownership-vendors.md
+  - index.md
+  - request-cancel-reuse-developers.md
+  - stream-candidates-pipeline-limits-developers.md
+  windows:
+  - - src/libcamera/request.cpp
+    - 330
+  - - include/libcamera/request.h
+    - 42
+  - - src/py/libcamera/py_main.cpp
+    - 492
+- name: MX8
+  decision: product
+  reason: ISI가 사용되는 NXP i.MX8 SoC 제품군을 가리키는 이름입니다.
+  pages:
+  - media-links-format-negotiation-developers.md
+  - media-links-format-negotiation-vendors.md
+  - stream-candidates-pipeline-limits-developers.md
+  - stream-candidates-pipeline-limits-vendors.md
+  windows:
+  - - src/libcamera/pipeline/imx8-isi/imx8-isi.cpp
+    - 5
+  - - src/ipa/rkisp1/algorithms/compress.cpp
+    - 29
+- name: FrameCancelled
+  decision: add
+  reason: 취소된 Frame은 영상 데이터와 status 이외의 Metadata를 사용할 수 없으므로 처리 판단에 필요합니다.
+  pages:
+  - buffer-planes-import-developers.md
+  - buffer-planes-import-vendors.md
+  - request-queue-completion-developers.md
+  - request-queue-completion-vendors.md
+  windows:
+  - - src/libcamera/request.cpp
+    - 112
+  - - src/libcamera/framebuffer.cpp
+    - 51
+  - - src/libcamera/v4l2_videodevice.cpp
+    - 2014
+- name: FrameError
+  decision: add
+  reason: 영상 손상 여부와 읽을 수 있는 Metadata 범위를 판단하는 데 필요한 상태값입니다.
+  pages:
+  - buffer-planes-import-developers.md
+  - buffer-planes-import-vendors.md
+  - request-queue-completion-developers.md
+  - request-queue-completion-vendors.md
+  windows:
+  - - src/libcamera/framebuffer.cpp
+    - 45
+  - - src/libcamera/v4l2_videodevice.cpp
+    - 1896
+  - - src/libcamera/software_isp/debayer_cpu.cpp
+    - 1069
+- name: FrameStartup
+  decision: add
+  reason: 촬영은 성공했어도 초기 영상의 사용을 피해야 하는 상황을 구분하는 상태값입니다.
+  pages:
+  - buffer-planes-import-developers.md
+  - buffer-planes-import-vendors.md
+  - request-queue-completion-developers.md
+  - request-queue-completion-vendors.md
+  windows:
+  - - src/libcamera/framebuffer.cpp
+    - 54
+  - - src/libcamera/pipeline/rpi/common/pipeline_base.cpp
+    - 1164
+  - - include/libcamera/framebuffer.h
+    - 29
+- name: FrameSuccess
+  decision: add
+  reason: Request 완료와 별도로 Frame 데이터와 Metadata의 유효성을 판단하는 기준입니다.
+  pages:
+  - buffer-planes-import-developers.md
+  - buffer-planes-import-vendors.md
+  - request-queue-completion-developers.md
+  - request-queue-completion-vendors.md
+  windows:
+  - - src/libcamera/framebuffer.cpp
+    - 42
+  - - src/libcamera/v4l2_videodevice.cpp
+    - 1897
+  - - src/libcamera/pipeline/simple/simple.cpp
+    - 891
+- name: MX8MP
+  decision: product
+  reason: 경로와 ISI 채널 조건을 설명할 때 쓰인 NXP i.MX8MP SoC 제품명입니다.
+  pages:
+  - first-camera-check-vendors.md
+  - stream-candidates-pipeline-limits-developers.md
+  windows:
+  - - src/libcamera/pipeline/rkisp1/rkisp1.cpp
+    - 1130
+  - - src/libcamera/pipeline/imx8-isi/imx8-isi.cpp
+    - 516
+  - - include/linux/upstream/linux/rkisp1-config.h
+    - 198
+- name: SensorTimestamp
+  decision: add
+  reason: 촬영 시각과 Request 완료 시각을 구분하고 취소된 Buffer의 시각 유효성을 확인하는 데 필요합니다.
+  pages:
+  - buffer-planes-import-developers.md
+  - buffer-planes-import-vendors.md
+  - request-queue-completion-developers.md
+  windows:
+  - - src/android/camera_device.cpp
+    - 1191
+  - - src/libcamera/pipeline/ipu3/ipu3.cpp
+    - 1319
+  - - src/libcamera/pipeline/vimc/vimc.cpp
+    - 618
+- name: PipelineHandlerRkISP1
+  decision: code
+  reason: RkISP1 장치를 처리하는 구체적인 Pipeline handler 구현 클래스입니다.
+  pages:
+  - index.md
+  - pipeline-factory-handler-lifetime-developers.md
+  - sensor-configuration-validation-developers.md
+  windows:
+  - - src/libcamera/pipeline/rkisp1/rkisp1.cpp
+    - 57
+- name: MediaPipeline
+  decision: code
+  reason: Media Controller 장치들의 데이터 경로를 표현하는 구현 클래스입니다.
+  pages:
+  - media-links-format-negotiation-developers.md
+  - media-links-format-negotiation-vendors.md
+  windows:
+  - - src/libcamera/media_pipeline.cpp
+    - 35
+  - - src/libcamera/pipeline/rkisp1/rkisp1.cpp
+    - 127
+  - - src/libcamera/pipeline/imx8-isi/imx8-isi.cpp
+    - 68
+- name: PipelineHandlerUVC
+  decision: code
+  reason: UVC 카메라의 요청과 Buffer 처리를 맡는 구체적인 Pipeline handler 구현 클래스입니다.
+  pages:
+  - buffer-planes-import-developers.md
+  - request-queue-completion-developers.md
+  windows:
+  - - src/libcamera/pipeline/uvcvideo/uvcvideo.cpp
+    - 81
+- name: RkISP1Path
+  decision: code
+  reason: RkISP1의 개별 출력 경로를 다루는 구현 클래스입니다.
+  pages:
+  - buffer-planes-import-developers.md
+  - sensor-configuration-validation-developers.md
+  windows:
+  - - src/libcamera/pipeline/rkisp1/rkisp1.cpp
+    - 670
+  - - src/libcamera/pipeline/rkisp1/rkisp1_path.cpp
+    - 59
+  - - src/libcamera/pipeline/rkisp1/rkisp1_path.h
+    - 34
+- name: StreamConfiguration
+  decision: add
+  reason: 한 Stream의 Format과 크기 및 Buffer 관련 설정을 확인하는 핵심 구조입니다.
+  pages:
+  - buffer-planes-import-vendors.md
+  - index.md
+  windows:
+  - - src/libcamera/camera.cpp
+    - 261
+  - - src/libcamera/stream.cpp
+    - 271
+  - - src/libcamera/converter.cpp
+    - 155
+- name: ActiveFormat
+  decision: add
+  reason: 시험용 TryFormat과 실제 장치에 적용되는 설정을 구분하는 선택값입니다.
+  pages:
+  - media-links-format-negotiation-developers.md
+  - media-links-format-negotiation-vendors.md
+  windows:
+  - - src/libcamera/media_pipeline.cpp
+    - 111
+  - - src/libcamera/v4l2_subdevice.cpp
+    - 973
+  - - src/libcamera/pipeline/simple/simple.cpp
+    - 1079
+- name: CamApp
+  decision: code
+  reason: cam 프로그램의 실행을 담당하는 구체적인 애플리케이션 구현 클래스입니다.
+  pages:
+  - first-camera-check-developers.md
+  - first-camera-check-vendors.md
+  windows:
+  - - src/apps/cam/main.cpp
+    - 29
+- name: CameraSensor
+  decision: code
+  reason: Sensor 설정과 Format 적용을 연결하는 소스의 클래스 이름으로 코드 진입점에 적합합니다.
+  pages:
+  - media-links-format-negotiation-developers.md
+  - sensor-configuration-validation-developers.md
+  windows:
+  - - src/libcamera/camera.cpp
+    - 855
+  - - src/libcamera/media_pipeline.cpp
+    - 295
+  - - src/android/camera_hal_config.cpp
+    - 51
+- name: CameraSensorLegacy
+  decision: code
+  reason: Sensor를 다루는 구체적인 구현 클래스이며 일반 용어보다 코드 진입점에 적합합니다.
+  pages:
+  - sensor-configuration-validation-developers.md
+  - sensor-configuration-validation-vendors.md
+  windows:
+  - - src/libcamera/sensor/camera_sensor_legacy.cpp
+    - 55
+- name: CameraSensorRaw
+  decision: code
+  reason: Raw Sensor를 다루는 구체적인 구현 클래스이며 일반 용어보다 코드 진입점에 적합합니다.
+  pages:
+  - sensor-configuration-validation-developers.md
+  - sensor-configuration-validation-vendors.md
+  windows:
+  - - src/libcamera/sensor/camera_sensor_raw.cpp
+    - 56
+- name: LIBCAMERA_LOG_LEVELS
+  decision: add
+  reason: 카메라 발견과 실행 실패를 조사할 때 로그 범주별 상세 수준을 지정하는 데 필요한 설정입니다.
+  pages:
+  - first-camera-check-vendors.md
+  - pipeline-factory-handler-lifetime-vendors.md
+  windows:
+  - - src/libcamera/base/log.cpp
+    - 42
+- name: REGISTER_PIPELINE_HANDLER
+  decision: add
+  reason: 새 Pipeline handler가 생성 대상에 포함되도록 등록할 때 필요한 인터페이스입니다.
+  pages:
+  - pipeline-factory-handler-lifetime-developers.md
+  - pipeline-factory-handler-lifetime-vendors.md
+  windows:
+  - - src/libcamera/pipeline_handler.cpp
+    - 40
+  - - src/libcamera/pipeline/ipu3/ipu3.cpp
+    - 1418
+  - - src/libcamera/pipeline/vimc/vimc.cpp
+    - 647
+- name: RequestComplete
+  decision: add
+  reason: 요청 완료가 영상 데이터의 유효성을 보장하지 않는다는 구분에 필요한 상태값입니다.
+  pages:
+  - request-queue-completion-developers.md
+  - request-queue-completion-vendors.md
+  windows:
+  - - src/libcamera/request.cpp
+    - 121
+  - - src/android/camera_device.cpp
+    - 1173
+  - - include/libcamera/request.h
+    - 36
+- name: SystemDevices
+  decision: add
+  reason: V4L2 호환층에서 장치 번호를 Camera에 연결하는 기준이므로 장치 공유 시 판정에 필요합니다.
+  pages:
+  - index.md
+  - pipeline-factory-handler-lifetime-developers.md
+  windows:
+  - - src/libcamera/camera_manager.cpp
+    - 199
+  - - src/libcamera/pipeline_handler.cpp
+    - 722
+  - - src/libcamera/property_ids_core.yaml
+    - 612
+- name: V4L2VideoDevice
+  decision: code
+  reason: V4L2 영상 장치의 Buffer 제출과 완료를 추적할 때 확인하는 구현 클래스입니다.
+  pages:
+  - index.md
+  - request-queue-completion-developers.md
+  windows:
+  - - src/libcamera/converter.cpp
+    - 184
+  - - src/libcamera/v4l2_device.cpp
+    - 40
+  - - src/libcamera/media_object.cpp
+    - 310
+- name: V4L2_COLORSPACE_DEFAULT
+  decision: add
+  reason: Driver의 기본 color space 응답이 libcamera에서 비어 있는 값으로 표현되는 경우를 판별하는 데 필요합니다.
+  pages:
+  - media-links-format-negotiation-developers.md
+  - media-links-format-negotiation-vendors.md
+  windows:
+  - - src/libcamera/v4l2_device.cpp
+    - 1036
+  - - src/libcamera/v4l2_subdevice.cpp
+    - 1323
+  - - include/linux/upstream/linux/videodev2.h
+    - 206
+- name: YUYV
+  decision: add
+  reason: Raw와 처리 영상의 차이 및 영상 Byte 배치를 판단하는 데 필요한 Pixel Format입니다.
+  pages:
+  - stream-candidates-pipeline-limits-developers.md
+  - stream-candidates-pipeline-limits-vendors.md
+  windows:
+  - - src/libcamera/formats.cpp
+    - 95
+  - - src/libcamera/v4l2_pixelformat.cpp
+    - 81
+  - - src/libcamera/v4l2_videodevice.cpp
+    - 319
+- name: CameraHalManager
+  decision: code
+  reason: Android HAL의 카메라 목록과 Callback을 관리하는 구체적인 구현 클래스입니다.
+  pages:
+  - hotplug-exclusive-access-developers.md
+  windows:
+  - - src/android/camera3_hal.cpp
+    - 25
+  - - src/android/camera_device.cpp
+    - 322
+  - - src/android/cros/camera3_hal.cpp
+    - 20
+- name: PHY
+  decision: exclude
+  reason: 제시된 문맥에서는 독립된 용어가 아니라 기존 용어 D-PHY의 일부입니다.
+  pages:
+  - sensor-configuration-validation-developers.md
+  windows:
+  - - src/ipa/rpi/cam_helper/cam_helper_mira220.cpp
+    - 32
+- name: ACTIVE
+  decision: code
+  reason: Route의 활성 여부를 나타내는 코드 표기이며 기존 용어 active route와 연결해 설명할 수 있습니다.
+  pages:
+  - media-links-format-negotiation-developers.md
+  windows:
+  - - src/libcamera/v4l2_subdevice.cpp
+    - 974
+  - - src/apps/cam/kms_sink.cpp
+    - 313
+  - - include/linux/local/linux/v4l2-subdev.h
+    - 11
+- name: ANALOGUE_GAIN
+  decision: code
+  reason: Sensor가 제공해야 하는 Control의 식별자로, 제시된 창만으로 별도 용어 정의에 필요한 적용 차이를 확인하기 어렵습니다.
+  pages:
+  - sensor-configuration-validation-developers.md
+  windows:
+  - - src/ipa/rpi/common/ipa_base.cpp
+    - 979
+- name: C55
+  decision: product
+  reason: Arm Mali-C55 ISP 제품명에 속하는 표기입니다.
+  pages:
+  - first-camera-check-vendors.md
+  windows:
+  - - src/libcamera/pipeline/mali-c55/mali-c55.cpp
+    - 5
+  - - src/ipa/mali-c55/mali-c55.cpp
+    - 5
+  - - src/ipa/libipa/v4l2_params.cpp
+    - 35
+- name: CameraConfigured
+  decision: add
+  reason: 설정 완료 상태는 Camera를 시작할 수 있는 시점과 중지 완료 후 상태를 이해하는 데 필요합니다.
+  pages:
+  - request-cancel-reuse-developers.md
+  windows:
+  - - src/libcamera/camera.cpp
+    - 740
+  - - include/libcamera/internal/camera.h
+    - 52
+- name: CameraData
+  decision: code
+  reason: Pipeline별 구현에서 사용하는 일반적인 내부 데이터 클래스로, 제시된 문맥에서는 코드 진입점으로 안내하면 충분합니다.
+  pages:
+  - sensor-configuration-validation-developers.md
+  windows:
+  - - src/libcamera/pipeline/rpi/vc4/vc4.cpp
+    - 38
+  - - src/libcamera/pipeline/rpi/pisp/pisp.cpp
+    - 717
+  - - src/libcamera/pipeline/rpi/common/pipeline_base.cpp
+    - 399
+- name: CameraDevice
+  decision: code
+  reason: Android 연동 구현에서 Camera를 감싸는 클래스이므로 별도 개념보다는 코드 진입점으로 안내하는 편이 적절합니다.
+  pages:
+  - hotplug-exclusive-access-developers.md
+  windows:
+  - - src/android/camera_ops.cpp
+    - 18
+  - - src/android/camera_device.cpp
+    - 238
+  - - src/android/camera_stream.cpp
+    - 53
+- name: CameraRunning
+  decision: add
+  reason: 실행 상태는 start 성공과 stop 호출의 조건을 구별하는 데 필요합니다.
+  pages:
+  - request-cancel-reuse-developers.md
+  windows:
+  - - src/libcamera/camera.cpp
+    - 687
+  - - include/libcamera/internal/camera.h
+    - 54
+- name: CameraStopping
+  decision: add
+  reason: 중지 진행 중인 상태는 stop 호출 직후와 중지 완료 후를 구별하는 데 필요합니다.
+  pages:
+  - request-cancel-reuse-developers.md
+  windows:
+  - - src/libcamera/camera.cpp
+    - 1462
+  - - include/libcamera/internal/camera.h
+    - 53
+- name: ColorSpace
+  decision: alias
+  reason: 기존 용어 color space에 대응하는 코드 타입 이름입니다.
+  pages:
+  - media-links-format-negotiation-developers.md
+  windows:
+  - - src/libcamera/camera.cpp
+    - 505
+  - - src/libcamera/stream.cpp
+    - 335
+  - - src/libcamera/color_space.cpp
+    - 29
+  target: Color Space
+- name: ControlList
+  decision: add
+  reason: 요청 설정과 결과 정보에 쓰이는 Control의 묶음을 이해해야 지원하지 않는 항목을 넣지 않고 요청을 구성할 수 있습니다.
+  pages:
+  - request-queue-completion-developers.md
+  windows:
+  - - src/libcamera/camera.cpp
+    - 1084
+  - - src/libcamera/request.cpp
+    - 408
+  - - src/libcamera/controls.cpp
+    - 30
+- name: DATA
+  decision: exclude
+  reason: 제시된 문서에서는 설정 이름의 일부이고 다른 소스 창에서는 별도 속성 이름이어서 하나의 용어로 판정할 수 없습니다.
+  pages:
+  - pipeline-factory-handler-lifetime-vendors.md
+  windows:
+  - - include/linux/upstream/linux/drm_mode.h
+    - 902
+  - - include/linux/upstream/linux/videodev2.h
+    - 39
+- name: DelayedControls
+  decision: add
+  reason: Sensor Control이 즉시 적용되지 않는 경우 Frame과 설정의 관계를 판단하는 데 필요한 인터페이스입니다.
+  pages:
+  - index.md
+  windows:
+  - - src/libcamera/delayed_controls.cpp
+    - 23
+  - - src/libcamera/pipeline/ipu3/ipu3.cpp
+    - 77
+  - - src/libcamera/pipeline/rkisp1/rkisp1.cpp
+    - 112
+- name: DeviceEnumerator
+  decision: code
+  reason: Media Device 검색을 담당하는 내부 구현 클래스로, 장치 일치 과정을 설명하는 코드 진입점입니다.
+  pages:
+  - pipeline-factory-handler-lifetime-developers.md
+  windows:
+  - - src/libcamera/camera_manager.cpp
+    - 99
+  - - src/libcamera/pipeline_handler.cpp
+    - 53
+  - - src/libcamera/device_enumerator.cpp
+    - 25
+- name: EXPOSURE
+  decision: code
+  reason: Sensor Control 식별자이며 제시된 창의 VBLANK와의 쓰기 순서는 해당 구현의 조건으로 설명하는 것이 적절합니다.
+  pages:
+  - sensor-configuration-validation-developers.md
+  windows:
+  - - src/libcamera/pipeline/rpi/common/pipeline_base.cpp
+    - 1303
+- name: EventNotifier
+  decision: code
+  reason: File Descriptor 이벤트를 감시하는 구현 클래스로, Fence 준비 과정을 따라가는 코드 진입점입니다.
+  pages:
+  - fence-ownership-developers.md
+  windows:
+  - - src/libcamera/process.cpp
+    - 170
+  - - src/libcamera/request.cpp
+    - 236
+  - - src/libcamera/v4l2_device.cpp
+    - 126
+- name: GlobalConfiguration
+  decision: add
+  reason: 설정 파일의 탐색과 Environment variable 덮어쓰기는 사용자가 적용된 설정을 판단하는 데 필요합니다.
+  pages:
+  - pipeline-factory-handler-lifetime-developers.md
+  windows:
+  - - src/libcamera/ipa_proxy.cpp
+    - 125
+  - - src/libcamera/ipa_manager.cpp
+    - 110
+  - - src/libcamera/camera_manager.cpp
+    - 265
+- name: IMMUTABLE
+  decision: alias
+  reason: 변경할 수 없는 media link를 나타내는 Flag로 기존 용어 immutable link와 대응합니다.
+  pages:
+  - media-links-format-negotiation-developers.md
+  windows:
+  - - src/libcamera/media_device.cpp
+    - 459
+  target: Immutable Link
+- name: IMX219
+  decision: product
+  reason: Sony의 Sensor 모델명입니다.
+  pages:
+  - sensor-configuration-validation-vendors.md
+  windows:
+  - - src/ipa/rpi/cam_helper/md_parser_smia.cpp
+    - 19
+  - - src/ipa/rpi/cam_helper/cam_helper_imx219.cpp
+    - 30
+- name: IMX296
+  decision: product
+  reason: Sony의 Sensor 모델명입니다.
+  pages:
+  - sensor-configuration-validation-vendors.md
+  windows:
+  - - src/ipa/rpi/cam_helper/cam_helper_imx296.cpp
+    - 5
+- name: IMX477
+  decision: product
+  reason: Sony의 Sensor 모델명입니다.
+  pages:
+  - sensor-configuration-validation-vendors.md
+  windows:
+  - - src/ipa/rpi/cam_helper/cam_helper_imx477.cpp
+    - 32
+- name: IMX519
+  decision: product
+  reason: Sony의 Sensor 모델명입니다.
+  pages:
+  - sensor-configuration-validation-vendors.md
+  windows:
+  - - src/ipa/rpi/cam_helper/cam_helper_imx519.cpp
+    - 33
+- name: IMX708
+  decision: product
+  reason: Sony의 Sensor 모델명입니다.
+  pages:
+  - sensor-configuration-validation-vendors.md
+  windows:
+  - - src/ipa/rpi/controller/rpi/af.cpp
+    - 28
+- name: LIBCAMERA_
+  decision: exclude
+  reason: 완전한 설정 이름이 아니라 여러 이름에서 공통으로 쓰이는 접두사입니다.
+  pages:
+  - pipeline-factory-handler-lifetime-vendors.md
+  windows:
+  - - src/libcamera/ipa_proxy.cpp
+    - 44
+- name: LIBCAMERA_DATA_DIR
+  decision: code
+  reason: 설정과 데이터 위치를 가리키는 빌드 설정 식별자로, 실제 위치를 확인하는 절차에서 다루면 충분합니다.
+  pages:
+  - pipeline-factory-handler-lifetime-vendors.md
+  windows:
+  - - src/libcamera/pipeline_handler.cpp
+    - 662
+  - - src/libcamera/global_configuration.cpp
+    - 31
+  - - src/ipa/rpi/controller/rpi/awb_nn.cpp
+    - 190
+- name: LIBCAMERA_PIPELINES_MATCH_LIST
+  decision: alias
+  reason: 기존 용어 Preferred pipeline list를 지정하는 Environment variable 이름입니다.
+  pages:
+  - pipeline-factory-handler-lifetime-vendors.md
+  windows:
+  - - src/libcamera/global_configuration.cpp
+    - 117
+  target: Preferred Pipeline List
+- name: LIBCAMERA_SYSCONF_DIR
+  decision: code
+  reason: 시스템 설정 위치를 가리키는 빌드 설정 식별자로, 설정 파일 탐색 절차에서 다루면 충분합니다.
+  pages:
+  - pipeline-factory-handler-lifetime-vendors.md
+  windows:
+  - - src/android/camera_hal_config.cpp
+    - 162
+  - - src/libcamera/global_configuration.cpp
+    - 30
+- name: MEDIA_ENT_F_IO_V4L
+  decision: code
+  reason: Media entity의 기능을 나타내는 식별자이며 해당 경로 판정 조건에서 설명하면 충분합니다.
+  pages:
+  - media-links-format-negotiation-developers.md
+  windows:
+  - - src/libcamera/converter.cpp
+    - 77
+  - - src/libcamera/pipeline_handler.cpp
+    - 710
+  - - src/libcamera/pipeline/simple/simple.cpp
+    - 503
+- name: MEDIA_LNK_FL_ENABLED
+  decision: add
+  reason: 링크가 활성화되어 있는지에 따라 영상 경로를 구성할 수 있는지 판단하는 데 필요한 상태 표시입니다.
+  pages:
+  - media-links-format-negotiation-vendors.md
+  windows:
+  - - src/libcamera/media_device.cpp
+    - 458
+  - - src/libcamera/media_object.cpp
+    - 124
+  - - src/libcamera/media_pipeline.cpp
+    - 275
+- name: MEDIA_LNK_FL_IMMUTABLE
+  decision: alias
+  reason: 변경할 수 없는 링크라는 의미가 기존 immutable link 용어와 겹칩니다.
+  pages:
+  - media-links-format-negotiation-vendors.md
+  windows:
+  - - src/libcamera/media_device.cpp
+    - 471
+  - - src/libcamera/pipeline/simple/simple.cpp
+    - 803
+  - - include/linux/upstream/linux/media.h
+    - 218
+  target: Immutable Link
+- name: NV12
+  decision: add
+  reason: 영상의 평면 배치와 색차 표본화 방식을 이해해야 Format 선택과 Buffer 해석을 판단할 수 있습니다.
+  pages:
+  - sensor-configuration-validation-developers.md
+  windows:
+  - - src/libcamera/formats.cpp
+    - 99
+  - - src/android/camera_device.cpp
+    - 62
+  - - src/android/camera_stream.cpp
+    - 96
+- name: OV5647
+  decision: product
+  reason: 개별 이미지 Sensor 모델명이며 일반 개념을 설명하는 용어가 아닙니다.
+  pages:
+  - sensor-configuration-validation-vendors.md
+  windows:
+  - - src/ipa/rpi/cam_helper/cam_helper_ov5647.cpp
+    - 36
+- name: OV7251
+  decision: product
+  reason: 개별 이미지 Sensor 모델명이며 일반 개념을 설명하는 용어가 아닙니다.
+  pages:
+  - sensor-configuration-validation-vendors.md
+  windows:
+  - - src/ipa/rpi/cam_helper/cam_helper_ov7251.cpp
+    - 32
+- name: OV9281
+  decision: product
+  reason: 개별 이미지 Sensor 모델명이며 일반 개념을 설명하는 용어가 아닙니다.
+  pages:
+  - sensor-configuration-validation-vendors.md
+  windows:
+  - - src/ipa/rpi/cam_helper/cam_helper_ov9281.cpp
+    - 32
+- name: PipelineHandlerBase
+  decision: code
+  reason: Raspberry Pi Pipeline Handler의 구현 기반 클래스이므로 관련 동작의 코드 진입점으로 안내하면 충분합니다.
+  pages:
+  - sensor-configuration-validation-developers.md
+  windows:
+  - - src/libcamera/pipeline/rpi/vc4/vc4.cpp
+    - 141
+  - - src/libcamera/pipeline/rpi/pisp/pisp.cpp
+    - 139
+  - - src/libcamera/pipeline/rpi/common/pipeline_base.cpp
+    - 120
+- name: PipelineHandlerFactory
+  decision: code
+  reason: Pipeline Handler 생성에 쓰이는 구현 클래스 템플릿이며 기존 Factory 설명과 연결할 코드 이름입니다.
+  pages:
+  - pipeline-factory-handler-lifetime-developers.md
+  windows:
+  - - src/libcamera/pipeline_handler.cpp
+    - 876
+  - - include/libcamera/internal/pipeline_handler.h
+    - 144
+- name: PipelineHandlerFactoryBase
+  decision: code
+  reason: Factory 등록과 조회를 구현하는 기반 클래스이므로 코드 진입점으로 안내하면 충분합니다.
+  pages:
+  - pipeline-factory-handler-lifetime-developers.md
+  windows:
+  - - src/libcamera/camera_manager.cpp
+    - 124
+  - - src/libcamera/pipeline_handler.cpp
+    - 70
+  - - include/libcamera/internal/camera_manager.h
+    - 29
+- name: PipelineHandlerISI
+  decision: code
+  reason: ISI 장치에 특화된 Pipeline Handler 구현 클래스이므로 일반 용어와 분리합니다.
+  pages:
+  - media-links-format-negotiation-developers.md
+  windows:
+  - - src/libcamera/pipeline/imx8-isi/imx8-isi.cpp
+    - 40
+- name: RK3288
+  decision: product
+  reason: 특정 SoC 모델명이며 일반 개념을 설명하는 용어가 아닙니다.
+  pages:
+  - index.md
+  windows:
+  - - include/linux/upstream/linux/rkisp1-config.h
+    - 192
+- name: RkISP1CameraConfiguration
+  decision: code
+  reason: RkISP1의 설정 검증을 구현하는 클래스이므로 코드 진입점으로 안내하면 충분합니다.
+  pages:
+  - sensor-configuration-validation-developers.md
+  windows:
+  - - src/libcamera/pipeline/rkisp1/rkisp1.cpp
+    - 142
+- name: ST
+  decision: exclude
+  reason: 제시된 문맥에서는 제조사 이름의 일부로만 나타나 독립 용어로 정의하기 어렵습니다.
+  pages:
+  - sensor-configuration-validation-vendors.md
+  windows:
+  - - include/linux/upstream/linux/v4l2-controls.h
+    - 245
+- name: ScalerCropMaximum
+  decision: add
+  reason: 잘라낼 수 있는 최대 영역을 확인하는 카메라 속성이어서 Crop 설정의 범위를 판단할 때 필요합니다.
+  pages:
+  - media-links-format-negotiation-developers.md
+  windows:
+  - - src/libcamera/pipeline/rkisp1/rkisp1.cpp
+    - 1043
+  - - src/libcamera/pipeline/simple/simple.cpp
+    - 1571
+  - - src/libcamera/pipeline/rpi/common/pipeline_base.cpp
+    - 563
+- name: StillCapture
+  decision: code
+  reason: 정지 영상용 StreamRole 열거값으로서 기존 StreamRole 설명 안에서 다룰 수 있습니다.
+  pages:
+  - stream-candidates-pipeline-limits-developers.md
+  windows:
+  - - src/libcamera/stream.cpp
+    - 425
+  - - src/android/camera_capabilities.cpp
+    - 494
+  - - src/libcamera/pipeline/ipu3/ipu3.cpp
+    - 410
+- name: V4L2Subdevice
+  decision: code
+  reason: V4L2 Subdevice를 다루는 구현 클래스이며 기존 subdev 개념과 Format 적용 코드의 진입점으로 연결하면 충분합니다.
+  pages:
+  - sensor-configuration-validation-developers.md
+  windows:
+  - - src/libcamera/camera_lens.cpp
+    - 66
+  - - src/libcamera/v4l2_device.cpp
+    - 40
+  - - src/libcamera/media_object.cpp
+    - 313
+- name: V4L2_CID_ANALOGUE_GAIN
+  decision: code
+  reason: Sensor의 아날로그 이득을 지정하는 V4L2 Control 식별자로서 관련 설정 설명에서 원형을 안내하면 충분합니다.
+  pages:
+  - sensor-configuration-validation-vendors.md
+  windows:
+  - - src/libcamera/pipeline/ipu3/ipu3.cpp
+    - 1085
+  - - src/libcamera/pipeline/rkisp1/rkisp1.cpp
+    - 1468
+  - - src/libcamera/pipeline/simple/simple.cpp
+    - 573
+- name: V4L2_CID_CAMERA_ORIENTATION
+  decision: code
+  reason: 카메라 배치 정보를 나타내는 V4L2 Control 식별자이며 필수 Control 조건을 설명하는 곳에서 안내하면 충분합니다.
+  pages:
+  - sensor-configuration-validation-vendors.md
+  windows:
+  - - src/libcamera/sensor/camera_sensor_raw.cpp
+    - 469
+  - - src/libcamera/sensor/camera_sensor_legacy.cpp
+    - 353
+  - - include/linux/upstream/linux/v4l2-controls.h
+    - 1121
+- name: V4L2_CID_EXPOSURE
+  decision: code
+  reason: 노출을 지정하는 V4L2 Control 식별자이며 VBLANK와의 적용 순서는 해당 설정 설명에서 다룰 수 있습니다.
+  pages:
+  - sensor-configuration-validation-vendors.md
+  windows:
+  - - src/libcamera/delayed_controls.cpp
+    - 55
+  - - src/libcamera/pipeline/ipu3/ipu3.cpp
+    - 1086
+  - - src/libcamera/pipeline/rkisp1/rkisp1.cpp
+    - 1469
+- name: V4L2_CID_HBLANK
+  decision: alias
+  reason: 수평 여백을 나타내는 V4L2 Control 식별자로서 기존 HBLANK 용어와 연결할 수 있습니다.
+  pages:
+  - sensor-configuration-validation-vendors.md
+  windows:
+  - - src/libcamera/sensor/camera_sensor_raw.cpp
+    - 471
+  - - src/libcamera/sensor/camera_sensor_legacy.cpp
+    - 291
+  - - src/libcamera/pipeline/rpi/common/pipeline_base.cpp
+    - 849
+  target: HBLANK
+- name: V4L2_CID_PIXEL_RATE
+  decision: alias
+  reason: Pixel 속도를 나타내는 V4L2 Control 식별자로서 기존 pixel rate 용어와 연결할 수 있습니다.
+  pages:
+  - sensor-configuration-validation-vendors.md
+  windows:
+  - - src/libcamera/sensor/camera_sensor_raw.cpp
+    - 472
+  - - src/libcamera/sensor/camera_sensor_legacy.cpp
+    - 459
+  - - include/linux/upstream/linux/v4l2-controls.h
+    - 1264
+  target: Pixel Rate
+- name: V4L2_CID_VBLANK
+  decision: alias
+  reason: 수직 여백을 나타내는 V4L2 Control 식별자로서 기존 VBLANK 용어와 연결할 수 있습니다.
+  pages:
+  - sensor-configuration-validation-vendors.md
+  windows:
+  - - src/libcamera/delayed_controls.cpp
+    - 54
+  - - src/libcamera/pipeline/ipu3/ipu3.cpp
+    - 1087
+  - - src/libcamera/pipeline/rkisp1/rkisp1.cpp
+    - 1470
+  target: VBLANK
+- name: Video4Linux2
+  decision: alias
+  reason: 기존 V4L2 용어의 풀어 쓴 이름입니다.
+  pages:
+  - index.md
+  windows:
+  - - include/linux/upstream/linux/media/v4l2-isp.h
+    - 3
+  target: V4L2
+- name: VideoRecording
+  decision: code
+  reason: 녹화나 스트리밍용 StreamRole 열거값으로서 기존 StreamRole 설명 안에서 다룰 수 있습니다.
+  pages:
+  - stream-candidates-pipeline-limits-developers.md
+  windows:
+  - - src/libcamera/stream.cpp
+    - 428
+  - - src/libcamera/pipeline/ipu3/ipu3.cpp
+    - 444
+  - - src/libcamera/pipeline/rkisp1/rkisp1.cpp
+    - 854
+- name: XDG_CONFIG_HOME
+  decision: add
+  reason: 사용자 설정 파일의 탐색 위치를 결정하므로 실제 설정이 적용되는지 확인할 때 필요합니다.
+  pages:
+  - pipeline-factory-handler-lifetime-vendors.md
+  windows:
+  - - src/libcamera/global_configuration.cpp
+    - 187
+- name: OK
+  decision: exclude
+  reason: 제시된 문맥에서는 일반 영어 표현과 내부 매크로가 섞여 있어 독자가 알아야 할 단일 상태값으로 판정할 근거가 부족합니다.
+  pages: []
+  windows:
+  - - src/libcamera/pipeline/simple/simple.cpp
+    - 1354
+  - - src/android/metadata/camera_metadata.c
+    - 37
+  - - src/ipa/rpi/cam_helper/cam_helper.cpp
+    - 222

@@ -1,7 +1,7 @@
 """Compile a spelling edition of an existing, verified bilingual reader release."""
 import argparse
 from hashlib import sha256
-from html import escape
+from html import escape, unescape
 from html.parser import HTMLParser
 import json
 from pathlib import Path
@@ -12,7 +12,6 @@ from . import glossary
 from .config import load
 from .site_build import MANIFEST, digest, verify_site, write_manifest
 from .spelling import COMMON, HANGUL, Spelling
-from .validation_stage import load_yaml
 
 
 def read(path):
@@ -28,22 +27,23 @@ def catalogs(root, cfg, terms, spell):
     translations = {x['id']: x for x in en}
     if len(translations) != len(en) or len(ko) != len(en) or len({x['id'] for x in ko}) != len(ko):
         raise ValueError('Glossary IDs differ')
-    bilingual = {row['term']: row['english'] for path in (COMMON, glossary.glossary_file(cfg))
-                 for row in load_yaml(path)['terms'] if row.get('english')}
+    bilingual = {t.term: t.english for t in terms.terms if t.english}
     by_name = {t.term: t for t in terms.terms}
+    lookup = {n.casefold(): t for t in terms.terms for n in t.names()}
     for k in ko:
         e = translations[k['id']]
-        title = spell.text(k['term'])
-        if title != e['term'] or HANGUL.search(title):
-            raise ValueError(f"Check translation of {k['term']}: {title} / {e['term']}")
-        if title in by_name:
-            term = by_name[title]
-            k['names'] = term.names()
-            e['names'] = [n for n in e['names'] if n not in by_name or n == title]
-        k.update(term=title, definition=spell.text(k['definition']))
-        if title in bilingual:
-            k['definition'] = by_name[title].definition
-            e['definition'] = bilingual[title]
+        term = lookup.get(k['term'].casefold())
+        if term != lookup.get(e['term'].casefold()) or (not term and k['term'] != e['term']):
+            raise ValueError(f"Check translation of {k['term']} / {e['term']}")
+        if term:
+            k.update(term=term.term, names=term.names())
+            e.update(term=term.term, names=list(dict.fromkeys([term.term, *e['names']])))
+        if HANGUL.search(k['term']):
+            raise ValueError(k['term'])
+        k['definition'] = spell.markdown(k['definition'])
+        if term and term.english:
+            k['definition'] = term.definition
+            e['definition'] = term.english
     seen = {x['term'] for x in ko}
     for name, definition in bilingual.items():
         if name in seen:
@@ -54,7 +54,12 @@ def catalogs(root, cfg, terms, spell):
         en.append(dict(id=key, term=name, names=[name], definition=definition))
     for items in (ko, en):
         owners = {}
+        published = {item['term'] for item in items}
         for item in items:
+            term = by_name.get(item['term'])
+            if term:
+                item.update(category=term.category, entry=term.entry,
+                            related=[r for r in term.related if r in published])
             if not re.fullmatch(r'term-[\w-]+', item['id']):
                 raise ValueError(item['id'])
             for name in item['names']:
@@ -67,25 +72,30 @@ def catalogs(root, cfg, terms, spell):
 
 
 def index_block(text, items, markdown):
-    pattern = (r'(?m)^(바로가기|Shortcuts): \[A\]\(#(d\d+-)term-.*\n\n(?:- .*(?:\n|$))+'
+    pattern = (r'(?m)^(바로가기|Shortcuts): \[A\]\(#(d\d+-)term-.*\n\n(?:(?:- |  ).*(?:\n|$))+'
                if markdown else r'<p>(바로가기|Shortcuts): <a href="#(d\d+-)?term-.*?</p>\s*<ul>.*?</ul>')
     def render(match):
         prefix = match[2] or ''
         links, rows = {}, []
+        en = match[1] == 'Shortcuts'
+        keys = {i['term']: i['id'] for i in items}
+        browse = glossary.subjects(items, en) if not prefix else ''
         for item in items:
             name = item['term']
             letter = name[0].upper()
             key = prefix + item['id']
             definition = item['definition']
+            extra = glossary.connections(item, keys, en, prefix, markdown)
             if markdown:
                 links.setdefault(letter, f'[{letter}](#{key})')
-                rows.append(f'- <a id="{key}"></a>**{name}**: {definition}')
+                rows.append(f'- <a id="{key}"></a>**{name}**: {definition}{extra}')
             else:
                 links.setdefault(letter, f'<a href="#{key}">{letter}</a>')
-                rows.append(f'<li><strong id="{key}">{escape(name)}</strong>: {escape(definition)}</li>')
+                rows.append(f'<li><strong id="{key}">{escape(name)}</strong>: {escape(definition)}{extra}</li>')
         jump = match[1] + ': ' + ' · '.join(links.values())
         body = '\n'.join(rows)
-        return jump + '\n\n' + body + '\n' if markdown else f'<p>{jump}</p>\n<ul>\n{body}\n</ul>'
+        return jump + '\n\n' + body + '\n' if markdown else f'{browse}<p>{jump}</p>\n<ul>\n{body}\n</ul>'
+    text = re.sub(r'<details class="term-subjects">.*?</details><!-- subjects-end -->', '', text, flags=re.S)
     result, count = re.subn(pattern, render, text, flags=0 if markdown else re.S)
     if count != 1:
         raise ValueError('Expected one glossary section')
@@ -97,7 +107,7 @@ class Reader(HTMLParser):
     def __init__(self, value, spell, search, version, script, prose_blocks=()):
         super().__init__(convert_charrefs=False)
         self.spell, self.search, self.version, self.script = spell, search, version, script
-        self.block = None
+        self.block = self.inline = None
         self.prose_blocks = prose_blocks
         self.changes = []
         self.offsets = [0] + [m.end() for m in re.finditer('\n', value)]
@@ -116,6 +126,7 @@ class Reader(HTMLParser):
             self.changes.append((self.offsets[line-1] + col, old, new))
 
     def handle_starttag(self, tag, attrs):
+        self.inline = None
         raw = self.get_starttag_text()
         if tag == 'code' and 'hidden' in dict(attrs):
             return
@@ -132,6 +143,8 @@ class Reader(HTMLParser):
             self.block = None
 
     def handle_data(self, data):
+        if self.block == 'code':
+            self.inline = data
         if self.block == 'config':
             config = json.loads(data)
             if 'offlineSearch' in config:
@@ -140,7 +153,41 @@ class Reader(HTMLParser):
                 config['terms'] = self.version
             self.change(data, encode(config))
         elif not self.block or (self.block == 'pre' and data.strip() in self.prose_blocks):
-            self.change(data, self.spell.text(data))
+            original = data
+            if self.inline:
+                data = self.spell.after(self.inline, data)
+                self.inline = None
+            self.change(original, self.spell.text(data))
+
+
+def reading_sections(root, items, spell, terms):
+    """Choose a section where the reader actually encounters this term."""
+    sections = []
+    for path in sorted(root.glob('*.html')):
+        if path.stem == 'glossary':
+            continue
+        article = path.read_text('utf8').partition('<article>')[2].partition('</article>')[0]
+        for key, heading, content in re.findall(
+                r'<h2 id="([^"]+)">(.*?)</h2>(.*?)(?=<h2 |$)', article, re.S):
+            title = unescape(re.sub('<[^>]*>', '', heading))
+            plain = unescape(re.sub('<[^>]*>', ' ', content))
+            sections.append((path.name + '#' + key, title, plain))
+    for item in items:
+        if not (item.get('entry') or item.get('related')):
+            continue
+        target = terms.get(item['term'])
+        if target and target.section:
+            title = next((label for url, label, _ in sections if url == target.section), None)
+            if not title:
+                raise ValueError(f'Missing glossary section: {target.section}')
+            item['section'] = [target.section, spell.text(title)]
+            continue
+        pattern = re.compile(glossary.BEFORE + re.escape(item['term']) + glossary.AFTER, re.I)
+        matches = [(bool(pattern.search(title)), len(pattern.findall(body)), url, title)
+                   for url, title, body in sections if pattern.search(title) or pattern.search(body)]
+        if matches:
+            _, _, url, title = max(matches)
+            item['section'] = [url, spell.text(title)]
 
 
 def compile_edition(source, output, cfg):
@@ -164,11 +211,21 @@ def compile_edition(source, output, cfg):
     shutil.copytree(source, output)
     js = output / 'assets/site.js'
     shutil.copyfile(Path(__file__).with_name('site_assets') / 'site.js', js)
+    css = output / 'assets/reading.css'
+    marker = b'/* Term subject navigation */'
+    rules = (Path(__file__).with_name('site_assets') / 'reading.css').read_bytes().split(marker, 1)[1]
+    # Preserve the release theme, replacing only the versioned glossary rules.
+    original = css.read_bytes().split(marker, 1)[0].rstrip()
+    css.write_bytes(original + b'\n' + marker + rules)
+    css_version = digest(css)[:10]
     for lang, items in zip(('', 'en'), catalogs_by_language):
         root = output / lang
         converter = Spelling([]) if lang else spell
+        reading_sections(root, items, converter, {t.term: t for t in terms.terms})
         data = root / 'assets/glossary.json'
         originals = {x['id']: x['definition'] for x in read(data)}
+        headings = {x['term']: i['term'] for x in read(data) for i in items
+                    if i['id'] == x['id'] and i['term'] != x['term']}
         corrections = [(originals[i['id']], i['definition']) for i in items
                        if i['id'] in originals and converter.text(originals[i['id']]) != i['definition']]
         # Korean aliases are for search, not for underlining ordinary Korean words.
@@ -192,6 +249,9 @@ def compile_edition(source, output, cfg):
                 continue
             md = path.suffix == '.md'
             text = path.read_text('utf8')
+            for old, new in headings.items():
+                text = text.replace('**' + old + '**:', '**' + new + '**:') if md else text.replace(
+                    '<strong>' + escape(old) + '</strong>:', '<strong>' + escape(new) + '</strong>:')
             for old, new in corrections:
                 if md:
                     text = text.replace('**: ' + old, '**: ' + new)
@@ -204,6 +264,7 @@ def compile_edition(source, output, cfg):
                         text = text.replace('\n' + block + '\n', '\n' + converter.text(block) + '\n')
                 text = converter.markdown(text)
             else:
+                text = re.sub(r'assets/reading\.css\?v=\w+', 'assets/reading.css?v=' + css_version, text)
                 text = Reader(text, converter, search, digest(data)[:10], digest(js)[:10], prose_blocks).result
             if path.stem in ('glossary', 'full'):
                 text = index_block(text, items, md)

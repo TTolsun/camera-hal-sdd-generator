@@ -172,3 +172,13 @@ article .mermaid:hover{border-color:#00b48a}
 main:has(article :is(.reader-start,#문서-목록))>h1{padding:40px 24px;border-radius:18px;background:linear-gradient(130deg,#e1f2fa,#ecfdf6 55%,#f5e9d8)}
 @media(max-width:760px){.site-header{gap:6px;padding-inline:12px}.brand{flex:0 1 auto;min-width:0;font-size:14px;gap:5px;overflow-wrap:anywhere}.header-actions{margin-left:auto;flex:0 0 auto;white-space:nowrap}.breadcrumb{font-size:12px}#menu-toggle,#search-open{padding:7px 9px}}
 @media(max-width:365px){.site-header{flex-wrap:wrap}.brand-mark{display:none}}
+/* Term subject navigation */
+article strong[id^="term-"]{scroll-margin-top:calc(var(--site-header-height,68px) + 20px);overflow-wrap:anywhere}
+article strong[id^="term-"]:target{background:var(--soft);outline:2px solid var(--accent);outline-offset:3px}
+article .term-subjects details{border:0;border-top:1px solid var(--line);border-radius:0;background:none;margin:0;padding:10px 0}
+article .term-subjects details:first-of-type{margin-top:12px}
+article .term-subjects details>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr));gap:8px 16px;padding:12px 4px}
+article .term-subjects a{overflow-wrap:anywhere;line-height:1.5}
+article li:has(>strong[id^="term-"]){padding:8px 0;overflow-wrap:anywhere}
+article li>strong[id^="term-"]~small{display:inline-block;margin-top:4px;font-size:.87em;line-height:1.8}
+@media(max-width:760px){article strong[id^="term-"]{scroll-margin-top:calc(var(--site-header-height,112px) + 18px)}}

@@ -41,6 +41,14 @@ class Term:
     aliases: list[str] = field(default_factory=list)
     identifiers: list[str] = field(default_factory=list)
 
+    kind: str = 'exact'
+    pronunciation: str = ''
+    category: str = ''
+    related: list[str] = field(default_factory=list)
+    entry: str = ''
+    english: str = ''
+    section: str = ''
+
     def names(self) -> list[str]:
         return [self.term, *self.aliases, *self.identifiers]
 
@@ -67,7 +75,7 @@ def load(cfg: Config) -> Glossary:
     if not path.is_file():
         return Glossary([], set(), False)
     data = load_yaml(path)
-    from .spelling import COMMON, HANGUL, Spelling
+    from .spelling import COMMON, HANGUL, Spelling, canonical
     english = data.get('english_terms', False)
     if not isinstance(english, bool):
         raise ValueError("english_terms must be boolean")
@@ -98,6 +106,23 @@ def load(cfg: Config) -> Glossary:
         if not isinstance(ids, list) or any(not isinstance(i, str) or not re.fullmatch(r'[A-Za-z_][A-Za-z_0-9:]*', i) for i in ids):
             raise ValueError(f"Invalid identifiers: {term}")
         entry.identifiers = ids
+        if english:
+            entry.kind = raw.get('kind', 'exact')
+            entry.term = term = canonical(term, entry.kind)
+            entry.pronunciation = data.get('readings', {}).get(term, raw.get('pronunciation', ''))
+            if entry.pronunciation and not re.fullmatch('[가-힣 ]*[가-힣]', entry.pronunciation):
+                raise ValueError(f'Invalid Korean reading: {term}')
+            entry.category = raw.get('category', '')
+            entry.related = raw.get('related', [])
+            entry.entry = raw.get('entry', '')
+            entry.english = raw.get('english', '')
+            entry.section = raw.get('section', '')
+            if entry.category and entry.category not in CATEGORIES:
+                raise ValueError(f'Invalid category: {entry.category}')
+            if entry.entry and not re.fullmatch(r'[A-Za-z_][A-Za-z0-9_:]*(?:\(\))?', entry.entry):
+                raise ValueError(f'Invalid code entry: {entry.entry}')
+            if not isinstance(entry.related, list):
+                raise ValueError(f'Invalid related terms: {term}')
         if english and (HANGUL.search(term) or not term.isascii()):
             raise ValueError(f"English term required: {term}")
         for name in entry.names():
@@ -122,7 +147,11 @@ def load(cfg: Config) -> Glossary:
             for name in entry.names():
                 if owners.setdefault(name.casefold(), entry.term) != entry.term:
                     raise ValueError(f"Ambiguous term or alias: {name}")
-            entry.definition = spell.text(entry.definition)
+            entry.definition = spell.markdown(entry.definition)
+        labels = {t.term for t in terms}
+        for entry in terms:
+            if set(entry.related) - (labels - {entry.term}):
+                raise ValueError(f'Unknown or recursive related term: {entry.term}')
     return Glossary(terms, common, True, english, tuple(exceptions), forms)
 
 
@@ -171,7 +200,7 @@ def undefined(glossary: Glossary, pages: dict[str, str]) -> dict[str, list[str]]
     known = glossary.known()
     found: dict[str, set[str]] = {}
     for rel, markdown in pages.items():
-        for word in ACRONYM.findall(prose(markdown)):
+        for word in ACRONYM.findall(prose(markdown).replace(r'\_', '_')):
             if word not in known:
                 found.setdefault(word, set()).add(rel)
     return {word: sorted(rels) for word, rels in sorted(found.items())}
@@ -236,6 +265,61 @@ def _group(term: Term) -> str:
     return first.upper()
 
 
+CATEGORIES = {
+    'Camera': ('카메라 구조', 'Camera architecture'),
+    'Operation': ('촬영과 요청 처리', 'Capture and requests'),
+    'Memory': ('메모리와 버퍼', 'Memory and buffers'),
+    'Image': ('영상 처리', 'Image processing'),
+    'Sensor': ('센서와 노출', 'Sensors and exposure'),
+    'Linux': ('Linux 미디어 장치', 'Linux media devices'),
+    'Cpp': ('C++과 프로그래밍', 'C++ and programming'),
+    'Concurrency': ('동시 실행과 동기화', 'Concurrency and synchronization'),
+    'Error': ('오류와 복구', 'Errors and recovery'),
+}
+
+
+def subjects(rows, en=False, prefix=''):
+    """A collapsible subject index keeps the alphabetical list within reach."""
+    groups = {}
+    for row in rows:
+        if row.get('category'):
+            groups.setdefault(row['category'], []).append(
+                f'<a href="#{prefix}{html.escape(row["id"])}">{html.escape(row["term"])}</a>')
+    parts = []
+    for key, names in CATEGORIES.items():
+        if key in groups:
+            parts.append(f'<details><summary>{names[en]} · {len(groups[key])}</summary>'
+                         + '<div>' + ''.join(groups[key]) + '</div></details>')
+    if not parts:
+        return ''
+    label = 'Browse by topic' if en else '분야별로 찾기'
+    return '<details class="term-subjects"><summary>' + label + '</summary>' + ''.join(parts) + '</details><!-- subjects-end -->'
+
+
+def connections(row, keys, en=False, prefix='', markdown=False):
+    """Use local glossary IDs, including legacy fragments on mounted editions."""
+    links = []
+    for name in row.get('related', []):
+        key = prefix + keys[name]
+        links.append(f'[{name}](#{key})' if markdown else f'<a href="#{key}">{html.escape(name)}</a>')
+    detail = []
+    if links:
+        detail.append(('Related · ' if en else '관련 용어 · ') + ' · '.join(links))
+    if row.get('entry'):
+        code = row['entry']
+        detail.append(('Code · ' if en else '코드 · ') + (
+            f'{chr(96)}{code}{chr(96)}' if markdown else '<code>' + html.escape(code) + '</code>'))
+    if row.get('section') and not prefix:
+        url, title = row['section']
+        detail.append(f'<a href="{html.escape(url)}">{html.escape(title)} →</a>')
+    if not detail:
+        return ''
+    if markdown:
+        return '  ' + '\n  ' + '  \n  '.join(detail)
+    return '<br><small>' + '<br>'.join(detail) + '</small>'
+
+
+
 def page(glossary: Glossary) -> str:
     """전체 용어집. 맨 위의 바로가기가 각 묶음의 첫 용어로 이동한다.
 
@@ -252,10 +336,19 @@ def page(glossary: Glossary) -> str:
     for t in terms:
         firsts.setdefault(_group(t), t)
     jump = " · ".join(f"[{g}](#{anchor(t)})" for g, t in firsts.items())
+    subject_index = ''
+    body = _items(terms, anchors=True)
+    if glossary.english:
+        rows = [dict(id=anchor(t), term=t.term, category=t.category, related=t.related, entry=t.entry)
+                for t in terms]
+        keys = {r['term']: r['id'] for r in rows}
+        subject_index = subjects(rows) + '\n\n'
+        body = ''.join(_items([t], anchors=True).rstrip() + connections(r, keys, markdown=True) + '\n'
+                       for t, r in zip(terms, rows))
     return ("# 용어집\n\n**문서에 나오는 약어와 분야 용어의 뜻을 모았습니다.**\n\n"
             "본문에서 밑줄이 그어진 용어를 누르면 그 자리에서 뜻을 볼 수 있습니다. "
             "문서 찾기에서 용어 이름으로 검색할 수도 있습니다.\n\n"
-            f"바로가기: {jump}\n\n{_items(terms, anchors=True)}")
+            f"{subject_index}바로가기: {jump}\n\n{body}")
 
 
 def search_entries(glossary: Glossary, page_title: str) -> list[dict]:
@@ -274,6 +367,7 @@ def data(glossary: Glossary) -> list[dict]:
     """사이트 스크립트가 본문 용어에 밑줄과 뜻 상자를 붙일 때 읽는 자료(assets/glossary.json)."""
     from .spelling import HANGUL
     return [{"id": anchor(t), "term": t.term, "definition": t.definition,
+             **(dict(category=t.category, related=t.related, entry=t.entry) if t.category else {}),
              "names": [name for name in t.names() if not glossary.english or not HANGUL.search(name)]}
             for t in glossary.terms]
 
