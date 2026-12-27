@@ -2067,6 +2067,7 @@ forms:
   제어 값: Control 값
   제어 목록: Control 목록
   Fence(Fence): Fence
+  펜스가 신호된 경우: Fence에 신호가 도착한 경우
   Fence가 신호된 경우: Fence에 신호가 도착한 경우
   디지털 crop: Digital Crop
   활성 Route: Active Route
