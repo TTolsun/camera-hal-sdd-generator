@@ -1490,6 +1490,7 @@ terms:
   category: Camera
   pronunciation: 시 에스 아이
 - term: Reentrancy
+  section: hotplug-exclusive-access-developers.html#dev-locks-reentrancy
   definition: Reentrancy는 한 동작이 끝나기 전에 같은 Function이나 같은 Object의 다른 Function에 다시 진입하는 일입니다. 예를 들어 CameraHalManager가 Mutex를
     잡은 채 Callback을 호출하고 그 Callback이 같은 Manager의 open이나 getCameraInfo를 호출하면, 같은 Mutex를 기다리다 Deadlock이 생길 수 있습니다.
   english: Reentrancy occurs when execution enters the same Function or another Function of the same Object before an earlier
@@ -1507,6 +1508,7 @@ terms:
   - Callback
   entry: CameraHalManager::open
 - term: Pixel Format
+  section: sensor-configuration-validation-developers.html#developer-try-versus-set-format
   aliases:
   - 픽셀 형식
   definition: Pixel Format은 영상의 Pixel 값을 데이터로 표현하는 방식입니다. Format에 따라 색 성분이 Buffer의 Plane에 배치되는 방식이 달라지므로, 영상 크기만 보고 Memory
@@ -1582,6 +1584,7 @@ terms:
   entry: UniqueFD
   section: buffer-planes-import-developers.html#dev-allocation
 - term: Event Loop
+  section: pipeline-factory-handler-lifetime-developers.html#object-lifetime
   aliases:
   - 이벤트 루프
   definition: Event Loop는 Thread에 도착한 Event와 Message를 반복해서 꺼내 처리합니다. Event Loop가 돌지 않는 동안에는 그 Thread에 맡긴 지연 삭제도 자동으로 처리되지

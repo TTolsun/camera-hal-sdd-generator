@@ -152,13 +152,13 @@ def check_navigation_page(page, documents):
             raise ValueError(f"Section links or labels differ in {name}")
 
 
-def inventory(root, *, check_navigation=True):
+def inventory(root, *, check_navigation=True, redirects=()):
     """Read the rendered edition, not the writer's draft. Anchor order is significant."""
     result = {}
     for lang, base in (("ko", root), ("en", root / "en")):
         pages = {}
         documents = set()
-        paths = sorted(base.glob("*.html"))
+        paths = sorted(p for p in base.glob("*.html") if p.name not in redirects)
         for path in paths:
             page = _Page(path)
             if check_navigation:
@@ -214,6 +214,6 @@ def fingerprint(titles):
     return hashlib.sha256(json.dumps(titles, sort_keys=True).encode()).hexdigest()
 
 
-def verify_titles(root, expected):
-    if fingerprint(inventory(root)) != expected:
+def verify_titles(root, expected, redirects=()):
+    if fingerprint(inventory(root, redirects=redirects)) != expected:
         raise ValueError("Title inventory differs from the reviewed edition")

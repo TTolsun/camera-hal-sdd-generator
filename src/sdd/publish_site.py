@@ -112,7 +112,19 @@ def main():
     if "title_lock" in profile:
         from .editorial_titles import verify_titles
         lock = args.repository / profile["title_lock"]
-        verify_titles(args.stage or dest, lock.read_text("ascii").strip())
+        redirects = {}
+        if "relocations" in profile:
+            redirects = json.loads((args.repository / profile["relocations"]).read_bytes())
+            from .reader_projection import forward_page
+            for name, route in redirects.items():
+                if Path(name).name != name or not name.endswith('.html'):
+                    raise ValueError('Invalid relocation name')
+                for language in ('ko', 'en'):
+                    folder = (args.stage or dest) / ('en' if language == 'en' else '')
+                    expected = forward_page(language, route['page'], route['fragments'], route['default'])
+                    if (folder / name).read_text('utf8') != expected:
+                        raise ValueError(f'Unexpected relocation: {name}')
+        verify_titles(args.stage or dest, lock.read_text("ascii").strip(), redirects)
     build = check_live(dest, base) if args.check_live else publish(args.stage, dest)
     print(json.dumps(dict(build_id=build, directory=str(dest), ko=base, en=base+"en/")))
 

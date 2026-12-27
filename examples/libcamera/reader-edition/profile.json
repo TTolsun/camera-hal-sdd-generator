@@ -1,0 +1,57 @@
+{
+  "agent": {
+    "args": [
+      "--effort",
+      "medium"
+    ],
+    "full_style_guides": false,
+    "kind": "cli",
+    "max_input_chars": 96000,
+    "model": "claude-sonnet-5-6",
+    "runner": "claude",
+    "timeout_sec": 600
+  },
+  "output": {
+    "diagrams_dir": "diagrams",
+    "facts_dir": "facts",
+    "sdd_dir": "pages"
+  },
+  "paths": {
+    "glossary_file": "terms.yaml",
+    "sections_file": "sections.yaml"
+  },
+  "review": {
+    "cli_checkpoint": true,
+    "design_grounding": true,
+    "design_revision": false,
+    "document_max_calls": 160,
+    "document_max_seconds": 7200,
+    "max_calls": 1600,
+    "max_retries": 1,
+    "max_seconds": 14400,
+    "require_citations": true
+  },
+  "site": {
+    "enabled": true,
+    "full_document": true,
+    "nav_groups": [
+      "시작하기",
+      "For Vendors",
+      "For Developers"
+    ],
+    "pdf_downloads": false,
+    "public_url": "https://ttolsun.github.io/libcamera-sdd/",
+    "theme": "svelte",
+    "title": "Camera HAL SDD"
+  },
+  "source": {
+    "exclude": [
+      "subprojects/**",
+      "test/**",
+      "build/**"
+    ]
+  },
+  "tools": {
+    "clang_uml": "none"
+  }
+}
