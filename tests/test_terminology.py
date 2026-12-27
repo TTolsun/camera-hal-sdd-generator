@@ -24,6 +24,7 @@ def test_public_technical_spelling():
     entries = glossary.search_entries(g, '용어집')
     assert any(t['title'] == 'Buffer' and '버퍼' in t['aliases'] for t in entries)
     assert 'std::shared_ptr' in g.known()
+    assert spell.text('DMABUF 방식으로 dmabuf를 공유') == 'DMABUF 방식으로 DMA-BUF를 공유'
     assert not any('형식' in row['names'] for row in glossary.data(g))
 
 
@@ -91,6 +92,8 @@ def test_casing_and_code_boundaries():
     terms = [glossary.Term('Buffer', '설명', kind='concept', pronunciation='버퍼'),
              glossary.Term('ISP', '설명', kind='acronym', pronunciation='아이에스피')]
     spell = Spelling(terms)
+    literal = '~~~text\nFound registered buffer\n~~~'
+    assert spell.markdown(literal) == literal
     assert spell.text('buffer을 isp이 씁니다.') == 'Buffer를 ISP가 씁니다.'
     assert spell.text(r'buffer\_ buffer() obj.buffer /buffer/a my_buffer') == r'buffer\_ buffer() obj.buffer /buffer/a my_buffer'
     assert spell.markdown(chr(96) + 'Buffer' + chr(96) + '은') == chr(96) + 'Buffer' + chr(96) + '는'

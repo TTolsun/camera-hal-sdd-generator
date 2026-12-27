@@ -243,7 +243,8 @@ def compile_edition(source, output, cfg):
                            url='glossary.html#' + i['id'], aliases=i['names'][1:]) for i in items)
         search_file.write_bytes(encode(search).encode())
         prose_blocks = {block.strip() for page in root.glob('*.md')
-                        for block in re.findall(r'^\x60{3}text\n(.*?)^\x60{3}', page.read_text('utf8'), re.S | re.M)}
+                        for block in re.findall(r'^\x60{3}text\n(.*?)^\x60{3}', page.read_text('utf8'), re.S | re.M)
+                        if HANGUL.search(block)}
         for path in [*root.glob('*.*'), *(root / 'download').rglob('*')]:
             if path.suffix not in ('.md', '.html'):
                 continue

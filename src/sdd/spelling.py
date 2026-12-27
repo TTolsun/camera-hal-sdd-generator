@@ -58,11 +58,14 @@ class Spelling:
         self.readings = {}
         self.concepts = set()
         self.display = {}
+        self.literal_aliases = set()
         for term in terms:
             for name in [term.term, *term.aliases]:
                 if HANGUL.search(name):
                     continue
                 key = name.casefold()
+                if name != term.term and name.isupper():
+                    self.literal_aliases.add(name)
                 if term.kind == 'concept' or (term.kind == 'acronym' and len(name) >= 3):
                     self.concepts.add(key)
                 if term.pronunciation:
@@ -99,6 +102,8 @@ class Spelling:
             return value
         def label(m):
             old = m[0]
+            if old in self.literal_aliases:
+                return old
             name = self.display[old.casefold()]
             # Mixed case is significant for code and products. Short all-caps
             # labels must not turn ordinary English words into abbreviations.
@@ -121,6 +126,7 @@ class Spelling:
             elif re.match(r'^\s*(?:\x60{3}|~~~)(mermaid|text)\s', part):
                 if 'mermaid' in part.splitlines()[0]:
                     parts[i] = re.sub(r'"([^"\n]+)"', lambda m: '"' + self.text(m[1]) + '"', part)
-                else:
+                elif HANGUL.search(part):
+                    # An English text fence may be literal tool output.
                     parts[i] = self.text(part)
         return ''.join(parts)
