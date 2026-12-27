@@ -403,6 +403,11 @@ def _prepare_page_body(cfg, rel, texts, sections, terms, model):
         else:
             first, separator, rest = body.lstrip('\n').partition('\n\n')
             body = first + '\n\n' + block + (separator + rest if separator else '')
+    if isinstance(terms, glossary.Glossary) and terms.english:
+        from .terminology import Spelling
+        spelling = Spelling(terms.terms, terms.exceptions, terms.forms)
+        body = spelling.markdown(body)
+        page_title = spelling.text(page_title)
     return page_title, meta, body, diagram_source, visuals
 
 

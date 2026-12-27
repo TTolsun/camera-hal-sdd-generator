@@ -240,12 +240,13 @@
     // then titles that start with it; otherwise the index order (reading order) is kept.
     const rank = item => {
       const title = item.title.toLocaleLowerCase();
+      if ((item.aliases || []).some(name => name.toLocaleLowerCase() === query)) return 0;
       return title === query || title.startsWith(`${query} (`) || title.startsWith(`${query} ·`) ? 0
         : title.startsWith(query) ? 1 : 2;
     };
     // Glossary terms match on their own names only; otherwise "용어" would list every term
     // because they all belong to the glossary page.
-    const text = item => item.url.includes('#term-') ? item.title : `${item.title} ${item.page}`;
+    const text = item => item.url.includes('#term-') ? [item.title, ...(item.aliases || [])].join(' ') : `${item.title} ${item.page}`;
     const matches = index.filter(item => (query || item.kind !== 'symbol')
         && text(item).toLocaleLowerCase().includes(query))
       .map((item, order) => ({item, order, rank: query ? rank(item) : 2}))

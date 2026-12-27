@@ -11,6 +11,8 @@
 #    full: <풀어 쓴 이름>
 #    definition: <무엇이고, 이 HAL에서 어떤 역할을 하는지 한두 문장>
 
+english_terms: true
+preserve_phrases: [문서 형식, 파일 형식, 아래 형식]
 terms:
   - term: HAL
     full: Hardware Abstraction Layer
@@ -35,9 +37,6 @@ terms:
     definition: >-
       프레임워크가 프레임 하나를 요청하며 HAL에 넘기는 단위입니다. 출력 버퍼와 그 프레임에 적용할 설정(metadata)을 담습니다.
     aliases: [캡처 요청]
-  - term: metadata
-    definition: 요청에 담긴 촬영 설정과 결과에 담긴 실제 촬영 정보를 키와 값으로 나타낸 자료입니다.
-    aliases: [메타데이터]
   - term: NDK
     full: Native Development Kit
     definition: Android에서 C/C++ 코드를 빌드하는 도구 모음입니다. 이 생성기는 NDK 빌드 설정으로 compile DB를 만듭니다.

@@ -1,7 +1,7 @@
 """프로젝트 용어집. 문서에 쓰인 용어의 뜻을 보여 주고, 뜻을 적지 않은 약어의 게시를 막는다.
 
-용어집은 표시용 설정이다. 원고(Markdown)와 인용 검사, 사람 승인 상태를 바꾸지 않으므로
-용어를 고쳐도 원고를 다시 생성하지 않는다. 사이트를 만들 때 문서마다 요약 아래에 "이 문서의 용어" 를
+기본 용어집은 표시용이다. english_terms를 켜면 집필 지침과 표시용 사본에 영어 표기를 적용한다.
+원본 Markdown과 인용 검사, 사람 승인 기록은 유지한다. 사이트를 만들 때 문서마다 요약 아래에 "이 문서의 용어" 를
 한 줄로 접어 넣고, 전체 용어를 모은 용어집 페이지와 검색 항목, 본문 뜻 상자용 자료를 만든다.
 
 약어 검사는 코드가 아닌 본문에서 대문자 2자 이상으로 된 단어(HAL, ISP, LSC)를 찾는다.
@@ -39,9 +39,10 @@ class Term:
     definition: str
     full: str = ""
     aliases: list[str] = field(default_factory=list)
+    identifiers: list[str] = field(default_factory=list)
 
     def names(self) -> list[str]:
-        return [self.term, *self.aliases]
+        return [self.term, *self.aliases, *self.identifiers]
 
 
 @dataclass
@@ -49,6 +50,9 @@ class Glossary:
     terms: list[Term]
     common: set[str]
     configured: bool
+    english: bool = False
+    exceptions: tuple[str, ...] = ()
+    forms: dict[str, str] = field(default_factory=dict)
 
     def known(self) -> set[str]:
         return {name for t in self.terms for name in t.names()} | self.common
@@ -63,6 +67,24 @@ def load(cfg: Config) -> Glossary:
     if not path.is_file():
         return Glossary([], set(), False)
     data = load_yaml(path)
+    from .terminology import COMMON, HANGUL, Spelling
+    english = data.get('english_terms', False)
+    if not isinstance(english, bool):
+        raise ValueError("english_terms must be boolean")
+    exceptions = data.get('preserve_phrases', [])
+    if not isinstance(exceptions, list) or not all(isinstance(s, str) and s.strip() for s in exceptions):
+        raise ValueError("preserve_phrases must be a list of phrases")
+    forms = {}
+    if english:
+        shared = load_yaml(COMMON)
+        forms = {**shared['forms'], **data.get('forms', {})}
+        if not all(isinstance(s, str) and s.strip() for pair in forms.items() for s in pair):
+            raise ValueError("forms requires non-empty strings")
+        project = data.get('terms') or []
+        overrides = {r['term'] for r in project if r.get('override') is True}
+        if not overrides <= {r['term'] for r in shared['terms']}:
+            raise ValueError('Only common terms can be overridden')
+        data = dict(data, terms=[r for r in shared['terms'] if r['term'] not in overrides] + project)
     terms = []
     seen: dict[str, str] = {}
     for i, raw in enumerate(data.get("terms", []) or []):
@@ -72,6 +94,12 @@ def load(cfg: Config) -> Glossary:
             raise RuntimeError(f"{path.name}: terms[{i}] 에 term 과 definition 이 모두 있어야 합니다")
         entry = Term(term, definition, str(raw.get("full", "") or "").strip(),
                      [str(a).strip() for a in (raw.get("aliases") or []) if str(a).strip()])
+        ids = raw.get('identifiers', [])
+        if not isinstance(ids, list) or any(not isinstance(i, str) or not re.fullmatch(r'[A-Za-z_][A-Za-z_0-9:]*', i) for i in ids):
+            raise ValueError(f"Invalid identifiers: {term}")
+        entry.identifiers = ids
+        if english and (HANGUL.search(term) or not term.isascii()):
+            raise ValueError(f"English term required: {term}")
         for name in entry.names():
             if name in seen:
                 raise RuntimeError(f"{path.name}: '{name}' 이 '{seen[name]}' 와 '{term}' 에 중복되었습니다")
@@ -87,7 +115,15 @@ def load(cfg: Config) -> Glossary:
     overlap = sorted(common & set(seen))
     if overlap:
         raise RuntimeError(f"{path.name}: common 과 terms 에 함께 있는 용어: {', '.join(overlap)}")
-    return Glossary(terms, common, True)
+    if english:
+        owners = {}
+        spell = Spelling(terms, exceptions, forms)
+        for entry in terms:
+            for name in entry.names():
+                if owners.setdefault(name.casefold(), entry.term) != entry.term:
+                    raise ValueError(f"Ambiguous term or alias: {name}")
+            entry.definition = spell.text(entry.definition)
+    return Glossary(terms, common, True, english, tuple(exceptions), forms)
 
 
 def prose(markdown: str) -> str:
@@ -225,6 +261,9 @@ def page(glossary: Glossary) -> str:
 def search_entries(glossary: Glossary, page_title: str) -> list[dict]:
     """문서 찾기에 넣을 용어 항목. 누르면 용어집의 그 용어로 이동한다."""
     url = PAGE.removesuffix(".md") + ".html#"
+    if glossary.english:
+        return [dict(title=t.term + (f" ({t.full})" if t.full else ""), aliases=t.names()[1:],
+                     page=page_title, url=url + anchor(t)) for t in glossary.terms]
     # 다른 표기(파이프라인 핸들러)로 찾아도 나오도록 제목 뒤에 붙인다.
     return [{"title": t.term + (f" ({t.full})" if t.full else "") + (f" · {', '.join(t.aliases)}" if t.aliases else ""),
              "page": page_title, "url": url + anchor(t)}

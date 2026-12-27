@@ -29,4 +29,5 @@ def compose_system_prompt(cfg: Config, *, structured: bool = False) -> str:
         if p.exists():
             prose = p.read_text(encoding="utf-8").partition("## 추가 사항")[0]
             parts.append(_YAML_FRONTMATTER.sub("", prose, count=1).strip())
-    return "\n\n---\n\n".join(parts)
+    from .terminology import instruction
+    return "\n\n---\n\n".join(parts) + instruction(cfg)

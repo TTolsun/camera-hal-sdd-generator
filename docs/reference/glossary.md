@@ -6,6 +6,46 @@
 
 문서는 그 분야를 아는 사람이 쓰기 때문에 IPA, ISP, LSC 같은 약어를 뜻 없이 쓰기 쉽습니다. 처음 읽는 사람은 첫 문장부터 막힙니다. 문장마다 뜻을 덧붙이면 같은 설명이 여러 문서에 반복되고, 뜻을 고칠 때 일부만 바뀝니다. 그래서 뜻은 용어집 한 곳에 적고, 화면에 보여 주는 일은 생성기가 맡습니다.
 
+## 전문 용어를 영어로 표시하기
+
+공개 libcamera와 사내 예제는 `english_terms: true`를 사용합니다. 설명은 한국어로 작성하고 용어 이름은 영어로 씁니다. 예를 들어 독자가 ‘버퍼’를 검색하면 결과에는 **Buffer**가 표시됩니다. ‘프레임워크’는 ‘프레임’보다 먼저 찾습니다. 코드와 링크 주소는 유지합니다.
+
+```yaml
+english_terms: true
+preserve_phrases: [문서 형식, 아래 형식]
+terms:
+  - term: Capture Task
+    definition: 촬영 한 건의 처리 상태를 관리하는 작업입니다.
+    aliases: [촬영 작업]
+    identifiers: [CaptureTask]
+forms:
+  촬영 작업을: Capture Task를
+```
+
+- 공통 항목은 `src/sdd/common_terms.yaml`에 둡니다. 프로젝트의 `config/glossary.yaml`에서 같은 이름에 `override: true`를 명시하면 그 항목 전체를 교체합니다. 별칭과 식별자도 함께 적습니다. 중복과 이름 충돌은 빌드 오류입니다.
+- `aliases`에 등록한 한국어는 원고와 그림에서 영어로 표시됩니다. ‘요청하다’와 `Request`처럼 뜻이 다른 경우에는 ‘요청 객체’처럼 구체적인 구절만 `forms`에 적습니다. 조사까지 달라지는 표현도 여기에 둡니다. 일반 문구를 보존하려면 `preserve_phrases`에 넣습니다. 형태소 분석이나 문맥 추론을 하지 않으므로 새 표현은 실제 문장을 대조합니다.
+- `identifiers`는 원래 철자로 검색하고 설명을 연결할 코드 이름입니다. 클래스와 개념의 뜻이 다르면 별도 항목으로 둡니다.
+- 기존 설정에서 이 방식을 켜면 집필 지침이 변경됩니다. 변경된 원고와 번역 입력을 프로젝트 검토 절차에 따라 다시 확인하세요.
+
+### 변경된 소스에서 용어 후보 찾기
+
+설치한 생성기 환경에서 다음 명령을 실행합니다.
+
+```sh
+python -m sdd.terminology sdd.yaml src build/sdd > before.json
+python -m sdd.terminology sdd.yaml src build/sdd --baseline before.json > after.json
+```
+
+`new`는 이전 보고서에 없던 약어와 복합 식별자 후보입니다. `mentioned`에서 실제 Markdown 파일에 등장하는 후보와 파일 수를 먼저 확인합니다. `spellings`에는 문서별로 등록한 한글 표기가 남은 횟수가 나옵니다. 소스 주석이나 예제의 단어도 포함될 수 있습니다. 후보는 자동 등록하지 않습니다. 파일 위치가 담긴 보고서는 내부에서만 사용합니다.
+
+### 기존 한영 배포본의 표기 갱신
+
+```sh
+python -m sdd.term_edition path/to/verified-docs build/edition examples/libcamera/sdd.yaml
+```
+
+한영 용어집, 검색 자료, 다운로드 사본과 `site-manifest.json`이 있는 독립 배포본을 입력합니다. 기존 문서의 구조와 용어 ID를 유지하면서 새 디렉터리에 표시용 사본을 생성합니다. 두 언어의 용어 ID와 영어 이름이 맞아야 합니다. 새 항목은 검토한 영문 설명을 `english`에 함께 적어야 이 경로에서 추가됩니다. 원본 빌드 ID와 사용한 사전의 해시를 기록합니다. 별도 책이 합쳐진 사이트나 소스 변경은 기존 발행 절차를 따릅니다.
+
 ## 형식
 
 ```yaml

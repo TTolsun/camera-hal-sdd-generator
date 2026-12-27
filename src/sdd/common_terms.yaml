@@ -1,0 +1,507 @@
+terms:
+- term: Frame
+  aliases:
+  - 프레임
+  definition: 카메라가 촬영한 영상 한 장입니다. 연속해서 전달되는 Frame들이 영상이 됩니다.
+  english: A single image captured by a camera. A sequence of frames forms video.
+- term: Metadata
+  aliases:
+  - 메타데이터
+  definition: 영상 데이터 자체가 아니라 영상에 딸린 정보를 뜻합니다. 예를 들어 촬영 시각이나 Frame의 처리 상태가 여기에 담길 수 있습니다.
+  english: Information associated with image data, rather than the image data itself. It can include capture time or a frame's
+    processing status.
+- term: Queue
+  aliases:
+  - 큐
+  definition: 나중에 처리할 항목을 모아 두는 대기열입니다. 예를 들어 Buffer를 장치의 Queue에 등록하면 장치가 이를 사용해 영상 데이터를 처리합니다.
+  english: A collection of items waiting to be processed. For example, a buffer queued to a device can be used to process
+    image data.
+- term: Pointer
+  aliases:
+  - 포인터
+  definition: 메모리에 있는 객체를 가리키는 값입니다. 예를 들어 Stream Pointer가 null이면 아무 객체도 가리키지 않습니다.
+  english: A value that points to an object in memory. A null Stream pointer, for example, points to no object.
+- term: Memory
+  aliases:
+  - 메모리
+  definition: 프로그램과 장치가 데이터와 작업에 필요한 값을 저장하는 공간입니다. 영상 Buffer의 Memory는 영상 데이터를 담으며, dmabuf를 통해 장치와 프로세스가 공유할 수 있습니다.
+  english: Space where programs and devices store data and values needed for their work. Video buffer memory holds image data
+    and can be shared between devices and processes through dmabuf.
+- term: Byte
+  aliases:
+  - 바이트
+  definition: 데이터의 크기나 위치를 나타내는 단위입니다. Buffer에서는 Plane의 시작 위치나 길이를 Byte 단위로 표현합니다.
+  english: A unit used to express data size or position. In a buffer, a plane's starting position or length can be expressed
+    in bytes.
+- term: Pixel Format
+  aliases:
+  - 픽셀 형식
+  definition: 영상의 Pixel 값을 데이터로 표현하는 방식입니다. 선택한 형식에 따라 색 성분이 Buffer의 Plane에 배치되는 방식 등이 달라집니다.
+  english: The way pixel values are represented as data. The selected format determines, for example, how color components
+    are arranged in buffer planes.
+- term: Sink Pad
+  aliases:
+  - 싱크 패드
+  definition: 영상 데이터가 장치 안으로 들어오는 연결 지점입니다. Link는 앞 장치의 Source Pad와 다음 장치의 Sink Pad를 연결합니다.
+  english: A connection point where image data enters a device. A Link connects an upstream device's Source Pad to a downstream
+    device's Sink Pad.
+- term: Source Pad
+  aliases:
+  - 소스 패드
+  definition: 영상 데이터가 장치 밖으로 나가는 연결 지점입니다. Link를 통해 다음 장치의 Sink Pad로 데이터를 전달할 수 있습니다.
+  english: A connection point where image data leaves a device. A Link can carry data from it to the next device's Sink Pad.
+- term: Frame Rate
+  aliases:
+  - 프레임률
+  definition: 초당 촬영하거나 전달하는 Frame의 수입니다.
+  english: The number of frames captured or delivered per second.
+- term: Queueing
+  aliases:
+  - 큐잉
+  definition: 나중에 처리할 항목을 Queue에 넣는 동작입니다.
+  english: The act of placing an item in a queue for processing.
+- term: Requeueing
+  aliases:
+  - 재큐잉
+  definition: 처리가 끝난 항목을 다시 사용하도록 Queue에 넣는 동작입니다.
+  english: The act of placing a processed item back in a queue for reuse.
+- term: Class
+  aliases:
+  - 클래스
+  definition: Object가 가질 데이터와 동작을 정의하는 프로그램 구성 요소입니다.
+  english: A program construct that defines the data and behavior of objects.
+- term: Application
+  aliases:
+  - 애플리케이션
+  definition: 사용자의 작업을 수행하는 프로그램입니다. 카메라 Application은 영상을 촬영하거나 처리할 수 있습니다.
+  english: A program that performs tasks for a user. A camera application can capture or process images.
+- term: Adapter
+  aliases:
+  - 어댑터
+  definition: 서로 다른 Interface나 구성 요소가 함께 동작하도록 연결하는 구성 요소입니다.
+  english: A component that connects different interfaces or components so they can work together.
+- term: Resolution
+  aliases:
+  - 해상도
+  definition: 영상의 가로와 세로 크기를 Pixel 수로 나타낸 값입니다.
+  english: The width and height of an image expressed in pixels.
+- term: Framework
+  aliases:
+  - 프레임워크
+  definition: 소프트웨어를 만들거나 실행할 때 공통 기능과 구조를 제공하는 기반입니다.
+  english: A foundation that provides common functionality and structure for building or running software.
+- term: Descriptor
+  aliases:
+  - 디스크립터
+  definition: 대상이나 자원의 속성을 설명하거나 프로그램이 자원을 참조하는 데 쓰는 값입니다.
+  english: A value or structure used to describe an object or resource, or to refer to a resource.
+- term: Channel
+  aliases:
+  - 채널
+  definition: 데이터를 구분해 전달하거나 처리하는 경로 또는 단위입니다.
+  english: A path or unit used to distinguish, transmit, or process data.
+- term: Pixel
+  aliases:
+  - 픽셀
+  - 화소
+  definition: 영상을 구성하는 작은 단위로, 위치에 따른 색이나 밝기 정보를 나타냅니다.
+  english: A small unit of an image that represents color or brightness at a position.
+- term: Module
+  aliases:
+  - 모듈
+  definition: 특정 기능을 담당하도록 나눈 소프트웨어 구성 요소입니다.
+  english: A software component organized around a particular function.
+- term: Interface
+  aliases:
+  - 인터페이스
+  definition: 구성 요소들이 기능을 사용하거나 정보를 주고받는 방법을 정의한 경계입니다.
+  english: A defined boundary through which components use functions or exchange information.
+- term: Library
+  aliases:
+  - 라이브러리
+  definition: 다른 프로그램이 사용할 수 있도록 기능을 모아 둔 소프트웨어입니다.
+  english: Software that provides reusable functionality to other programs.
+- term: Mutex
+  aliases:
+  - 뮤텍스
+  definition: 공유 자원에 여러 Thread가 동시에 접근하지 못하도록 하는 동기화 장치입니다.
+  english: A synchronization mechanism that prevents multiple threads from accessing a protected resource simultaneously.
+- term: Signal
+  aliases:
+  - 시그널
+  definition: 이벤트가 발생했음을 연결된 Slot에 알리는 수단입니다.
+  english: A mechanism that notifies connected slots when an event occurs.
+- term: Slot
+  aliases:
+  - 슬롯
+  definition: 연결된 Signal이 발생했을 때 호출되는 함수 또는 동작입니다.
+  english: A function or action called when a connected signal is emitted.
+- term: Offset
+  aliases:
+  - 오프셋
+  definition: 기준 위치에서 특정 위치까지의 거리입니다. Buffer에서는 보통 Byte 단위로 나타냅니다.
+  english: The distance from a reference position to a particular position, usually expressed in bytes for a buffer.
+- term: Register
+  aliases:
+  - 레지스터
+  definition: 장치의 설정이나 상태 값을 저장하는 하드웨어의 작은 저장 공간입니다.
+  english: A small hardware storage location that holds a device setting or status value.
+- term: Control
+  aliases:
+  - 컨트롤
+  definition: 카메라의 동작이나 촬영 설정을 나타내고 조정하는 데 쓰는 값입니다.
+  english: A value used to represent or adjust camera behavior or capture settings.
+- term: Weak reference
+  aliases:
+  - 약한 참조
+  definition: 대상을 가리키지만 대상의 수명은 연장하지 않는 참조입니다.
+  english: A reference that points to a target but does not extend the lifetime of the target.
+- term: Hotplug
+  aliases:
+  - 핫플러그
+  definition: 시스템이 동작하는 중에 장치를 연결하거나 분리하는 것입니다.
+  english: Connecting or disconnecting a device while the system is running.
+- term: Callback
+  aliases:
+  - 콜백
+  definition: 상태 변화가 생겼을 때 호출해 달라고 미리 등록해 두는 함수입니다.
+  english: A function registered in advance to be called when a state change occurs.
+- term: Reentrancy
+  aliases:
+  - 재진입
+  definition: 함수가 끝나기 전에 같은 객체의 함수가 다시 호출되는 것입니다.
+  english: A function of the same object being called again before the function has finished.
+- term: Deadlock
+  aliases:
+  - 교착
+  definition: 둘 이상의 실행 흐름이 서로 상대의 작업이 끝나기를 기다려 진행하지 못하는 상태입니다.
+  english: A state in which two or more execution flows each wait for the other's work to finish and cannot proceed.
+- term: Stream
+  aliases:
+  - 스트림
+  definition: 카메라가 영상을 내보내는 출력 하나를 나타내는 객체입니다.
+  english: An object representing one output through which the camera delivers video.
+- term: Sensor
+  aliases:
+  - 센서
+  definition: 빛을 받아 화소 값으로 바꾸어 영상 데이터를 내보내는 부품입니다.
+  english: A component that receives light, converts it into pixel values, and outputs image data.
+- term: Buffer
+  aliases:
+  - 버퍼
+  definition: 데이터를 담아 두는 Memory 영역입니다. 카메라에서는 영상 데이터의 저장과 장치 간 전달에 사용할 수 있으며, 용도와 Format에 따라 영상 전체 또는 일부를 담을 수 있습니다.
+  english: A memory region used to hold data. In a camera system, it can be used to store and transfer image data between
+    devices, and may hold a whole image or part of one depending on its use and format.
+- term: Kernel
+  aliases:
+  - 커널
+  definition: 운영체제의 중심 부분입니다. 프로그램의 요청을 받아 드라이버를 통해 하드웨어를 움직입니다.
+  english: The central part of the operating system. It receives requests from programs and operates the hardware through
+    drivers.
+- term: File descriptor
+  aliases:
+  - 파일 디스크립터
+  definition: 프로그램이 연 파일이나 장치를 가리키는 번호입니다. 프로그램은 이 번호로 읽기, 쓰기, 잠금을 요청합니다.
+  english: A number that refers to a file or device opened by a program. The program uses this number to request reads, writes,
+    and locks.
+- term: Android framework
+  aliases:
+  - Android 프레임워크
+  definition: Android에서 앱과 HAL 사이에 있는 시스템 코드입니다. HAL에 카메라 목록 조회와 열기를 요청하고, 콜백으로 상태 변화를 전달받습니다.
+  english: The system code that sits between apps and the HAL on Android. It asks the HAL to list and open cameras, and receives
+    state changes through callbacks.
+- term: Hardware revision
+  aliases:
+  - 하드웨어 리비전
+  definition: 하드웨어의 버전을 나타내는 값입니다. 미디어 장치에서 읽으며, 값의 형식은 드라이버마다 다릅니다.
+  english: A value that indicates the hardware version. It is read from the media device, and the format of the value differs
+    from driver to driver.
+- term: Event loop
+  aliases:
+  - 이벤트 루프
+  definition: 스레드가 도착한 이벤트와 메시지를 차례로 꺼내 처리하는 반복 작업입니다. 이 반복이 돌지 않으면 스레드에 맡긴 지연 삭제도 자동으로 처리되지 않습니다.
+  english: A repeating task in which a thread takes arriving events and messages one by one and processes them. If this loop
+    is not running, deferred deletions handed to the thread are not processed automatically either.
+- term: Platform
+  aliases:
+  - 플랫폼
+  definition: 카메라를 사용할 칩과 보드, 그 위에서 동작하는 드라이버를 묶어 가리키는 말입니다.
+  english: A term that refers collectively to the chip and board on which the camera will be used, and the drivers that run
+    on them.
+- term: Field of view
+  aliases:
+  - 화각
+  definition: 카메라가 한 번에 담는 장면의 범위입니다. 센서의 일부만 읽으면 범위가 좁아집니다.
+  english: The extent of the scene that the camera captures at one time. Reading only part of the Sensor makes this extent
+    narrower.
+- term: plane
+  aliases:
+  - 플레인
+  definition: 영상 한 장의 데이터를 나누어 담는 메모리 영역 하나입니다. 밝기와 색을 서로 다른 영역에 담는 형식은 plane이 여러 개입니다.
+  english: One memory region that holds part of the data of a single image frame. A Format that stores brightness and color
+    in separate regions has more than one plane.
+- term: Environment variable
+  aliases:
+  - 환경 변수
+  definition: 프로그램을 실행할 때 이름과 값으로 전달하는 설정입니다.
+  english: A setting passed to a program as a name and a value when the program is run.
+- term: Exit code
+  aliases:
+  - 종료 코드
+  definition: 프로그램이 끝나면서 돌려주는 숫자입니다. 보통 0은 오류 없이 끝났다는 뜻입니다.
+  english: A number that a program returns when it ends. Usually, 0 means that it finished without an error.
+- term: Regular expression
+  aliases:
+  - 정규식
+  definition: 찾으려는 문자열의 모양을 기호로 나타내는 표기입니다.
+  english: A notation that uses symbols to describe the shape of the strings you want to find.
+- term: Process
+  aliases:
+  - 프로세스
+  definition: 실행 중인 프로그램 하나입니다. 같은 프로그램을 두 번 실행하면 프로세스도 두 개가 됩니다.
+  english: A single running program. If you run the same program twice, there are also two processes.
+- term: Thread
+  aliases:
+  - 스레드
+  definition: 프로세스 안에서 작업을 순서대로 실행하는 흐름입니다. 한 프로세스에 여러 개가 있을 수 있습니다.
+  english: A flow of execution within a process that runs tasks in order. One process can have several of them.
+- term: Shared pointer
+  identifiers:
+  - std::shared_ptr
+  aliases:
+  - 공유 포인터
+  definition: Object의 소유권을 다른 Shared pointer와 공유하는 C++의 도구입니다. 공유 소유자가 하나라도 남아 있으면 관리 대상은 유지됩니다. 마지막 공유 소유자가 없어지면 관리 대상에 대한
+    삭제 작업이 실행됩니다.
+  english: A C++ tool that shares ownership of an object with other shared pointers. The managed object remains alive while
+    at least one shared owner remains. When the last shared owner is gone, the managed object's deleter is invoked.
+- term: Inheritance
+  aliases:
+  - 상속
+  definition: 이미 있는 클래스의 기능을 물려받아 새 클래스를 만드는 C++의 방법입니다.
+  english: A C++ method of creating a new class that inherits the functionality of an existing class.
+- term: Macro
+  aliases:
+  - 매크로
+  definition: 전처리 단계에서 정의에 따라 토큰으로 확장되는 이름입니다. C와 C++에서 사용하며, 값이나 코드 조각을 나타내거나 인자를 받을 수 있습니다.
+  english: A name that expands into tokens according to its definition during preprocessing. Macros are used in C and C++
+    and can represent values or code fragments, or accept arguments.
+- term: Fence
+  aliases:
+  - 펜스
+  definition: 앞선 작업이 끝났음을 알리는 준비 신호를 fd로 감싼 객체입니다.
+  english: An object that wraps, as an fd, the ready signal announcing that the preceding work has finished.
+- term: Timeout
+  aliases:
+  - 타임아웃
+  definition: 정해 둔 대기 시간이 지나 만료되는 상황입니다.
+  english: The situation in which a set waiting time passes and expires.
+- term: Hardware
+  definition: 컴퓨터나 카메라를 이루는 물리적인 장치입니다.
+  english: The physical devices that make up a computer or camera.
+  aliases:
+  - 하드웨어
+- term: Software
+  definition: Hardware에서 실행되어 작업을 수행하는 프로그램입니다.
+  english: Programs that run on hardware to perform tasks.
+  aliases:
+  - 소프트웨어
+- term: Node
+  definition: 연결 관계를 나타내는 graph의 구성 요소입니다. Device node는 운영체제에서 장치에 접근하는 지점을 뜻하기도 합니다.
+  english: An element in a graph of connections. A device node can also mean an operating system access point for a device.
+  aliases:
+  - 노드
+- term: Struct
+  definition: 관련된 여러 값을 하나로 묶어 표현하는 자료형입니다.
+  english: A data type that groups related values together.
+  aliases:
+  - 구조체
+- term: Flag
+  definition: 상태나 선택 여부를 나타내는 값 또는 표시입니다.
+  english: A value or indicator that represents a state or selection.
+  aliases:
+  - 플래그
+- term: Sink
+  definition: 데이터를 받는 쪽입니다. Media graph에서 sink pad는 데이터가 들어오는 연결 지점입니다.
+  english: The receiving side of data flow. In a media graph, a sink pad is a connection point where data enters.
+  aliases:
+  - 싱크
+- term: 'null'
+  definition: 값이나 참조 대상이 없음을 나타내는 표현입니다.
+  english: An expression indicating the absence of a value or reference.
+  aliases:
+  - 널
+- term: Streaming
+  definition: 영상 같은 데이터를 연속해서 주고받는 동작입니다.
+  english: The continuous transfer of data, such as video.
+  aliases:
+  - 스트리밍
+- term: Open Source
+  definition: 소스 코드를 공개하고 정해진 license에 따라 사용과 수정을 허용하는 방식입니다.
+  english: An approach that makes source code available for use and modification under a license.
+  aliases:
+  - 오픈 소스
+- term: Mode
+  definition: 장치나 프로그램이 동작하는 조건 또는 방식입니다.
+  english: A set of conditions or a way in which a device or program operates.
+  aliases:
+  - 모드
+- term: Capture
+  definition: Camera 등에서 영상 데이터를 받아 가져오는 동작입니다.
+  english: The act of receiving image data from a camera or similar device.
+  aliases:
+  - 캡처
+- term: Parameter
+  definition: 동작 조건이나 설정을 나타내는 값입니다.
+  english: A value that describes an operating condition or setting.
+  aliases:
+  - 파라미터
+- term: Constructor
+  definition: 객체가 만들어질 때 초기화에 사용되는 특별한 함수입니다.
+  english: A special function used to initialize an object when it is created.
+  aliases:
+  - 생성자
+- term: Destructor
+  definition: 객체의 수명이 끝날 때 정리에 사용되는 특별한 함수입니다.
+  english: A special function used for cleanup when an object's lifetime ends.
+  aliases:
+  - 소멸자
+- term: Function
+  definition: 특정 작업을 수행하도록 묶어 이름을 붙인 코드입니다.
+  english: A named block of code that performs a specific task.
+  aliases:
+  - 함수
+- term: Virtual Function
+  definition: 기반 class에서 선언하고 파생 class에서 동작을 재정의할 수 있는 함수입니다.
+  english: A function declared in a base class whose behavior can be overridden in a derived class.
+  aliases:
+  - 가상 함수
+- term: Pipe
+  definition: 데이터를 한 곳에서 다른 곳으로 전달하는 통로입니다.
+  english: A channel that carries data from one place to another.
+  aliases:
+  - 파이프
+- term: Graph
+  definition: 요소와 그 사이의 연결 관계를 나타낸 구조입니다.
+  english: A structure representing elements and the connections between them.
+  aliases:
+  - 그래프
+- term: Message
+  definition: 프로그램이나 구성 요소 사이에서 전달하는 정보입니다.
+  english: Information passed between programs or components.
+  aliases:
+  - 메시지
+- term: Argument
+  definition: 함수를 호출할 때 함수에 전달하는 값입니다.
+  english: A value passed to a function when it is called.
+  aliases:
+  - 인자
+- term: Constant
+  definition: 정해진 값이 바뀌지 않도록 사용하는 값입니다.
+  english: A value used as fixed data that does not change.
+  aliases:
+  - 상수
+- term: Variable
+  definition: 프로그램에서 값을 저장하고 이름으로 참조하는 공간입니다.
+  english: A named location used to store and refer to a value in a program.
+  aliases:
+  - 변수
+- term: Linux
+  definition: 컴퓨터의 장치와 자원을 관리하는 운영체제 kernel입니다.
+  english: An operating system kernel that manages a computer's devices and resources.
+  aliases:
+  - 리눅스
+- term: Driver
+  definition: 하드웨어나 다른 시스템과 통신하고 그 기능을 사용할 수 있게 하는 소프트웨어입니다.
+  english: Software that communicates with hardware or another system and makes its functions available.
+  aliases:
+  - 드라이버
+- term: Object
+  definition: 데이터와 그 데이터를 다루는 동작을 하나로 묶어 표현한 것입니다.
+  english: An entity that groups data and the operations that act on it.
+  aliases:
+  - 객체
+- term: Pipeline
+  definition: 데이터가 여러 처리 단계를 순서대로 거치도록 구성한 흐름입니다.
+  english: An arrangement in which data passes through a sequence of processing stages.
+  aliases:
+  - 파이프라인
+- term: Handler
+  definition: 특정 요청, 이벤트 또는 작업을 받아 처리하는 구성 요소입니다.
+  english: A component that receives and handles a particular request, event, or task.
+  aliases:
+  - 핸들러
+- term: Factory
+  definition: 필요한 객체를 생성하는 책임을 맡은 구성 요소입니다.
+  english: A component responsible for creating objects.
+  aliases:
+  - 팩토리
+- term: Index
+  definition: 목록이나 자료 구조에서 항목의 위치를 나타내거나 항목을 찾는 데 사용하는 값입니다.
+  english: A value used to identify an item's position or find it in a collection or data structure.
+  aliases:
+  - 인덱스
+- term: Cache
+  definition: 나중에 더 빠르게 사용할 수 있도록 데이터나 계산 결과를 임시로 보관하는 저장 공간입니다.
+  english: Storage that temporarily holds data or computed results for faster later access.
+  aliases:
+  - 캐시
+- term: Instance
+  definition: 클래스나 정의를 바탕으로 만들어진 개별 객체입니다.
+  english: An individual object created from a class or definition.
+  aliases:
+  - 인스턴스
+- term: Algorithm
+  definition: 문제를 해결하거나 결과를 얻기 위한 절차와 규칙의 모음입니다.
+  english: A set of steps and rules for solving a problem or producing a result.
+  aliases:
+  - 알고리즘
+- term: Route
+  definition: 데이터나 요청이 출발점에서 목적지까지 전달되는 경로입니다.
+  english: A path by which data or a request travels from a source to a destination.
+  aliases:
+  - 라우트
+forms:
+  상속해: Inheritance로
+  상속하는: Inheritance를 사용하는
+  상속한: Inheritance를 적용한
+  화각은: Field of view는
+  화각이: Field of view가
+  화각을: Field of view를
+  화각과: Field of view와
+  화각으로: Field of view로
+  프레임률은: Frame Rate는
+  프레임률이: Frame Rate가
+  프레임률을: Frame Rate를
+  프레임률과: Frame Rate와
+  프레임률으로: Frame Rate로
+  재진입은: Reentrancy는
+  재진입이: Reentrancy가
+  재진입을: Reentrancy를
+  재진입과: Reentrancy와
+  재진입으로: Reentrancy로
+  해상도는: Resolution은
+  해상도가: Resolution이
+  해상도를: Resolution을
+  해상도와: Resolution과
+  해상도로: Resolution으로
+  화소를: Pixel을
+  화소가: Pixel이
+  화소는: Pixel은
+  화소와: Pixel과
+  화소라면: Pixel이라면
+  함수를: Function을
+  함수가: Function이
+  함수는: Function은
+  함수와: Function과
+  함수로: Function으로
+  가상 함수가: Virtual Function이
+  가상 함수를: Virtual Function을
+  가상 함수는: Virtual Function은
+  변수는: Variable은
+  변수를: Variable을
+  변수가: Variable이
+  변수와: Variable과
+  캡처합니다: Capture를 수행합니다
+  캡처하는: Capture하는
+  캡처할: Capture할
+  캡처해: Capture해
