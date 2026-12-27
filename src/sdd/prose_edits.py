@@ -76,3 +76,50 @@ class ProseEdits:
         if not pattern:
             return value
         return pattern.sub(lambda m: rules.get(m[0], m[0]), value)
+
+class ProseTerms:
+    """Project opt-in Korean wording for explanations, after reviewed edits."""
+
+    def __init__(self, terms):
+        if not isinstance(terms, dict) or any(
+                not isinstance(k, str) or not re.fullmatch(r'[A-Za-z][가-힣A-Za-z ]*', k)
+                or not isinstance(v, str) or not re.fullmatch(r'[가-힣]+(?: [가-힣]+)*', v)
+                for k, v in terms.items()):
+            raise ValueError("Invalid prose_terms")
+        self.terms = terms
+        names = '|'.join(map(re.escape, sorted(terms, key=len, reverse=True)))
+        self.word = re.compile(r'(?<![a-zA-Z0-9_:/#.-])(' + names + r')([가-힣]*)(?![a-zA-Z0-9_:/(-]|\.[A-Za-z])')
+
+    def _text(self, text):
+        from .spelling import particle
+        def replace(m):
+            label = self.terms[m[1]]
+            return label + particle(label, m[2])
+        return self.word.sub(replace, text)
+
+    def apply(self, text, *, html=False):
+        if not self.terms:
+            return text
+        if html:
+            # Diagram node labels, navigation, code and glossary entries keep
+            # their canonical spelling. Only the renderer's note uses weight 400.
+            def block(m):
+                if not m['body']:
+                    return m[0]
+                return m['open'] + self._prose(m['body']) + m['close']
+            return _PARAGRAPH.sub(block, text)
+        literal = _MD_LITERAL + r'|\x60+[^\x60\n]+\x60+|\[[^\]\n]+\]\([^\n)]*\)|^[-*] <a id=.*?$'
+        return self._outside(text, literal)
+
+    def _prose(self, text):
+        return self._outside(text, r'<(?:code|a)\b[^>]*>.*?</(?:code|a)>|<[^>]+>|https?://[^\s<]+')
+
+    def _outside(self, text, literal):
+        parts = re.split('(' + literal + ')', text, flags=re.M | re.S)
+        return ''.join(part if i % 2 else self._text(part) for i, part in enumerate(parts))
+
+
+_PARAGRAPH = re.compile(
+    r'<!--.*?-->|<(?P<skip>script|style|code|nav)\b[^>]*>.*?</(?P=skip)>'
+    r'|(?P<open><(?P<tag>p|td|li)\b[^>]*>|<text [^>]*font-weight="400"[^>]*>)'
+    r'(?P<body>.*?)(?P<close></(?(tag)(?P=tag)|text)>)', re.S)

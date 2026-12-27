@@ -2050,6 +2050,44 @@ common:
 - YAML
 english_terms: true
 reviewed_prose: reviewed-prose.json
+# Ordinary nouns in Korean prose. Keep technical labels and identifiers searchable.
+prose_terms:
+  Class: 클래스
+  Interface: 인터페이스
+  Parameter: 매개변수
+  Module: 모듈
+  Message: 메시지
+  Flag: 플래그
+  Cache: 캐시
+  Index: 인덱스
+  Environment: 환경
+  File: 파일
+  Distortion Correction기: 왜곡 보정 장치
+  Distortion Correction: 왜곡 보정
+  Parameter Buffer의 Queue 제출만으로는: 매개변수 버퍼를 큐에 넣은 것만으로는
+  Parameter Buffer: 매개변수 버퍼
+  manager Thread: 관리 스레드
+  Function: 함수
+  Thread: 스레드
+  Object: 객체
+  Hardware: 하드웨어
+  Memory: 메모리
+  Signal: 신호
+  Queue: 큐
+  Buffer: 버퍼
+  Frame: 프레임
+  Sensor: 센서
+  Application: 앱
+  Kernel: 커널
+  Driver: 드라이버
+  Algorithm: 알고리즘
+  Callback: 콜백
+  Metadata: 메타데이터
+  Library: 라이브러리
+  Pointer: 포인터
+  Variable: 변수
+  Process: 프로세스
+  Platform: 플랫폼
 forms:
   요청 객체: Request Object
   요청 큐잉: Request Queueing

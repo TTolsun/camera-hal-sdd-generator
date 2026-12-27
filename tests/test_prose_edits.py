@@ -42,3 +42,21 @@ def test_public_edits_are_stable_and_scoped():
         for old, new in edits.items():
             assert terms.edits.apply(old, page) == new
             assert terms.edits.apply(new, page) == new
+
+
+def test_korean_prose_terms_preserve_structural_text_and_code():
+    from sdd.prose_edits import ProseTerms
+    words = ProseTerms({"Function": "함수", "Thread": "스레드", "manager Thread": "관리 스레드"})
+    literal = "Function::run Function() myFunction FunctionPtr File.Function /Function"
+    assert words.apply(literal) == literal
+    md = "# Thread\n\n[Thread](#Thread) `Function`\n~~~mermaid\nThread\n~~~\n"
+    assert words.apply(md + "이 Function은 manager Thread에서") == md + "이 함수는 관리 스레드에서"
+    html = ('<nav><li>Thread</li></nav><h2>Thread</h2><script>"<p>Function</p>"</script>'
+            '<svg><text font-weight="700">Thread</text><text font-weight="400">Function을</text></svg>'
+            '<p><code>Function</code> Function이 <a href="Thread">Thread</a></p>')
+    expected = html.replace("Function을", "함수를").replace("Function이", "함수가")
+    assert words.apply(html, html=True) == expected
+    assert words.apply(expected, html=True) == expected
+    assert ProseTerms({}).apply(html, html=True) == html
+    with pytest.raises(ValueError, match="prose_terms"):
+        ProseTerms({"Tag": "<b>"})
