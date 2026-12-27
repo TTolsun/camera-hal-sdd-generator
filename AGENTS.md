@@ -19,6 +19,8 @@ Camera HAL SDD는 [Svelte 디자인](DESIGN.md#svelte-기본-테마)을 기본�
 
 ## 적용 대상과 운영 기준
 
+[CLI 역할별 모델과 추론 강도](docs/libcamera/cli-models.md)를 실행 전에 확인합니다. 공개 기본값은 Codex Terra high입니다. 사용자가 Claude Code를 선택하면 Sonnet 5.6 medium으로 기획·집필·번역·독자 시험·기술 대조를 하고 Opus 5.6 medium으로 독립 최종 검토와 양쪽 저장소의 변경 검토를 합니다. Codex 역할 분담을 요청하면 같은 표의 Sol·Terra·Astra 조합을 사용합니다. 과거 시험 프로필을 기본값으로 적용하지 않습니다.
+
 최종 적용 대상은 **사내 Camera HAL**입니다. libcamera는 집에서 파이프라인을 검증하기 위한 공개 테스트 대상이며, 제품의 최종 대상이 아닙니다.
 
 - `camera-hal-sdd-generator`는 사실 추출, 변경 영향 분석, 문서·Mermaid 생성, 검증과 사이트 구성 기술을 관리합니다. 사내 HAL에 재사용할 공통 기능은 이 저장소에 구현합니다.
@@ -29,7 +31,7 @@ Camera HAL SDD는 [Svelte 디자인](DESIGN.md#svelte-기본-테마)을 기본�
 - 사내 CLI는 사용자가 선택한 Hermes, OpenCode, Claude Code 또는 Codex를 사용합니다. 공개 프로필과 템플릿의 기본값을 사내 필수 조건으로 강제하지 않습니다. 생성·번역과 별도 검토에 사용할 승인된 설정을 각각 명시하고 기존 사내 선택을 유지합니다. 실행기를 바꾸면 `runner`뿐 아니라 `command`·`model`·`args`도 함께 교체합니다. 아래 Codex/Terra High 근거 대조 규칙은 이 공개 프로젝트의 검토 기준이며, 사내에서는 승인된 검토 설정을 사용합니다.
 - 사내 HAL의 실제 구성과 소스가 제공되기 전에는 사내 적용이나 검증이 완료되었다고 표현하지 않습니다. libcamera 테스트 결과와 사내 HAL 검증 결과를 구분합니다.
 - 공개 문서 생성·번역·검토의 기본 프로필은 Codex CLI/Terra High입니다. 사용자가 별도로 Hermes와 Qwen을 선택했을 때는 `qwen3.5:9b-ctx64k`와 `--reasoning high`를 사용합니다. 공개 기본 프로필은 `examples/libcamera/sdd.yaml`에서 관리하며 실행 전에 실제 모델·인자를 확인합니다. `agent.num_ctx`나 `agent.think`는 Hermes에 전달되지 않으므로 이 프로필을 대신하지 않습니다. 사내 환경은 별도 설정 또는 로컬 덮어쓰기로 모델·제공자·추론 강도를 바꿀 수 있게 유지합니다. 과거의 다른 모델·effort로 수행한 기록은 당시 값 그대로 보존합니다.
-- 이 프로젝트에서 문서의 LLM 근거 대조가 필요하면 독립 Codex CLI의 `gpt-6.1-terra`와 reasoning effort `high`를 사용합니다. 검토 실행 설정은 `agent.kind: cli`, `agent.runner: codex`, `agent.model: gpt-6.1-terra`, `agent.args: [-c, 'model_reasoning_effort="high"']`로 명시합니다. 검토용 설정은 생성·번역 프로필과 별도로 관리하며 Hermes가 Codex를 호출하게 하지 않습니다. 선택한 CLI가 없거나 실패하면 검토 미완료를 보고하고 다른 CLI·직접 API·저장 응답으로 새 검토를 대체하지 않습니다. 기존 기록과 사람 검토 상태는 변경하지 않습니다.
+- 별도 선택 없이 공개 기본 프로필에서 문서의 LLM 근거 대조가 필요하면 독립 Codex CLI의 `gpt-6.1-terra`와 reasoning effort `high`를 사용합니다. 검토 실행 설정은 `agent.kind: cli`, `agent.runner: codex`, `agent.model: gpt-6.1-terra`, `agent.args: [-c, 'model_reasoning_effort="high"']`로 명시합니다. 검토용 설정은 생성·번역 프로필과 별도로 관리하며 Hermes가 Codex를 호출하게 하지 않습니다. 선택한 CLI가 없거나 실패하면 검토 미완료를 보고하고 다른 CLI·직접 API·저장 응답으로 새 검토를 대체하지 않습니다. 기존 기록과 사람 검토 상태는 변경하지 않습니다.
 - 변경 시 반복 생성과 유지보수를 우선합니다. 문서 디자인은 `DESIGN.md`, 실행·검증 절차는 `docs/concepts/site.md`를 따릅니다.
 - 사용자의 상시 지시에 따라 이 프로젝트의 변경 작업에는 공개 libcamera SDD 갱신도 포함합니다. 생성기 변경을 리뷰·검증·병합하고, 공개 libcamera 입력으로 필요한 추출·원고 생성·사이트 빌드를 수행한 뒤 `TTolsun/libcamera-sdd`에 PR로 반영·병합하여 GitHub Pages 배포와 공개 URL을 확인합니다. 이 범위의 병합·공개 배포는 매번 다시 허락을 묻지 않습니다. 사내 데이터 배포 금지와 자동 검사·사람 승인 구분은 그대로 지킵니다.
 - 공개 libcamera 환경에는 매일 21시 등의 정기 예약을 설치하지 않습니다. 이 저장소에서 작업할 때 공식 upstream을 확인·동기화하고 문서를 갱신·배포합니다. 새 커밋이 없으면 기존 카테고리에서 근거가 있는 누락을 찾아 보완하며, 단순 재빌드나 좁은 범위의 no-gap 응답만으로 보완 작업을 완료했다고 하지 않습니다. 정기 예약·시간 변경 기능은 사내 운영을 위한 재사용 기능으로 유지합니다.

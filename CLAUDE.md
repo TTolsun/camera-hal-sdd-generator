@@ -10,6 +10,8 @@ Camera HAL 소스에서 검토용 설계 문서(SDD)를 생성하고, 코드 변
 
 @AGENTS.md
 
+[CLI 역할별 모델과 추론 강도](docs/libcamera/cli-models.md)를 실행 전에 확인합니다. 공개 기본값은 Codex Terra high입니다. 사용자가 Claude Code를 선택하면 Sonnet 5.6 medium으로 기획·집필·번역·독자 시험·기술 대조를 하고 Opus 5.6 medium으로 독립 최종 검토와 양쪽 저장소의 변경 검토를 합니다. Codex 역할 분담을 요청하면 같은 표의 Sol·Terra·Astra 조합을 사용합니다. 과거 시험 프로필을 기본값으로 적용하지 않습니다.
+
 ## 변경 작업의 완료 기준
 
 사용자의 상시 지시에 따라 생성기 작업과 공개 libcamera SDD 갱신을 함께 완료합니다. 생성기 리뷰·검증·병합 후 공개 입력으로 문서와 사이트를 갱신하고, `TTolsun/libcamera-sdd`의 PR 병합·Pages 배포·공개 URL 반영까지 확인합니다. 자세한 절차와 산출물 변경이 없는 경우의 처리는 [공개 libcamera SDD 동반 배포](docs/libcamera/workflow.md#공개-libcamera-sdd-동반-배포)를 따릅니다. 사내 소스와 파생물은 공개 저장소에 배포하지 않습니다.

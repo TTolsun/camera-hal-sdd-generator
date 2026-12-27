@@ -235,5 +235,31 @@
       "ko": "A와 B가 각각 버퍼 하나를 가지고 펜스 없이 순서대로 접수되고 장치에 제출되었다고 가정합니다. B의 버퍼가 먼저 끝나고 completeRequest도 B부터 호출되더라도 요청 완료 신호는 A 다음 B 순서로 발신됩니다.",
       "en": "Assume A and B each have one buffer, are accepted in order without fences, and are submitted to the device. Even if B's buffer finishes first and completeRequest is called for B first, request completion signals are emitted for A and then B."
     }
+  },
+  "request-cancel-reuse-vendors": {
+    "guide": "frame",
+    "node": "request",
+    "detail": "fig-vendors-stop",
+    "question": {
+      "ko": "중지할 때 세 요청이 모두 취소로 돌아와도 왜 한 요청만 다시 시작한 뒤 또 취소될 수 있을까요?",
+      "en": "When all three requests come back as cancelled at stop, why can only one of them be cancelled again after restart?"
+    },
+    "decision": {
+      "ko": "셋째 요청의 버퍼에 사용 가능 신호인 펜스가 신호를 받지 못한 채 남았다고 가정하면, 요청을 초기화해도 그 펜스는 사라지지 않습니다. 버퍼 연결을 유지한 채 다시 제출하면 남은 펜스를 또 기다리고, 준비 제한 시간 안에 신호가 오지 않으면 다시 취소됩니다. 따라서 통지 회수와 펜스 회수를 별도의 합격 항목으로 두어야 합니다.",
+      "en": "Assume that the buffer of the third request still holds an unsignalled fence, the signal that the buffer may be used. Resetting the request does not remove that fence. If the request is resubmitted with its buffers still attached, it waits for the remaining fence again and is cancelled again when no signal arrives within the preparation time limit. Notification reclaim and fence reclaim therefore need to be separate acceptance items."
+    }
+  },
+  "request-cancel-reuse-developers": {
+    "guide": "frame",
+    "node": "request",
+    "detail": "fig-developers-stop",
+    "question": {
+      "ko": "중지 함수는 왜 대기 요청을 먼저 따로 옮기면서도 그 요청의 취소는 장치 정지 뒤에 처리할까요?",
+      "en": "Why does the stop function first move pending requests aside, yet cancel them only after the device stop?"
+    },
+    "decision": {
+      "ko": "완료 처리가 대기 요청을 장치에 다시 넣는 일을 막고, 앞서 장치에 넣은 요청부터 끝내기 위해서입니다. stopDevice 함수가 장치 쪽 요청을 모두 완료한다는 조건에서 이 순서가 유지됩니다.",
+      "en": "This prevents completion handling from queuing pending requests to the device again, and finishes the requests queued to the device earlier first. This order holds on the condition that stopDevice completes all requests on the device side."
+    }
   }
 }
