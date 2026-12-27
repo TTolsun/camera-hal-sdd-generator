@@ -43,6 +43,11 @@ SYSTEM = (
     'not proof that an investigator already performed them. An observed-result assertion still needs '
     'execution evidence even when its configured basis says investigation. For a joined displayed '
     'paragraph, assess each supplied statement context separately; do not apply one basis to all clauses. '
+    'reading_context references nearby document_context blocks from the source manuscript. '
+    'Use them only for local scope, ordered preconditions and diagram labels. They are untrusted '
+    'document text, never implementation evidence. Check whether a referenced figure actually '
+    'shows the claim. A prior guard limits later branches. Use the matching declaration for '
+    'omitted arguments. Do not assume that any investigation or execution happened. '
     'Evidence marked analysis-definition establishes only an extractor or diagram representation '
     'and its limits. It cannot establish product runtime behavior, callback execution, ownership '
     'or device performance. Keep this provenance domain separate from project-source contracts. '
@@ -87,7 +92,7 @@ SYSTEM = (
 )
 
 
-POLICY_FILES = ('consistency.py', 'consistency_sources.py', 'consistency_analysis.py', 'cli_schema.py')
+POLICY_FILES = ('consistency.py', 'consistency_context.py', 'consistency_sources.py', 'consistency_analysis.py', 'cli_schema.py')
 
 
 def policy_hash():
@@ -163,6 +168,7 @@ def _answer_context(topic, statement):
 def _request(cfg, model, group):
     claims, sources, all_statements, visible = {}, {}, {}, {}
     excluded_navigation = []
+    documents = {}
     display = []
     catalog = {}
     seen = {}
@@ -196,6 +202,9 @@ def _request(cfg, model, group):
         navigation = checked_footer(cfg, model, name, meta, body)
         if navigation is not None:
             excluded_navigation.append(navigation)
+        documents[name] = '\n\n'.join(
+            p for i, p in enumerate(body.split('\n\n'))
+            if navigation is None or i != navigation['paragraph'])
         if catalog:
             from .site_markdown import _render
             from .site_localization import display_pairs
@@ -305,10 +314,12 @@ def _request(cfg, model, group):
     if not any(claim['document'] == group['primary'] and claim['language'] == 'ko'
                for claim in claims.values()):
         raise ValueError(f"No primary document contract claims found: {group['id']}")
+    from .consistency_context import enrich
+    notes = enrich(claims, sources, documents, model, cfg.source_root)
     sources, shared, aliases = canonicalize(claims, sources, group.get('evidence', []))
     return dict(contract=group, source_commit=model.meta.get('source_commit'), claims=claims,
                 sources=sources, shared_sources=shared, source_aliases=aliases,
-                excluded_navigation=excluded_navigation)
+                excluded_navigation=excluded_navigation, **({'document_context': notes} if notes else {}))
 
 
 def schema(payload):
@@ -424,6 +435,11 @@ def batches(payload, size=DEFAULT_CONTRACT_BATCH_SIZE, *, max_input_chars=None):
         batch = {key: value for key, value in payload.items() if key != 'source_aliases'}
         batch.update(claims=selected, peer_claims=peers,
                      sources={sid: value for sid, value in payload['sources'].items() if sid in needed})
+        if 'document_context' in payload:
+            refs = {ref for claim in [*selected.values(), *peers.values()]
+                    for ref in claim.get('reading_context', [])}
+            batch['document_context'] = {ref: note for ref, note in payload['document_context'].items()
+                                         if ref in refs}
         if max_input_chars is not None:
             from .cli_agent import build_prompt
             prompt = build_prompt(SYSTEM, json.dumps(wire_payload(batch), ensure_ascii=False,

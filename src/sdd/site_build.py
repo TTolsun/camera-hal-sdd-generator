@@ -232,7 +232,7 @@ def build_site(cfg: Config, out: Path, render, mermaid_src: str | None) -> Path:
                                             code_root / "publication_reports.py", code_root / "reader_edition.py",
                                             code_root / "validation_execution.py", code_root / "visual_audit.py", code_root / "visual_dom.py", code_root / "visual_presentation.py", code_root / "site_fragments.py", code_root / "site_paths.py", code_root / "mermaid_text.py", code_root / "full_document.py", code_root / "site_pdf.py",
                                             code_root / "execution_lock.py", code_root / "generation_run.py", code_root / "guide_visuals.py",
-                                            code_root / "consistency.py", code_root / "consistency_sources.py",
+                                            code_root / "consistency.py", code_root / "consistency_context.py", code_root / "consistency_sources.py",
                                             code_root / "consistency_analysis.py", code_root / "cli_schema.py",
                                             code_root / "design_request.py", code_root / "design_response.py",
                                             code_root / "design_checkpoint.py",
