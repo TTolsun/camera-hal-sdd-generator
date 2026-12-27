@@ -145,3 +145,52 @@ def test_edition_cannot_replace_a_published_label_by_an_alias(tmp_path):
         ]), 'utf8')
     with pytest.raises(ValueError, match='EXDEV'):
         catalogs(tmp_path, None, glossary.Glossary([t], set(), True), Spelling([t]))
+
+
+def test_context_sensitive_nouns_and_technical_forms():
+    g = glossary.load(load(ROOT / 'examples/libcamera/sdd.yaml'))
+    spell = Spelling(g.terms, g.exceptions, g.forms)
+    for source, expected in [
+        ('촬영 요청을 대기열에 넣고 요청 상태를 확인합니다.', 'Request를 Queue에 넣고 Request 상태를 확인합니다.'),
+        ('요청을 Queue에 넣습니다.', 'Request를 Queue에 넣습니다.'),
+        ('대기 중인 요청이 취소됩니다.', '대기 중인 Request가 취소됩니다.'),
+        ('삭제 요청이 처리되고 종료 요청 처리도 끝납니다.', '삭제 요청이 처리되고 종료 요청 처리도 끝납니다.'),
+        ('역할 요청이 거절되어도 Buffer를 요청합니다.', '역할 요청이 거절되어도 Buffer를 요청합니다.'),
+        ('main path와 self path, 비트 깊이를 확인합니다.', 'Main Path와 Self Path, Bit Depth를 확인합니다.'),
+        ("'Resource Cost'을 확인합니다.", "'Resource Cost'를 확인합니다."),
+        ('**버퍼**을 [Stream](#stream)로', '**Buffer**를 [Stream](#stream)으로'),
+        ('Object이며 Macro이며', 'Object이며 Macro이며'),
+        ('영상을 캡처하는 앱은', '영상을 Capture하는 Application은'),
+        ('Pipeline handler(이하 Handler)', 'Pipeline Handler(이하 Handler)'),
+        ('`prepared` 신호는 Fence 신호와 다릅니다.', '`prepared` Signal은 Fence 신호와 다릅니다.'),
+        ('`rkisp1`과 `streamOff`, `pipeline handler`', '`rkisp1`과 `streamOff`, `Pipeline Handler`'),
+    ]:
+        assert spell.markdown(source) == expected
+        assert spell.markdown(expected) == expected
+    html = '<a href="#stream">Stream</a>로 <code>prepared</code> 신호는 <strong>버퍼</strong>을'
+    assert Reader(html, spell, [], '', '').result == (
+        '<a href="#stream">Stream</a>으로 <code>prepared</code> Signal은 <strong>Buffer</strong>를')
+
+
+def test_diagram_spelling_keeps_ids_and_wraps_long_labels():
+    from sdd.term_edition import fit_nodes
+    g = glossary.load(load(ROOT / 'examples/libcamera/sdd.yaml'))
+    spell = Spelling(g.terms, g.exceptions, g.forms)
+    raw = 'buffer[요청 상태] -->|취소된 요청을| app["앱은"]\nclick app "https://example.org/buffer"'
+    assert spell.mermaid(raw) == ('buffer[Request 상태] -->|취소된 Request를| app["Application은"]\n'
+                                  'click app "https://example.org/buffer"')
+    svg = ('<svg><g><title>요청 · Pending 확인</title><text>요청</text></g>'
+           '<g><rect width="142" height="56"/><text x="100" text-anchor="middle" font-size="16">'
+           'Python 앱</text></g></svg>')
+    result = fit_nodes(Reader(svg, spell, [], '', '').result)
+    assert '<text>Request</text>' in result
+    assert result.count('<tspan') == 2
+    assert fit_nodes(result) == result
+
+
+def test_context_conflicts_fail():
+    term = glossary.Term('Request', '설명', contexts={'요청': {'left': ['대기']}})
+    with pytest.raises(ValueError, match='contextual noun'):
+        Spelling([term], forms={'요청': 'Request'})
+    with pytest.raises(ValueError, match='Invalid noun context'):
+        Spelling([glossary.Term('Request', '설명', contexts={'요청': {'right': '등록'}})])

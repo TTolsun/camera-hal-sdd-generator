@@ -1,6 +1,7 @@
 """Project vocabulary, Korean prose spelling and review candidates."""
 import argparse
 from collections import Counter
+from itertools import zip_longest
 import json
 from pathlib import Path
 import re
@@ -53,8 +54,31 @@ def main():
     found = candidates(args.source, known)
     spell = Spelling(glossary.terms, glossary.exceptions, glossary.forms)
     pages, mentions, particles = {}, Counter(), {}
+    pending = {}
+    # Use the same renderer for diagrams, headings and prose. Code, Markdown
+    # destinations and the English edition are outside the Korean display rules.
+    if glossary.english:
+        from .term_edition import Reader
+        for path in sorted(args.manuscripts.rglob('*')):
+            rel = path.relative_to(args.manuscripts)
+            if 'en' in rel.parts or path.suffix not in ('.md', '.html', '.mmd'):
+                continue
+            raw = path.read_text('utf8')
+            if path.suffix == '.html':
+                content = re.sub(r'<script\b.*?</script>', lambda m: '\n' * m[0].count('\n'), raw, flags=re.S)
+                rendered = Reader(content, spell, [], '', '').result
+                # Asset version changes are unrelated to typography.
+                content = re.sub(r'assets/site\.js\?v=\w+', 'assets/site.js?v=', content)
+            else:
+                content = raw
+                rendered = spell.markdown(raw) if path.suffix == '.md' else spell.mermaid(raw)
+            if rendered != content:
+                pending[rel.as_posix()] = [n for n, pair in enumerate(zip_longest(
+                    content.splitlines(), rendered.splitlines()), 1) if pair[0] != pair[1]]
     missing_readings = [t.term for t in glossary.terms if not t.pronunciation]
     for path in sorted(args.manuscripts.rglob('*.md')):
+        if 'en' in path.relative_to(args.manuscripts).parts:
+            continue
         raw = path.read_text('utf8')
         mentions.update(sorted(set(re.findall('[A-Za-z_][A-Za-z0-9_]*', raw)) & found.keys()))
         body = re.sub(r'<[^>]+>', ' ', prose(raw))
@@ -66,7 +90,7 @@ def main():
             pages[path.relative_to(args.manuscripts).as_posix()] = hits
     print(json.dumps(dict(candidates=found, new=sorted(found.keys() - previous.keys()),
                           mentioned=dict(mentions.most_common()), spellings=pages,
-                          particles=particles, missing_readings=missing_readings), ensure_ascii=False, indent=2))
+                          particles=particles, pending_lines=pending, missing_readings=missing_readings), ensure_ascii=False, indent=2))
 
 
 if __name__ == '__main__':
