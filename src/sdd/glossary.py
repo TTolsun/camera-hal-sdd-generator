@@ -64,6 +64,7 @@ class Glossary:
     exceptions: tuple[str, ...] = ()
     forms: dict[str, str] = field(default_factory=dict)
     edits: ProseEdits = field(default_factory=ProseEdits)
+    prose_terms: dict[str, str] = field(default_factory=dict)
 
     def known(self) -> set[str]:
         return {name for t in self.terms for name in t.names()} | self.common
@@ -162,7 +163,7 @@ def load(cfg: Config) -> Glossary:
         for entry in terms:
             if set(entry.related) - (labels - {entry.term}):
                 raise ValueError(f'Unknown or recursive related term: {entry.term}')
-    return Glossary(terms, common, True, english, tuple(exceptions), forms, edits)
+    return Glossary(terms, common, True, english, tuple(exceptions), forms, edits, data.get("prose_terms", {}))
 
 
 def prose(markdown: str) -> str:

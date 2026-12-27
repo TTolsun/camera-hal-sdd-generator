@@ -203,3 +203,17 @@ def test_article_omits_only_local_repeated_note(fence):
     multiple = dict(view, notes=["Scope", "Exception"], note="Scope · Exception")
     assert article_views("Scope\n\n" + block, [multiple]) == [multiple]
     assert article_views("Scope\n\n" + block.replace("ready", "unknown"), [view]) == [view]
+
+
+def test_reading_hint_shared_per_article_without_hiding_conditions():
+    from sdd.auto_views import article_views
+
+    graph, view = project_events(panel("ab"))
+    block = f"~~~mermaid\n{graph}\n~~~"
+    hint = dict(view, reading_hint=True)
+    first, second, condition = article_views("\n\n".join([block]*3), [hint, hint, view])
+    assert first == hint and condition == view
+    assert second["notes"] == [] and second["note"] == ""
+    assert "Scope" in render_view(graph, hint)
+    assert "Scope" not in render_view(graph, second)
+    assert article_views(block, [hint]) == [hint]

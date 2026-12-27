@@ -10,6 +10,7 @@ import shutil
 
 from . import glossary
 from .config import load
+from .prose_edits import ProseTerms
 from .site_build import MANIFEST, digest, verify_site, write_manifest
 from .spelling import COMMON, HANGUL, Spelling
 
@@ -261,6 +262,7 @@ def compile_edition(source, output, cfg):
     if not terms.english:
         raise ValueError('Enable english_terms')
     spell = Spelling(terms.terms, terms.exceptions, terms.forms)
+    prose = ProseTerms(terms.prose_terms)
     catalogs_by_language = catalogs(source, cfg, terms, spell)
     if output.resolve().is_relative_to(source.resolve()) or output.exists():
         raise ValueError('Use a fresh sibling output directory')
@@ -328,6 +330,8 @@ def compile_edition(source, output, cfg):
                 text = index_block(text, items, md)
             if not lang:
                 text = terms.edits.apply(text, path.stem, html=not md)
+                if path.stem != "glossary":
+                    text = prose.apply(text, html=not md)
             path.write_bytes(text.encode())
     manifest['inputs']['terminology'] = dict(parent=manifest['build_id'], common=digest(COMMON),
                                              project=digest(glossary.glossary_file(cfg)))

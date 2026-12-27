@@ -1182,6 +1182,7 @@ def article_views(article, views):
         return views
     result = []
     start = 0
+    shown = set()
     for match, view in zip(fences, views):
         lead = article[start:match.start()]
         start = match.end()
@@ -1195,6 +1196,13 @@ def article_views(article, views):
                 if " ".join(paragraph.split()) == " ".join(view["note"].split()):
                     view = dict(view, note="", notes=[])
                     break
+            # Only explicit reading instructions may be shared across figures.
+            # Identical conditions and warnings still belong at each use.
+            if view.get("reading_hint") is True and view["note"]:
+                hint = view["note"]
+                if hint in shown:
+                    view = dict(view, note="", notes=[])
+                shown.add(hint)
         result.append(view)
     return result
 
