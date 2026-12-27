@@ -11,7 +11,7 @@
 | `sdd.yaml` | `source_url`(코드 열람 주소), 필요하면 `ndk_build.args`, 모델을 쓸 때 `agent` |
 | `sdd.cli.local.example.yaml` | 선택한 CLI의 `runner`·`command`·`model`·`args`. `sdd.local.yaml`로 복사하면 적용됩니다. |
 | `config/scenarios.yaml` | `<namespace>`와 실제 시그니처, 대조한 정의 위치 |
-| `config/glossary.yaml` | 사내 약어의 뜻. `export-site`가 뜻이 없는 약어를 알려 줍니다. |
+| `config/glossary.yaml` | 사내 약어의 뜻과 본문·그림의 공통 표기(`prose_terms`), 강조할 멤버와 설정 키(`inline_identifiers`). `export-site`가 뜻이 없는 약어를 알려 줍니다. |
 | `handoff.md` | 단계별 완료·실패·재개 명령과 증거 경로 |
 | `config/sections.yaml` | 기존 설계 질문과 직접 지정한 발췌를 유지합니다. 제품별 주제나 클래스 패턴을 추가할 때 수정합니다. |
 

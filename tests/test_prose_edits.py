@@ -146,3 +146,14 @@ def test_cli_options_members_and_keys_preserve_values_and_particles():
     literal = '<pre>cam --capture=1</pre><a href="--key">--key</a><code>--key</code>'
     assert style.apply(literal, html=True) == literal
     assert style.apply('size x--key --key= --') == 'size x--key --key= --'
+
+
+def test_keep_code_suffixes_is_idempotent_and_leaves_links_and_examples():
+    from sdd.prose_edits import keep_code_suffixes
+    literals = ('<pre><code>run</code>을</pre><a href="#run"><code>run</code>은</a>'
+                '<script>"<code>run</code>의"</script><svg><code>run</code>가</svg>')
+    raw = '<p><code>run()</code>을 크기(<code>size</code>)와 비교합니다.</p>'
+    expected = ('<p><span class="code-unit"><code>run()</code>을</span> 크기'
+                '<span class="code-unit">(<code>size</code>)와</span> 비교합니다.</p>')
+    assert keep_code_suffixes(raw + literals) == expected + literals
+    assert keep_code_suffixes(expected + literals) == expected + literals

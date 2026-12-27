@@ -216,6 +216,7 @@ def build_site(cfg: Config, out: Path, render, mermaid_src: str | None) -> Path:
                                             code_root / "document_health.py", code_root / "evidence_navigation.py",
                                             code_root / "site_config.py", code_root / "site_localization.py", code_root / "site_markdown.py",
                                             code_root / "source_links.py", code_root / "glossary.py", code_root / "terminology.py", code_root / "spelling.py", code_root / "common_terms.yaml",
+                                            code_root / "prose_edits.py", code_root / "term_edition.py",
                                             code_root / "index_navigation.py", code_root / "reading_cleanup.py",
                                             code_root / "document_metadata.py", code_root / "scenario_document.py",
                                             code_root / "scenario_sections.py", code_root / "scenario_ownership.py",

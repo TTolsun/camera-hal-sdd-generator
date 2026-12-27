@@ -10,7 +10,7 @@ import shutil
 
 from . import glossary
 from .config import load
-from .prose_edits import InlineCode, ProseTerms
+from .prose_edits import InlineCode, ProseTerms, keep_code_suffixes
 from .site_build import MANIFEST, digest, verify_site, write_manifest
 from .spelling import COMMON, HANGUL, Spelling
 
@@ -158,7 +158,9 @@ class Reader(HTMLParser):
                          lambda m: m[1] + self.spell.text(m[2]) + '"', raw)
         if self.labels and tag == 'svg' and self.diagram_header:
             updated = re.sub(r'aria-label="([^"]*)"', lambda m: 'aria-label="' + self.labels.label(m[1]) + '"', updated)
-        self.change(raw, re.sub(r'assets/site\.js\?v=\w+', 'assets/site.js?v=' + self.script, updated))
+        if self.script is not None:
+            updated = re.sub(r'assets/site\.js\?v=\w+', 'assets/site.js?v=' + self.script, updated)
+        self.change(raw, updated)
 
     def handle_endtag(self, tag):
         self.tag = None
@@ -179,7 +181,7 @@ class Reader(HTMLParser):
             config = json.loads(data)
             if 'offlineSearch' in config:
                 config['offlineSearch'] = self.search
-            if 'terms' in config:
+            if 'terms' in config and self.version is not None:
                 config['terms'] = self.version
             self.change(data, encode(config))
         elif not self.block or (self.block == 'pre' and data.strip() in self.prose_blocks):
@@ -266,6 +268,46 @@ def refresh_glossary_css(published: bytes, current: bytes) -> bytes:
     if boundary:
         base = base.rstrip() + b'\n\n' + tail[boundary.end():]
     return base.rstrip() + b'\n' + marker + rules
+
+
+def reader_text(text, code, prose, *, md=False):
+    """Shared final pass for direct exports and reviewed bilingual editions."""
+    if prose:
+        text = prose.apply(text, html=not md)
+        text = prose.diagram_labels(text, html=not md)
+    text = code.apply(text, html=not md)
+    return keep_code_suffixes(text) if prose and not md else text
+
+
+def format_export(out, terms):
+    """Apply project terms after translation, before downloads and PDF creation."""
+    if not (terms.prose_terms or terms.inline_identifiers):
+        return
+    code = InlineCode(terms.inline_identifiers)
+    prose = ProseTerms(terms.prose_terms, full_names=(t.full for t in terms.terms))
+    spell = Spelling([])
+    search_file = out / 'assets/search.json'
+    search = read(search_file)
+    if prose.terms:
+        for row in search:
+            if not row['url'].startswith('glossary.html#'):
+                for field in ('title', 'page'):
+                    if field in row:
+                        row[field] = prose.label(row[field])
+        search_file.write_bytes(encode(search).encode())
+    for path in out.rglob('*'):
+        if path.suffix not in ('.html', '.md') or path.stem == 'glossary':
+            continue
+        rel = path.relative_to(out)
+        if 'assets' in rel.parts:
+            continue
+        ko = rel.parts[0] != 'en'
+        text = path.read_text('utf8')
+        md = path.suffix == '.md'
+        if ko and prose.terms:
+            text = (prose.markdown_labels(text) if md else
+                    Reader(text, spell, search, None, None, labels=prose).result)
+        path.write_bytes(reader_text(text, code, prose if ko else None, md=md).encode())
 
 
 def compile_edition(source, output, cfg):
@@ -359,11 +401,8 @@ def compile_edition(source, output, cfg):
                 text = index_block(text, items, md)
             if not lang:
                 text = terms.edits.apply(text, path.stem, html=not md)
-                if path.stem != "glossary":
-                    text = prose.apply(text, html=not md)
-                    text = prose.diagram_labels(text, html=not md)
             if path.stem != 'glossary':
-                text = code.apply(text, html=not md)
+                text = reader_text(text, code, None if lang else prose, md=md)
             path.write_bytes(text.encode())
     manifest['inputs']['terminology'] = dict(parent=manifest['build_id'], common=digest(COMMON),
                                              project=digest(glossary.glossary_file(cfg)))
