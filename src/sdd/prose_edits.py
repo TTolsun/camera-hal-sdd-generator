@@ -101,6 +101,18 @@ class ProseTerms:
         """Use the prose spelling for a visible label, never for its destination."""
         return self._text(text) if self.terms else text
 
+    def diagram_labels(self, text, *, html=False):
+        """Change quoted labels in the renderer's Mermaid fallback, keeping node IDs."""
+        if not self.terms:
+            return text
+        block = (r'<code hidden>.*?</code>' if html else
+                 r'^(?:~~~|\x60{3})mermaid\n.*?^(?:~~~|\x60{3})$')
+        quote = '&quot;' if html else '"'
+        label = re.compile(quote + r'([^\n]*?)' + quote)
+        def replace(m):
+            return label.sub(lambda s: quote + self.label(s[1]) + quote, m[0])
+        return re.sub(block, replace, text, flags=re.M | re.S)
+
     def markdown_labels(self, text):
         if not self.terms:
             return text
@@ -123,8 +135,7 @@ class ProseTerms:
         if not self.terms:
             return text
         if html:
-            # Diagram node labels, navigation, code and glossary entries keep
-            # their canonical spelling. Only the renderer's note uses weight 400.
+            # The reader handles SVG labels and navigation separately.
             def block(m):
                 if not m['body']:
                     return m[0]
@@ -151,3 +162,38 @@ _PARAGRAPH = re.compile(
     r'<!--.*?-->|<(?P<skip>script|style|code|nav)\b[^>]*>.*?</(?P=skip)>'
     r'|(?P<open><(?P<tag>p|td|li)\b[^>]*>|<text [^>]*font-weight="400"[^>]*>)'
     r'(?P<body>.*?)(?P<close></(?(tag)(?P=tag)|text)>)', re.S)
+
+
+class InlineCode:
+    """Mark API references in reader prose for projects opting into code styling."""
+
+    def __init__(self, names):
+        if not isinstance(names, list) or not all(
+                isinstance(n, str) and re.fullmatch(r'[A-Za-z_]\w*', n, re.ASCII) for n in names):
+            raise ValueError('Invalid inline_identifiers')
+        spellings = set(names) | {n.replace('_', r'\_') for n in names}
+        alternatives = '|'.join(map(re.escape, sorted(spellings, key=len, reverse=True)))
+        ident = r'[A-Za-z_][A-Za-z0-9_]*'
+        self.token = re.compile(
+            rf'(?<![\w:/#.-])(?:{ident}(?:::{ident})+(?:\(\))?|{ident}\(\)|-E[A-Z]{{2,}}|{alternatives})'
+            r'(?![\w:/-]|\.[A-Za-z]|\()', re.ASCII) if names else None
+
+    def apply(self, text, *, html=False):
+        if not self.token:
+            return text
+        if html:
+            literal = (r'<li><strong id="(?:d\d+-)?term-.*?</li>'
+                       r'|<!--.*?-->|<(script|style|pre|svg|code|a|nav|h[1-6]|title|summary)\b[^>]*>.*?</\1>'
+                       r'|<[^>]+>|https?://[^\s<]+')
+            template = r'<code>\g<0></code>'
+        else:
+            literal = _MD_LITERAL + r'|\x60+[^\x60\n]+\x60+|\[[^\]\n]+\]\([^\n)]*\)|^[-*] <a id=.*?$'
+            def template(m):
+                return '`' + m[0].replace(r'\_', '_') + '`'
+        pieces = []
+        start = 0
+        for m in re.finditer(literal, text, re.M | re.S):
+            pieces.extend((self.token.sub(template, text[start:m.start()]), m[0]))
+            start = m.end()
+        pieces.append(self.token.sub(template, text[start:]))
+        return ''.join(pieces)

@@ -73,7 +73,7 @@ def test_explanatory_parentheses_and_identifiers_in_korean_prose():
     assert terms.apply("`Format(설명)`") == "`Format(설명)`"
 
 
-def test_reader_labels_use_prose_terms_without_renaming_links_or_nodes():
+def test_reader_labels_use_prose_terms_without_renaming_targets():
     from sdd.prose_edits import ProseTerms
     from sdd.spelling import Spelling
     from sdd.term_edition import Reader
@@ -82,8 +82,9 @@ def test_reader_labels_use_prose_terms_without_renaming_links_or_nodes():
             '<a href="Stream.html#Sensor"><small>다음</small>Stream 설정</a>'
             '<h2 id="Stream">Stream 설정</h2><code>Stream</code>'
             '<svg data-view="branch" aria-label="Stream 설정"><rect/>'
-            '<text>Stream 설정</text><path/><title>Stream</title><text>Stream</text></svg>')
+            '<text>Stream 설정</text><path/><title>Stream</title><text id="Stream">Stream</text><text>Stream::start()</text></svg>')
     result = Reader(html, Spelling([]), [], 'version', 'script', labels=words).result
+    html = html.replace(">Stream</title>", ">스트림</title>").replace(">Stream</text>", ">스트림</text>")
     assert result == html.replace("Stream 설정", "스트림 설정").replace("Sensor 연결", "센서 연결")
     md = ("## Stream 설정 {#Stream}\n[Sensor 연결](Stream.md#Sensor)\n"
           "`Stream`\n~~~mermaid\n[Sensor 연결](Stream.md)\n~~~\n")
@@ -100,3 +101,31 @@ def test_prose_terms_preserve_full_names_and_localize_parenthetical_glosses():
     assert terms.apply("Frame Rate를 확인합니다.") == "프레임 속도를 확인합니다."
     assert terms.apply("Format(Pixel) Format()") == "Format(Pixel) Format()"
     assert terms.apply("<p>USB Video Class의 Frame Rate</p>", html=True) == "<p>USB Video Class의 프레임 속도</p>"
+
+
+def test_mermaid_display_terms_preserve_node_ids_and_calls():
+    from sdd.prose_edits import ProseTerms
+    terms = ProseTerms({"Stream": "스트림"})
+    md = '~~~mermaid\nStream["Stream 설정"] -->|"Stream::start()"| id\n~~~'
+    html = '<code hidden>Stream[&quot;Stream 설정&quot;]</code>'
+    for s in (md, html):
+        assert terms.diagram_labels(s, html=s == html) == s.replace("Stream 설정", "스트림 설정")
+
+
+def test_inline_api_names_in_reader_and_download():
+    from sdd.prose_edits import InlineCode
+    style = InlineCode(['requestCompleted', 'S_FMT'])
+    assert style.apply(r'S\_FMT을') == '`S_FMT`을'
+    entry = '<li><strong id="d2-term-f">f</strong>: f()</li>'
+    assert style.apply(entry, html=True) == entry
+    for html, literal, fmt in (
+        (True, '<a href="f()">f()</a><svg><text>f()</text></svg><code>f()</code>', '<code>{}</code>'),
+        (False, '[f()](url) `f()`\n~~~mermaid\nf()\n~~~', '`{}`'),
+    ):
+        raw = 'Camera::start()와 requestCompleted는 -EINVAL Frame::OK MyClass.cpp https://a/f()\n'
+        expected = '{}와 {}는 {} {} MyClass.cpp https://a/f()\n'.format(
+            *(fmt.format(s) for s in ('Camera::start()', 'requestCompleted', '-EINVAL', 'Frame::OK')))
+        styled = style.apply(raw + literal, html=html)
+        assert styled == expected + literal
+        assert style.apply(styled, html=html) == styled
+        assert InlineCode([]).apply(raw, html=html) == raw

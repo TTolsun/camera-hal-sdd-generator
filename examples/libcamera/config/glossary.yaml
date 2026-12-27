@@ -2051,6 +2051,62 @@ common:
 english_terms: true
 reviewed_prose: reviewed-prose.json
 # Ordinary nouns in Korean prose. Keep technical labels and identifiers searchable.
+inline_identifiers:
+  - Adjusted
+  - Valid
+  - Invalid
+  - Pending
+  - Running
+  - Configured
+  - ReuseBuffers
+  - completeRequest
+  - queueRequest
+  - S_FMT
+  - imageBufferReady
+  - stopDevice
+  - pendingRequests_
+  - CameraSensor
+  - activeStreams_
+  - addBuffer
+  - EBUSY
+  - isRunning_
+  - FrameBufferAllocator
+  - bufferCompleted
+  - CameraSensorHelper
+  - REGISTER_PIPELINE_HANDLER
+  - CameraSensorRaw
+  - FrameCancelled
+  - RequestCancelled
+  - CameraDevice
+  - setFormat
+  - SensorTimestamp
+  - queuedRequests_
+  - V4L2Camera
+  - owner_
+  - V4L2VideoDevice
+  - pipelines_match_list
+  - CameraManager
+  - CameraConfiguration
+  - StreamConfiguration
+  - PipelineHandler
+  - FrameMetadata
+  - FrameBuffer
+  - requestCompleted
+  - bufferReady
+  - streamOff
+  - proxyMutex_
+  - DQBUF
+  - QBUF
+  - REQBUFS
+  - STREAMON
+  - STREAMOFF
+  - EACCES
+  - ENODEV
+  - EINVAL
+  - EAGAIN
+  - nullptr
+  - "true"
+  - "false"
 prose_terms:
   crop: 크롭
   gain code: 게인 코드
