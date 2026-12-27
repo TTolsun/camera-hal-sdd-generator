@@ -167,6 +167,8 @@ def draw(d, view, wrap, colors):
                     d.y += 32
         d.y += 10
 
+    if not view["notes"]:
+        return
     d.line(f"M24 {d.y}H768", line)
     d.y += 12
     for note in view["notes"]:
