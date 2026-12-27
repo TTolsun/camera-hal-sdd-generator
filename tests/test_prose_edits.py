@@ -60,3 +60,14 @@ def test_korean_prose_terms_preserve_structural_text_and_code():
     assert ProseTerms({}).apply(html, html=True) == html
     with pytest.raises(ValueError, match="prose_terms"):
         ProseTerms({"Tag": "<b>"})
+
+def test_explanatory_parentheses_and_identifiers_in_korean_prose():
+    from sdd.prose_edits import ProseTerms
+    terms = ProseTerms({"Format": "포맷", "Pixel": "픽셀", "Pixel Rate": "픽셀 전송률"})
+    source = "Pixel Format(픽셀의 표현 방식)과 Pixel Rate를 확인하세요."
+    expected = "픽셀 포맷(픽셀의 표현 방식)과 픽셀 전송률을 확인하세요."
+    assert terms.apply(source) == expected
+    assert terms.apply(f"<p>{source}</p>", html=True) == f"<p>{expected}</p>"
+    code = "Format() Format(value) PixelFormat Format::valid Format.h /Format"
+    assert terms.apply(code) == code
+    assert terms.apply("`Format(설명)`") == "`Format(설명)`"
