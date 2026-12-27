@@ -26,7 +26,8 @@ def test_paths_are_separate_from_publication():
 
     def write(prompt, inputs, schema):
         assert inputs["book"]["future-vendors"]["goals"][0] == "product"
-        return {key: dict(label=key, section="Group") for key in inputs["book"]}
+        return {key: dict(label=key, section="Integration" if key.endswith("-vendors") else "Design")
+                for key in inputs["book"]}
     menu = plan_menu(plan, write, None)
     visible, _ = project(plan, menu, [dict(group="For Vendors", id="alpha-vendors")])
     assert len(visible) == 1

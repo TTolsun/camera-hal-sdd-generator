@@ -139,11 +139,34 @@ def markdown_titles(text):
             yield "h" + str(len(heading[1])), re.sub(r"\\([_*\[\]])", r"\1", label)
 
 
+def check_reader_overlap(entries):
+    """Compare whole navigation names, keeping shared technical terms usable."""
+    seen = {}
+    for role, kind, text in entries:
+        name = text.casefold().strip()
+        if kind == "section":
+            name = re.sub(r"^(?:외부|external)\s+", "", name)
+        key = "".join(name.split())
+        other, original = seen.setdefault(key, (role, text))
+        if other != role:
+            raise ValueError(f"Reader menu overlap: {other} {original!r} / {role} {text!r}")
+
+
+def _reader_entries(menu):
+    role = None
+    for tag, _, text in menu:
+        if tag == "summary" and text in ("For Vendors", "For Developers"):
+            role = text
+        elif role:
+            yield role, "section" if tag == "summary" else "label", text
+
+
 def check_navigation_page(page, documents):
     """Document links belong in the sidebar. Both TOCs follow the article."""
     links = [url for tag, url, _ in page.menu if tag == "a"]
     if sorted(links) != sorted(documents):
         raise ValueError("Expected one sidebar link per document and no fragments")
+    check_reader_overlap(_reader_entries(page.menu))
     expected = [["#" + key, label] for level, key, label in page.headings if level != "h1"]
     if any(not key[1:] for key, _ in expected) or len({k for k, _ in expected}) != len(expected):
         raise ValueError("Missing or duplicate section ID")

@@ -9,7 +9,8 @@ def chapter(slug):
 
 
 def write(prompt, data, schema):
-    return {key: dict(section="설정", label="찾기 " + key) for key in data["requested"]}
+    return {key: dict(section="설정" if key.endswith("-vendors") else "Internals",
+                      label="찾기 " + key) for key in data["requested"]}
 
 
 def translate(prompt, data, schema):
@@ -60,7 +61,7 @@ def test_feedback_targets_only_selected_label():
         assert data["requested"] == [key]
         return {key: dict(section="설정", label="Camera")}
 
-    result = plan_menu(plan, revise, None, menu)
+    result = plan_menu(plan, revise, translate, menu)
     assert result["en"][key]["label"] == "Camera"
     assert plan_menu(plan, None, None, result)["changed"] == []
 
@@ -71,3 +72,26 @@ def test_short_labels_without_legacy_section_links():
                                    "index.md", "index.html"))
     assert "A &amp; B" in nav and "Long" not in nav
     assert 'href="index.html"' in nav and "#" not in nav
+
+
+@pytest.mark.parametrize("lang,field,vendor,developer", [
+    ("ko", "section", "Platform 연동", "외부 Platform 연동"),
+    ("en", "section", "Platform integration", "External platform integration"),
+    ("ko", "label", "파일 권한", "파일권한"),
+    ("en", "label", "Buffer control", "BUFFER CONTROL"),
+])
+def test_cached_menu_compares_reader_groups(lang, field, vendor, developer):
+    plan = dict(chapters=[chapter("capture")])
+    menu = plan_menu(plan, write, translate)
+    menu[lang]["capture-vendors"][field] = vendor
+    menu[lang]["capture-developers"][field] = developer
+    with pytest.raises(ValueError, match="Reader menu overlap"):
+        project(plan, menu, [])
+
+
+def test_same_technical_term_with_distinct_reader_tasks():
+    def names(prompt, data, schema):
+        return {"pool-vendors": dict(section="Platform integration", label="Buffer setup"),
+                "pool-developers": dict(section="Layer internals", label="Buffer ownership")}
+
+    plan_menu(dict(chapters=[chapter("pool")]), names, None)

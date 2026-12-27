@@ -159,3 +159,16 @@ def test_document_navigation_and_both_contents(tmp_path, bad, reason):
         mobile = mobile.replace('href="#device"' if bad.startswith("href") else ">Device layout<", bad)
     with pytest.raises(ValueError, match=reason):
         check()
+
+
+def test_rendered_reader_categories_cannot_repeat_with_external_prefix(tmp_path):
+    from sdd.editorial_titles import _Page, check_navigation_page
+
+    path = tmp_path / "index.html"
+    path.write_text('<aside id="sidebar"><details><summary>For Vendors</summary>'
+                    '<details><summary>Platform 연동</summary><a href="v.html">앱 연결</a></details>'
+                    '</details><details><summary>For Developers</summary>'
+                    '<details><summary>외부 Platform 연동</summary><a href="d.html">공유 풀</a>'
+                    '</details></details></aside>', "utf8")
+    with pytest.raises(ValueError, match="Reader menu overlap"):
+        check_navigation_page(_Page(path), ["v.html", "d.html"])
