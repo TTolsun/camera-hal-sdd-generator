@@ -37,6 +37,12 @@ SYSTEM = (
     'limitation is a separate execution check or unverified observation plan. Assess whether that '
     'plan is appropriately scoped, without treating it as an executed callback or measured result. '
     'This label does not excuse an unsupported runtime assertion or establish a successful test. '
+    'configured_answer_context is current authoring intent, not historical execution proof or a verdict. '
+    'A behavior statement can still propose a source-based investigation. Compare its actual modality '
+    'with that context and the source: proposed observations need source-grounded objects and conditions, '
+    'not proof that an investigator already performed them. An observed-result assertion still needs '
+    'execution evidence even when its configured basis says investigation. For a joined displayed '
+    'paragraph, assess each supplied statement context separately; do not apply one basis to all clauses. '
     'Evidence marked analysis-definition establishes only an extractor or diagram representation '
     'and its limits. It cannot establish product runtime behavior, callback execution, ownership '
     'or device performance. Keep this provenance domain separate from project-source contracts. '
@@ -131,6 +137,29 @@ def request(cfg, model, group):
     return inputs.memo(key, lambda: _request(cfg, model, group))
 
 
+def _answer_context(topic, statement):
+    """Never infer historical part ownership from a parent or sibling question."""
+    part_id = statement.get('part_id')
+    parts = topic.get('parts', [])
+    if parts or part_id is not None:
+        owner = next((part for part in parts if part['id'] == part_id), None)
+    else:
+        owner = topic
+    subpart = statement.get('subpart_id')
+    questions = (owner or {}).get('subquestions', [])
+    question = (owner or {}).get('question', '')
+    if questions or subpart is not None:
+        # design_request._design_units numbers subquestions from zero.
+        if type(subpart) is int and 0 <= subpart < len(questions):
+            question = questions[subpart]
+        else:
+            owner, question = None, ''
+    return dict(text=statement['text'], kind=statement.get('kind', 'behavior'),
+                binding='matched' if owner else 'unmatched', question=question,
+                basis=(owner or {}).get('answer_contract', {}).get('basis'),
+                provenance='current configuration; not historical execution or approval')
+
+
 def _request(cfg, model, group):
     claims, sources, all_statements, visible = {}, {}, {}, {}
     excluded_navigation = []
@@ -189,6 +218,8 @@ def _request(cfg, model, group):
                     inputs.memo(('consistency-manuscript', id(cfg), id(model), name), verify_manuscript)
             elif artifact.get('schema') == 1:
                 raise ValueError(f'Generated consistency manuscript has no matching LLM section: {name}')
+            topics = {t['id']: t for t in section.get('design_topics', [])} if (
+                section and section['id'] == meta.get('section')) else {}
             # Partial recovery can append a repaired topic after unchanged
             # topics. Mapping order is not contract content, but otherwise it
             # changes batches, literal CLI prompts and schema peer enums.
@@ -197,7 +228,8 @@ def _request(cfg, model, group):
                     key = claim_id(f'{name}/{tid}', statement['text'], statement.get('kind', 'behavior'))
                     refs = [f"{meta['section']}/{tid}/{sid}" for sid in statement['evidence']]
                     all_statements[key] = dict(document=name, topic=tid, language='ko', text=statement['text'], evidence=refs,
-                                               statement_kinds=[statement.get('kind', 'behavior')])
+                                               statement_kinds=[statement.get('kind', 'behavior')],
+                                               configured_answer_context=[_answer_context(topics.get(tid, {}), statement)])
                     if catalog:
                         from .evidence import _paragraphs
                         # Match the real display label as well as the plan. A
@@ -262,6 +294,10 @@ def _request(cfg, model, group):
         kinds = list(dict.fromkeys(kind for claim in paragraph_claims for kind in claim.get('statement_kinds', [])))
         if kinds:
             claims[key]['statement_kinds'] = claims[key+'/en']['statement_kinds'] = kinds
+        contexts = [context for claim in paragraph_claims
+                    for context in claim.get('configured_answer_context', [])]
+        if contexts:
+            claims[key]['configured_answer_context'] = claims[key+'/en']['configured_answer_context'] = contexts
         if all(claims[origin].get('evidence_domain') == 'analysis-representation' for origin in matches):
             claims[key]['evidence_domain'] = claims[key+'/en']['evidence_domain'] = 'analysis-representation'
     if not claims:
