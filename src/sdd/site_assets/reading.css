@@ -13,14 +13,14 @@ kbd{border:1px solid var(--line);border-radius:3px;padding:0 5px;font:11px/1.8 "
 .layout{--sidebar-width:clamp(180px,var(--preferred-sidebar-width,240px),min(420px,45%));display:grid;grid-template-columns:var(--sidebar-width) minmax(0,1fr) 205px;max-width:1380px;margin:auto;min-height:calc(100vh - 68px)}
 #sidebar{position:sticky;top:68px;align-self:start;min-width:0;height:calc(100vh - 68px);overflow:auto;border-right:1px solid var(--line);padding:24px 18px 24px 20px;font-size:14px}
 .sidebar-resizer{display:none}
-/* Use spare space on the left while keeping the page outline anchored on the right. */
-@media screen and (min-width:1428px){
-  .layout{
-    --reading-extension:clamp(0px,calc((100vw - 1380px)/2 - 24px),72px);
-    max-width:calc(1380px + var(--reading-extension));
-    margin-right:calc((100% - 1380px)/2);
-  }
-  .layout>main{max-width:calc(804px + var(--reading-extension))}
+/* Share the outer edges with the header. Only continuous prose needs a shorter measure. */
+@media screen and (min-width:1151px){
+  :root{--reading-gutter:max(24px,calc((100% - 1680px)/2))}
+  .site-header{padding-inline:var(--reading-gutter)}
+  .layout{max-width:none;margin-inline:var(--reading-gutter)}
+  .layout>main{max-width:1284px;padding-inline:clamp(18px,calc(50vw - 630px),42px)}
+  article>:is(p,ul,ol,blockquote):not(.chapter-route){max-width:860px}
+  article .mermaid>svg.sdd-process{width:100%}
 }
 body.resizing-sidebar,body.resizing-sidebar *{cursor:col-resize!important;user-select:none!important}
 /* Keep title wrapping stable when expanding branches introduces a scrollbar. */
