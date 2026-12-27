@@ -2047,6 +2047,7 @@ common:
 - TODO
 - YAML
 english_terms: true
+reviewed_prose: reviewed-prose.json
 forms:
   요청 객체: Request Object
   요청 큐잉: Request Queueing
@@ -2066,6 +2067,7 @@ forms:
   제어 값: Control 값
   제어 목록: Control 목록
   Fence(Fence): Fence
+  Fence가 신호된 경우: Fence에 신호가 도착한 경우
   디지털 crop: Digital Crop
   활성 Route: Active Route
   소스 쪽 Stream: Source 쪽 Stream

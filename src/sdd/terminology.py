@@ -19,6 +19,10 @@ def instruction(cfg):
     pairs = Spelling(terms.terms, forms=terms.forms).words
     return ('\n설명은 한국어로 쓰고 제목·본문·표·그림의 전문 용어는 영어로 통일하세요. '
             '일반 전문 용어는 Title Case, 약어는 대문자, 코드 식별자와 고유명사는 공식 표기를 쓰세요. '
+            '영어 용어를 넣은 뒤 문장을 다시 읽고, 누가 무엇을 하는지 한국어 서술어로 풀어 쓰세요. '
+            '영어 명사를 연달아 나열하거나 주어와 목적어를 뒤바꾸지 마세요. '
+            '예를 들어 “완료 Signal의 발신 시점 확인”은 “언제 완료 Signal을 보내는지 확인하세요”로 씁니다. '
+            '긴 문장을 나눌 때 조건과 예외, 실패한 뒤의 상태를 해당 동작 바로 옆에 두세요. '
             '조사는 한국어 발음에 맞추세요. 일상어와 코드 식별자는 그대로 두세요. 다음은 전문 의미에 한정한 표기입니다.\n'
             + ', '.join(f'{a} → {b}' for a, b in pairs.items()))
 
@@ -72,6 +76,8 @@ def main():
             else:
                 content = raw
                 rendered = spell.markdown(raw) if path.suffix == '.md' else spell.mermaid(raw)
+            if path.suffix != '.mmd':
+                rendered = glossary.edits.apply(rendered, path.stem, html=path.suffix == '.html')
             if rendered != content:
                 pending[rel.as_posix()] = [n for n, pair in enumerate(zip_longest(
                     content.splitlines(), rendered.splitlines()), 1) if pair[0] != pair[1]]
