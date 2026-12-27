@@ -1,7 +1,7 @@
 {
   "source": "9b18b4427c28a51ceb895f92847adc5f60cfbdfd",
-  "base": "63ec3489060bdd04cdb4005dd1ebf4fb7b5fb41d1cdd3750fd4b643b512ccd4c",
-  "sha256": "109ed692d0f2ff01f46bbdf7aad6d6928d0e80b77802d9a322568da7c63a17e5",
+  "base": "89c985b962ad7c6c6c5e5d0b36c424cc73cae46f63c998dc35e94924e64f4452",
+  "sha256": "161b94172ca679d43d45e0578ee1afb9fb8db54ae81251d7da3996986507faf6",
   "pages": {
     "V1": [
       "first-camera-check-vendors"
@@ -60,6 +60,12 @@
     ],
     "D11": [
       "reconfigure-request-validation-developers"
+    ],
+    "V9": [
+      "v4l2-buffer-request-pool-vendors"
+    ],
+    "D12": [
+      "v4l2-buffer-request-pool-developers"
     ]
   },
   "sections": {
@@ -250,6 +256,19 @@
       "stream-identity",
       "error-conversion",
       "reader-guide"
+    ],
+    "v4l2-buffer-request-pool-vendors": [
+      "app-check-points",
+      "normal-capture-flow",
+      "release-and-errors"
+    ],
+    "v4l2-buffer-request-pool-developers": [
+      "files-and-proxy",
+      "buffer-ownership",
+      "pool-creation",
+      "wait-and-complete",
+      "submit-failure-stop",
+      "release-comparison"
     ]
   },
   "aliases": {
