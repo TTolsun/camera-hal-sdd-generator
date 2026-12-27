@@ -235,6 +235,19 @@ def reading_sections(root, items, spell, terms):
             item['section'] = [url, spell.text(title)]
 
 
+def refresh_glossary_css(published: bytes, current: bytes) -> bytes:
+    """Keep the edition's own palette, including themes appended by export_site."""
+    marker = b'/* Term subject navigation */'
+    rules = current.split(marker, 1)[1]
+    base, _, tail = published.partition(marker)
+    # Older readers placed the theme before the glossary. New exports append
+    # theme assets after the compact glossary block, separated by a blank line.
+    boundary = re.search(rb'\r?\n[ \t]*\r?\n', tail)
+    if boundary:
+        base = base.rstrip() + b'\n\n' + tail[boundary.end():]
+    return base.rstrip() + b'\n' + marker + rules
+
+
 def compile_edition(source, output, cfg):
     verify_site(source)
     manifest = read(source / MANIFEST)
@@ -257,11 +270,8 @@ def compile_edition(source, output, cfg):
     js = output / 'assets/site.js'
     shutil.copyfile(Path(__file__).with_name('site_assets') / 'site.js', js)
     css = output / 'assets/reading.css'
-    marker = b'/* Term subject navigation */'
-    rules = (Path(__file__).with_name('site_assets') / 'reading.css').read_bytes().split(marker, 1)[1]
-    # Preserve the release theme, replacing only the versioned glossary rules.
-    original = css.read_bytes().split(marker, 1)[0].rstrip()
-    css.write_bytes(original + b'\n' + marker + rules)
+    current_css = (Path(__file__).with_name('site_assets') / 'reading.css').read_bytes()
+    css.write_bytes(refresh_glossary_css(css.read_bytes(), current_css))
     css_version = digest(css)[:10]
     for lang, items in zip(('', 'en'), catalogs_by_language):
         root = output / lang
