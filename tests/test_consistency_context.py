@@ -113,3 +113,29 @@ def test_batch_excludes_other_documents_and_respects_input_limit():
     assert len(second['document_context']) == 2  # primary peer and target
     with pytest.raises(ValueError, match='budget'):
         list(batches(payload, size=1, max_input_chars=1))
+
+
+@pytest.mark.parametrize('marker', ['-', '+', '*'])
+def test_compact_conditions_follow_translated_claim_without_becoming_evidence(marker):
+    block = f'{marker} Reject disconnected devices.\n{marker} Reject an empty submission.'
+    claims = {'ko': sample('Reject an empty submission.'),
+              'en': dict(sample('Peer.'), translation_of='ko', language='en')}
+    notes = enrich(claims, {}, {'guide.md': block + '\n\n## Another path\n- Ignore.'},
+                   KnowledgeModel(), None)
+    assert claims['ko']['reading_context'] == claims['en']['reading_context']
+    assert list(notes.values()) == [dict(document='guide.md', kind='bullet_list', text=block)]
+    assert not claims['ko']['evidence']
+
+
+def test_skip_full_oversized_or_ambiguous_bullet_context():
+    block = '- Keep an empty handle empty.\n- Return on failure.'
+    for text, body in [(block, block), ('Return on failure.', block + 'x' * 1200),
+                       ('Return on failure.', block + '\n\n' + block)]:
+        assert not enrich({'a': sample(text)}, {}, {'guide.md': body}, KnowledgeModel(), None)
+
+
+@pytest.mark.parametrize('other', ['+ Separate.', '* Separate.', '  - Nested.', '---'])
+def test_bullet_context_stops_on_different_marker_or_depth(other):
+    body = '- Reject invalid input.\n' + other
+    assert not enrich({'a': sample('Reject invalid input.')},
+                      {}, {'guide.md': body}, KnowledgeModel(), None)
