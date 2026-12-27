@@ -281,7 +281,7 @@ def compile_edition(source, output, cfg):
     if not terms.english:
         raise ValueError('Enable english_terms')
     spell = Spelling(terms.terms, terms.exceptions, terms.forms)
-    prose = ProseTerms(terms.prose_terms)
+    prose = ProseTerms(terms.prose_terms, full_names=(term.full for term in terms.terms))
     catalogs_by_language = catalogs(source, cfg, terms, spell)
     if output.resolve().is_relative_to(source.resolve()) or output.exists():
         raise ValueError('Use a fresh sibling output directory')

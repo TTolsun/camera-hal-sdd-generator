@@ -2052,6 +2052,44 @@ english_terms: true
 reviewed_prose: reviewed-prose.json
 # Ordinary nouns in Korean prose. Keep technical labels and identifiers searchable.
 prose_terms:
+  crop: 크롭
+  gain code: 게인 코드
+  session은: 세션은
+  session의: 세션의
+  Inheritance를 적용한: 상속한
+  Inheritance를 사용하는: 상속하는
+  Inheritance로 구현: 상속해 구현
+  video 장치: 영상 장치
+  Shared Pointer: 공유 포인터
+  Pixel Array: 픽셀 배열
+  Frame Rate: 프레임 속도
+  Constant: 상수
+  Instance: 인스턴스
+  Queueing: 큐 등록
+  Revision: 리비전
+  Secure Execution: 보안 실행
+  Skipping: 스키핑
+  Bridge: 브리지
+  Params Block: 매개변수 블록
+  Active Route: 활성 라우트
+  Route: 라우트
+  entity: 엔티티
+  Competing Link: 경쟁 링크
+  Media Link: 미디어 링크
+  Link: 링크
+  Source Pad: 소스 패드
+  Sink Pad: 싱크 패드
+  Pad: 패드
+  Sink: 싱크
+  Source: 소스
+  Media Bus Code: 미디어 버스 코드
+  Pipeline: 파이프라인
+  Pipeline Handler: 파이프라인 핸들러
+  Generic Handler: 범용 핸들러
+  Dedicated Handler: 전용 핸들러
+  Handler: 핸들러
+  Factory: 팩토리
+  Pipe: 파이프
   Resolution: 해상도
   Tuning: 튜닝
   Deadlock: 교착 상태
