@@ -108,11 +108,15 @@ def index_block(text, items, markdown):
 
 class Reader(HTMLParser):
     """Project only visible text and labels. Preserve byte spelling of tags and links."""
-    def __init__(self, value, spell, search, version, script, prose_blocks=()):
+    def __init__(self, value, spell, search, version, script, prose_blocks=(), labels=None):
         super().__init__(convert_charrefs=False)
         self.spell, self.search, self.version, self.script = spell, search, version, script
         self.block = self.inline = None
         self.tag = None
+        self.labels = labels
+        self.in_svg = False
+        self.label_tag = None
+        self.diagram_header = False
         self.role = None
         self.prose_blocks = prose_blocks
         self.changes = []
@@ -136,6 +140,13 @@ class Reader(HTMLParser):
         self.tag = tag
         if tag in ('svg', 'title'):
             self.role = None
+        if tag == 'svg':
+            self.in_svg = True
+            self.diagram_header = 'data-view' in dict(attrs)
+        elif tag == 'path':
+            self.diagram_header = False
+        if not self.in_svg and tag in ('h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'a', 'summary', 'title'):
+            self.label_tag = tag
         raw = self.get_starttag_text()
         if tag == 'code' and 'hidden' in dict(attrs):
             return
@@ -145,11 +156,17 @@ class Reader(HTMLParser):
                 self.block = None
         updated = re.sub(r'((?:aria-label|data-label|alt|title)=")([^"]*)"',
                          lambda m: m[1] + self.spell.text(m[2]) + '"', raw)
+        if self.labels and tag == 'svg' and self.diagram_header:
+            updated = re.sub(r'aria-label="([^"]*)"', lambda m: 'aria-label="' + self.labels.label(m[1]) + '"', updated)
         self.change(raw, re.sub(r'assets/site\.js\?v=\w+', 'assets/site.js?v=' + self.script, updated))
 
     def handle_endtag(self, tag):
         self.tag = None
+        if tag == self.label_tag:
+            self.label_tag = None
         if tag == 'svg':
+            self.in_svg = False
+            self.diagram_header = False
             self.role = None
         if tag == self.block or (tag == 'script' and self.block == 'config'):
             self.block = None
@@ -177,6 +194,8 @@ class Reader(HTMLParser):
                 self.role = (original.partition(' · ')[0], rendered.partition(' · ')[0])
             if self.tag == 'text' and self.role and original == self.role[0]:
                 rendered = self.role[1]
+            if self.labels and (self.label_tag or (self.tag == 'text' and self.diagram_header)):
+                rendered = self.labels.label(rendered)
             self.change(original, rendered)
             self.inline = rendered if self.tag in ('a', 'em', 'strong', 'span') else None
 
@@ -279,6 +298,10 @@ def compile_edition(source, output, cfg):
         root = output / lang
         converter = Spelling([]) if lang else spell
         reading_sections(root, items, converter, {t.term: t for t in terms.terms})
+        if not lang:
+            for item in items:
+                if item.get('section'):
+                    item['section'][1] = prose.label(item['section'][1])
         data = root / 'assets/glossary.json'
         originals = {x['id']: x['definition'] for x in read(data)}
         headings = {x['term']: i['term'] for x in read(data) for i in items
@@ -295,6 +318,8 @@ def compile_edition(source, output, cfg):
                 continue
             for field in ('title', 'page'):
                 item[field] = converter.text(item[field])
+                if not lang:
+                    item[field] = prose.label(item[field])
             search.append(item)
         search.extend(dict(title=i['term'], page='Glossary' if lang else '용어집',
                            url='glossary.html#' + i['id'], aliases=i['names'][1:]) for i in items)
@@ -321,9 +346,12 @@ def compile_edition(source, output, cfg):
                     for block in prose_blocks:
                         text = text.replace('\n' + block + '\n', '\n' + converter.text(block) + '\n')
                 text = converter.markdown(text)
+                if not lang:
+                    text = prose.markdown_labels(text)
             else:
                 text = re.sub(r'assets/reading\.css\?v=\w+', 'assets/reading.css?v=' + css_version, text)
-                text = Reader(text, converter, search, digest(data)[:10], digest(js)[:10], prose_blocks).result
+                text = Reader(text, converter, search, digest(data)[:10], digest(js)[:10], prose_blocks,
+                              labels=None if lang else prose).result
                 if not lang:
                     text = fit_nodes(text)
             if path.stem in ('glossary', 'full'):

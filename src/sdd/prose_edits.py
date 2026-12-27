@@ -91,6 +91,19 @@ class ProseTerms:
         names = '|'.join(map(re.escape, sorted(terms, key=len, reverse=True)))
         self.word = re.compile(r'(?<![a-zA-Z0-9_:/#.-])(' + names + r')([가-힣]*)(?![a-zA-Z0-9_:/-]|\((?![가-힣])|\.[A-Za-z])')
 
+    def label(self, text):
+        """Use the prose spelling for a visible label, never for its destination."""
+        return self._text(text) if self.terms else text
+
+    def markdown_labels(self, text):
+        if not self.terms:
+            return text
+        def replace(m):
+            if not m['label']:
+                return m[0]
+            return m['open'] + self._outside(m['label'], r'\x60+[^\x60\n]+\x60+|<[^>]+>|\{#[^}]+\}') + m['end']
+        return _LABELS.sub(replace, text)
+
     def _text(self, text):
         from .spelling import particle
         def replace(m):
@@ -118,6 +131,12 @@ class ProseTerms:
     def _outside(self, text, literal):
         parts = re.split('(' + literal + ')', text, flags=re.M | re.S)
         return ''.join(part if i % 2 else self._text(part) for i, part in enumerate(parts))
+
+
+_LABELS = re.compile(
+    r'^[ \t]*(?:\x60{3}|~~~).*?^[ \t]*(?:\x60{3}|~~~)[ \t]*$|<!--.*?-->|\x60+[^\x60\n]+\x60+'
+    r'|(?P<open>(?P<heading>^#+ )|\[)(?P<label>[^\n]*?)(?P<end>(?(heading)$|\]\([^\n)]*\)))',
+    re.S | re.M)
 
 
 _PARAGRAPH = re.compile(
