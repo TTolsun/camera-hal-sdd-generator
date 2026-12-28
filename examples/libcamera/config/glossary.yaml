@@ -1435,9 +1435,8 @@ terms:
   category: Error
   pronunciation: 이노멤
 - term: ENOENT
-  definition: 필요한 항목이 없음을 나타내는 오류 코드이며, 여기서는 버퍼나 빈 인덱스가 없을 때 사용합니다.
-  english: An error code indicating that a required item does not exist. Here, it is used when there is no buffer or no free
-    index.
+  definition: ENOENT는 필요한 대상을 찾거나 얻지 못했음을 나타내는 오류 코드입니다. 요청에 맞는 버퍼나 캐시, 빈 버퍼 인덱스가 없을 때와 RkISP1CameraData::loadIPA가 IPA 프록시를 받지 못했을 때에도 반환됩니다.
+  english: ENOENT is an error code indicating that something required could not be found or obtained. It is returned when a request has no matching buffer, when there is no buffer cache or free buffer index, and when RkISP1CameraData::loadIPA receives no IPA proxy.
   kind: exact
   category: Error
   pronunciation: 이노엔트
