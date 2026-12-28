@@ -1,7 +1,7 @@
 {
   "source": "9b18b4427c28a51ceb895f92847adc5f60cfbdfd",
   "base": "89c985b962ad7c6c6c5e5d0b36c424cc73cae46f63c998dc35e94924e64f4452",
-  "sha256": "6fa5588f253fb73e80fbe2658c4dec5a9ed88ae28309c708116f4820fc4ce9bf",
+  "sha256": "aa5783f897ec25c5e555ce85c87d60cebe096b9c9e84da6f100f5e9f62da659d",
   "pages": {
     "V1": [
       "first-camera-check-vendors"
@@ -66,6 +66,12 @@
     ],
     "D12": [
       "v4l2-buffer-request-pool-developers"
+    ],
+    "V8": [
+      "ipa-loading-isolation-vendors"
+    ],
+    "D13": [
+      "ipa-loading-isolation-developers"
     ]
   },
   "sections": {
@@ -269,6 +275,18 @@
       "wait-and-complete",
       "submit-failure-stop",
       "release-comparison"
+    ],
+    "ipa-loading-isolation-vendors": [
+      "module-symbols",
+      "match-and-install",
+      "signature-and-isolation",
+      "target-checks"
+    ],
+    "ipa-loading-isolation-developers": [
+      "call-boundary",
+      "module-matching",
+      "proxy-decision",
+      "failure-returns"
     ]
   },
   "aliases": {
