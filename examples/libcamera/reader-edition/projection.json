@@ -1,14 +1,15 @@
 {
   "source": "9b18b4427c28a51ceb895f92847adc5f60cfbdfd",
   "base": "89c985b962ad7c6c6c5e5d0b36c424cc73cae46f63c998dc35e94924e64f4452",
-  "sha256": "aa5783f897ec25c5e555ce85c87d60cebe096b9c9e84da6f100f5e9f62da659d",
+  "sha256": "2f4422ef6ad1527bc109641aaac9aebfad929f530124cb30e0506ece4f4a549b",
   "pages": {
     "V1": [
       "first-camera-check-vendors"
     ],
     "V2": [
       "pipeline-factory-handler-lifetime-vendors",
-      "media-links-format-negotiation-vendors"
+      "media-links-format-negotiation-vendors",
+      "ipa-loading-isolation-vendors"
     ],
     "V3": [
       "sensor-configuration-validation-vendors"
@@ -66,9 +67,6 @@
     ],
     "D12": [
       "v4l2-buffer-request-pool-developers"
-    ],
-    "V8": [
-      "ipa-loading-isolation-vendors"
     ],
     "D13": [
       "ipa-loading-isolation-developers"
@@ -277,10 +275,7 @@
       "release-comparison"
     ],
     "ipa-loading-isolation-vendors": [
-      "module-symbols",
-      "match-and-install",
-      "signature-and-isolation",
-      "target-checks"
+      "vendor-ipa"
     ],
     "ipa-loading-isolation-developers": [
       "call-boundary",
@@ -374,6 +369,17 @@
         "reader-guide": "preview-switch"
       },
       "preview-switch"
+    ],
+    "ipa-loading-isolation-vendors": [
+      "pipeline-factory-handler-lifetime-vendors",
+      {
+        "module-symbols": "module-symbols",
+        "match-and-install": "match-and-install",
+        "signature-and-isolation": "signature-and-isolation",
+        "fig-vendors-signature-and-isolation": "fig-vendors-signature-and-isolation",
+        "target-checks": "target-checks"
+      },
+      "vendor-ipa"
     ]
   }
 }
