@@ -55,6 +55,17 @@ def edit_repetitions(text):
     return text
 
 
+def refresh_css(current, template):
+    # A full render appends the selected theme after the reading-flow block.
+    start, end = '/* Reading flow */', '/* End reading flow */'
+    before, found, rest = current.partition(start)
+    if found:
+        _, tail = rest.split(end, 1)
+        before += tail.removeprefix('\n')
+    block = template.split(start, 1)[1].split(end, 1)[0]
+    return before.rstrip() + '\n\n' + start + block + end + '\n'
+
+
 def build(source, out):
     verify_site(source)
     manifest = json.loads((source / MANIFEST).read_bytes())
@@ -63,10 +74,7 @@ def build(source, out):
     shutil.copytree(source, out)
     assets = Path(reading_flow.__file__).parent / 'site_assets'
     css, js = out / 'assets/reading.css', out / 'assets/site.js'
-    marker = '/* Reading flow */'
-    css.write_bytes((css.read_text('utf8').split(marker)[0].rstrip() + '\n\n' + marker
-                     + (assets / css.name).read_text('utf8').split(marker)[1].split('/* End reading flow */')[0]
-                     + '/* End reading flow */\n').encode())
+    css.write_bytes(refresh_css(css.read_text('utf8'), (assets / css.name).read_text('utf8')).encode())
     shutil.copyfile(assets / js.name, js)
     for name in manifest['outputs']:
         path = out / name
