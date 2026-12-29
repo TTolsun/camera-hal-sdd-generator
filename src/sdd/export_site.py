@@ -772,6 +772,11 @@ def _render_site(cfg: Config, out: Path | None = None, mermaid_src: str | None =
             (out/'contract-consistency.json').write_text(json.dumps(dict(
                 schema=1, status='pending', human_review='pending',
                 assessment='Private preparation only; independent review has not run.'))+'\n', encoding='utf-8')
+    from .reading_flow import finish
+    # Catalog preparation and translation must see the same source bytes.
+    # Reader editions still need the original footer to assemble their shell.
+    if not settings.reader_edition:
+        finish(out)
     from .site_localization import localize_site
     if localized_figures is None:
         localize_site(cfg, out)
@@ -780,6 +785,7 @@ def _render_site(cfg: Config, out: Path | None = None, mermaid_src: str | None =
     if publish_reader and settings.reader_edition:
         from .reader_edition import publish as publish_reader_edition
         entries = publish_reader_edition(cfg, out, model=model)
+        finish(out)
     if publish_reader:
         from .term_edition import format_export
         format_export(out, terms)
@@ -795,5 +801,4 @@ def _render_site(cfg: Config, out: Path | None = None, mermaid_src: str | None =
                     if path.suffix in (".md", ".html") and path.is_file():
                         check = check_html if path.suffix == ".html" else check_markdown
                         check(path.read_text("utf8"), path.relative_to(out))
-    return out
     return out

@@ -532,7 +532,6 @@
     if (top < box.height) svg.setAttribute('viewBox', `${box.x} ${top} ${box.width} ${box.height - top}`);
   }
 
-  let hintOwner;
   function activateDiagram(diagram) {
     diagram.dataset.ready = 'true';
     let heading = diagram.previousElementSibling;
@@ -545,20 +544,13 @@
     diagram.dataset.title = heading?.textContent || t('다이어그램', 'Diagram');
     diagram.tabIndex = 0;
     diagram.setAttribute('role', 'button');
-    diagram.setAttribute('aria-label', t('다이어그램 확대', 'Enlarge diagram'));
+    diagram.title = t('확대 및 요소 검색', 'Zoom and search');
+    diagram.setAttribute('aria-label', diagram.dataset.title + ' · ' + diagram.title);
     diagram.setAttribute('aria-haspopup', 'dialog');
     diagram.addEventListener('click', () => openDiagram(diagram));
     diagram.addEventListener('keydown', event => {
       if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openDiagram(diagram); }
     });
-    // Static SVGs can become ready before an earlier Mermaid block.
-    if (!hintOwner || diagram.compareDocumentPosition(hintOwner) & Node.DOCUMENT_POSITION_FOLLOWING) {
-      const hint = document.querySelector('.diagram-hint') || document.createElement('p');
-      hint.className = 'diagram-hint';
-      hint.textContent = t('그림을 눌러 확대하고 요소를 검색하세요.', 'Click a diagram to zoom and search.');
-      diagram.after(hint);
-      hintOwner = diagram;
-    }
   }
   const diagrams = [...document.querySelectorAll('.mermaid')].filter(diagram => {
     if (!diagram.querySelector(':scope > svg.sdd-process')) return true;
