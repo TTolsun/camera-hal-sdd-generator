@@ -257,8 +257,25 @@ def reading_sections(root, items, spell, terms):
             item['section'] = [url, spell.text(title)]
 
 
+def without_page_terms(text: str) -> str:
+    """Drop legacy generated disclosures, including expanded print copies."""
+    return re.sub(r'<details (?:open )?class="page-terms">(?:(?!<details\b).)*?</details>\n?',
+                  '', text, flags=re.S)
+
+
+def inline_term_css(published: bytes, current: bytes) -> bytes:
+    """Replace only the term rules, preserving the reader's theme."""
+    marker = b'/* First-use glossary'
+    if marker not in current:
+        return published
+    block = current[current.index(marker):].split(b'\n\n', 1)[0]
+    return re.sub(rb'/\* (?:Glossary terms:|First-use glossary).*?(?=\r?\n\r?\n|\Z)',
+                  lambda _: block, published, count=1, flags=re.S)
+
+
 def refresh_glossary_css(published: bytes, current: bytes) -> bytes:
     """Keep the edition's own palette, including themes appended by export_site."""
+    published = inline_term_css(published, current)
     marker = b'/* Term subject navigation */'
     rules = current.split(marker, 1)[1]
     base, _, tail = published.partition(marker)
@@ -392,6 +409,7 @@ def compile_edition(source, output, cfg):
                 if not lang:
                     text = prose.markdown_labels(text)
             else:
+                text = without_page_terms(text)
                 text = re.sub(r'assets/reading\.css\?v=\w+', 'assets/reading.css?v=' + css_version, text)
                 text = Reader(text, converter, search, digest(data)[:10], digest(js)[:10], prose_blocks,
                               labels=None if lang else prose).result
