@@ -58,3 +58,24 @@ def test_remaining_topics_preserve_bilingual_decision_points():
             ('ipa-loading-isolation-developers', 'is signed'),
         ):
             assert any(term in row[lang][1] for row in chapters[chapter + '.html'])
+
+
+def test_first_read_chapters_keep_decisions_in_both_languages():
+    data = json.loads(MODULE['EDITS'].with_name('first-read.json').read_bytes())
+    chapters = data['chapters']
+    assert len(chapters) == 13
+    for lang in ('ko', 'en'):
+        def prose(name):
+            return ' '.join(row[lang][1] for row in chapters[name + '.html'])
+
+        assert 'matched by CameraSensorRaw' in prose('sensor-configuration-validation-vendors')
+        assert 'FrameSuccess' in prose('first-camera-check-developers')
+        assert 'updateBuffers()' in prose('v4l2-buffer-request-pool-vendors')
+        assert 'addBuffer()' in prose('buffer-planes-import-vendors')
+        for term in ('releaseFence()', 'configure()', 'start()'):
+            assert term in prose('request-queue-completion-vendors')
+        for rows in chapters.values():
+            for row in rows:
+                before, after = row[lang]
+                assert before and after
+                assert '<a ' not in before and '<a ' not in after

@@ -67,6 +67,18 @@ def build(source, out, public_url, edits_file=EDITS):
                 md = file.suffix == '.md'
                 for edit in edits:
                     old, new = edit[lang]
+                    if edit.get('keep_link'):
+                        # Retain the edition-specific destination in web, print and Markdown.
+                        if md:
+                            old = markdown(old)
+                            if 'download' in file.parts and old not in text:
+                                old = old.replace('_', r'\_')
+                            suffix = ' · ['
+                        else:
+                            old, new = '<p>' + old, '<p>' + inline(new)
+                            suffix = ' · <a '
+                        text = once(text, old + suffix, new + suffix, file)
+                        continue
                     if md:
                         old = markdown(old)
                         if 'download' in file.parts and old not in text:
@@ -133,6 +145,6 @@ if __name__ == '__main__':
     parser.add_argument('source', type=Path)
     parser.add_argument('out', type=Path)
     parser.add_argument('--public-url', default='https://ttolsun.github.io/libcamera-sdd/')
-    parser.add_argument('--edits', default=EDITS.name, choices=[EDITS.name, 'reader-seven.json'])
+    parser.add_argument('--edits', default=EDITS.name, choices=[EDITS.name, 'reader-seven.json', 'first-read.json'])
     args = parser.parse_args()
     print(build(args.source, args.out, args.public_url, EDITS.with_name(args.edits)))
