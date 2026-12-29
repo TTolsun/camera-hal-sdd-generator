@@ -1,4 +1,4 @@
-# 1~13장 독립 메뉴 검토
+# 1~14장 독립 메뉴 검토
 
 공개 libcamera 9b18b442에서 한영 목차만 읽은 검토와 본문 대조를 나눠 진행했다. 고객사 개발자는 제품에서 구현하거나 설정할 위치를 찾고, 신입은 첫 코드에서 다음 책임으로 이어지는 흐름을 추적한다. 두 과업이 달라도 기존 장에서 마칠 수 있으면 그 장에 합쳤다.
 
@@ -21,9 +21,12 @@
 | 11 | [Request 처리와 복구](https://ttolsun.github.io/libcamera-sdd/request-queue-completion-vendors.html) | [재설정 실패](https://ttolsun.github.io/libcamera-sdd/reconfigure-request-validation-developers.html) | 개발자 10장의 재사용 절에 합치기 | activeStreams_ 잔존, Stream 객체와 설정 차이 비교, S_FMT 실패 뒤 QBUF 비정상 종료 사례가 취소·재사용 과업에 묻힘 | 개발자 유지. 본문에 고유 분기와 사례가 확인되어 조건부 판정을 해소 |
 | 12 | [V4L2 앱 연결](https://ttolsun.github.io/libcamera-sdd/v4l2-buffer-request-pool-vendors.html) | [파일별 제어 권한과 공유 풀](https://ttolsun.github.io/libcamera-sdd/v4l2-buffer-request-pool-developers.html) | 고객사 장을 index.md#key-features에 합치기 | 지원 ioctl 표, 캡처 순서, 오류별 앱 조치를 둘 곳이 없음 | 양쪽 유지 |
 | 13 | [새 보드·핸들러·IPA → 공급사 IPA의 구현과 탑재](https://ttolsun.github.io/libcamera-sdd/pipeline-factory-handler-lifetime-vendors.html#vendor-ipa) | [IPA 선택과 격리](https://ttolsun.github.io/libcamera-sdd/ipa-loading-isolation-developers.html) | 고객사 13장을 고객사 2장의 구현·탑재 절로 흡수 | IPA 전용 메뉴 표시만 사라짐. 2장 메뉴명에 IPA를 넣고 조건·표·그림을 옮기면 내용 손실 없음 | 고객사 흡수, 상세는 개발자 13장 |
+| 14 | [센서 연결과 튜닝 → 제어 지연 시험](https://ttolsun.github.io/libcamera-sdd/sensor-configuration-validation-vendors.html#vendor-control-delay) | [제어 적용 지연](https://ttolsun.github.io/libcamera-sdd/frame-control-history-developers.html) | 센서 설정(5장), 요청 완료(9장), IPA 선택(13장)에 통합 | 세 장의 메뉴에서는 스트리밍 중 두 제어를 다른 시점에 쓰는 이유와 장치 순번이 건너뛴 뒤 이력과 쓰기 결과를 대조할 위치를 찾기 어렵다. 고객사는 기존 센서 장에서 지연값과 제품 시험 기준을 함께 찾을 수 있다. | 고객사 5장에 통합하고 개발자 14장에서 이력을 설명 |
 
 ## 본문을 확인한 뒤 달라진 판단
 
 - 고객사 2장에는 보드의 합격 조건과 재조회 순서를 남겼다. 패드와 라우트의 정의, 포매터 A/B 그림과 후보 선택 원리는 개발자 6장에 모았다. 고객사에서만 설명하던 알 수 없는 코드의 RGB 처리도 이곳으로 옮겼다.
 - Android 열기 오류와 Fence 회수 조건은 현장에서 결과를 판정할 때도 필요하다. 개발자에게는 잠금과 재진입, 감시자와 타이머의 코드 흐름을 찾을 독립 진입점이 필요하다. 개발자 4장의 부분 전달 실패와 cam 재제출 사례는 9·10장에서 대신할 수 없었다.
 - 고객사 13장의 독립 메뉴를 없앴다. 제품 탑재에 필요한 인터페이스, 빌드, 서명 시점 그림과 합격 기준은 새 보드 장에 두었다. 모듈 탐색, 격리 분기, 실패 로그 해석은 개발자 13장에서 설명한다. 이전 고객사 주소와 절 링크는 새 보드 장으로 이동한다.
+
+- 14장의 고객사 시험은 노출이나 게인을 바꾼 뒤 영상과 메타데이터를 대조하는 절차다. 5장의 프레임 시간 계산만으로는 새 값이 보이는 프레임을 알 수 없다. D14에서는 같은 값이 연속 순번과 건너뛴 순번에서 어떻게 달라지는지 두 그림으로 추적한다. 센서의 실제 반영 시점은 장치 시험으로 확인해야 한다.

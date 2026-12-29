@@ -1,7 +1,7 @@
 {
   "source": "9b18b4427c28a51ceb895f92847adc5f60cfbdfd",
   "base": "89c985b962ad7c6c6c5e5d0b36c424cc73cae46f63c998dc35e94924e64f4452",
-  "sha256": "2f4422ef6ad1527bc109641aaac9aebfad929f530124cb30e0506ece4f4a549b",
+  "sha256": "4213aaa13aad1f3b282d6e33adbd70c8a88c19320922f4b17de156fa53607549",
   "pages": {
     "V1": [
       "first-camera-check-vendors"
@@ -70,6 +70,9 @@
     ],
     "D13": [
       "ipa-loading-isolation-developers"
+    ],
+    "D14": [
+      "frame-control-history-developers"
     ]
   },
   "sections": {
@@ -97,7 +100,8 @@
       "vendor-try-versus-apply",
       "vendor-frame-time-estimate",
       "vendor-device-comparison",
-      "vendor-supported-sensor-list"
+      "vendor-supported-sensor-list",
+      "vendor-control-delay"
     ],
     "stream-candidates-pipeline-limits-vendors": [
       "vendor-basics",
@@ -282,6 +286,14 @@
       "module-matching",
       "proxy-decision",
       "failure-returns"
+    ],
+    "frame-control-history-developers": [
+      "three-numbers",
+      "history-push",
+      "frame-start-write",
+      "history-read",
+      "history-limits",
+      "rpi-contrast"
     ]
   },
   "aliases": {
