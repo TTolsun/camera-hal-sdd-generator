@@ -395,7 +395,8 @@ WRITE_STYLE = """- 코드 이름은 백틱으로 감쌉니다. 소스 경로와 
 def write_prompt(role):
     from .editorial_titles import RULE
     facts = WRITE_FACTS.replace("{links}", LINKS.get(role, "article에 있는 링크만 남깁니다."))
-    return WRITE[role] + facts + PSEUDO_CODE[role] + WRITE_STYLE + "\n" + RULE
+    from .reader_tasks import RULES
+    return WRITE[role] + facts + PSEUDO_CODE[role] + WRITE_STYLE + "\n" + RULES + "\n" + RULE
 
 
 READ = dict(developer="""당신은 이 프로젝트를 처음 보는 신입 개발자입니다. C++은 읽지만 카메라 내부 구조는 모릅니다.

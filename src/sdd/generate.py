@@ -230,9 +230,13 @@ class Generator:
     def _run(self, section_ids, impact):
         from .validation_stage import stage
         from .publication_plan import prepare
+        from .reader_tasks import inventory, plan
+        from .state_io import save
         with stage() as inputs:
             inputs.pin(self.cfg, self.model)
             prepare(self.cfg, self.model, section_ids, impact)
+            save(self.cfg.build_dir / "first-read-tasks.json",
+                 {section_output(s): plan(s, self.cfg) for s in self.cfg.sections()})
             selected = self._prepare(section_ids, impact)
         written: list[Path] = []
         for sec in selected:
@@ -255,6 +259,7 @@ class Generator:
                 written.append(self._index_page(sec))
             else:
                 raise ValueError(f"{sec['id']}: 알 수 없는 kind {kind}")
+        inventory(self.cfg)
         return written
 
     # ---- 종류별 --------------------------------------------------------------

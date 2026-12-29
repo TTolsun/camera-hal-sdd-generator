@@ -18,6 +18,19 @@ def read(path):
     return json.loads(path.read_bytes())
 
 
+# Each layer checks its exact input paragraphs, including both translations.
+LAYERS = ('topic-edits.json', 'reader-seven.json', 'first-read.json')
+
+
+def apply_layers(reading, output):
+    script = Path(__file__).resolve().parents[1] / 'refresh_topics.py'
+    for edits in LAYERS:
+        target = (output / 'site' if edits == LAYERS[-1]
+                  else output / 'intermediate' / Path(edits).stem)
+        subprocess.run([sys.executable, script, reading, target, '--edits', edits], check=True)
+        reading = target
+
+
 def render(source, assets, output):
     here = Path(__file__).resolve().parent
     repo = here.parents[2]
@@ -60,8 +73,7 @@ def render(source, assets, output):
     reading = output / 'intermediate' / 'reading'
     subprocess.run([sys.executable, here.parent / 'refresh_reading_flow.py',
                     site, reading], check=True)
-    subprocess.run([sys.executable, here.parent / 'refresh_topics.py',
-                    reading, output / 'site'], check=True)
+    apply_layers(reading, output)
 
 
 if __name__ == '__main__':

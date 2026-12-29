@@ -128,7 +128,8 @@ class DraftError(ValueError):
 
 def write(knowledge, goal, ask, *, feedback=None, max_nodes=12, style=""):
     payload = dict(knowledge=knowledge, goal=goal, max_nodes=max_nodes, feedback=feedback)
-    draft = ask(writing_prompt(SYSTEM + "\n" + style, goal, feedback), payload, SCHEMA)
+    from ..reader_tasks import RULES
+    draft = ask(writing_prompt(SYSTEM + "\n" + RULES + "\n" + style, goal, feedback), payload, SCHEMA)
     require_opening(draft)
     return checked(draft, knowledge, max_nodes)
 

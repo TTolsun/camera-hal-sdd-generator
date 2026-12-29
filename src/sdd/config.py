@@ -201,13 +201,13 @@ class DocumentationConfig:
         options = self.options
         if not isinstance(options, dict) or not isinstance(options.get("enabled", False), bool):
             raise ValueError("documentation.enabled must be a boolean")
-        if set(options) - {"enabled", "limits", "pages", "features", "retired_pages"}:
+        if set(options) - {"enabled", "limits", "pages", "features", "retired_pages", "required_repetitions"}:
             raise ValueError("Unknown documentation setting")
         if not isinstance(options.get("limits", {}), dict) or not isinstance(options.get("pages", {}), dict):
             raise ValueError("documentation limits/pages must be objects")
         limits = {**DOCUMENTATION_DEFAULTS, **options.get("limits", {})}
         documentation_limits(limits)
-        for key in ("features", "retired_pages"):
+        for key in ("features", "retired_pages", "required_repetitions"):
             if not isinstance(options.get(key, []), list):
                 raise ValueError(f"documentation.{key} must be a list")
         for rel, overrides in options.get("pages", {}).items():

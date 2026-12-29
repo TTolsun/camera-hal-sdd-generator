@@ -134,9 +134,11 @@ def _prepare_requests(cfg, model, section, previous):
                                'command': cfg.agent.identity_command, 'args': cfg.agent.args}, sort_keys=True)
         if not cfg.agent.model:
             previous = None
+    from .reader_tasks import for_section
     standard_system = system
     if focused_system is not None:
         system = focused_system
+    system = for_section(system, section, cfg)
     grounding = cfg.review.grounding(section)
     policy = {'design_grounding': grounding}
     if grounding:
@@ -148,7 +150,7 @@ def _prepare_requests(cfg, model, section, previous):
     topic_prompts = {}
     for topic in section['design_topics']:
         focus = focused_prompt.system_prompt(cfg, topic.get('design_prompt', section.get('design_prompt')))
-        topic_system = focus if focus is not None else standard_system
+        topic_system = for_section(focus if focus is not None else standard_system, section, cfg)
         if section.get('_check_field_validity'):
             from .field_validity import INSTRUCTIONS
             topic_system += '\n' + INSTRUCTIONS

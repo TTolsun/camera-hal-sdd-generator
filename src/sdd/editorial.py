@@ -26,9 +26,19 @@ def skill_files():
     return tuple(path for name in _STAGES for path in _bundle(name))
 
 
+READER_RULES = (
+    "처음 펼친 장에서 현재 질문에 답할 수 있게 씁니다. 필요한 개념은 처음 쓸 때 역할을 풉니다. "
+    "질문에 해당하면 관찰 지점과 정상 기준, 실패 시점과 남는 상태를 구분합니다. "
+    "각 단계의 성공으로 보장되는 범위만 말합니다. 선행 조건·안전·복구 예외는 다른 장과 겹쳐도 남깁니다. "
+    "같은 구현의 긴 설명만 담당 장에 맡깁니다. 근거에 없는 결과나 절차를 만들지 않습니다. "
+    "이 기준을 고정 목차나 체크리스트로 출력하지 않습니다."
+)
+
+
 def expand_writing_prompt(template: str) -> str:
     """Custom and archived prompts remain exact unless they opt in."""
-    return template.replace("{{sdd_short_prose}}", guidance("단문").strip())
+    return (template.replace("{{sdd_short_prose}}", guidance("단문").strip())
+            .replace("{{sdd_reader_tasks}}", READER_RULES))
 
 
 # Only the two marked lines (example and rule) are executable.

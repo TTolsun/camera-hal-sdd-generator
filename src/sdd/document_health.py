@@ -200,10 +200,30 @@ def audit(cfg, model=None):
         for block in page["blocks"]:
             if len(block) >= limits["duplicate_min_chars"]:
                 blocks[block].append(rel)
+    exceptions = {}
+    for rule in options.get("required_repetitions", []):
+        if (not isinstance(rule, dict) or set(rule) != {"sha256", "pages", "reason"}
+                or not isinstance(rule["sha256"], str) or not re.fullmatch("[0-9a-f]{64}", rule["sha256"])
+                or not isinstance(rule["reason"], str) or not rule["reason"].strip()
+                or not isinstance(rule["pages"], list) or len(rule["pages"]) < 2):
+            raise ValueError("Specify the paragraph digest, exact pages and reason for required repetition")
+        for rel in rule["pages"]:
+            page_path(cfg, rel)
+        key = (rule["sha256"], tuple(sorted(rule["pages"])))
+        if len(set(rule["pages"])) != len(rule["pages"]) or key in exceptions:
+            raise ValueError("Duplicate required repetition or page")
+        exceptions[key] = rule
+    kept = []
     for block, locations in sorted(blocks.items()):
         if len(locations) > 1:
-            finding("duplicate-prose", locations, "merge-or-link",
+            digest = _hash(block)
+            rule = exceptions.get((digest, tuple(sorted(locations))))
+            if rule:
+                kept.append(rule)
+                continue
+            finding("duplicate-prose", locations, "review-context",
                     f"Repeated paragraph ({len(locations)} occurrences): {block[:120]}")
+            findings[-1]["sha256"] = digest
 
     ids = set()
     by_id = {s["id"]: s for s in sections}
@@ -246,6 +266,7 @@ def audit(cfg, model=None):
               "pages": {rel: {k: v for k, v in page.items() if k not in {"blocks", "method"}}
                         for rel, page in active.items()},
               "features": features, "retired_pages": sorted(retired), "findings": findings,
+              "required_repetitions": kept,
               "limitations": ["Exact prose repetition only; no semantic equivalence or contradiction detection.",
                               "Feature contracts are configured, not inferred from arbitrary code changes.",
                               "Split/merge/retirement decisions require preserving unique source-backed content."]}
@@ -254,6 +275,8 @@ def audit(cfg, model=None):
              "자동 검사는 사람의 의미 승인이나 실기기 검증이 아닙니다.", ""]
     for item in findings:
         lines.append(f"- {item['rule']}: {', '.join(item['pages'])} → {item['action']}. {item['detail']}")
+    for item in kept:
+        lines.append(f"- 필수 반복 {', '.join(item['pages'])} — {item['reason']}")
     if not findings:
         lines.append("설정한 분량·중복·범위 검사에서 문제를 발견하지 못했습니다.")
     (cfg.build_dir / "document-health.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
