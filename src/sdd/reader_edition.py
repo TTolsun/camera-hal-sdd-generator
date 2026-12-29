@@ -532,7 +532,7 @@ def _canonical(out, edition, page, parts, raw, trees, prefix, routes, legacy, ol
     pagination = _pagination(edition, page, current, prefix, language)
     old_main = _part(r'<main id="main".*?</main>', document, 'main')
     reserved.update(_ids(_parse(document[:old_main.start()] + document[old_main.end():])))
-    old_footer = _part(r'<footer>.*?</footer>', old_main[0], 'footer')
+    old_footer = re.search(r'<footer>.*?</footer>', old_main[0], re.S)
     evidence = _evidence(trees, parts, current, prefix, legacy, old_ids)
     compatibility, redirect = _overlapping_fragments(current, prefix, routes, legacy, old_ids, reserved)
     lead = intro + _links(page, current, prefix, language)
@@ -550,9 +550,9 @@ def _canonical(out, edition, page, parts, raw, trees, prefix, routes, legacy, ol
         mobile_toc = ''
     else:
         article_html = article
-    main = (f'<main id="main"><p class="breadcrumb">{group} <span>/</span> {heading}</p>'
+    main = (f'<main id="main"><p class="breadcrumb">{group}</p>'
             f'<h1>{heading}</h1>{mobile_toc}{note}<article>{article_html}</article>{evidence}'
-            f'<nav class="pagination" aria-label="{nav_label}">{pagination}</nav>{compatibility}{old_footer[0]}</main>')
+            f'<nav class="pagination" aria-label="{nav_label}">{pagination}</nav>{compatibility}{old_footer[0] if old_footer and page["path"] == "index.md" else ""}</main>')
     document = document[:old_main.start()] + main + document[old_main.end():]
     if redirect:
         document = document.replace('</body>', redirect + '</body>', 1)

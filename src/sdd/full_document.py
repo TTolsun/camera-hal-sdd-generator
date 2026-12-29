@@ -198,6 +198,11 @@ def _page_parts(document: str, rel: str) -> tuple[str, str, str]:
     end = _single(r'<nav class="pagination"', document, rel, 'pagination').start()
     body = document[start:end]
     _single(r'<article>', body, rel, 'article')
+    # Normalize the compact header so print copies keep their review status.
+    body = re.sub(r'<p class="breadcrumb"><span class="reader-group">(.*?)</span>'
+                  r'(<span class="review-state">.*?</span>)</p>(<h1>.*?</h1>)',
+                  r'<p class="breadcrumb">\1 <span>/</span></p>\3<div class="page-state">\2</div>',
+                  body, count=1, flags=re.S)
     group = re.search(r'<p class="breadcrumb">(.*?) <span>/</span>', body, re.S)
     title = _single(r'<h1>(.*?)</h1>', body, rel, 'title')[1]
     body = re.sub(r'<p class="breadcrumb">.*?</p>', '', body, count=1, flags=re.S)
