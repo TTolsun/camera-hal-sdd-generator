@@ -5,7 +5,7 @@ import runpy
 import pytest
 import yaml
 
-from sdd import document_health, first_read
+from sdd import document_health, first_read, reader_tasks
 from sdd.generate import Generator
 from sdd.state_io import read_json
 
@@ -29,19 +29,19 @@ def fixture(cfg):
 
 def test_dependencies_and_metadata(tmp_cfg):
     fixture(tmp_cfg)
-    plans, _ = first_read.inventory(tmp_cfg)
+    plans, _ = reader_tasks.inventory(tmp_cfg)
     assert plans["client.md"]["owners"] == ["device.md"]
     assert plans["client.md"]["role"] == "vendor"
     assert "대표 장" in plans["client.md"]["policy"]
     assert plans["unrelated.md"]["role"] == "team"
-    keys = first_read.review_keys(plans)
+    keys = reader_tasks.review_keys(plans)
     assert keys["client.md"] != keys["device.md"]
     path = tmp_cfg.sdd_dir / "device.md"
     text = path.read_text("utf8")
     path.write_text(text.replace("abc123", "other"), encoding="utf8")
-    assert keys == first_read.review_keys(first_read.inventory(tmp_cfg)[0])
+    assert keys == reader_tasks.review_keys(reader_tasks.inventory(tmp_cfg)[0])
     path.write_text(text + "\n\n실패 시 중지합니다.", encoding="utf8")
-    updated = first_read.review_keys(first_read.inventory(tmp_cfg)[0])
+    updated = reader_tasks.review_keys(reader_tasks.inventory(tmp_cfg)[0])
     assert {p for p in keys if keys[p] != updated[p]} == {"device.md", "client.md"}
 
 
@@ -55,7 +55,7 @@ def test_prose_generation_emits_a_local_plan_without_model_or_template(tmp_cfg, 
     report = read_json(tmp_cfg.build_dir / "first-read-plan.json")
     assert report["chapters"]["device.md"]["role"] == "vendor"
     assert report["semantic_review"] == "not-run"
-    assert first_read.RULES not in (tmp_cfg.sdd_dir / "device.md").read_text("utf8")
+    assert reader_tasks.RULES not in (tmp_cfg.sdd_dir / "device.md").read_text("utf8")
 
 
 def test_only_exact_required_repeats_are_exempt(tmp_cfg, sample_model):
@@ -83,7 +83,7 @@ def test_only_exact_required_repeats_are_exempt(tmp_cfg, sample_model):
 
 def test_readers_do_not_receive_other_chapters_or_solution(tmp_cfg):
     fixture(tmp_cfg)
-    plans, texts = first_read.inventory(tmp_cfg)
+    plans, texts = reader_tasks.inventory(tmp_cfg)
     item = dict(plans["client.md"], completion=["private rubric"])
     def read(system, data, schema):
         assert set(data) == {"role", "reader", "questions", "page"}

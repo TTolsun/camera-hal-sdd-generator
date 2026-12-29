@@ -2075,7 +2075,7 @@ def test_CLI_실행_파일_위치만_바뀌면_설계_재사용_신원이_유지
 
 @pytest.mark.parametrize("mode", ["standard", "focused"])
 def test_first_read_rules_bind_actual_question_and_reuse(tmp_cfg, generated, mode):
-    from sdd import first_read
+    from sdd import reader_tasks
     from sdd.design_request import prepare_requests, _unit_request
     section, model, _, _ = generated
     tmp_cfg.raw["review"] = {"design_prompt": mode}
@@ -2083,11 +2083,11 @@ def test_first_read_rules_bind_actual_question_and_reuse(tmp_cfg, generated, mod
     before = prepare_requests(tmp_cfg, model, section, None)
     topic = section["design_topics"][0]
     request = _unit_request(model, section, topic, before.prompts["stop"].focused_system)
-    assert first_read.RULES in request.user
-    assert first_read.ROLES["developer"] in request.user
+    assert reader_tasks.RULES in request.user
+    assert reader_tasks.ROLES["developer"] in request.user
     assert "CameraSensorRaw" not in request.user
     section["group"] = "For Vendors"
     after = prepare_requests(tmp_cfg, model, section, None)
     assert before.inputs["stop"] != after.inputs["stop"]
     request = _unit_request(model, section, topic, after.prompts["stop"].focused_system)
-    assert first_read.ROLES["vendor"] in request.user
+    assert reader_tasks.ROLES["vendor"] in request.user

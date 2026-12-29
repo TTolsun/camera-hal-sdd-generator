@@ -230,7 +230,7 @@ class Generator:
     def _run(self, section_ids, impact):
         from .validation_stage import stage
         from .publication_plan import prepare
-        from .first_read import inventory, plan
+        from .reader_tasks import inventory, plan
         from .state_io import save
         with stage() as inputs:
             inputs.pin(self.cfg, self.model)

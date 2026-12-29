@@ -395,7 +395,7 @@ WRITE_STYLE = """- 코드 이름은 백틱으로 감쌉니다. 소스 경로와 
 def write_prompt(role):
     from .editorial_titles import RULE
     facts = WRITE_FACTS.replace("{links}", LINKS.get(role, "article에 있는 링크만 남깁니다."))
-    from .first_read import RULES
+    from .reader_tasks import RULES
     return WRITE[role] + facts + PSEUDO_CODE[role] + WRITE_STYLE + "\n" + RULES + "\n" + RULE
 
 

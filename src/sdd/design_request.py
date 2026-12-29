@@ -134,7 +134,7 @@ def _prepare_requests(cfg, model, section, previous):
                                'command': cfg.agent.identity_command, 'args': cfg.agent.args}, sort_keys=True)
         if not cfg.agent.model:
             previous = None
-    from .first_read import guidance, owner_guidance
+    from .reader_tasks import guidance, owner_guidance
     reader_rules = guidance(section)
     owner_rule = owner_guidance(section, cfg)
     standard_system = system
@@ -320,7 +320,7 @@ def _build_unit_request(model, section, topic, focused_system):
         'Put code identifiers in backticks. Do not output citations, links, tables or headings. '
         'Return only a JSON object with a statements array. Return an empty array if the source cannot answer.\n'
     )
-    from .first_read import guidance
+    from .reader_tasks import guidance
     request['reader_guidance'] = guidance(section).strip()
     base_user = instruction + json.dumps(request, ensure_ascii=False)
     if focused_system is not None:

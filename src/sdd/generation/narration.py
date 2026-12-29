@@ -29,7 +29,7 @@ class Narrator:
         answers = "\n".join(f"- {a}" for a in (sec.get("answers") or ["이 절의 독자가 알아야 하는 구조와 관계는 무엇인가?"]))
         fields = {"title": title, "reader": sec.get("reader", "이 HAL 을 수정하는 개발자"), "answers": answers}
 
-        from ..first_read import guidance
+        from ..reader_tasks import guidance
         reader_rules = guidance(sec, self.cfg)
 
         def render(facts, prior="(없음)"):
