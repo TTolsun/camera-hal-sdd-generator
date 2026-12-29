@@ -1,4 +1,19 @@
+from pathlib import Path
+from runpy import run_path
+
 from sdd.reading_flow import reading_layout, section_links
+
+
+def test_public_refresh_preserves_theme_after_layout_block():
+    script = Path(__file__).resolve().parents[1] / 'examples/libcamera/refresh_reading_flow.py'
+    refresh = run_path(str(script))['refresh_css']
+    block = '/* Reading flow */\n.new{}\n/* End reading flow */\n'
+    theme = '.svelte{color:orange}\n'
+    before = '.base{}\n' + block.replace('.new', '.old') + '\n' + theme
+    expected = '.base{}\n\n' + theme + '\n' + block
+    assert refresh(before, block) == expected
+    assert refresh(expected, block) == expected
+    assert refresh(theme, block) == theme + '\n' + block
 
 HEADER = ('<p class="breadcrumb">For Developers <span>/</span> Camera</p><h1>Camera</h1>'
           '<div class="page-state"><span class="review-state">Review copy</span></div>')

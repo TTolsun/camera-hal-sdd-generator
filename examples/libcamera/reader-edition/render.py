@@ -4,6 +4,7 @@ import hashlib
 import json
 from pathlib import Path
 import subprocess
+import sys
 import zipfile
 
 from sdd.config import load
@@ -43,7 +44,7 @@ def render(source, assets, output):
     original = output / 'intermediate' / 'original'
     original.parent.mkdir()
     export_site(cfg, original, include_source_commit=False, localized_figures=read(output / 'inputs' / 'en.json'))
-    site = output / 'site'
+    site = output / 'intermediate' / 'edition'
     compile_edition(original, site, load(here.parent / 'sdd.yaml'))
     manifest = read(site / 'site-manifest.json')
     for old, (target, anchors, default) in plan['aliases'].items():
@@ -56,7 +57,11 @@ def render(source, assets, output):
             manifest['outputs'][path.relative_to(site).as_posix()] = ''
     write_manifest(site, manifest, manifest['outputs'])
     verify_site(site)
-    print(manifest['build_id'])
+    reading = output / 'intermediate' / 'reading'
+    subprocess.run([sys.executable, here.parent / 'refresh_reading_flow.py',
+                    site, reading], check=True)
+    subprocess.run([sys.executable, here.parent / 'refresh_topics.py',
+                    reading, output / 'site'], check=True)
 
 
 if __name__ == '__main__':

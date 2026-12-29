@@ -1,7 +1,7 @@
 {
   "source": "9b18b4427c28a51ceb895f92847adc5f60cfbdfd",
   "base": "89c985b962ad7c6c6c5e5d0b36c424cc73cae46f63c998dc35e94924e64f4452",
-  "sha256": "adf8848d736e7b8a0a48865f5d585d06eea290b7131853f557aecf2fca7bf9a8",
+  "sha256": "3cbe3c0809f7dbbe910d04f7d7958c82d9271b0b1da1f45bee5f2f30f975ea0e",
   "pages": {
     "V1": [
       "first-camera-check-vendors"
@@ -76,6 +76,9 @@
     ],
     "D15": [
       "isp-completion-conditions-developers"
+    ],
+    "D16": [
+      "auto-exposure-isp-features-developers"
     ]
   },
   "sections": {
@@ -105,7 +108,8 @@
       "vendor-frame-time-estimate",
       "vendor-device-comparison",
       "vendor-supported-sensor-list",
-      "vendor-control-delay"
+      "vendor-control-delay",
+      "vendor-exposure-tests"
     ],
     "stream-candidates-pipeline-limits-vendors": [
       "vendor-basics",
@@ -307,6 +311,18 @@
       "cancelled-and-missing",
       "timeout-scope",
       "read-stuck-request"
+    ],
+    "auto-exposure-isp-features-developers": [
+      "request-value-path",
+      "helper-tuning-conditions",
+      "mode-manual-values",
+      "partial-manual-ownership",
+      "manual-switch-values",
+      "return-to-auto",
+      "control-contract-gaps",
+      "missing-statistics",
+      "exposure-metadata-limits",
+      "raw-session-limits"
     ]
   },
   "aliases": {
