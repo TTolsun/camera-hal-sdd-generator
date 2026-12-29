@@ -34,3 +34,27 @@ def test_pairs_keep_independent_actions_and_optional_detail():
 def test_changed_or_ambiguous_paragraph_requires_review(text):
     with pytest.raises(ValueError, match='Recheck source'):
         MODULE['once'](text, 'sentence', 'replacement', 'chapter.html')
+
+
+def test_remaining_topics_preserve_bilingual_decision_points():
+    edits = MODULE['EDITS'].with_name('reader-seven.json')
+    chapters = json.loads(edits.read_bytes())['chapters']
+    assert len(chapters) == 17
+    for rows in chapters.values():
+        for row in rows:
+            assert bool(row['ko'][1]) == bool(row['en'][1])
+            if 'see' in row:
+                dest, key, ko, en = row['see']
+                assert dest in chapters and key and ko and en
+                assert row['ko'][1] and row['en'][1]
+    for lang in ('ko', 'en'):
+        for chapter, term in (
+            ('first-camera-check-vendors', 'cam -l'),
+            ('stream-candidates-pipeline-limits-developers', 'Adjusted'),
+            ('frame-control-history-developers', 'maxDelay_'),
+            ('buffer-planes-import-vendors', 'offset'),
+            ('hotplug-exclusive-access-vendors', 'PRESENT'),
+            ('v4l2-buffer-request-pool-vendors', 'REQBUFS'),
+            ('ipa-loading-isolation-developers', 'is signed'),
+        ):
+            assert any(term in row[lang][1] for row in chapters[chapter + '.html'])
