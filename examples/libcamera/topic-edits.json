@@ -1,0 +1,514 @@
+{
+  "chapters": {
+    "buffer-planes-import-vendors.html": [
+      {
+        "ko": [
+          "Request 완료 뒤 A의 회수 결과는 null이고 B의 Fence는 회수할 수 있습니다. 아래 그림도 이 조건을 전제로 합니다.",
+          "A만 신호가 온 채 시간이 만료되면 Request 완료 뒤 A에서는 null이, B에서는 Fence가 반환됩니다. 같은 Request에 속해도 두 버퍼의 회수 결과는 다릅니다."
+        ],
+        "en": [
+          "After the request completes, reclaiming A returns null, while B's fence can be reclaimed. The diagram below also assumes these conditions.",
+          "If only A signals before timeout, reclamation after Request completion returns null for A and a Fence for B. The two buffers belong to the same Request but have different outcomes."
+        ]
+      },
+      {
+        "ko": [
+          "취소된 Request의 버퍼를 다음 촬영에 다시 쓰기 위한 조건을 설명합니다.",
+          ""
+        ],
+        "en": [
+          "This explains the conditions for reusing a cancelled request's Buffer in the next capture.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "라이브러리는 신호가 오지 않은 Fence를 닫지 않고 버퍼에 남깁니다. 남은 Fence를 어떻게 처리할지는 앱이 결정합니다.",
+          "누가 Fence를 갖고 있습니까? 신호가 오지 않으면 버퍼에 남습니다. Request 완료 뒤 앱이 `releaseFence()`로 회수해 처리합니다."
+        ],
+        "en": [
+          "The library does not close an unsignaled fence and leaves it in the buffer. The application decides how to handle the remaining fence.",
+          "Who owns the Fence? An unsignalled Fence stays on the buffer. After the Request completes, the app takes responsibility for it with `releaseFence()`."
+        ]
+      },
+      {
+        "ko": [
+          "회수는 책임 이동이며 메모리 사용의 안전 확인은 별도 단계입니다.",
+          ""
+        ],
+        "en": [
+          "Reclaiming is a transfer of responsibility. Confirming that the memory is safe to use is a separate step.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "회수했거나 닫았다고 해서 메모리를 써도 안전한 것은 아닙니다. 신호가 오지 않았다면 앞선 작업이 아직 버퍼를 사용하고 있을 수 있습니다.",
+          "앞선 작업이 메모리 사용을 끝냈습니까? Fence를 꺼내거나 닫아도 이 사실은 확인되지 않습니다. 신호 등으로 사용 종료를 확인한 뒤 버퍼를 넘기십시오."
+        ],
+        "en": [
+          "Reclaiming or closing the fence does not make the memory safe to use. If the signal has not arrived, earlier work may still be using the Buffer.",
+          "Has the previous user finished with the memory? Taking or closing the Fence cannot establish this. Confirm that access has ended, for example by observing the signal, before handing the buffer back."
+        ],
+        "see": [
+          "fence-ownership-developers.html",
+          "dev-ownership-results",
+          "결과별 Fence 소유자",
+          "Fence ownership by outcome"
+        ]
+      },
+      {
+        "ko": [
+          "아래 표의 각 행은 하나의 결과입니다. 둘째 열은 그때 Fence를 가진 쪽이고, 셋째 열은 앱이 할 일입니다.",
+          "등록할 때는 반환값과 Fence의 유효성을, 완료 뒤에는 버퍼별 회수 결과를 기록하십시오."
+        ],
+        "en": [
+          "Each row in the table below is one outcome. The second column is who holds the fence at that point, and the third column is what the application has to do.",
+          "At registration, record the return value and Fence validity. After completion, record the reclamation result for each buffer."
+        ]
+      },
+      {
+        "ko": [
+          "모든 신호가 도착하는 상황을 시험하면, Request가 완료되고 <span class=\"code-unit\"><code>releaseFence()</code>가</span> null을 반환하는 결과를 기대합니다.",
+          ""
+        ],
+        "en": [
+          "When testing the situation in which all signals arrive, the expected result is that the request completes and <code>releaseFence()</code> returns null.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "다만 버퍼 하나에서 null이 반환되었다는 것만으로 모든 신호가 도착했다고 판단해서는 안 됩니다. 일부 신호만 도착해 Request가 취소된 경우에도 신호를 받은 버퍼에서는 null이 반환됩니다.",
+          "모든 Fence가 신호를 보내면 완료 뒤 각 버퍼에서 `releaseFence()`가 null을 반환합니다. 한 버퍼의 null만 보고 전체가 성공했다고 판단하지 마십시오."
+        ],
+        "en": [
+          "However, the fact that one Buffer returned null must not by itself lead to the judgment that all signals have arrived. Even when only some signals arrive and the request is cancelled, a Buffer that received its signal returns null.",
+          "If all Fences signal, `releaseFence()` returns null for every buffer after completion. One null result cannot establish success for all buffers."
+        ]
+      }
+    ],
+    "fence-ownership-developers.html": [
+      {
+        "ko": [
+          "완료된 Request를 초기화하는 기본 <span class=\"code-unit\"><code>reuse()</code>는</span> 버퍼 목록을 비우므로, 미리 보관한 버퍼를 <span class=\"code-unit\"><code>addBuffer()</code>로</span> 다시 등록해야 합니다. 남은 Fence는 등록 전에 회수해야 합니다.",
+          "기본 `reuse()`는 완료된 Request의 버퍼 목록을 비웁니다. 보관해 둔 버퍼에 Fence가 남아 있으면 회수한 뒤 `addBuffer()`로 다시 등록합니다."
+        ],
+        "en": [
+          "The default <code>reuse()</code> call clears the buffer list when it resets a completed request, so buffers saved in advance must be registered again with <code>addBuffer()</code>. Any remaining fence must be reclaimed before registration.",
+          "Default `reuse()` clears the completed Request’s buffer list. Reclaim any remaining Fence before registering a saved buffer again with `addBuffer()`."
+        ]
+      },
+      {
+        "ko": [
+          "<span class=\"code-unit\"><code>ReuseBuffers</code>를</span> 선택하면 <code>addBuffer()</code> 검사를 거치지 않고 버퍼가 다시 들어갑니다. 남은 Fence는 다음 <span class=\"code-unit\"><code>prepare()</code>에서</span> 감시합니다. 하지만 소스의 사용 규칙은 Fence를 사용할 때 <span class=\"code-unit\"><code>ReuseBuffers</code>를</span> 쓰지 않도록 명시합니다.",
+          "`ReuseBuffers`는 기존 버퍼를 다시 연결하고 남은 Fence를 다음 `prepare()`에서 감시합니다."
+        ],
+        "en": [
+          "If <code>ReuseBuffers</code> is selected, the buffers are added again without the <code>addBuffer()</code> check. The next <code>prepare()</code> monitors the remaining fence. However, the source explicitly says not to use <code>ReuseBuffers</code> when fences are used.",
+          "`ReuseBuffers` reattaches existing buffers. The next `prepare()` watches any remaining Fence."
+        ]
+      },
+      {
+        "ko": [
+          "<span class=\"code-unit\"><code>ReuseBuffers</code>는</span> <span class=\"code-unit\"><code>addBuffer</code>의</span> 잔존 Fence 검사를 거치지 않습니다.",
+          "`ReuseBuffers`는 `addBuffer()` 검사를 건너뜁니다. Fence를 사용할 때는 기본 `reuse()`를 선택하십시오."
+        ],
+        "en": [
+          "<code>ReuseBuffers</code> does not go through the leftover-fence check in <code>addBuffer</code>.",
+          "`ReuseBuffers` bypasses the `addBuffer()` check. Use default `reuse()` with Fences."
+        ]
+      },
+      {
+        "ko": [
+          "Fence의 소유자는 등록과 대기의 결과에 따라 정해집니다.",
+          "Request가 취소되면 버퍼마다 마지막으로 끝난 단계를 확인합니다. 신호가 온 버퍼에서는 라이브러리가 Fence를 닫지만, 신호를 기다리다 만료된 버퍼에서는 앱이 회수해야 합니다."
+        ],
+        "en": [
+          "The owner of the fence is determined by the results of registration and waiting.",
+          "After cancellation, check the last step reached by each buffer. The library closes a signalled Fence. If the wait timed out before the signal, the app must reclaim the Fence from that buffer."
+        ],
+        "see": [
+          "request-cancel-reuse-developers.html",
+          "reuse-fence",
+          "재제출 전 버퍼 연결 방식 선택",
+          "Choosing how to reattach buffers"
+        ]
+      }
+    ],
+    "request-cancel-reuse-developers.html": [
+      {
+        "ko": [
+          "<span class=\"code-unit\"><code>ReuseBuffers</code>로</span> 버퍼 연결을 유지해도 Fence는 자동으로 회수되지 않습니다. 버퍼에 남은 Fence는 <span class=\"code-unit\"><code>releaseFence()</code>로</span> 회수해 처리하고 앞선 버퍼 사용이 끝났는지 확인하십시오. 카메라가 다시 실행 중일 때 Request를 제출하십시오.",
+          "`ReuseBuffers`로 버퍼를 유지해도 Fence는 남을 수 있습니다. Request 완료 뒤 버퍼별로 회수와 사용 종료를 확인하고 카메라가 다시 실행 중일 때 제출하십시오."
+        ],
+        "en": [
+          "Even when <code>ReuseBuffers</code> preserves Buffer associations, Fences are not recovered automatically. Reclaim and handle any Fence left on a Buffer with <code>releaseFence()</code>, and confirm that the earlier use of the Buffer has finished. Submit the Request when the camera is running again.",
+          "`ReuseBuffers` can leave a Fence attached. After completion, check reclamation and previous access for each buffer. Resubmit only when the camera is running again."
+        ]
+      },
+      {
+        "ko": [
+          "중지에 따른 cancel은 감시자와 타이머를 지워도 Fence를 버퍼에 남길 수 있습니다. 재사용할 버퍼마다 releaseFence를 호출해 반환된 Fence의 수명을 처리해야 합니다. 이 호출은 Fence의 소유권만 넘기므로, 회수한 Fence의 신호 등으로 앞선 버퍼 사용이 끝났는지 확인한 뒤 제출하세요.",
+          "중지로 감시자와 타이머가 사라져도 버퍼에는 Fence가 남을 수 있습니다. Request 완료 뒤 각 버퍼에서 `releaseFence()`로 남은 Fence를 넘겨받아 관리합니다. 회수는 소유권만 옮기므로 신호 등으로 앞선 작업이 끝났는지 확인한 뒤 재제출하십시오."
+        ],
+        "en": [
+          "cancel during stop can leave the fence on the buffer even though it removes the watcher and timer. For each buffer to be reused, call releaseFence and manage the lifetime of the returned fence. This call only transfers ownership of the fence, so before submitting, confirm that earlier use of the buffer has ended, for example through the signal of the reclaimed fence.",
+          "Stopping removes the watcher and timer but can leave a Fence attached. After Request completion, take charge of any remaining Fence on each buffer with `releaseFence()`. This transfers ownership only. Confirm that prior access has ended, for example from the signal, before resubmitting."
+        ],
+        "see": [
+          "fence-ownership-developers.html",
+          "dev-ownership-results",
+          "등록·신호·만료별 회수 책임",
+          "Reclamation after registration, signalling or timeout"
+        ]
+      },
+      {
+        "ko": [
+          "신호의 수신 객체가 다른 스레드에 속하면 슬롯은 나중에 실행될 수 있습니다. 앱이 직접 만든 작업 큐도 후속 처리를 늦출 수 있으므로, stop의 반환을 앱의 모든 콜백 작업이 끝났다는 보장으로 해석하면 안 됩니다.",
+          "다른 스레드의 슬롯이나 앱 작업 큐는 `stop()`이 반환한 뒤에도 실행될 수 있습니다. 재시작 직후의 재제출을 조사할 때는 작업을 예약한 촬영 회차와 실행한 회차를 대조하십시오."
+        ],
+        "en": [
+          "If the receiver object of a Signal belongs to another thread, the slot can run later. A work queue created by the application can also delay follow-up work, so do not read the return of stop as a guarantee that all application callback work has finished.",
+          "A slot on another thread or work on the app’s queue can run after `stop()` returns. For a resubmission just after restart, compare the capture session that scheduled the work with the one in which it ran."
+        ],
+        "see": [
+          "request-queue-completion-vendors.html",
+          "repeat-verdict",
+          "촬영 회차를 대조하는 시험",
+          "Testing for stale capture sessions"
+        ]
+      }
+    ],
+    "request-queue-completion-vendors.html": [
+      {
+        "ko": [
+          "세 Request가 모두 돌아왔으니 같은 상태라고 예상하기 쉽습니다. 그러나 취소 통지는 Request 처리가 끝났다는 뜻이며, 다시 제출할 준비가 끝났다는 뜻은 아닙니다.",
+          "A와 B는 장치에서 돌아오지만 C는 장치에 도달하기 전에 취소될 수 있습니다. 세 건의 통지를 다 받아도 C의 버퍼가 재사용 가능한지는 따로 확인해야 합니다."
+        ],
+        "en": [
+          "Because all three requests have returned, it is easy to expect them to be in the same state. However, a cancellation notification means that request processing has ended, not that the request is ready to be submitted again.",
+          "A and B return from the device, while C can be cancelled before reaching it. Even with all three notifications, check C’s buffer separately before reuse."
+        ]
+      },
+      {
+        "ko": [
+          "셋째 Request의 버퍼에 사용 가능 신호인 Fence가 신호를 받지 못한 채 남았다고 가정하면, Request를 초기화해도 그 Fence는 사라지지 않습니다. 버퍼 연결을 유지한 채 다시 제출하면 남은 Fence를 또 기다리고, 준비 제한 시간 안에 신호가 오지 않으면 다시 취소됩니다.",
+          "C의 버퍼에 신호가 오지 않은 Fence가 남아 있으면 Request를 초기화해도 사라지지 않습니다. 버퍼 연결을 유지한 채 재제출하면 같은 신호를 기다리다 다시 시간 초과로 취소될 수 있습니다."
+        ],
+        "en": [
+          "Assume that the buffer of the third request still holds an unsignalled fence, the signal that the buffer may be used. Resetting the request does not remove that fence. If the request is resubmitted with its buffers still attached, it waits for the remaining fence again and is cancelled again when no signal arrives within the preparation time limit.",
+          "Resetting C does not remove an unsignalled Fence from its buffer. Resubmitting with that buffer still attached can cause another timeout and cancellation."
+        ]
+      },
+      {
+        "ko": [
+          "따라서 통지 회수와 Fence 회수를 별도의 합격 항목으로 두어야 합니다.",
+          "시험 기록에는 Request별 통지 횟수와 버퍼별 Fence 회수 결과를 따로 남깁니다. 완료 뒤 남은 Fence를 회수하고 앞선 사용이 끝난 버퍼만 다시 넘깁니다."
+        ],
+        "en": [
+          "Notification reclaim and fence reclaim therefore need to be separate acceptance items.",
+          "Record the notification count per Request and the Fence reclamation result per buffer separately. After completion, reclaim any remaining Fences and return only buffers whose previous use has ended."
+        ],
+        "see": [
+          "buffer-planes-import-vendors.html",
+          "vendor-partial-signal",
+          "버퍼 두 개 중 하나만 신호를 받은 시험",
+          "Test with only one of two Fences signalled"
+        ]
+      },
+      {
+        "ko": [
+          "제품의 재개 조건은 이전 Request가 거절되는지가 아니라 새 설정이 확정되었는지로 정하세요. 이전 객체가 내부 검사를 통과할 수 있더라도 크기와 포맷, 장치 상태까지 맞는다는 증거는 아닙니다.",
+          "전환 실패 뒤에는 기존 Request로 복구 여부를 시험하지 마십시오. 접수에 성공해도 크기와 포맷, 장치 상태가 일치한다는 보장은 없습니다."
+        ],
+        "en": [
+          "Base the product resumption condition on whether a new configuration has been committed, not on whether old requests are rejected. An old object that can pass internal checks is still no evidence that the size, format, and device state match.",
+          "After a failed switch, do not probe recovery by submitting the old Request. Acceptance cannot confirm that the size, format and device state agree."
+        ],
+        "see": [
+          "reconfigure-request-validation-developers.html",
+          "configure-failures",
+          "실패 단계별로 남는 상태",
+          "State retained at each failure point"
+        ]
+      },
+      {
+        "ko": [
+          "가정한 로그에는 A 접수와 B 접수 뒤에 B 버퍼 완료와 A 버퍼 완료가 나타납니다. Request 완료 신호의 발신 기록은 A 다음 B입니다.",
+          ""
+        ],
+        "en": [
+          "In the assumed log, A and B are accepted, followed by completion of B's buffer and then A's buffer. The request completion signal log shows A followed by B.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "<span class=\"code-unit\"><code>Camera::queueRequest()</code>가</span> 처리를 예약하면 요청이 접수됩니다. 장치 제출은 준비된 Request를 장치에 전달하는 단계입니다. 버퍼가 완료된 뒤에도 파이프라인이 Request를 따로 완료해야 합니다. 먼저 접수된 Request A가 대기 중일 때 나중 Request B가 먼저 완료되어도 B의 Request 완료 신호는 보류됩니다.",
+          "같은 카메라에서 Request 식별값별로 `queueRequest()`의 반환값과 버퍼 완료 시각, `requestCompleted` 발신 시각을 기록합니다. 반환값이 0인 건만 접수 순서에 넣고 발신 순서와 대조하십시오."
+        ],
+        "en": [
+          "Acceptance is the stage at which <code>Camera::queueRequest()</code> schedules processing, while device submission passes a prepared request to the device. Even after the buffers complete, the pipeline must complete the request separately. If the later request B completes while the earlier accepted request A is still pending, B's request completion signal is held until A completes.",
+          "For each Request ID on one camera, log the return value of `queueRequest()`, the buffer completion time and the emission time of `requestCompleted`. Compare emission order with the acceptance order of calls that returned zero."
+        ]
+      },
+      {
+        "ko": [
+          "한 카메라에서 Fence 없이 A와 B를 차례로 접수하고 장치에 제출했다고 가정합니다. B의 버퍼와 Request 상태가 먼저 완료되어도 Request 완료 신호는 A 다음 B 순서로 발신됩니다.",
+          "한 카메라가 Fence 없이 A와 B를 차례로 접수해 장치에 제출한 경우입니다. B의 버퍼와 Request 상태가 먼저 완료돼도 발신 기록은 A → B여야 합니다. 서로 다른 스레드의 콜백 시각만 있으면 판정을 보류합니다."
+        ],
+        "en": [
+          "Assume that a single camera accepts requests A and B in that order and submits them to the device without fences. Even if B's buffer and request status complete first, the request completion signals are emitted for A and then B.",
+          "One camera accepts A then B and submits both without Fences. Even if B’s buffer and Request status finish first, the signal log must show A → B. Defer judgement if you only have callback times from different threads."
+        ]
+      },
+      {
+        "ko": [
+          "설정 전환에 실패했다면 다음을 제품의 재개 기준으로 삼으십시오. 선택한 설정의 <span class=\"code-unit\"><code>configure()</code>가</span> 0을 반환하면 새 스트림, 버퍼, Request를 준비하고, <span class=\"code-unit\"><code>start()</code>까지</span> 성공한 뒤 제출하십시오.",
+          "설정 전환이 실패하면 촬영을 멈춘 채 복구할 설정을 먼저 정합니다."
+        ],
+        "en": [
+          "If switching configurations fails, use the following as your product's criterion for resuming. After <code>configure()</code> returns 0 for the selected configuration, prepare new Streams, Buffers and Requests. Submit them only after <code>start()</code> also succeeds.",
+          "If a configuration switch fails, keep capture stopped while selecting the configuration to restore."
+        ]
+      },
+      {
+        "ko": [
+          "제품이 시작할 때마다 회차 번호를 정하고, Request를 제출할 때의 회차를 그 Request와 함께 보관하는 정책을 검토하시기 바랍니다. 후속 작업은 재제출 직전에 보관한 회차를 현재 값과 비교하고, 다르면 재제출하지 않습니다. 늦은 작업이 실행될 때 회차를 새로 기록하면 이전 Request를 가려낼 수 없습니다.",
+          "제품에서는 제출 시점의 촬영 회차를 작업에 저장하십시오. 재제출 직전에 현재 회차와 다르면 작업을 버립니다. 실행 시점에 회차를 붙이면 이전 작업을 구별할 수 없습니다."
+        ],
+        "en": [
+          "Consider a policy in which the product assigns a run number at each start and stores with each request the run number in effect when it was submitted. Just before resubmission, follow-up work compares the stored run number with the current value and does not resubmit if they differ. Recording the run number only when late work executes cannot identify previous requests.",
+          "Store the capture session ID when submitting the Request. Drop the work if its ID differs from the current session just before resubmission. Assigning the ID when the job runs would conceal stale work."
+        ]
+      }
+    ],
+    "pipeline-factory-handler-lifetime-vendors.html": [
+      {
+        "ko": [
+          "실패 전에 적용한 미디어 링크와 포맷이 남아 있을 수 있으므로, 재시도하기 전에 장치 상태를 다시 조회하십시오.",
+          "실패 전에 켜진 링크와 적용된 포맷은 남을 수 있습니다. 같은 설정을 다시 시도하기 전에 커널이 보고하는 상태와 핸들러가 기억하는 값을 대조하십시오."
+        ],
+        "en": [
+          "Links and formats applied before a failure may remain, so query the device state again before retrying.",
+          "Links enabled and formats applied before failure can persist. Before retrying the same settings, compare the kernel’s report with the handler’s cached state."
+        ]
+      },
+      {
+        "ko": [
+          "실패 단계와 반환값을 확인하고 미디어 링크와 라우트 및 포맷을 커널에서 다시 조회합니다. 미디어 링크 상태를 <code>flags()</code> 캐시와 비교한 뒤 핸들러의 미디어 링크 재설정 방식을 확인합니다.",
+          "특히 커널에서는 꺼진 링크를 `flags()`가 켜진 것으로 표시하는지 확인하십시오."
+        ],
+        "en": [
+          "Check the failed step and return value, then query the links, routes and formats from the kernel again. Compare the link state with the <code>flags()</code> cache, then check how the handler resets links.",
+          "In particular, check whether `flags()` marks a link as enabled while the kernel reports it disabled."
+        ]
+      },
+      {
+        "ko": [
+          "<span class=\"code-unit\"><code>configure</code>가</span> 실패하면 카메라 객체의 상태는 갱신되지 않습니다. 이전 상태가 설정 완료를 뜻하는 <span class=\"code-unit\"><code>Configured</code>였더라도</span> 하드웨어가 이전 구성으로 돌아갔다는 뜻은 아닙니다.",
+          "`configure()`가 실패해도 이전의 `Configured` 표시가 남을 수 있습니다. 이 표시만으로 장치가 원래 구성으로 복구됐다고 판정하지 마십시오."
+        ],
+        "en": [
+          "If <code>configure</code> fails, the state of the camera object is not updated. Even if the previous state was <code>Configured</code>, which means configuration was complete, this does not mean the hardware has returned to the previous configuration.",
+          "A failed `configure()` can leave the camera marked `Configured`. That state alone cannot establish that the device has recovered its previous configuration."
+        ]
+      }
+    ],
+    "stream-candidates-pipeline-limits-developers.html": [
+      {
+        "ko": [
+          "버퍼를 차례로 넣는 함수 안에는 앞서 넣은 버퍼를 되돌리는 코드가 없습니다.",
+          "이 경우에는 설정을 마친 뒤 버퍼를 전달하다 실패했습니다. 둘째 파이프가 거절해도 버퍼를 전달하는 함수는 첫째 파이프에 넣은 버퍼를 회수하지 않습니다."
+        ],
+        "en": [
+          "The function that puts in buffers one by one has no code that takes back the buffers put in earlier.",
+          "Here, configuration succeeded and delivery failed later. If the second pipe rejects its buffer, the submission function does not retrieve the buffer already queued to the first pipe."
+        ],
+        "see": [
+          "media-links-format-negotiation-developers.html",
+          "dev-state-after-configure-failure",
+          "설정 중단 시 남는 링크와 포맷",
+          "Links and formats left after a configuration failure"
+        ]
+      }
+    ],
+    "media-links-format-negotiation-developers.html": [
+      {
+        "ko": [
+          "이 코드에는 이를 되돌리는 처리가 보이지 않습니다. 하드웨어와 별도로, 소프트웨어가 기억하는 상태는 호출하는 쪽마다 따로 확인해야 합니다.",
+          "이 경로에는 앞서 적용한 값을 되돌리는 처리가 없습니다. 장치에서 읽은 값과 각 호출자가 보관한 값을 나누어 기록합니다."
+        ],
+        "en": [
+          "No handling that reverts this is visible in this code. Apart from the hardware, the state that software remembers must be checked separately for each caller.",
+          "This path does not undo earlier writes. Record the values read from the device separately from the values retained by each caller."
+        ]
+      },
+      {
+        "ko": [
+          "상태를 갱신하지 않는 것과 하드웨어를 복구하는 것은 다릅니다.",
+          "이전 목록이 남아 있어도 이미 켠 링크는 그대로일 수 있습니다."
+        ],
+        "en": [
+          "Not updating state is different from restoring the hardware.",
+          "An old stream list can coexist with newly enabled links."
+        ],
+        "see": [
+          "reconfigure-request-validation-developers.html",
+          "configure-failures",
+          "활성 스트림과 이전 Request 검사",
+          "Checks on active streams and old Requests"
+        ]
+      }
+    ],
+    "reconfigure-request-validation-developers.html": [
+      {
+        "ko": [
+          "같은 스트림 포인터는 크기나 포맷이 바뀌었는지 알려 주지 않으며, 장치에는 B의 설정 일부가 이미 적용됐을 수 있습니다. 따라서 검사 통과를 안전한 사용으로 보면 안 됩니다.",
+          "이 검사가 비교하는 것은 스트림 포인터입니다. 포인터가 같아도 크기와 포맷은 달라질 수 있고, 장치에는 이미 B의 일부가 적용됐을 수 있습니다. 이전 객체를 실장치에 다시 제출하지 마십시오."
+        ],
+        "en": [
+          "An identical Stream Pointer does not reveal whether the size or Format has changed, and some of B's settings may already have been applied to the device. Passing the checks therefore does not mean that use is safe.",
+          "This check compares stream pointers. The same pointer can refer to a different size or format, and the device may already have applied parts of B. Never resubmit the old objects on real hardware in this test."
+        ]
+      },
+      {
+        "ko": [
+          "수정할 때는 새 <span class=\"code-unit\"><code>configure()</code>가</span> 성공한 뒤 해당 설정의 <span class=\"code-unit\"><code>stream()</code>으로</span> 버퍼와 Request를 구성합니다. 세부 배경은 4장의 재검증, 6장의 부분 적용, 9장의 제출, 10장의 재사용 설명에서 확인합니다.",
+          "수정한 코드는 새 `configure()`가 성공한 뒤 그 설정의 `stream()`으로 버퍼와 Request를 구성하는지 확인합니다."
+        ],
+        "en": [
+          "When making changes, wait for the new <code>configure()</code> to succeed, then build Buffer and Request objects using <code>stream()</code> from that configuration. For further background, see revalidation in chapter 4, partial application in chapter 6, submission in chapter 9, and reuse in chapter 10.",
+          "Check that the revised code builds buffers and Requests from the new configuration’s `stream()` only after `configure()` succeeds."
+        ]
+      }
+    ],
+    "request-queue-completion-developers.html": [
+      {
+        "ko": [
+          "앱이 같은 카메라에 A와 B를 차례로 접수한 뒤 B의 버퍼 완료를 먼저 관찰했다고 생각해 보겠습니다. A는 먼저 접수된 Request이고 B는 나중에 접수된 Request이며 각 Request에는 버퍼가 하나씩 있습니다.",
+          "같은 카메라에서 버퍼 하나씩을 담은 A와 B를 순서대로 접수한 경우를 따라가겠습니다."
+        ],
+        "en": [
+          "Imagine that an app submits A and then B to the same camera and observes B's buffer complete first. A is the earlier request and B is the later request, and each has one buffer.",
+          "Consider two Requests with one buffer each, accepted by the same camera in the order A, then B."
+        ]
+      },
+      {
+        "ko": [
+          "A와 B가 각각 버퍼 하나를 가지고 Fence 없이 순서대로 접수되고 장치에 제출되었다고 가정합니다. B의 버퍼가 먼저 끝나고 <span class=\"code-unit\"><code>completeRequest</code>도</span> B부터 호출되더라도 Request 완료 신호는 A 다음 B 순서로 발신됩니다.",
+          "두 Request 모두 Fence 없이 장치에 제출된 경우입니다. B가 먼저 끝나 `completeRequest`가 B부터 호출돼도 큐 선두의 A가 끝나야 A와 B의 신호를 차례로 보냅니다."
+        ],
+        "en": [
+          "Assume A and B each have one buffer, are accepted in order without fences, and are submitted to the device. Even if B's buffer finishes first and <code>completeRequest</code> is called for B first, request completion signals are emitted for A and then B.",
+          "Both Requests reached the device without Fences. Even if the handler calls `completeRequest` for B first, the queue waits for A at its head before emitting A then B."
+        ],
+        "see": [
+          "isp-completion-conditions-developers.html",
+          "why-request-remains",
+          "RkISP1에서 한 건이 완료되는 조건",
+          "When one RkISP1 Request can complete"
+        ]
+      }
+    ],
+    "buffer-planes-import-developers.html": [
+      {
+        "ko": [
+          "UVC의 Request 완료는 버퍼의 성공을 뜻하지 않습니다.",
+          "UVC에서 영상을 쓸 수 있는지는 해당 버퍼의 `status`로 판단합니다. Request가 완료돼도 버퍼에 오류가 있을 수 있습니다."
+        ],
+        "en": [
+          "Request completion in UVC does not mean that the Buffer succeeded.",
+          "For UVC, use the individual buffer’s `status` to judge image usability. A completed Request can still contain a buffer with an error."
+        ],
+        "see": [
+          "request-queue-completion-developers.html",
+          "order",
+          "버퍼 완료와 Request 발신 순서",
+          "Buffer completion and Request signal order"
+        ]
+      }
+    ],
+    "isp-completion-conditions-developers.html": [
+      {
+        "ko": [
+          "완료 신호는 제출 순서를 따르므로 선두 Request가 남으면 뒤의 Request가 조건을 채워도 앱에 통지하지 않습니다. RkISP1의 장치 제출 한도 4개가 차면 대기 중인 Request도 더 제출되지 않습니다. IPA 무응답에 따른 지연은 코드에서 추론한 가능성이며 실장치에서 재현한 결과가 아닙니다.",
+          "세 조건이 모두 모였는데도 앱에 통지가 없다면 같은 카메라의 선두 Request를 확인합니다. 완료 신호는 순서대로 나가므로 앞선 한 건이 뒤의 통지를 막을 수 있습니다. RkISP1의 장치 제출 한도 4개가 차면 추가 제출도 멈춥니다. IPA 무응답에 따른 지연은 코드에서 추론한 가능성이며 실장치 재현 결과는 아닙니다."
+        ],
+        "en": [
+          "Completion signals follow submission order, so if the head Request remains, the application is not notified of later Requests even when they satisfy their conditions. Once the RkISP1 device submission limit of 4 is reached, waiting Requests are not submitted either. A delay caused by an unresponsive IPA is a possibility inferred from the code, not a result reproduced on real hardware.",
+          "If all three conditions are met but the app has no notification, check the head Request on the same camera. Ordered emission can hold later notifications behind it. At RkISP1’s four-Request device limit, further submissions also stop. Delay from a silent IPA is inferred from code and has not been reproduced on hardware."
+        ],
+        "see": [
+          "request-queue-completion-developers.html",
+          "order",
+          "선두 Request가 통지를 막는 이유",
+          "Why the head Request holds up notifications"
+        ]
+      }
+    ]
+  },
+  "table": {
+    "ko": [
+      "\n<thead>\n<tr>\n<th>결과</th>\n<th>Fence를 가진 쪽</th>\n<th>Application의 책임</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td data-label=\"결과\">등록 성공: 반환값 <code>0</code>, 유효한 Fence</td>\n<td data-label=\"Fence를 가진 쪽\">버퍼</td>\n<td data-label=\"Application의 책임\">넘긴 Fence를 따로 닫지 않고, Request가 완료될 때까지 버퍼를 유지합니다.</td>\n</tr>\n<tr>\n<td data-label=\"결과\">등록 실패: 음수 반환값</td>\n<td data-label=\"Fence를 가진 쪽\">이름 있는 변수로 보관했다면 호출자</td>\n<td data-label=\"Application의 책임\">Fence를 다시 사용하거나 닫습니다.</td>\n</tr>\n<tr>\n<td data-label=\"결과\">신호 도착</td>\n<td data-label=\"Fence를 가진 쪽\">라이브러리가 버퍼에서 꺼내 닫음</td>\n<td data-label=\"Application의 책임\">그 Fence를 회수하거나 닫지 않습니다.</td>\n</tr>\n<tr>\n<td data-label=\"결과\">시간 초과</td>\n<td data-label=\"Fence를 가진 쪽\">신호가 오지 않은 Fence는 버퍼에 남음</td>\n<td data-label=\"Application의 책임\">Request 완료 뒤에 회수하고 처리 방법을 정합니다.</td>\n</tr>\n</tbody>\n",
+      [
+        [
+          "확인 시점",
+          "관측 결과",
+          "앱에서 할 일"
+        ],
+        [
+          "등록 직후",
+          "반환값 `0`과 유효한 Fence",
+          "버퍼로 넘어간 Fence를 따로 닫지 않습니다. Request가 완료될 때까지 버퍼를 유지합니다."
+        ],
+        [
+          "등록 직후",
+          "음수 반환값",
+          "이름 있는 변수로 넘긴 Fence는 호출자에게 남습니다. 다시 쓰거나 닫습니다."
+        ],
+        [
+          "완료 뒤",
+          "신호가 온 버퍼",
+          "라이브러리가 Fence를 꺼내 닫았으므로 다시 닫지 않습니다."
+        ],
+        [
+          "시간 초과로 취소된 뒤",
+          "신호가 오지 않은 버퍼",
+          "Request 완료 뒤 버퍼에서 Fence를 회수합니다. 앞선 사용이 끝날 때까지 메모리를 다시 쓰지 않습니다."
+        ]
+      ]
+    ],
+    "en": [
+      "\n<thead>\n<tr>\n<th>Result</th>\n<th>Holder of the fence</th>\n<th>Application's responsibility</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td data-label=\"Result\">Successful registration: return value <code>0</code>, valid fence</td>\n<td data-label=\"Holder of the fence\">Buffer</td>\n<td data-label=\"Application&#x27;s responsibility\">The passed fence is not closed separately, and the Buffer is kept until the request completes.</td>\n</tr>\n<tr>\n<td data-label=\"Result\">Failed registration: negative return value</td>\n<td data-label=\"Holder of the fence\">The caller, if it was kept in a named variable</td>\n<td data-label=\"Application&#x27;s responsibility\">Reuses or closes the fence.</td>\n</tr>\n<tr>\n<td data-label=\"Result\">Signal arrives</td>\n<td data-label=\"Holder of the fence\">The library takes it from the buffer and closes it</td>\n<td data-label=\"Application&#x27;s responsibility\">It does not reclaim or close that fence.</td>\n</tr>\n<tr>\n<td data-label=\"Result\">Timeout</td>\n<td data-label=\"Holder of the fence\">An unsignaled fence remains in the buffer</td>\n<td data-label=\"Application&#x27;s responsibility\">Reclaims it after request completion and decides how to handle it.</td>\n</tr>\n</tbody>\n",
+      [
+        [
+          "When to check",
+          "Observation",
+          "Application action"
+        ],
+        [
+          "Registration",
+          "Return value `0` and a valid Fence",
+          "Keep the buffer until Request completion. The buffer owns the Fence, so do not close it separately."
+        ],
+        [
+          "Registration",
+          "Negative return value",
+          "The caller retains a Fence passed in a named variable. Reuse it or close it."
+        ],
+        [
+          "Completion",
+          "The buffer’s Fence signalled",
+          "The library removed and closed the Fence. Do not close it again."
+        ],
+        [
+          "Cancellation on timeout",
+          "The buffer’s Fence did not signal",
+          "Reclaim the Fence from the buffer after Request completion. Wait for previous access to end before reusing the memory."
+        ]
+      ]
+    ]
+  }
+}

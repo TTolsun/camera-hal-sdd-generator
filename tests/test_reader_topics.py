@@ -1,0 +1,36 @@
+"""Contracts for the bilingual libcamera reader edits."""
+from pathlib import Path
+import json
+import runpy
+
+import pytest
+
+MODULE = runpy.run_path(str(Path(__file__).parents[1] / 'examples/libcamera/refresh_topics.py'))
+DATA = json.loads(MODULE['EDITS'].read_bytes())
+
+
+def test_pairs_keep_independent_actions_and_optional_detail():
+    chapters = DATA['chapters']
+    for rows in chapters.values():
+        for row in rows:
+            assert bool(row['ko'][1]) == bool(row['en'][1])
+            if 'see' in row:
+                dest, key, ko, en = row['see']
+                assert dest in chapters and key and ko and en
+                assert row['ko'][1] and row['en'][1]
+    for lang in ('ko', 'en'):
+        def prose(chapter):
+            return ' '.join(r[lang][1] for r in chapters[chapter + '.html'])
+        assert 'releaseFence()' in prose('request-cancel-reuse-developers')
+        assert 'requestCompleted' in prose('request-queue-completion-vendors')
+        assert 'stream()' in prose('reconfigure-request-validation-developers')
+        assert 'RkISP1' in prose('isp-completion-conditions-developers')
+        table = DATA['table'][lang][1]
+        assert len(table) == 5 and all(len(row) == 3 for row in table)
+        assert MODULE['table_text'](table, False).count('data-label=') == 12
+
+
+@pytest.mark.parametrize('text', ['', 'sentence twice sentence'])
+def test_changed_or_ambiguous_paragraph_requires_review(text):
+    with pytest.raises(ValueError, match='Recheck source'):
+        MODULE['once'](text, 'sentence', 'replacement', 'chapter.html')
