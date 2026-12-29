@@ -2076,18 +2076,17 @@ def test_CLI_실행_파일_위치만_바뀌면_설계_재사용_신원이_유지
 @pytest.mark.parametrize("mode", ["standard", "focused"])
 def test_first_read_rules_bind_actual_question_and_reuse(tmp_cfg, generated, mode):
     from sdd import reader_tasks
-    from sdd.design_request import prepare_requests, _unit_request
+    from sdd.design_request import prepare_requests
+    from pathlib import Path
     section, model, _, _ = generated
     tmp_cfg.raw["review"] = {"design_prompt": mode}
-    (tmp_cfg.prompts_dir / "focused-design-system.md").write_text("근거를 확인하세요.", encoding="utf8")
+    for name in ("focused-design-system.md", "system.md"):
+        (tmp_cfg.prompts_dir / name).write_bytes((Path(__file__).parents[1] / "prompts" / name).read_bytes())
     before = prepare_requests(tmp_cfg, model, section, None)
-    topic = section["design_topics"][0]
-    request = _unit_request(model, section, topic, before.prompts["stop"].focused_system)
-    assert reader_tasks.RULES in request.user
-    assert reader_tasks.ROLES["developer"] in request.user
-    assert "CameraSensorRaw" not in request.user
+    assert reader_tasks.RULES in before.prompts["stop"].system
+    assert reader_tasks.ROLES["developer"] in before.prompts["stop"].system
+    assert "CameraSensorRaw" not in before.prompts["stop"].system
     section["group"] = "For Vendors"
     after = prepare_requests(tmp_cfg, model, section, None)
     assert before.inputs["stop"] != after.inputs["stop"]
-    request = _unit_request(model, section, topic, after.prompts["stop"].focused_system)
-    assert reader_tasks.ROLES["vendor"] in request.user
+    assert reader_tasks.ROLES["vendor"] in after.prompts["stop"].system

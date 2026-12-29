@@ -136,3 +136,22 @@ def test_first_read_gate_stops_before_export(tmp_cfg, sample_model, monkeypatch)
     assert cli.cmd_generate(args) == 1
     assert seen == [Path("reader")]
     assert read_json(tmp_cfg.build_dir / "first-read-tasks.json")["client.md"]["questions"]
+
+
+def test_inhouse_template_resolves_shared_policy_and_distinct_reader_tasks():
+    from sdd.config import load
+    from sdd.editorial import expand_writing_prompt
+
+    repo = Path(__file__).resolve().parents[1]
+    cfg = load(repo / "examples/inhouse-template/sdd.yaml")
+    assert cfg.prompts_dir.name == "prompts"
+    sections = yaml.safe_load(cfg.sections_file.read_text("utf8"))["sections"]
+    for name in ("system.md", "focused-design-system.md"):
+        source = (repo / cfg.prompts_dir.name / name).read_text("utf8")
+        system = expand_writing_prompt(source)
+        assert system.count(reader_tasks.RULES) == 1
+        for profile in ("vendor", "developer", "team"):
+            section = next(s for s in sections if s.get("reader_profile") == profile)
+            prompt = reader_tasks.for_section(system, section, cfg)
+            assert reader_tasks.ROLES[profile] in prompt
+            assert reader_tasks.for_section("archived", section, cfg) == "archived"

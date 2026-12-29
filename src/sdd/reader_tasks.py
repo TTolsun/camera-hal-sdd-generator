@@ -7,14 +7,8 @@ import re
 from .config import section_output
 from .document_metadata import split_frontmatter
 from .state_io import json_digest, save
+from .editorial import READER_RULES as RULES
 
-RULES = (
-    "처음 펼친 장에서 현재 질문에 답할 수 있게 씁니다. 필요한 개념은 처음 쓸 때 역할을 풉니다. "
-    "질문에 해당하면 관찰 지점과 정상 기준, 실패 시점과 남는 상태를 구분합니다. "
-    "각 단계의 성공으로 보장되는 범위만 말합니다. 선행 조건·안전·복구 예외는 다른 장과 겹쳐도 남깁니다. "
-    "같은 구현의 긴 설명만 담당 장에 맡깁니다. 근거에 없는 결과나 절차를 만들지 않습니다. "
-    "이 기준을 고정 목차나 체크리스트로 출력하지 않습니다."
-)
 ROLES = {
     "vendor": "고객사가 적용 조건과 확인 방법, 진행하거나 멈출 기준을 판단하게 합니다.",
     "developer": "신입 개발자가 담당 주체와 호출 순서, 결과가 갈리는 분기와 확인 지점을 찾게 합니다.",
@@ -48,6 +42,13 @@ def ownership(section, cfg):
 
 def guidance(section, cfg=None):
     return "\n" + ROLES[role(section)] + " " + RULES + (owner_guidance(section, cfg) if cfg else "")
+
+
+def for_section(system, section, cfg):
+    """Keep archived and custom templates exact unless they include the policy."""
+    if RULES not in system:
+        return system
+    return system + "\n" + ROLES[role(section)] + owner_guidance(section, cfg)
 
 
 def owner_guidance(section, cfg):

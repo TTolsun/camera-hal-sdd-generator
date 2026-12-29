@@ -29,23 +29,23 @@ class Narrator:
         answers = "\n".join(f"- {a}" for a in (sec.get("answers") or ["이 절의 독자가 알아야 하는 구조와 관계는 무엇인가?"]))
         fields = {"title": title, "reader": sec.get("reader", "이 HAL 을 수정하는 개발자"), "answers": answers}
 
-        from ..reader_tasks import guidance
-        reader_rules = guidance(sec, self.cfg)
+        from ..reader_tasks import for_section
+        system = for_section(self.system, sec, self.cfg)
 
         def render(facts, prior="(없음)"):
-            return self.section_tpl.format(**fields, facts=facts, existing=prior) + reader_rules
+            return self.section_tpl.format(**fields, facts=facts, existing=prior)
 
         def size(user):
             if self.cfg.agent.kind == "cli":
                 from ..cli_agent import build_prompt
-                return len(build_prompt(self.system, user))
-            return len(self.system) + len(user)
+                return len(build_prompt(system, user))
+            return len(system) + len(user)
 
         limit = self.cfg.agent.max_input_chars
         facts, omitted = fit(blocks, limit, reserved=size(render("")))
         # Existing prose is optional context and must never enter the facts block.
         user = render(facts)
-        echo_source = self.system + "\n" + user
+        echo_source = system + "\n" + user
         if existing:
             candidate = render(facts, existing)
             if size(candidate) <= limit:
@@ -58,7 +58,7 @@ class Narrator:
             echo_source += "\n" + str(sec["lead"])
         if self.cfg.agent.kind == "dry-run":
             # 프롬프트만 기록한다. 검증할 출력이 없으므로 사람이 볼 문서로 표시한다.
-            text = self.agent.chat(self.system, user, tag=tag)
+            text = self.agent.chat(system, user, tag=tag)
             verdict = Verdict(ok=False, notes=["dry-run: LLM 을 호출하지 않았습니다."])
             self._record_review(tag, text, verdict, omitted)
             return text, omitted, verdict
@@ -66,7 +66,7 @@ class Narrator:
         verdict = Verdict(ok=False)
         text = ""
         for attempt in range(self.cfg.max_retries + 1):
-            raw = self.agent.chat(self.system, user, tag=f"{tag}_{attempt}")
+            raw = self.agent.chat(system, user, tag=f"{tag}_{attempt}")
             text = normalize_symbols(normalize_citations(unwrap(raw), self.allowed), self.model)
             text = strip_headings(strip_echo(text, echo_source))
             verdict = check(text, self.allowed, require=self.cfg.require_citations)

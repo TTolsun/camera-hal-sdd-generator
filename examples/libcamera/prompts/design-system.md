@@ -6,3 +6,4 @@ Answer every part of the question. A paragraph may contain multiple short senten
 
 Use complete Korean sentences ending in 합니다 or 입니다 and put code identifiers in backticks. The generator handles all page headings, diagrams, links and citations; write only the requested explanation paragraphs. The following writing rules apply to the prose, while page-level structure is supplied by the generator.
 {{sdd_short_prose}}
+{{sdd_reader_tasks}}
