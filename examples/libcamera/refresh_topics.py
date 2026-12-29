@@ -13,11 +13,14 @@ EDITS = Path(__file__).with_name("topic-edits.json")
 
 
 def markdown(text):
+    text = re.sub(r'</?strong>', '**', text)
     return unescape(re.sub(r'<[^>]+>', '', re.sub(r'</?code>', '`', text)))
 
 
 def inline(text):
     rendered = re.sub(r'`([^`]+)`', r'<code>\1</code>', escape(text, quote=False))
+    rendered = re.sub(r'\*\*([^*]+)\*\*', r'<strong>\1</strong>', rendered)
+    rendered = rendered.replace('\n\n', '</p>\n<p>')
     return re.sub(r'(<code>[^<]+</code>[가-힣]+)', r'<span class="code-unit">\1</span>', rendered)
 
 
@@ -40,9 +43,9 @@ def table_text(rows, md, source=False):
     return '\n<thead>\n<tr>\n' + labels + '</tr>\n</thead>\n<tbody>\n' + body + '</tbody>\n'
 
 
-def build(source, out, public_url):
+def build(source, out, public_url, edits_file=EDITS):
     verify_site(source)
-    data = json.loads(EDITS.read_bytes())
+    data = json.loads(edits_file.read_bytes())
     manifest = json.loads((source / MANIFEST).read_bytes())
     if any(path.is_symlink() for path in source.rglob('*')):
         raise ValueError('Use a standalone site without symlinks')
@@ -66,6 +69,8 @@ def build(source, out, public_url):
                     old, new = edit[lang]
                     if md:
                         old = markdown(old)
+                        if 'download' in file.parts and old not in text:
+                            old = old.replace('_', r'\_')
                     else:
                         old, new = '<p>' + old + '</p>', inline(new)
                     if 'see' in edit:
@@ -103,7 +108,7 @@ def build(source, out, public_url):
                         text = once(text, old, new, file)
                     else:
                         text = once(text, old + ('\n\n' if md else '\n'), '', file)
-                if chapter == 'buffer-planes-import-vendors.html':
+                if 'table' in data and chapter == 'buffer-planes-import-vendors.html':
                     before, after = data['table'][lang]
                     if md:
                         rows = [[markdown(c) for c in re.findall(r'<t[hd][^>]*>(.*?)</t[hd]>', r)]
@@ -113,7 +118,8 @@ def build(source, out, public_url):
                         before = table_text(rows, True, file.parent == Path('.'))
                     text = once(text, before, table_text(after, md, file.parent == Path('.')), file)
                 path.write_bytes(text.encode())
-    manifest['inputs']['chapter_summary'] = dict(parent=manifest['build_id'], edits=digest(EDITS),
+    section = 'chapter_summary' if edits_file == EDITS else edits_file.stem
+    manifest['inputs'][section] = dict(parent=manifest['build_id'], edits=digest(edits_file),
                                                  compiler=digest(Path(__file__)))
     order = list(manifest['outputs'])
     write_manifest(out, manifest, order)
@@ -127,5 +133,6 @@ if __name__ == '__main__':
     parser.add_argument('source', type=Path)
     parser.add_argument('out', type=Path)
     parser.add_argument('--public-url', default='https://ttolsun.github.io/libcamera-sdd/')
+    parser.add_argument('--edits', default=EDITS.name, choices=[EDITS.name, 'reader-seven.json'])
     args = parser.parse_args()
-    print(build(args.source, args.out, args.public_url))
+    print(build(args.source, args.out, args.public_url, EDITS.with_name(args.edits)))
