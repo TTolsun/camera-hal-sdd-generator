@@ -15,7 +15,7 @@ def clean_download(text):
                   r'(?:(?!<details\b).)*?^</details>\n\n', '', text, flags=re.M | re.S)
 
 
-def edit_intro(text):
+def edit_repetitions(text):
     # Remove repeated conclusions only where the first explanation remains.
     if '장치 종류에 따라 달라지는 처리는 파이프라인 핸들러가 맡습니다.' in text:
         text = text.replace('카메라 목록을 관리하고 장치 종류별 처리를 파이프라인 핸들러에 맡깁니다.', '카메라 목록을 관리합니다.')
@@ -34,6 +34,24 @@ def edit_intro(text):
         text = text.replace('still find the camera list empty. The fact that ' + token +
                             ' has started does not mean that a camera has been discovered and registered or that a registered camera is available for use.',
                             'still find the camera list empty. Even when a camera is listed, the app must check whether it can acquire it.')
+    # Exact prose only. Keep the figure explanation, the table headers and every row.
+    for line in (
+        '따라서 만료 처리와 상태 확정은 서로 다른 시점일 수 있습니다.',
+        'Therefore, expiry handling and finalization of the status can happen at different times.',
+        '아래 표는 실패 지점, 그때 UVC에 남는 상태, 확인할 책임을 차례로 보여 줍니다.',
+        'The table below shows, in order, the failure point, the state left in UVC at that time, and the responsibility to check.',
+        '아래 표는 왼쪽 열의 항목별로 타이머가 동작하는 방식을 보여 줍니다.',
+        'The table below shows how the timer behaves for each item in the left column.',
+        '세 동작은 서로 다릅니다. 아래 표는 각 동작이 뜻하는 범위를 보여 줍니다.',
+        'The three operations are different from one another. The table below shows the scope of what each operation means.',
+        '아래 표는 각 값이 무엇을 세는지와 가정한 제품에서의 예를 보여 줍니다.',
+        'The table below shows what each value counts, with examples from an assumed product.',
+    ):
+        text = text.replace('<p>' + line + '</p>\n', '').replace('\n' + line + '\n\n', '\n')
+    if '첫 사용에서 실패하면 잠금을 풀고, 이미 사용 중이면 기존 잠금을 유지합니다.' in text:
+        text = text.replace('늘어나지 않습니다. 첫 사용에서 실패하면 잠금을 풀고, 이미 사용 중이면 잠금을 유지합니다.', '늘어나지 않습니다.')
+    if 'If it fails on first use, the locks are released' in text:
+        text = text.replace('is not incremented. If it fails on first use, the lock is released. If already in use, the lock is kept.', 'is not incremented.')
     return text
 
 
@@ -47,14 +65,15 @@ def build(source, out):
     css, js = out / 'assets/reading.css', out / 'assets/site.js'
     marker = '/* Reading flow */'
     css.write_bytes((css.read_text('utf8').split(marker)[0].rstrip() + '\n\n' + marker
-                     + (assets / css.name).read_text('utf8').split(marker)[1]).encode())
+                     + (assets / css.name).read_text('utf8').split(marker)[1].split('/* End reading flow */')[0]
+                     + '/* End reading flow */\n').encode())
     shutil.copyfile(assets / js.name, js)
     for name in manifest['outputs']:
         path = out / name
         if path.suffix not in {'.html', '.md'}:
             continue
         original = path.read_text('utf8')
-        text = edit_intro(original)
+        text = edit_repetitions(original)
         if path.suffix == '.html':
             text = reading_flow.section_links(text)
             if 'download' not in Path(name).parts:

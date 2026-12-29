@@ -774,9 +774,7 @@ def _render_site(cfg: Config, out: Path | None = None, mermaid_src: str | None =
                 assessment='Private preparation only; independent review has not run.'))+'\n', encoding='utf-8')
     from .reading_flow import finish
     # Catalog preparation and translation must see the same source bytes.
-    # Reader editions still need the original footer to assemble their shell.
-    if not settings.reader_edition:
-        finish(out)
+    finish(out)
     from .site_localization import localize_site
     if localized_figures is None:
         localize_site(cfg, out)
