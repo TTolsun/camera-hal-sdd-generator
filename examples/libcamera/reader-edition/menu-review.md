@@ -1,4 +1,4 @@
-# 1~14장 독립 메뉴 검토
+# 1~15장 독립 메뉴 검토
 
 공개 libcamera 9b18b442에서 한영 목차만 읽은 검토와 본문 대조를 나눠 진행했다. 고객사 개발자는 제품에서 구현하거나 설정할 위치를 찾고, 신입은 첫 코드에서 다음 책임으로 이어지는 흐름을 추적한다. 두 과업이 달라도 기존 장에서 마칠 수 있으면 그 장에 합쳤다.
 
@@ -22,6 +22,7 @@
 | 12 | [V4L2 앱 연결](https://ttolsun.github.io/libcamera-sdd/v4l2-buffer-request-pool-vendors.html) | [파일별 제어 권한과 공유 풀](https://ttolsun.github.io/libcamera-sdd/v4l2-buffer-request-pool-developers.html) | 고객사 장을 index.md#key-features에 합치기 | 지원 ioctl 표, 캡처 순서, 오류별 앱 조치를 둘 곳이 없음 | 양쪽 유지 |
 | 13 | [새 보드·핸들러·IPA → 공급사 IPA의 구현과 탑재](https://ttolsun.github.io/libcamera-sdd/pipeline-factory-handler-lifetime-vendors.html#vendor-ipa) | [IPA 선택과 격리](https://ttolsun.github.io/libcamera-sdd/ipa-loading-isolation-developers.html) | 고객사 13장을 고객사 2장의 구현·탑재 절로 흡수 | IPA 전용 메뉴 표시만 사라짐. 2장 메뉴명에 IPA를 넣고 조건·표·그림을 옮기면 내용 손실 없음 | 고객사 흡수, 상세는 개발자 13장 |
 | 14 | [센서 연결과 튜닝 → 제어 지연 시험](https://ttolsun.github.io/libcamera-sdd/sensor-configuration-validation-vendors.html#vendor-control-delay) | [제어 적용 지연](https://ttolsun.github.io/libcamera-sdd/frame-control-history-developers.html) | 센서 설정(5장), 요청 완료(9장), IPA 선택(13장)에 통합 | 세 장의 메뉴에서는 스트리밍 중 두 제어를 다른 시점에 쓰는 이유와 장치 순번이 건너뛴 뒤 이력과 쓰기 결과를 대조할 위치를 찾기 어렵다. 고객사는 기존 센서 장에서 지연값과 제품 시험 기준을 함께 찾을 수 있다. | 고객사 5장에 통합하고 개발자 14장에서 이력을 설명 |
+| 15 | [새 보드·핸들러·IPA → 결과 반환 시험](https://ttolsun.github.io/libcamera-sdd/pipeline-factory-handler-lifetime-vendors.html#vendor-ipa-results) | [ISP 완료 조건](https://ttolsun.github.io/libcamera-sdd/isp-completion-conditions-developers.html) | 요청 완료(9장), 취소(10장), IPA 선택(13장), 제어 지연(14장)에 절과 링크로 통합 | 9장의 요청 버퍼 목록에는 내부 파라미터와 통계 버퍼가 없다. 나머지 세 장에서도 실행 중인 한 요청의 미충족 조건을 반환 콜백과 연결해 취소 반환과 미도착을 구분할 수 없다. | 고객사는 기존 구현 위치에서 반환 시험까지 마친다. 신입은 15장에서 프레임별 조건과 해제 순서를 함께 추적한다. |
 
 ## 본문을 확인한 뒤 달라진 판단
 

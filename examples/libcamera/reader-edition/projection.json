@@ -1,7 +1,7 @@
 {
   "source": "9b18b4427c28a51ceb895f92847adc5f60cfbdfd",
   "base": "89c985b962ad7c6c6c5e5d0b36c424cc73cae46f63c998dc35e94924e64f4452",
-  "sha256": "4213aaa13aad1f3b282d6e33adbd70c8a88c19320922f4b17de156fa53607549",
+  "sha256": "adf8848d736e7b8a0a48865f5d585d06eea290b7131853f557aecf2fca7bf9a8",
   "pages": {
     "V1": [
       "first-camera-check-vendors"
@@ -73,6 +73,9 @@
     ],
     "D14": [
       "frame-control-history-developers"
+    ],
+    "D15": [
+      "isp-completion-conditions-developers"
     ]
   },
   "sections": {
@@ -85,6 +88,7 @@
     ],
     "pipeline-factory-handler-lifetime-vendors": [
       "vendor-registration",
+      "vendor-ipa-results",
       "preferred-list",
       "same-exit-code"
     ],
@@ -294,6 +298,15 @@
       "history-read",
       "history-limits",
       "rpi-contrast"
+    ],
+    "isp-completion-conditions-developers": [
+      "why-request-remains",
+      "parameter-to-metadata",
+      "raw-dewarper-branches",
+      "arrival-order",
+      "cancelled-and-missing",
+      "timeout-scope",
+      "read-stuck-request"
     ]
   },
   "aliases": {
