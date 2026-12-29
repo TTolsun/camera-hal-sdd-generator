@@ -1,8 +1,7 @@
 """프로젝트 용어집. 문서에 쓰인 용어의 뜻을 보여 주고, 뜻을 적지 않은 약어의 게시를 막는다.
 
 기본 용어집은 표시용이다. english_terms를 켜면 집필 지침과 표시용 사본에 영어 표기를 적용한다.
-원본 Markdown과 인용 검사, 사람 승인 기록은 유지한다. 사이트를 만들 때 문서마다 요약 아래에 "이 문서의 용어" 를
-한 줄로 접어 넣고, 전체 용어를 모은 용어집 페이지와 검색 항목, 본문 뜻 상자용 자료를 만든다.
+원본 Markdown과 인용 검사, 사람 승인 기록은 유지한다. 사이트를 만들 때 전체 용어집 페이지와 검색 항목, 본문 뜻 상자용 자료를 만든다.
 
 약어 검사는 코드가 아닌 본문에서 대문자 2자 이상으로 된 단어(HAL, ISP, LSC)를 찾는다.
 용어집의 `terms` 나 `common` 에 없는 약어가 있으면 문서를 처음 읽는 사람이 뜻을 알 수 없으므로
@@ -23,9 +22,6 @@ from .prose_edits import ProseEdits
 from .validation_stage import load_yaml
 
 PAGE = "glossary.md"
-HEADING = "이 문서의 용어"
-# 접힌 용어 목록의 제목 줄에 보여 줄 이름 수. 더 많으면 "외 N개" 로 줄인다.
-SHOWN = 4
 # 코드가 아닌 본문에서 약어로 보는 단어. 대문자로 시작하고 대문자·숫자만 이어진다(HAL, ISP, NV12).
 # 경계는 영숫자만 본다. 한국어 조사나 하이픈이 붙은 "IPA는", "LSC-보정" 도 약어로 찾고,
 # 클래스 이름(IPAManager)과 식별자·경로의 일부(V4L2_CID, .YAML, Mali-C55)는 뺀다.
@@ -192,22 +188,6 @@ def prose(markdown: str) -> str:
     return re.sub(r"\{[#.][^}]*\}", "", text)
 
 
-def _first(text: str, name: str) -> int | None:
-    match = re.search(rf"{BEFORE}{re.escape(name)}{AFTER}", text)
-    return match.start() if match else None
-
-
-def used_terms(glossary: Glossary, markdown: str) -> list[Term]:
-    """문서 본문에 나온 용어를 처음 나온 차례대로 돌려준다."""
-    text = prose(markdown)
-    found = []
-    for t in glossary.terms:
-        places = [p for p in (_first(text, n) for n in t.names()) if p is not None]
-        if places:
-            found.append((min(places), t))
-    return [t for _, t in sorted(found, key=lambda item: item[0])]
-
-
 def undefined(glossary: Glossary, pages: dict[str, str]) -> dict[str, list[str]]:
     """뜻을 적지 않은 약어 -> 그 약어가 나온 문서 목록."""
     known = glossary.known()
@@ -229,43 +209,11 @@ def anchor(term: Term) -> str:
     return "term-" + (re.sub(r"[^\w]+", "-", term.term.casefold()).strip("-") or "x")
 
 
-def _items(terms: list[Term], anchors: bool = False) -> str:
+def _items(terms: list[Term]) -> str:
     """표 대신 목록으로 쓴다. 휴대폰 화면에서도 뜻이 가로 스크롤 없이 줄바꿈된다."""
-    return "".join(f"- **{_plain(t.term)}**" + (f"{{: #{anchor(t)} }}" if anchors else "")
+    return "".join(f"- **{_plain(t.term)}**{{: #{anchor(t)} }}"
                    + (f" ({_plain(t.full)})" if t.full else "")
                    + f": {_plain(t.definition)}\n" for t in terms)
-
-
-def block(terms: list[Term], glossary_href: str, shown: int = SHOWN) -> str:
-    """요약 아래에 한 줄로 접어 두는 용어 목록.
-
-    펼친 목록은 휴대폰에서 한 화면을 넘게 차지해 본문을 밀어낸다. 그래서 제목 줄에 앞의 몇 개
-    이름만 보여 주고, 뜻은 누르면 펼친다. 본문에서 처음 나온 용어에는 사이트 스크립트가 밑줄과
-    뜻 상자를 붙이므로, 읽다가 만난 용어의 뜻은 그 자리에서 볼 수 있다.
-    """
-    if not terms:
-        return ""
-    names = ", ".join(t.term for t in terms[:shown])
-    rest = f" 외 {len(terms) - shown}개" if len(terms) > shown else ""
-    title = f"{HEADING}: {names}{rest}".replace('"', "'")
-    inner = _items(terms) + f"\n다른 용어는 [용어집]({glossary_href})에서 찾을 수 있습니다.\n"
-    return f'??? page-terms "{title}"\n\n' + "".join(("    " + line) if line else "" for line in inner.splitlines(True)) + "\n"
-
-
-def insert(body: str, section: str) -> str:
-    """Place the terms at the author's marker or after the opening paragraph."""
-    marker = '<!-- sdd:page-terms -->'
-    if body.count(marker) > 1:
-        raise ValueError('Page terms placement marker must be unique')
-    if marker in body:
-        return body.replace(marker, section)
-    if not section:
-        return body
-    match = re.search(r"\S.*?(?:\n[ \t]*\n|\Z)", body, re.S)
-    # 제목·코드 블록·HTML 블록으로 시작하면 빈 줄이 블록 안에 있을 수 있으므로 맨 앞에 넣는다.
-    if match is None or match[0].lstrip().startswith(("#", "```", "~~~", "<", "???")):
-        return section + body
-    return body[:match.end()] + ("\n" if not match[0].endswith("\n\n") else "") + section + body[match.end():]
 
 
 def _group(term: Term) -> str:
@@ -350,13 +298,13 @@ def page(glossary: Glossary) -> str:
         firsts.setdefault(_group(t), t)
     jump = " · ".join(f"[{g}](#{anchor(t)})" for g, t in firsts.items())
     subject_index = ''
-    body = _items(terms, anchors=True)
+    body = _items(terms)
     if glossary.english:
         rows = [dict(id=anchor(t), term=t.term, category=t.category, related=t.related, entry=t.entry)
                 for t in terms]
         keys = {r['term']: r['id'] for r in rows}
         subject_index = subjects(rows) + '\n\n'
-        body = ''.join(_items([t], anchors=True).rstrip() + connections(r, keys, markdown=True) + '\n'
+        body = ''.join(_items([t]).rstrip() + connections(r, keys, markdown=True) + '\n'
                        for t, r in zip(terms, rows))
     return ("# 용어집\n\n**문서에 나오는 약어와 분야 용어의 뜻을 모았습니다.**\n\n"
             "본문에서 밑줄이 그어진 용어를 누르면 그 자리에서 뜻을 볼 수 있습니다. "

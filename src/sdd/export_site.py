@@ -7,7 +7,6 @@ from . import site_config
 import hashlib
 import html
 import json
-import posixpath
 import re
 import shutil
 from html.parser import HTMLParser
@@ -359,9 +358,7 @@ def _prepare_page_body(cfg, rel, texts, sections, terms, model):
                 body = parts[1] + parts[3] + block + parts[2] + marker + after
             else:
                 body = before + block + marker + after
-    if rel != glossary.PAGE and glossary.PAGE in texts:
-        body = glossary.insert(body, glossary.block(glossary.used_terms(terms, texts[rel]),
-                                                    posixpath.relpath(glossary.PAGE, posixpath.dirname(rel) or ".")))
+    body = body.replace("<!-- sdd:page-terms -->", "")  # Legacy placement marker.
     from .visuals import place
     from .generated_visuals import from_manuscript, render as render_visuals
     artifact = from_manuscript(cfg, model, section, texts[rel]) if section else None

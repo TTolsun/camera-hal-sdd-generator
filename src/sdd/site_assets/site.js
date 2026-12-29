@@ -596,7 +596,7 @@
 
   /* Terms: underline the first use of each glossary term in the article and show its meaning
      in place. The HTML stays unchanged, so pages and translations keep their source hashes;
-     without JavaScript the folded term list and the glossary page still work. */
+     without JavaScript the glossary page remains available. */
   const article = document.querySelector('article');
   if (config.terms && article) {
     const SKIP = 'code, pre, a, h1, h2, h3, h4, h5, h6, summary, details, .mermaid, button, script, style';
@@ -639,17 +639,23 @@
       popover.setAttribute('aria-label', item.term);
       popover.hidden = false;
       button.setAttribute('aria-expanded', 'true');
+      popover.scrollTop = 0;
+      position(button);
+      if (fromKeyboard) popover.focus({preventScroll: true});
+    }
+    function position(button) {
       const box = button.getBoundingClientRect();
       const width = Math.min(360, document.documentElement.clientWidth - 32);
       popover.style.width = `${width}px`;
       popover.style.left = `${Math.max(16, Math.min(box.left, document.documentElement.clientWidth - width - 16)) + scrollX}px`;
-      // Open below the term; near the bottom of a phone screen, open above it instead.
+      const below = innerHeight - box.bottom - 16;
+      const above = box.top - 16;
+      popover.style.maxHeight = `${Math.max(80, above, below)}px`;
       const height = popover.offsetHeight;
-      const above = box.bottom + 8 + height > innerHeight && box.top - 8 - height >= 0;
-      popover.style.top = `${(above ? box.top - 8 - height : box.bottom + 8) + scrollY}px`;
-      // From the keyboard, move focus into the box so its glossary link is the next Tab stop.
-      if (fromKeyboard) popover.focus();
+      const top = height > below && above > below ? box.top - height - 8 : box.bottom + 8;
+      popover.style.top = `${Math.max(8, top) + scrollY}px`;
     }
+    window.addEventListener('resize', () => { if (current) position(current); });
     // The URL carries the data's hash, so a new deploy never shows cached definitions.
     fetch(new URL(`assets/glossary.json?v=${encodeURIComponent(config.terms)}`, root)).then(response => response.ok ? response.json() : []).then(items => {
       const names = items.flatMap(item => item.names.map(name => ({item, name})))
@@ -681,6 +687,7 @@
           const button = Object.assign(document.createElement('button'), {type: 'button', className: 'term', textContent: rest.data});
           button.term = item;
           button.setAttribute('aria-expanded', 'false');
+          button.setAttribute('aria-haspopup', 'dialog');
           button.setAttribute('aria-controls', 'term-popover');
           button.addEventListener('click', event => {
             // event.detail is 0 for Enter/Space activation.
@@ -693,7 +700,7 @@
         }
       }
     }).catch(error => {
-      // Older browsers without regex lookbehind land here; the folded list and glossary still work.
+      // Older browsers without regex lookbehind land here; the glossary remains available.
       console.warn('Glossary term highlighting is unavailable:', error);
     });
     // pointerdown also fires for taps on plain text in iOS Safari, where click on document may not.

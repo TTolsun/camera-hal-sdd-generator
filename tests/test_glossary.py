@@ -32,17 +32,16 @@ def add_prose(cfg, text):
     path.write_text(path.read_text(encoding="utf-8").replace("## Evidence", text + "\n\n## Evidence", 1), encoding="utf-8")
 
 
-def test_문서에_쓰인_용어만_처음_나온_차례로_표에_넣는다(tmp_cfg, sample_model):
+def test_목록_없이_본문_용어_자료와_통합_용어집을_유지한다(tmp_cfg, sample_model):
     prepare(tmp_cfg, sample_model)
     write_glossary(tmp_cfg, GLOSSARY)
-    add_prose(tmp_cfg, "Pipeline Handler가 IPA를 부릅니다. API도 씁니다.")
+    add_prose(tmp_cfg, "<!-- sdd:page-terms -->\n\nPipeline Handler가 IPA를 부릅니다. API도 씁니다.")
     originals = {p: p.read_bytes() for p in tmp_cfg.sdd_dir.rglob("*.md")}
     out = export_site(tmp_cfg)
     doc = (out / "device.html").read_text(encoding="utf-8")
-    # 한 줄로 접힌 목록. 제목 줄에 이름이 처음 나온 차례로 보이고, 목차에는 넣지 않는다.
-    assert '<details class="page-terms">' in doc
-    assert "<summary>이 문서의 용어: 파이프라인 핸들러, IPA</summary>" in doc
-    assert 'id="이-문서의-용어"' not in doc
+    assert "Pipeline Handler가 IPA를" in doc
+    assert "page-terms" not in doc and "이 문서의 용어" not in doc
+    assert "화질 알고리즘 모듈입니다." not in doc
     assert 'href="glossary.html"' in doc
     import re
     assert re.search(r'"terms": "[0-9a-f]{10}"', doc)  # 용어 자료 주소의 해시
@@ -93,14 +92,6 @@ def test_약어_검사는_코드_발췌와_식별자를_뺀다():
     assert glossary.undefined(g, {"a.md": text}) == {"IPA": ["a.md"], "RGB": ["a.md"]}
 
 
-def test_용어_목록은_한_줄로_접고_앞의_이름만_보인다():
-    terms = [glossary.Term(f"T{i}", "뜻입니다.") for i in range(glossary.SHOWN + 2)]
-    text = glossary.block(terms, "glossary.md")
-    assert text.startswith('??? page-terms "이 문서의 용어: T0, T1, T2, T3 외 2개"\n')
-    assert f"    - **T{glossary.SHOWN + 1}**: 뜻입니다." in text
-    assert "외" not in glossary.block(terms[:glossary.SHOWN], "glossary.md").splitlines()[0]
-
-
 def test_용어집은_묶음_바로가기와_용어별_주소를_가진다(tmp_cfg, sample_model):
     import json
     prepare(tmp_cfg, sample_model)
@@ -135,26 +126,6 @@ def test_정의는_글자_그대로_보인다(tmp_cfg, sample_model):
     add_prose(tmp_cfg, "UQ를 씁니다.")
     page = (export_site(tmp_cfg) / "glossary.html").read_text(encoding="utf-8")
     assert "UQ&lt;m, n&gt; 은 *고정* 소수점입니다." in page
-
-
-def test_요약_문단_뒤에_넣는다():
-    body = "\n**요약입니다.**\n\n## 본문\n\n내용\n"
-    assert glossary.insert(body, "## 용어\n\n").index("## 용어") > body.index("요약")
-    assert glossary.insert("## 본문\n", "## 용어\n\n").startswith("## 용어")
-
-
-def test_page_terms_marker_places_terms_after_reader_choices():
-    marker = '<!-- sdd:page-terms -->'
-    body = f'요약\n\n## 독자별 시작\n\n{marker}\n\n## 본문\n'
-    assert glossary.insert(body, '용어 목록') == body.replace(marker, '용어 목록')
-    assert glossary.insert(body, '') == body.replace(marker, '')
-    with pytest.raises(ValueError, match='Page terms placement marker must be unique'):
-        glossary.insert(f'{body}\n{marker}', '용어 목록')
-
-
-@pytest.mark.parametrize("body", ["```cpp\na();\n\nb();\n```\n\n문단\n", "<div>\n\n안\n</div>\n"])
-def test_코드나_HTML_블록으로_시작하면_블록을_자르지_않는다(body):
-    assert glossary.insert(body, "## 용어\n\n") == "## 용어\n\n" + body
 
 
 def test_하이픈이_붙은_약어와_하위_목록도_검사한다():
@@ -222,6 +193,7 @@ def test_영어판_뜻_상자_자료도_번역한다(tmp_cfg, sample_model):
     assert any(item["term"] == "IPA" for item in data)
     ko = re.search(r'"terms": "([0-9a-f]+)"', (out / "device.html").read_text(encoding="utf-8"))[1]
     en = re.search(r'"terms": "([0-9a-f]+)"', (out / "en/device.html").read_text(encoding="utf-8"))[1]
+    assert all("page-terms" not in p.read_text(encoding="utf-8") for p in out.rglob("*.html"))
     assert ko != en  # 영어판은 번역한 자료의 해시를 쓴다
     # 두 용어가 같은 영어 이름으로 번역되면 영어 뜻 상자가 틀린 뜻을 보이므로 게시를 멈춘다.
     catalog = json.loads((tmp_cfg.root / "english.json").read_text(encoding="utf-8"))
@@ -229,3 +201,12 @@ def test_영어판_뜻_상자_자료도_번역한다(tmp_cfg, sample_model):
     (tmp_cfg.root / "english.json").write_text(json.dumps(catalog), encoding="utf-8")
     with pytest.raises(RuntimeError, match="shared by two terms"):
         export_site(tmp_cfg)
+
+
+@pytest.mark.parametrize("attr", ["", "open "])
+def test_legacy_reader_keeps_adjacent_sections(attr):
+    from sdd.term_edition import without_page_terms
+
+    terms = f'<details {attr}class="page-terms"><summary>Terms</summary><ul></ul></details>'
+    other = '<details><summary>Source</summary>Evidence</details>'
+    assert without_page_terms(terms + other + terms) == other
