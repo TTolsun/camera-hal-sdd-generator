@@ -254,6 +254,9 @@ def cmd_generate(args: argparse.Namespace) -> int:
         resume += ['--sections', ','.join(sections)]
     if args.from_impact:
         resume.append('--from-impact')
+    review_profiles = getattr(args, "first_read", None)
+    if review_profiles:
+        resume += ['--first-read', *map(str, review_profiles)]
     with cli_feedback(resume):
         written = gen.run(section_ids=sections, impact=report)
     for w in written:
@@ -284,6 +287,11 @@ def cmd_generate(args: argparse.Namespace) -> int:
     if draft_pages and health and health['findings']:
         print(f"선택한 원고를 생성했습니다. 전체 문서의 남은 항목은 {cfg.build_dir / 'document-health.md'}에서 확인하세요.")
         return 0
+    if review_profiles:
+        from .first_read import run as check_reading
+        if check_reading(argparse.Namespace(config=next(iter(cfg._loaded_inputs)),
+                                            reader=review_profiles[0], reviewer=review_profiles[1])):
+            return 1
     if cfg.site.enabled:
         from .export_site import export_site
         print(f"-> {export_site(cfg)}")
@@ -502,6 +510,8 @@ def main(argv: list[str] | None = None) -> int:
     sub = p.add_subparsers(dest="cmd", required=True)
     from . import auto_views, behavior_model, explore, probe, usage
     from . import behavior_build
+    from . import first_read
+    first_read.configure(sub.add_parser("first-read", help="변경된 장과 관련 장의 독립 읽기 검토"))
     from . import reader_guides
     reader_guides.configure(sub.add_parser("reader-guides", help="발행 장에 독자별 적용 및 코드 변경 안내 보완"))
     reader_guides.configure_routes(sub.add_parser("reader-routes", help="발행된 길잡이에서 독자별 시작 경로 생성"))
@@ -606,6 +616,8 @@ def main(argv: list[str] | None = None) -> int:
     s.set_defaults(fn=cmd_impact)
 
     s = sub.add_parser("generate")
+    s.add_argument("--first-read", nargs=2, metavar=("READER", "REVIEWER"), type=Path,
+                   help="사이트 출력 전에 독립 읽기와 판정 실행. 두 CLI 설정 파일을 지정합니다.")
     s.add_argument("--sections", help="섹션 id 를 쉼표로 나열. 생략하면 전체")
     s.add_argument("--from-impact", action="store_true", help="build/impact.json 의 섹션만 재생성")
     s.add_argument('--plan-only', action='store_true', help='모델 호출이나 원고 변경 없이 입력과 예상 작업을 기록한다')
@@ -620,6 +632,8 @@ def main(argv: list[str] | None = None) -> int:
     s.set_defaults(fn=cmd_accept)
 
     s = sub.add_parser("run")
+    s.add_argument("--first-read", nargs=2, metavar=("READER", "REVIEWER"), type=Path,
+                   help="사이트 출력 전에 독립 읽기와 판정 실행. 두 CLI 설정 파일을 지정합니다.")
     s.add_argument("--base", help="주면 impact 기반으로 영향 섹션만, 없으면 전체 생성")
     s.add_argument("--head", default="HEAD")
     s.add_argument("--base-facts", help="이전 커밋의 facts.json")

@@ -134,21 +134,27 @@ def _prepare_requests(cfg, model, section, previous):
                                'command': cfg.agent.identity_command, 'args': cfg.agent.args}, sort_keys=True)
         if not cfg.agent.model:
             previous = None
+    from .first_read import guidance, owner_guidance
+    reader_rules = guidance(section)
+    owner_rule = owner_guidance(section, cfg)
     standard_system = system
     if focused_system is not None:
         system = focused_system
+    # Focused profiles own their system text. Put the common reader rules
+    # in the user request and bind them to the reuse policy in both modes.
     grounding = cfg.review.grounding(section)
     policy = {'design_grounding': grounding}
     if grounding:
         from .grounding import policy_hash
         policy['grounding_policy'] = generation_policy(policy_hash(), cfg.agent.kind)
+    system += owner_rule
     prompt_policy = focused_prompt.reuse_policy(cfg, system) if focused_system is not None else system
-    prompt_policy += execution_identity
+    prompt_policy += reader_rules + execution_identity
     inputs = topic_inputs(model, section, prompt_policy + json.dumps(policy))
     topic_prompts = {}
     for topic in section['design_topics']:
         focus = focused_prompt.system_prompt(cfg, topic.get('design_prompt', section.get('design_prompt')))
-        topic_system = focus if focus is not None else standard_system
+        topic_system = (focus if focus is not None else standard_system) + owner_rule
         if section.get('_check_field_validity'):
             from .field_validity import INSTRUCTIONS
             topic_system += '\n' + INSTRUCTIONS
@@ -162,7 +168,7 @@ def _prepare_requests(cfg, model, section, previous):
                 'measurements, runtime guarantees or new API obligations.'
             )
         topic_policy = focused_prompt.reuse_policy(cfg, topic_system) if focus is not None else topic_system
-        topic_policy += execution_identity
+        topic_policy += reader_rules + execution_identity
         topic_prompts[topic['id']] = TopicPrompt(focus, topic_system, topic_policy)
         if topic_policy != prompt_policy:
             inputs[topic['id']] = topic_inputs(model, section, topic_policy + json.dumps(policy))[topic['id']]
@@ -314,10 +320,12 @@ def _build_unit_request(model, section, topic, focused_system):
         'Put code identifiers in backticks. Do not output citations, links, tables or headings. '
         'Return only a JSON object with a statements array. Return an empty array if the source cannot answer.\n'
     )
+    from .first_read import guidance
+    request['reader_guidance'] = guidance(section).strip()
     base_user = instruction + json.dumps(request, ensure_ascii=False)
     if focused_system is not None:
         base_user = focused_prompt.user_prompt(topic, annotated,
-            request['requirements'] if '_part_id' not in topic else None)
+            request['requirements'] if '_part_id' not in topic else None, reader_rules=guidance(section))
     if topic.get('_role') == 'summary':
         base_user += (
             '\nThis part is the opening summary of the topic; later parts give the details. '

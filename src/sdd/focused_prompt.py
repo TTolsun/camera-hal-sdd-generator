@@ -22,7 +22,7 @@ def system_prompt(cfg, mode=None):
     return expand_writing_prompt(path.read_text(encoding='utf-8').strip()) + instruction(cfg)
 
 
-def user_prompt(topic, sources, requirements=None):
+def user_prompt(topic, sources, requirements=None, *, reader_rules=""):
     example = {'statements': [{'text': OUTPUT, 'quote_id': '직접 근거의 구절 ID',
                                'covers': topic['covers'], 'kind': 'behavior'}]}
     question = topic['question']
@@ -43,7 +43,7 @@ def user_prompt(topic, sources, requirements=None):
               '질문 밖의 함수 내부나 추가 조사 과제를 덧붙이지 마세요. '
               '질문에서 요구한 사항을 확인할 수 없을 때만 확인되지 않은 대상을 짧게 밝히세요. '
               '제공된 코드·제공된 근거 같은 작성 과정 표현은 쓰지 말고, 같은 내용을 바꿔 말하지 마세요.'
-            + '\n출력: '
+            + reader_rules + '\n출력: '
             + json.dumps(example, ensure_ascii=False)
             + ' 형식의 JSON만 반환하세요.')
 
