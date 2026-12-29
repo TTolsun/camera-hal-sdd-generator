@@ -180,6 +180,7 @@ main:has(article :is(.reader-start,#문서-목록))>h1{padding:40px 24px;border-
 @media(max-width:760px){.site-header{gap:6px;padding-inline:12px}.brand{flex:0 1 auto;min-width:0;font-size:14px;gap:5px;overflow-wrap:anywhere}.header-actions{margin-left:auto;flex:0 0 auto;white-space:nowrap}.breadcrumb{font-size:12px}#menu-toggle,#search-open{padding:7px 9px}}
 @media(max-width:365px){.site-header{flex-wrap:wrap}.brand-mark{display:none}}
 /* Reading flow */
+@media screen and (max-width:760px){html{scroll-padding-top:max(128px,calc(var(--site-header-height,112px) + 16px))}}
 main > .breadcrumb:has(.reader-group){display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;margin-bottom:10px}
 main > .breadcrumb .reader-group{padding:0;color:var(--accent)}
 main > .breadcrumb .review-state{padding:2px 7px;color:#505956;font:500 12px/1.4 system-ui,sans-serif}
