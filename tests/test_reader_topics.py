@@ -79,3 +79,22 @@ def test_first_read_chapters_keep_decisions_in_both_languages():
                 before, after = row[lang]
                 assert before and after
                 assert '<a ' not in before and '<a ' not in after
+
+
+def test_whole_book_decisions_and_labels():
+    chapters = json.loads(MODULE['EDITS'].with_name('whole-book.json').read_bytes())['chapters']
+    assert len(chapters) == 25
+    for lang in ('ko', 'en'):
+        assert 'bytesused:' in chapters['index.html'][0][lang][1]
+    for lang in ('ko', 'en'):
+        for chapter, terms in (
+            ('first-camera-check-developers', ['validate()', 'configure()', '--strict-formats']),
+            ('sensor-configuration-validation-vendors', ['exposureDelay', 'gainDelay']),
+            ('ipa-loading-isolation-developers', ['loadIPA()', 'IPA initialization failure']),
+            ('request-queue-completion-vendors', ['start()', 'stop()', 'Fence']),
+        ):
+            text = ' '.join(row[lang][1] for row in chapters[chapter + '.html'] if lang in row)
+            assert all(term in text for term in terms)
+        fence = chapters['fence-ownership-developers.html']
+        cell, = [row['labels'][lang] for row in fence if row.get('cell')]
+        assert 'Fence' in cell[1] and cell[2:] == [1, 1]

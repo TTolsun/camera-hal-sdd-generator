@@ -19,7 +19,7 @@ def read(path):
 
 
 # Each layer checks its exact input paragraphs, including both translations.
-LAYERS = ('topic-edits.json', 'reader-seven.json', 'first-read.json')
+LAYERS = ('topic-edits.json', 'reader-seven.json', 'first-read.json', 'whole-book.json')
 
 
 def apply_layers(reading, output):
