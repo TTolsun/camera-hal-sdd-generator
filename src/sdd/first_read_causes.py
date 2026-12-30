@@ -3,6 +3,7 @@ from collections import Counter
 
 from .design_study.analysis import _record
 from .review_impact import blockers
+from .first_read_quotes import PageQuotes, supported
 
 CHECK = """독립 채점에서 지적한 각 문제의 원인을 판별하세요. 지적 자체도 틀릴 수 있습니다.
 같은 page의 설명, 표, 그림을 끝까지 살피고 질문별 답변과 직접 대조하세요. 다른 장, 상식,
@@ -37,11 +38,12 @@ def attribute(item, page, answers, findings, check):
     expected = Counter(issue["finding"] for issue in issues)
     if Counter(d["finding"] for d in decisions) != expected:
         raise ValueError("Expected one attribution per blocking finding")
+    matcher = PageQuotes(page)
     for d in decisions:
         if not 1 <= d["question"] <= len(answers):
             raise ValueError("Invalid question number in reader attribution")
-        quotes = d["quotes"]
-        valid = bool(quotes) and all(q.strip() and q in page for q in quotes)
+        d["quote_checks"] = matcher.verify(d["quotes"])
+        valid = supported(d["quote_checks"])
         d["evidence_verified"] = valid
         if not valid or not d["reason"].strip():
             d["proposed_cause"] = d["cause"]
