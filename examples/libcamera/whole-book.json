@@ -378,6 +378,38 @@
           "The actual open goes through <code>CameraHalManager::open()</code> and is handled by <code>CameraDevice::open()</code>. Distinguish the temporary acquisition made while preparing information from the acquisition made for opening.",
           "The actual open goes through `CameraHalManager::open()` and is handled by `CameraDevice::open()`. Distinguish the temporary acquisition made while preparing information from the acquisition made for opening. On failure the adapter leaves `*device` untouched. It neither retracts the previous notification nor retries automatically."
         ]
+      },
+      {
+        "labels": {
+          "ko": [
+            "외장 위치, 설정 없음",
+            "외장 위치, facing 미지정",
+            1,
+            0
+          ],
+          "en": [
+            "External location, no config",
+            "External, facing unset",
+            1,
+            1
+          ]
+        }
+      },
+      {
+        "labels": {
+          "ko": [
+            "그 밖 또는 설정 지정",
+            "그 밖 또는 facing 지정",
+            1,
+            0
+          ],
+          "en": [
+            "Otherwise, or config specified",
+            "Other or facing set",
+            1,
+            1
+          ]
+        }
       }
     ],
     "stream-candidates-pipeline-limits-developers.html": [
@@ -571,11 +603,11 @@
       {
         "ko": [
           "<span class=\"code-unit\"><code>Camera::queueRequest()</code>의</span> 반환값 0은 접수를 뜻할 뿐 촬영 성공을 뜻하지 않습니다. <span class=\"code-unit\"><code>completeBuffer()</code>는</span> 완료된 버퍼를 바로 알리지만, <span class=\"code-unit\"><code>completeRequest()</code>는</span> 큐 앞에서부터 상태가 확정된 Request만 순서대로 알립니다.",
-          "`Camera::queueRequest()`가 0을 반환하면 접수된 것입니다. `doQueueRequests()`는 Fence 등 준비 조건을 만족한 선두 요청부터 `queueRequestDevice()`로 전달합니다.\n\n`completeBuffer()`는 버퍼가 끝날 때마다 알립니다. 마지막 버퍼가 끝나도 요청이 자동으로 완료되지는 않습니다. 핸들러가 `completeRequest()`를 호출하면 큐 앞에서부터 상태가 확정된 요청을 순서대로 알립니다. 따라서 B의 버퍼 완료를 먼저 알려도 요청 완료는 A 다음에 알립니다."
+          "`Camera::queueRequest()`가 0을 반환하면 접수된 것입니다. Fence는 버퍼의 이전 사용이 끝났음을 알리는 신호입니다. `doQueueRequests()`는 이 신호 등 준비 조건을 만족한 선두 요청부터 `queueRequestDevice()`로 전달합니다.\n\n`completeBuffer()`는 버퍼가 끝날 때마다 알립니다. 마지막 버퍼가 끝나도 요청이 자동으로 완료되지는 않습니다. 핸들러가 `completeRequest()`를 호출하면 큐 앞에서부터 상태가 확정된 요청을 순서대로 알립니다. 따라서 B의 버퍼 완료를 먼저 알려도 요청 완료는 A 다음에 알립니다."
         ],
         "en": [
           "A return value of 0 from <code>Camera::queueRequest()</code> means only that the Request was accepted, not that capture succeeded. <code>completeBuffer()</code> reports a finished Buffer immediately, whereas <code>completeRequest()</code> reports only Requests whose status has been finalized, in order from the front of the queue.",
-          "A zero return from `Camera::queueRequest()` means acceptance. `doQueueRequests()` forwards requests to `queueRequestDevice()` from the head of the queue as prerequisites such as Fences are satisfied.\n\n`completeBuffer()` reports each finished buffer. Even the last buffer does not automatically complete its request. When the handler calls `completeRequest()`, requests with final status are reported in order from the head of the queue. B’s buffer can be reported first, but its request completion still follows A’s."
+          "A zero return from `Camera::queueRequest()` means acceptance. A Fence signals that previous access to a buffer has finished. `doQueueRequests()` forwards requests to `queueRequestDevice()` from the head of the queue as prerequisites such as Fences are satisfied.\n\n`completeBuffer()` reports each finished buffer. Even the last buffer does not automatically complete its request. When the handler calls `completeRequest()`, requests with final status are reported in order from the head of the queue. B’s buffer can be reported first, but its request completion still follows A’s."
         ]
       }
     ],
