@@ -1,7 +1,7 @@
 {
   "source": "9b18b4427c28a51ceb895f92847adc5f60cfbdfd",
   "base": "89c985b962ad7c6c6c5e5d0b36c424cc73cae46f63c998dc35e94924e64f4452",
-  "sha256": "3cbe3c0809f7dbbe910d04f7d7958c82d9271b0b1da1f45bee5f2f30f975ea0e",
+  "sha256": "5a881219e24867c43b09d174fe95412b2638ee6f6ace7846ec8612dac4d90f23",
   "pages": {
     "V1": [
       "first-camera-check-vendors"
@@ -79,6 +79,9 @@
     ],
     "D16": [
       "auto-exposure-isp-features-developers"
+    ],
+    "D17": [
+      "native-app-cam-output-developers"
     ]
   },
   "sections": {
@@ -87,7 +90,8 @@
       "first-success-boundaries",
       "support-scope-classification",
       "empty-list-verdict",
-      "observation-next-action"
+      "observation-next-action",
+      "vendor-save-test"
     ],
     "pipeline-factory-handler-lifetime-vendors": [
       "vendor-registration",
@@ -323,6 +327,13 @@
       "missing-statistics",
       "exposure-metadata-limits",
       "raw-session-limits"
+    ],
+    "native-app-cam-output-developers": [
+      "app-call-order",
+      "sink-buffer-retention",
+      "file-output-setup",
+      "write-failure",
+      "file-naming"
     ]
   },
   "aliases": {
