@@ -19,7 +19,7 @@ def assess_page(decisions, impacts=("blocked_task",), citation=FIRST):
     findings = [dict(impact=impact, location="제출", reason="확인 필요") for impact in impacts]
 
     def read(system, data, schema):
-        return dict(answers=[dict(answer="장치를 선택합니다.", quotes=[citation], obstacle="")])
+        return dict(answers=[dict(answer="장치를 선택합니다.", quotes=[citation], obstacle="", reading="clear")])
 
     def judge(system, data, schema):
         return dict(assessment="최초 판정", findings=findings)

@@ -442,3 +442,12 @@ def test_measurement_condition_stays_within_its_sentence():
     text = "정상 사례이며 실측한 결과가 아닙니다. 큐가 비면 스레드는 대기합니다."
     assert rewrite.without_work_log(text) == "정상 사례입니다. 큐가 비면 스레드는 대기합니다."
     assert rewrite.WORK_LOG.search("실측한 화면 지연은 33ms입니다.")
+
+
+def test_rewrite_preserves_local_explanations_for_every_audience():
+    from sdd.editorial import READING_FLOW
+
+    for role in rewrite.WRITE:
+        prompt = rewrite.write_prompt(role)
+        assert prompt.count(READING_FLOW) == 1
+        assert "각 장을 따로 읽거나 그림을 해석할 때 필요한" in prompt

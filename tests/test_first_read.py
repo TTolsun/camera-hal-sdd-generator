@@ -88,7 +88,7 @@ def test_readers_do_not_receive_other_chapters_or_solution(tmp_cfg):
     def read(system, data, schema):
         assert set(data) == {"role", "reader", "questions", "page"}
         assert "private rubric" not in str(data) and "other chapter" not in str(data)
-        return dict(answers=[dict(answer="설정 성공 뒤", quotes=quotes, obstacle="")])
+        return dict(answers=[dict(answer="설정 성공 뒤", quotes=quotes, obstacle="", reading="clear")])
     def judge(system, data, schema):
         assert data["plan"]["completion"] == ["private rubric"]
         return dict(assessment="근거 확인", findings=findings)
@@ -150,7 +150,7 @@ def test_first_read_gate_stops_before_export(tmp_cfg, sample_model, monkeypatch)
 
 def test_inhouse_template_resolves_shared_policy_and_distinct_reader_tasks():
     from sdd.config import load
-    from sdd.editorial import expand_writing_prompt
+    from sdd.editorial import READING_FLOW, expand_writing_prompt
 
     repo = Path(__file__).resolve().parents[1]
     cfg = load(repo / "examples/inhouse-template/sdd.yaml")
@@ -163,5 +163,72 @@ def test_inhouse_template_resolves_shared_policy_and_distinct_reader_tasks():
         for profile in ("vendor", "developer", "team"):
             section = next(s for s in sections if s.get("reader_profile") == profile)
             prompt = reader_tasks.for_section(system, section, cfg)
+            assert prompt.count(READING_FLOW) == 1
             assert reader_tasks.ROLES[profile] in prompt
             assert reader_tasks.for_section("archived", section, cfg) == "archived"
+
+@pytest.mark.parametrize("flow, impact", [
+    ("check_order", "wording"), ("late_definition", "wording"),
+    ("adjacent_repeat", "repetition"), ("check_order", "blocked_task"),
+])
+def test_flow_review_keeps_reader_experience_and_severity_separate(flow, impact):
+    from sdd.editorial import FLOW_REVIEW
+    from sdd.cli_schema import validate_original
+    import json
+
+    item = dict(role="developer", reader="신입", questions=["처음 확인할 것은?"], completion=[])
+    page = "먼저 전원을 확인합니다. 먼저 전원을 확인합니다."
+    blocked = impact == "blocked_task"
+
+    def read(prompt, data, schema):
+        assert FLOW_REVIEW not in prompt and "flow" not in data
+        row = dict(answer="전원", quotes=["전원"], obstacle="첫 단계 확인",
+                   reading="unresolved" if blocked else "recovered")
+        response = dict(answers=[row])
+        validate_original(json.dumps(response), schema)
+        return response
+
+    def judge(prompt, data, schema):
+        assert FLOW_REVIEW in prompt
+        finding = dict(flow=flow, impact=impact, location="도입", reason="점검 설명")
+        response = dict(assessment="검토", findings=[finding, dict(finding, flow="other", impact="wording")])
+        validate_original(json.dumps(response), schema)
+        return response
+
+    def check(prompt, data, schema):
+        assert blocked and len(data["findings"]) == 1
+        return dict(decisions=[dict(finding=1, question=1, cause="uncertain", quotes=[], reason="보류")])
+
+    result = first_read.assess(item, page, {}, read, judge, check)
+    assert result["passed"] is not blocked
+    assert result["answers"][0]["reading"] == ("unresolved" if blocked else "recovered")
+    assert first_read.flow_pages({"a.md": result}) == {
+        k: ["a.md"] if k == flow else [] for k in first_read.FLOW_TYPES}
+
+
+@pytest.mark.parametrize("reading, obstacle", [("clear", "첫 단계 혼란"), ("recovered", " "), ("unresolved", "")])
+def test_reader_cannot_silently_drop_obstacles(reading, obstacle):
+    item = dict(role="vendor", reader="개발자", questions=["시작 조건은?"])
+    row = dict(answer="준비", quotes=["준비"], reading=reading, obstacle=obstacle)
+    with pytest.raises(ValueError, match="obstacle"):
+        first_read.assess(item, "준비", {}, lambda *_: dict(answers=[row]), None, None)
+
+
+def test_shared_policy_reaches_both_project_layouts(tmp_path):
+    from shutil import copytree
+    from sdd.config import load
+    from sdd.editorial import READING_FLOW
+    from sdd.prompting import compose_system_prompt
+
+    repo = Path(__file__).resolve().parents[1]
+    template = tmp_path / "hal-sdd-project"
+    copytree(repo / "examples/inhouse-template", template)
+    copytree(repo / "prompts", tmp_path / "camera-hal-sdd-generator/prompts")
+    for path in (template / "sdd.yaml", repo / "examples/libcamera/sdd.yaml"):
+        cfg = load(path)
+        system = compose_system_prompt(cfg)
+        assert system.count(READING_FLOW) == 1
+        assert "독립된 점검에 근거 없는 순서" in system
+        assert "역할을 짚고" in system
+        assert "그림 앞" in system
+        assert "중단·복구 조건은 반복해도 남깁니다" in system
