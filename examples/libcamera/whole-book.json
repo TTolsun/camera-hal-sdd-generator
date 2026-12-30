@@ -43,6 +43,22 @@
           "An IPA calculates settings such as exposure and colour from image statistics. Reuse an existing module if its name and version match the handler and it meets the hardware, sensor and image quality requirements. For a sensor change, check the sensor helper and tuning file first. Implement or adapt the handler’s IPA interface if no compatible module exists or a required calculation is missing.",
           "An IPA calculates settings such as exposure and colour from image statistics. Reuse an existing module if its name and version match the handler and it meets the hardware, sensor and image quality requirements. For a sensor change, check the sensor helper and tuning file first. Implement or adapt the handler’s IPA interface if no compatible module exists or a required calculation is missing.\n\nFor reuse, check gain conversion and tuning data for the sensor. Measure exposure and colour against product criteria on a repeatable scene. Isolation requires an executable worker and permission to create user and network namespaces. After initialization and registration, check result signals and completion for each request. Completion alone proves neither frame alignment between image and statistics nor metadata accuracy."
         ]
+      },
+      {
+        "labels": {
+          "ko": [
+            "등록된 팩토리 전체를 시도했다는 뜻입니다",
+            "전체 등록 목록에서 해당 팩토리를 찾았다는 뜻입니다. 이 줄은 매칭을 시도하기 전에 출력되므로 전체 순회나 카메라 등록이 끝났다는 증거가 아닙니다",
+            1,
+            1
+          ],
+          "en": [
+            "all registered factories were tried",
+            "the named factory was found in the full registry. This line precedes the matching attempt and proves neither that iteration finished nor that a camera was registered",
+            1,
+            1
+          ]
+        }
       }
     ],
     "sensor-configuration-validation-vendors.html": [
@@ -87,6 +103,38 @@
           "libcamera builds a candidate stream configuration from the roles requested by the app.",
           "Stop if there is no candidate. Also stop if `validate()` returns `Invalid`, even if the entries look suitable. For `Adjusted`, check the resulting combination against product requirements."
         ]
+      },
+      {
+        "labels": {
+          "ko": [
+            "후보를 원래 요청과 항목별로 비교합니다",
+            "조합 후보를 검증하고 원래 요청과 대조합니다",
+            3,
+            1
+          ],
+          "en": [
+            "Compare candidate with original request, entry by entry",
+            "Validate combined candidate and compare with request",
+            2,
+            2
+          ]
+        }
+      },
+      {
+        "labels": {
+          "ko": [
+            "한 역할 후보에 다른 항목을 직접 추가합니다",
+            "두 단일 후보가 있을 때만 직접 추가합니다",
+            3,
+            1
+          ],
+          "en": [
+            "Directly add another entry to a single-role candidate",
+            "Add directly only if both single-role candidates exist",
+            2,
+            2
+          ]
+        }
       }
     ],
     "buffer-planes-import-vendors.html": [
@@ -512,12 +560,22 @@
     "request-queue-completion-developers.html": [
       {
         "ko": [
+          "Request는 스트림별 버퍼와 촬영 설정을 묶은 작업 단위입니다. 접수된 Request는 <span class=\"code-unit\"><code>PipelineHandler::queueRequest()</code>의</span> 큐에 들어가고, 준비가 끝나면 장치별 <span class=\"code-unit\"><code>queueRequestDevice()</code>로</span> 전달됩니다.",
+          "Request는 스트림별 버퍼와 촬영 설정을 묶은 작업 단위입니다. `PipelineHandler::queueRequest()`가 접수한 요청을 대기열에 넣습니다. 앞선 요청이 아직 준비되지 않았거나 장치에 넘긴 요청 수가 한도에 이르면 다음 요청이 준비돼도 기다립니다."
+        ],
+        "en": [
+          "A Request is a unit of work that bundles per-Stream Buffers with capture settings. An accepted Request enters the queue of <code>PipelineHandler::queueRequest()</code> and, once ready, is passed to the device-specific <code>queueRequestDevice()</code>.",
+          "A Request groups per-stream buffers and capture settings. `PipelineHandler::queueRequest()` puts accepted requests on a waiting list. A ready request must wait if an earlier request is not ready or the device request limit has been reached."
+        ]
+      },
+      {
+        "ko": [
           "<span class=\"code-unit\"><code>Camera::queueRequest()</code>의</span> 반환값 0은 접수를 뜻할 뿐 촬영 성공을 뜻하지 않습니다. <span class=\"code-unit\"><code>completeBuffer()</code>는</span> 완료된 버퍼를 바로 알리지만, <span class=\"code-unit\"><code>completeRequest()</code>는</span> 큐 앞에서부터 상태가 확정된 Request만 순서대로 알립니다.",
-          "`Camera::queueRequest()`의 반환값 0은 접수를 뜻할 뿐 촬영 성공을 뜻하지 않습니다. `completeBuffer()`는 완료된 버퍼를 바로 알리지만, `completeRequest()`는 큐 앞에서부터 상태가 확정된 Request만 순서대로 알립니다. 접수된 요청은 먼저 Fence 등 준비 조건을 기다립니다. `doQueueRequests()`가 준비된 선두 요청부터 `queueRequestDevice()`로 전달합니다. 따라서 B의 버퍼 완료는 먼저 알려도 요청 완료는 A 다음에 알립니다."
+          "`Camera::queueRequest()`가 0을 반환하면 접수된 것입니다. `doQueueRequests()`는 Fence 등 준비 조건을 만족한 선두 요청부터 `queueRequestDevice()`로 전달합니다.\n\n`completeBuffer()`는 버퍼가 끝날 때마다 알립니다. 마지막 버퍼가 끝나도 요청이 자동으로 완료되지는 않습니다. 핸들러가 `completeRequest()`를 호출하면 큐 앞에서부터 상태가 확정된 요청을 순서대로 알립니다. 따라서 B의 버퍼 완료를 먼저 알려도 요청 완료는 A 다음에 알립니다."
         ],
         "en": [
           "A return value of 0 from <code>Camera::queueRequest()</code> means only that the Request was accepted, not that capture succeeded. <code>completeBuffer()</code> reports a finished Buffer immediately, whereas <code>completeRequest()</code> reports only Requests whose status has been finalized, in order from the front of the queue.",
-          "A return value of 0 from `Camera::queueRequest()` means only that the Request was accepted, not that capture succeeded. `completeBuffer()` reports a finished Buffer immediately, whereas `completeRequest()` reports only Requests whose status has been finalized, in order from the front of the queue. Accepted requests first wait for prerequisites such as Fences. `doQueueRequests()` forwards ready requests from the head of the queue to `queueRequestDevice()`. B’s buffer can therefore be reported first while its request completion still follows A’s."
+          "A zero return from `Camera::queueRequest()` means acceptance. `doQueueRequests()` forwards requests to `queueRequestDevice()` from the head of the queue as prerequisites such as Fences are satisfied.\n\n`completeBuffer()` reports each finished buffer. Even the last buffer does not automatically complete its request. When the handler calls `completeRequest()`, requests with final status are reported in order from the head of the queue. B’s buffer can be reported first, but its request completion still follows A’s."
         ]
       }
     ],
