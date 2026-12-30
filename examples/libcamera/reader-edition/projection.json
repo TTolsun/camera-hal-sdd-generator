@@ -1,7 +1,7 @@
 {
   "source": "9b18b4427c28a51ceb895f92847adc5f60cfbdfd",
   "base": "89c985b962ad7c6c6c5e5d0b36c424cc73cae46f63c998dc35e94924e64f4452",
-  "sha256": "35d63da911256104f12b60478f0c48a697c6bb6fea11ff38931174fdac80f00a",
+  "sha256": "64e71d03a9d58466cd97ff609f530e3e18accd7b373cfafb40b48205bbca77a9",
   "pages": {
     "V1": [
       "first-camera-check-vendors"
@@ -85,6 +85,9 @@
     ],
     "D18": [
       "gstreamer-negotiation-developers"
+    ],
+    "D19": [
+      "gstreamer-memory-lifetime-developers"
     ]
   },
   "sections": {
@@ -132,7 +135,8 @@
       "vendor-buffer-count",
       "vendor-completion-metadata",
       "vendor-failure-recovery",
-      "vendor-acceptance-values"
+      "vendor-acceptance-values",
+      "vendor-sample-retention"
     ],
     "fence-ownership-vendors": [
       "vendor-fence-responsibility",
@@ -344,6 +348,12 @@
       "adjusted-result-acceptance",
       "runtime-renegotiation-failure",
       "buffer-pool-request-submission"
+    ],
+    "gstreamer-memory-lifetime-developers": [
+      "sample-source-memory",
+      "cookie-buffer-handoff",
+      "pool-plane-return",
+      "null-retention-limits"
     ]
   },
   "aliases": {
