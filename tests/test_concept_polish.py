@@ -119,3 +119,15 @@ def test_duplicate_exception_must_survive_in_final_coverage_target():
     changes["boundaries"].append(dict(id="1.2", position="first", text="반환하면 끝납니다."))
     with pytest.raises(ValueError, match="수치와 식별자"):
         polish(pages, PLAN, ISSUES, lambda *_: changes, boundaries=True)
+
+
+def test_polish_protects_standalone_conditions_and_leaves_legacy_prompt_intact():
+    from sdd.editorial import READING_FLOW
+
+    def ask(system, data, schema):
+        assert (READING_FLOW in system) == (not legacy)
+        return dict(orders=[], replacements=[])
+
+    for legacy in (False, True):
+        pages, _, _ = polish(PAGES, PLAN, ISSUES, ask, legacy_opening=legacy)
+        assert pages == PAGES

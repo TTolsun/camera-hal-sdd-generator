@@ -4,6 +4,7 @@ import json
 import re
 
 from ..cli_schema import validate_original
+from ..editorial import READING_FLOW
 from .analysis import _record
 from .bridges import _plain
 from .restructure import chapter_parts
@@ -67,6 +68,8 @@ def polish(pages, plan, issues, ask, *, boundaries=False, legacy_opening=False):
         if opening:
             chapters[path]["opening"] = opening
     system = _SYSTEM.format(opening=_OLD_OPENING if legacy_opening else _OPENING)
+    if not legacy_opening:
+        system += "\n" + READING_FLOW
     changes = ask(system, dict(chapters=chapters, sections=parts, issues=issues), schema)
     validate_original(json.dumps(changes), schema)
     ordered = set()
