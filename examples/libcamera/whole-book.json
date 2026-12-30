@@ -295,11 +295,11 @@
       {
         "ko": [
           "알림이 없으면 먼저 HAL 초기화 로그를 확인해 주십시오. 설정 파일이 있지만 유효하지 않으면 HAL configuration file is not valid가 남고 초기화가 실패합니다.",
-          "초기화에 성공했다면 HAL 설정의 `location`을 확인하십시오. 외장으로 보고된 카메라도 위치를 앞면이나 뒷면으로 지정하면 내장으로 분류됩니다. 내장 카메라에 필요한 위치 항목이 없으면 등록되지 않습니다."
+          "HAL 카메라 관리자 초기화에 성공했다면, 현재 HAL 프로세스에서 같은 libcamera ID로 등록에 성공한 적이 있는지 확인하십시오. 같은 장치를 다시 연결해도 이전 등록의 성공 여부에 따라 분류 방법이 달라집니다.\n\n**등록에 성공한 적이 없으면 새 카메라입니다.** 첫 등록에 실패한 뒤 다시 연결한 경우도 여기에 해당합니다. libcamera가 외장으로 보고하면 외장으로 분류하되, HAL 설정의 `location`이 앞면(`front`)이나 뒷면(`back`)이면 내장으로 분류합니다. libcamera가 위치를 보고하지 않거나 내장으로 보고한 경우도 내장으로 분류합니다. 내장 카메라는 필요한 위치 설정이 없으면 등록할 수 없습니다.\n\n**이미 등록에 성공했다면 이전 분류를 유지합니다.** 어댑터는 같은 libcamera ID에 저장해 둔 Android 카메라 번호를 다시 사용합니다. 예를 들어 외장으로 등록했던 카메라를 분리했다가 같은 ID로 다시 연결하면 `location`으로 재분류하지 않고 외장으로 다시 등록을 시도합니다."
         ],
         "en": [
           "If there is no notification, check the HAL initialization log first. If the configuration file exists but is not valid, HAL configuration file is not valid is logged and initialization fails.",
-          "Once the manager has initialized, check `location` in the HAL configuration. A front or back setting makes the HAL treat a camera reported as external as an internal camera. An internal camera cannot be registered without the required location entry."
+          "Once the HAL camera manager has initialized, check whether it has successfully registered the same libcamera ID in the current HAL process. How the manager classifies a reconnected camera depends on whether registration succeeded before.\n\n**A camera is new if registration has never succeeded.** This includes a camera reconnected after a failed first attempt. If libcamera reports an external camera, the manager treats it as external unless the HAL configuration sets `location` to `front` or `back`. Either setting makes it internal. The manager also treats a camera as internal if libcamera reports no location or a location other than external. An internal camera cannot be registered without the required location setting.\n\n**A previously registered camera keeps its classification.** The adapter reuses the Android camera number stored for that libcamera ID. For example, if a camera registered as external reconnects with the same ID, the adapter tries to register it as external again without rechecking its classification against `location`."
         ]
       },
       {
