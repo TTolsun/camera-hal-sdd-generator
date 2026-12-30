@@ -66,6 +66,19 @@ def build(source, out, public_url, edits_file=EDITS):
                 text = path.read_text('utf8')
                 md = file.suffix == '.md'
                 for edit in edits:
+                    if 'labels' in edit:
+                        # Check visible labels, accessible titles and diagram source together.
+                        label = edit['labels'][lang]
+                        if label is None:
+                            continue
+                        old, new, html_count, md_count = label
+                        if edit.get('cell'):
+                            wrap = '| {} |' if md else '>{}</td>'
+                            old, new = wrap.format(old), wrap.format(new)
+                        if text.count(old) != (md_count if md else html_count):
+                            raise ValueError(f'Recheck label in {file}: {old}')
+                        text = text.replace(old, new)
+                        continue
                     old, new = edit[lang]
                     if edit.get('keep_link'):
                         # Retain the edition-specific destination in web, print and Markdown.
@@ -145,6 +158,6 @@ if __name__ == '__main__':
     parser.add_argument('source', type=Path)
     parser.add_argument('out', type=Path)
     parser.add_argument('--public-url', default='https://ttolsun.github.io/libcamera-sdd/')
-    parser.add_argument('--edits', default=EDITS.name, choices=[EDITS.name, 'reader-seven.json', 'first-read.json'])
+    parser.add_argument('--edits', default=EDITS.name, choices=[EDITS.name, 'reader-seven.json', 'first-read.json', 'whole-book.json'])
     args = parser.parse_args()
     print(build(args.source, args.out, args.public_url, EDITS.with_name(args.edits)))

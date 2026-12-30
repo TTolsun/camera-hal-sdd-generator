@@ -88,18 +88,24 @@ def test_readers_do_not_receive_other_chapters_or_solution(tmp_cfg):
     def read(system, data, schema):
         assert set(data) == {"role", "reader", "questions", "page"}
         assert "private rubric" not in str(data) and "other chapter" not in str(data)
-        return dict(answers=[dict(answer="설정 성공 뒤", quote=quote, obstacle="")])
+        return dict(answers=[dict(answer="설정 성공 뒤", quotes=quotes, obstacle="")])
     def judge(system, data, schema):
         assert data["plan"]["completion"] == ["private rubric"]
         return dict(assessment="근거 확인", findings=findings)
     def run():
         return first_read.assess(item, texts["client.md"], {"device.md": "other chapter"}, read, judge)
-    quote, findings = "설정 성공 뒤", []
+    quotes, findings = ["설정 성공 뒤"], []
+    assert run()["passed"]
+    quotes = ["구성 판단", "설정 성공 뒤"]
     assert run()["passed"]
     findings = [dict(impact="blocked_task", location="도입", reason="실패를 성공으로 오해함")]
     assert not run()["passed"]
-    quote, findings = "unrelated answer", []
-    assert not run()["passed"]
+    findings = []
+    for quotes in ([], [" "], ["구성 판단", ""], ["설정 성공 뒤", "other chapter"],
+                   ["구성 판단 / 설정 성공 뒤"], ["설정 성공 뒤…"]):
+        result = run()
+        assert not result["passed"]
+        assert result["unsupported_answers"] == [1]
 
 
 def test_render_applies_each_reviewed_layer_in_order(tmp_path, monkeypatch):
@@ -111,7 +117,7 @@ def test_render_applies_each_reviewed_layer_in_order(tmp_path, monkeypatch):
         calls.append((cmd[2], cmd[3], cmd[5]))
     monkeypatch.setattr(module["subprocess"], "run", call)
     module["apply_layers"](tmp_path / "reading", tmp_path)
-    assert [c[2] for c in calls] == ["topic-edits.json", "reader-seven.json", "first-read.json"]
+    assert [c[2] for c in calls] == ["topic-edits.json", "reader-seven.json", "first-read.json", "whole-book.json"]
     assert calls[0][0] == tmp_path / "reading"
     assert calls[1][0] == calls[0][1] and calls[2][0] == calls[1][1]
     assert calls[-1][1] == tmp_path / "site"

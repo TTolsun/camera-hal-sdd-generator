@@ -22,6 +22,6 @@ python "$PUBLIC_REPO/publication/check_edition.py"
 
 ### 기본 재생성과 편집 순서
 
-`render.py`는 원고와 그림을 복원한 뒤 용어 처리, 읽기 화면 정리, `topic-edits.json`, `reader-seven.json`, `first-read.json` 순서로 한영판과 다운로드본을 만듭니다. 편집을 따로 실행할 필요가 없습니다. 중간 결과는 `intermediate`에 둡니다. 명령이 성공한 뒤에만 `site`를 사용합니다.
+`render.py`는 원고와 그림을 복원한 뒤 용어 처리, 읽기 화면 정리, `topic-edits.json`, `reader-seven.json`, `first-read.json`, `whole-book.json` 순서로 한영판과 다운로드본을 만듭니다. 편집을 따로 실행할 필요가 없습니다. 중간 결과는 `intermediate`에 둡니다. 명령이 성공한 뒤에만 `site`를 사용합니다.
 
 편집은 기준 원고의 한영 문단이 각각 한 번만 나타날 때 적용합니다. 원문이 바뀌거나 두 곳에 나타나면 실패한 단계와 장을 확인하고 현재 소스 및 양쪽 문단을 대조한 뒤 해당 편집을 갱신합니다. 이미 원고에 반영한 편집은 두 언어에서 함께 정리합니다. 리뷰한 출력과 비교할 때는 양쪽 `site-manifest.json`의 `outputs` 전체를 대조합니다. 새 기능과 사내 문서에는 이 편집 파일을 적용하지 않습니다. [공통 독립 읽기 기준](../../../docs/concepts/reader-quality.md#독립-읽기와-필수-반복)을 사용합니다.

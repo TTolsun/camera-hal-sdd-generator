@@ -1371,7 +1371,7 @@ terms:
   pronunciation: 패킹
 - term: FrameBuffer
   definition: FrameBuffer는 Frame을 담는 Plane의 Memory 배치와 완료 Metadata를 함께 가진 Object입니다. 저장 영역의 배치와 촬영 결과는 서로 다른 정보이므로 각각 확인하세요.
-  english: 'A FrameBuffer is an Object that holds the Memory layout of the Planes for a Frame together with completion Metadata.
+  english: 'A FrameBuffer records the layout of the memory regions (Planes) for one image and the results of capture (Metadata).
     Check the storage layout and capture result separately: they describe different things.'
   kind: exact
   category: Memory

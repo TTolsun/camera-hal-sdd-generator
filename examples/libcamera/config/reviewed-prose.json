@@ -1472,7 +1472,7 @@
     ],
     [
       "FrameBuffer는 Frame을 담는 Plane의 Memory 배치와 완료 Metadata를 함께 가진 Object입니다. 저장 영역의 배치와 촬영 결과는 서로 다른 정보이므로 각각 확인하세요.",
-      "FrameBuffer는 Frame을 담는 각 Plane의 Memory 배치와 촬영이 끝난 뒤의 Metadata를 함께 가진 Object입니다. 저장 영역의 배치와 촬영 결과는 서로 다른 정보이므로 각각 확인하세요."
+      "FrameBuffer는 영상 한 장을 담는 메모리 구획(Plane)의 배치와 촬영이 끝난 뒤의 결과 정보(Metadata)를 함께 보관합니다. 저장 영역의 배치와 촬영 결과는 서로 다른 정보이므로 각각 확인하세요."
     ],
     [
       "Application이 다른 곳에서 Buffer를 구하기 어려울 때 카메라를 통해 Buffer를 만드는 선택적 할당기입니다.",
