@@ -299,11 +299,11 @@
       {
         "ko": [
           "<span class=\"code-unit\"><code>FrameStartup</code>은</span> 화질이 안정되기 전의 영상이고 <span class=\"code-unit\"><code>FrameError</code>는</span> 데이터에 문제가 있는 영상입니다. 둘 다 정상 프레임으로 쓰지 않습니다. 촬영을 마치면 <span class=\"code-unit\"><code>stop()</code>으로</span> 중지하고 <span class=\"code-unit\"><code>release()</code>로</span> 사용권을 돌려줍니다.",
-          "`FrameStartup`은 화질이 안정되기 전의 영상이고 `FrameError`는 데이터에 문제가 있는 영상입니다. 둘 다 정상 프레임에서 제외합니다. 계속 촬영할 수 있는 상태라면 다음 요청의 완료를 확인합니다. 중지로 취소된 요청은 재시작 전에 제출하지 않습니다. 촬영을 마치면 `stop()`이 0을 반환했는지 확인한 뒤 `release()`를 호출합니다. 실패한 단계에서 멈추고, 반환값이 0일 때만 해당 단계가 끝났다고 판단합니다."
+          "`FrameStartup`은 화질이 안정되기 전의 영상이고 `FrameError`는 데이터에 문제가 있는 영상입니다. 둘 다 정상 프레임에서 제외합니다. 계속 촬영하려면 접수된 다른 요청이 있는지 확인합니다. 없다면 카메라가 실행 중이고 버퍼를 다시 쓸 수 있는지 확인한 뒤 다음 요청을 준비해 제출합니다. 접수에 성공해야 다음 완료를 기다릴 수 있습니다. 중지로 취소된 요청은 재시작 전에 제출하지 않습니다.\n\n촬영을 마치면 `stop()`이 0을 반환했는지 확인한 뒤 `release()`를 호출합니다. 중지에 실패하면 반환 단계로 넘어가지 않습니다. `release()`도 0을 반환해야 사용권을 돌려준 것입니다."
         ],
         "en": [
           "<code>FrameStartup</code> marks an image captured before image quality has settled. <code>FrameError</code> indicates a problem with the data. Exclude both when looking for the first good frame. When finished, call <code>stop()</code> to stop capture and <code>release()</code> to give up access.",
-          "Exclude `FrameStartup` images captured before quality settles and `FrameError` images with data errors. If capture is still running, check the next request’s completion. Do not resubmit a request cancelled during shutdown before restarting. When finished, check that `stop()` returns zero before calling `release()`. Stop at any failure. Only a zero return confirms each step."
+          "Exclude `FrameStartup` images captured before quality settles and `FrameError` images with data errors. To continue, check for another accepted request. If none is pending, verify the camera is running and the buffer is available, then prepare and submit another request. Wait for completion only after acceptance. Do not resubmit a request cancelled during shutdown before restarting.\n\nWhen finished, check that `stop()` returns zero before calling `release()`. If stopping fails, do not proceed to release. A zero return from `release()` confirms that ownership has been relinquished."
         ]
       },
       {
@@ -334,6 +334,33 @@
           ]
         },
         "cell": false
+      },
+      {
+        "labels": {
+          "ko": [
+            "구성 성공·ID 비중복, 0회+",
+            "새 카메라·고유 ID, 0회+",
+            1,
+            0
+          ],
+          "en": [
+            "Configured, unique ID, 0+",
+            "New camera, unique ID, 0+",
+            1,
+            0
+          ]
+        }
+      },
+      {
+        "labels": {
+          "ko": null,
+          "en": [
+            "`Configured`, unique ID, 0+",
+            "New camera, unique ID, 0+",
+            0,
+            1
+          ]
+        }
       }
     ],
     "pipeline-factory-handler-lifetime-developers.html": [
@@ -733,6 +760,18 @@
         "en": [
           "If you set only <code>ExposureTimeMode</code> to <code>Manual</code> and leave <code>AnalogueGainMode</code> on <code>Auto</code>, AGC keeps adjusting gain. Follow one Request to see when the app’s settings and the values calculated by AGC are used.",
           "The auto-exposure algorithm (AGC) keeps automatic values across requests in `activeState`. First `prepare` selects values for this capture in its per-request record, `frameContext`. Later `processStats` uses image statistics to calculate new automatic values.\n\nIf you set only `ExposureTimeMode` to `Manual` and leave `AnalogueGainMode` on `Auto`, AGC keeps adjusting gain. Follow one Request to see when the app’s settings and the values calculated by AGC are used. Manual exposure time is converted to lines and constrained by the frame duration limits. Automatic updates require a non-RAW capture with AGC enabled and valid statistics. Missing AE or histogram data leaves the previous automatic value in place. Cancellation of the statistics buffer skips `processStats` entirely."
+        ]
+      }
+    ],
+    "index.html": [
+      {
+        "ko": [
+          "첫 성공의 기준으로 다음 세 단계를 차례로 확인해 기록합니다. 단계를 나누면 어디까지 성공했는지 알 수 있습니다.",
+          "첫 시험에서는 `cam -l`로 대상 카메라가 몇 번인지 확인합니다. 1번이라면 `cam -c 1`에서 `Using camera … as cam0`가 나오는지 봅니다. 여기까지는 획득과 세션 구성에 성공한 것입니다. `cam -c 1 --capture=1`에서 `seq:`와 `bytesused:`가 있는 완료 줄을 확인하십시오. 캡처 시작 안내만으로는 프레임 완료를 판단할 수 없습니다. 다음 세 결과를 따로 기록합니다."
+        ],
+        "en": [
+          "For your first success, check the following three things in turn and use the recorded state as your baseline. Splitting it into steps lets you tell how far you got.",
+          "Find the target camera number with `cam -l`. For camera 1, look for `Using camera … as cam0` from `cam -c 1`. This confirms acquisition and session setup. Run `cam -c 1 --capture=1` and look for a completion line containing `seq:` and `bytesused:`. A capture start message alone does not confirm completion. Record the three results separately."
         ]
       }
     ]

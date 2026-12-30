@@ -83,7 +83,9 @@ def test_first_read_chapters_keep_decisions_in_both_languages():
 
 def test_whole_book_decisions_and_labels():
     chapters = json.loads(MODULE['EDITS'].with_name('whole-book.json').read_bytes())['chapters']
-    assert len(chapters) == 24
+    assert len(chapters) == 25
+    for lang in ('ko', 'en'):
+        assert 'bytesused:' in chapters['index.html'][0][lang][1]
     for lang in ('ko', 'en'):
         for chapter, terms in (
             ('first-camera-check-developers', ['validate()', 'configure()', '--strict-formats']),
