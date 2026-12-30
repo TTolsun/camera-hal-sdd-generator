@@ -543,6 +543,16 @@
           "This function does not disable other links that compete for the same device.",
           "This function does not disable other links that compete for the same device. Before retrying, check both the enabled links on the selected route and competing links that should be disabled."
         ]
+      },
+      {
+        "ko": [
+          "실패 뒤에는 저장해 둔 플래그만으로 판단하지 말고 장치에서 다시 조회합니다. 다음 절차를 제안합니다.",
+          "실패하면 저장한 플래그와 커널에서 다시 읽은 상태를 대조합니다. 예를 들어 저장한 값만 켜짐이면 `initLinks()`는 실제로 꺼진 링크를 건너뛸 수 있습니다. 이때는 같은 구성을 반복하지 마십시오. 다른 사용자가 경로를 바꾸는지 확인하고, 장치를 안전하게 다시 열거해 현재 상태로 경로를 구성한 뒤 링크를 다시 확인합니다. 상태 차이가 남으면 촬영을 재개하지 않습니다. 다음 순서로 확인하십시오."
+        ],
+        "en": [
+          "After a failure, do not judge from the stored flag alone. Query the device again. The following procedure is suggested.",
+          "After a failure, compare the stored flags with the current kernel state. If only the stored flag says enabled, `initLinks()` can skip a disabled link. Do not repeat the same configuration blindly. Check for other users changing the route. When it is safe to re-enumerate the devices, rebuild the route from current state and verify the links again. Keep capture stopped if the discrepancy persists. Check in this order."
+        ]
       }
     ],
     "buffer-planes-import-developers.html": [
@@ -737,6 +747,22 @@
           "All three numbers start near 0 and look alike, but they count different things. The RkISP1 pipeline increments the control number frame_ when it accepts a request, and uses it to tie IPA calls to the frame processing information. It is a separate value from <code>Request::sequence</code>, which records the order in which requests are queued to the camera. The device sequence, sequence, arrives with frame-start events and buffers. The history index is the position of a value inside DelayedControls.",
           "All three numbers start near 0 and look alike, but they count different things. The RkISP1 pipeline increments the control number frame_ when it accepts a request, and uses it to tie IPA calls to the frame processing information. It is a separate value from `Request::sequence`, which records the order in which requests are queued to the camera. The device sequence, sequence, arrives with frame-start events and buffers. The history index is the position of a value inside DelayedControls. For example, if an image for control number 5 has device sequence 8, look up the applied control history using 8. Do not form a history index by adding the delay to 5."
         ]
+      },
+      {
+        "labels": {
+          "ko": [
+            "따라서 그 Request의 영상에 실제 적용된 값이 아니며",
+            "이 값은 그 영상에서 측정한 값이 아닙니다. 제어가 안정되면 실제 적용값과 같을 수도 있지만",
+            1,
+            1
+          ],
+          "en": [
+            "It is therefore not the value actually applied to the image of that Request, and the RkISP1 exposure and gain metadata cannot be used to decide the frame on which a value took effect.",
+            "These are not measurements from that image. They may match the applied values when controls are stable, but RkISP1 exposure and gain metadata alone cannot establish which frame first reflected a change.",
+            1,
+            1
+          ]
+        }
       }
     ],
     "isp-completion-conditions-developers.html": [
