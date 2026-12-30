@@ -92,8 +92,12 @@ def test_readers_do_not_receive_other_chapters_or_solution(tmp_cfg):
     def judge(system, data, schema):
         assert data["plan"]["completion"] == ["private rubric"]
         return dict(assessment="근거 확인", findings=findings)
+    def check(system, data, schema):
+        assert findings and "other chapter" not in str(data)
+        return dict(decisions=[dict(finding=1, question=1, cause="answer_error",
+                                    quotes=["설정 성공 뒤"], reason="원문과 반대로 답함")])
     def run():
-        return first_read.assess(item, texts["client.md"], {"device.md": "other chapter"}, read, judge)
+        return first_read.assess(item, texts["client.md"], {"device.md": "other chapter"}, read, judge, check)
     quotes, findings = ["설정 성공 뒤"], []
     assert run()["passed"]
     quotes = ["구성 판단", "설정 성공 뒤"]
