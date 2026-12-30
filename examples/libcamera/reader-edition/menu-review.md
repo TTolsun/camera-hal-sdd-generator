@@ -1,4 +1,4 @@
-# 1~17장 독립 메뉴 검토
+# 1~18장 독립 메뉴 검토
 
 공개 libcamera 9b18b442에서 한영 목차만 읽은 검토와 본문 대조를 나눠 진행했다. 고객사 개발자는 제품에서 구현하거나 설정할 위치를 찾고, 신입은 첫 코드에서 다음 책임으로 이어지는 흐름을 추적한다. 두 과업이 달라도 기존 장에서 마칠 수 있으면 그 장에 합쳤다.
 
@@ -25,6 +25,7 @@
 | 15 | [새 보드·핸들러·IPA → 결과 반환 시험](https://ttolsun.github.io/libcamera-sdd/pipeline-factory-handler-lifetime-vendors.html#vendor-ipa-results) | [ISP 완료 조건](https://ttolsun.github.io/libcamera-sdd/isp-completion-conditions-developers.html) | 요청 완료(9장), 취소(10장), IPA 선택(13장), 제어 지연(14장)에 절과 링크로 통합 | 9장의 요청 버퍼 목록에는 내부 파라미터와 통계 버퍼가 없다. 나머지 세 장에서도 실행 중인 한 요청의 미충족 조건을 반환 콜백과 연결해 취소 반환과 미도착을 구분할 수 없다. | 고객사는 기존 구현 위치에서 반환 시험까지 마친다. 신입은 15장에서 프레임별 조건과 해제 순서를 함께 추적한다. |
 | 16 | [센서 연결과 튜닝 → 노출·게인 전환 시험](https://ttolsun.github.io/libcamera-sdd/sensor-configuration-validation-vendors.html#vendor-exposure-tests) | [자동 노출 값 결정](https://ttolsun.github.io/libcamera-sdd/auto-exposure-isp-features-developers.html) | 센서 설정(5장), IPA 선택(13장), 적용 지연(14장), ISP 완료(15장)에 절과 링크로 통합 | 설정과 모듈 선택은 촬영 전의 준비를, 지연과 완료는 이미 정해진 값의 전달과 결과 도착을 다룬다. 이 네 곳에 나누면 신입이 값 없이 수동으로 바꾼 한 요청에서 모드 기록과 값 확정, 다음 자동 계산을 이어 읽고 현재 메타데이터의 출처를 가릴 수 없다. | 고객사는 센서 설정을 확인한 자리에서 제품 시험을 마친다. 신입은 16장에서 값의 결정 과정을 추적한다. |
 | 17 | [제품 구조와 첫 프레임 → 통합 언어·버전과 저장 시험](https://ttolsun.github.io/libcamera-sdd/first-camera-check-vendors.html#vendor-save-test) | [cam 호출과 파일 저장](https://ttolsun.github.io/libcamera-sdd/native-app-cam-output-developers.html) | 카메라 발견(1장), 스트림 설정(4장), 버퍼 할당(7장), 요청 완료(9장), 취소와 재사용(10장)에 절과 링크로 분산 | 9장의 완료 통지에서 설명을 마치면 파일을 열지 못해도 버퍼가 반환되는 이유를 찾을 수 없다. 4장과 7장은 요청을 준비할 때, 10장은 중지 후 재사용할 때 읽는 장이라 촬영 중 파일 이름과 쓰기 오류를 확인할 위치가 사라진다. | 고객사는 첫 프레임을 받은 자리에서 저장 시험을 마친다. 신입은 요청 완료 다음에 앱의 출력 경로를 따라간다. |
+| 18 | [출력 조합과 스트림 → GStreamer 출력 조합과 재협상 시험](https://ttolsun.github.io/libcamera-sdd/stream-candidates-pipeline-limits-vendors.html#vendor-gst-test) | [GStreamer 재협상](https://ttolsun.github.io/libcamera-sdd/gstreamer-negotiation-developers.html) | 스트림 검증(4장), 요청 제출과 취소(9·10장), 재설정 실패(11장), cam 출력(17장)에 분산 | 스트림 검증에서 멈추면 조정된 설정을 상대가 받아들인 뒤에도 이벤트나 풀 준비가 실패하는 지점을 놓친다. 요청과 재설정 장에서는 실행 중 협상에 실패한 뒤에도 플러그인이 같은 반복에서 시작과 제출을 시도하는 이유를 찾을 수 없다. cam은 별도 앱이다. | 고객사는 출력 조합을 정한 자리에서 변경 후 결과를 판정한다. 신입은 libcamerasrc의 협상부터 제출까지 한 장에서 추적한다. |
 
 ## 본문을 확인한 뒤 달라진 판단
 

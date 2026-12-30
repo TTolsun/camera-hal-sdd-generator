@@ -1,7 +1,7 @@
 {
   "source": "9b18b4427c28a51ceb895f92847adc5f60cfbdfd",
   "base": "89c985b962ad7c6c6c5e5d0b36c424cc73cae46f63c998dc35e94924e64f4452",
-  "sha256": "5a881219e24867c43b09d174fe95412b2638ee6f6ace7846ec8612dac4d90f23",
+  "sha256": "35d63da911256104f12b60478f0c48a697c6bb6fea11ff38931174fdac80f00a",
   "pages": {
     "V1": [
       "first-camera-check-vendors"
@@ -82,6 +82,9 @@
     ],
     "D17": [
       "native-app-cam-output-developers"
+    ],
+    "D18": [
+      "gstreamer-negotiation-developers"
     ]
   },
   "sections": {
@@ -120,7 +123,8 @@
       "vendor-raw-and-preview",
       "vendor-stream-limits",
       "vendor-raspberry-pi-raw-mix",
-      "vendor-counts-and-stop"
+      "vendor-counts-and-stop",
+      "vendor-gst-test"
     ],
     "buffer-planes-import-vendors": [
       "vendor-first-frame",
@@ -334,6 +338,12 @@
       "file-output-setup",
       "write-failure",
       "file-naming"
+    ],
+    "gstreamer-negotiation-developers": [
+      "caps-configuration-conversion",
+      "adjusted-result-acceptance",
+      "runtime-renegotiation-failure",
+      "buffer-pool-request-submission"
     ]
   },
   "aliases": {
