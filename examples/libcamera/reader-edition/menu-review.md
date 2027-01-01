@@ -1,4 +1,4 @@
-# 1~19장 독립 메뉴 검토
+# 1~20장 독립 메뉴 검토
 
 공개 libcamera 9b18b442에서 한영 목차만 읽은 검토와 본문 대조를 나눠 진행했다. 고객사 개발자는 제품에서 구현하거나 설정할 위치를 찾고, 신입은 첫 코드에서 다음 책임으로 이어지는 흐름을 추적한다. 두 과업이 달라도 기존 장에서 마칠 수 있으면 그 장에 합쳤다.
 
@@ -27,6 +27,7 @@
 | 17 | [제품 구조와 첫 프레임 → 통합 언어·버전과 저장 시험](https://ttolsun.github.io/libcamera-sdd/first-camera-check-vendors.html#vendor-save-test) | [cam 호출과 파일 저장](https://ttolsun.github.io/libcamera-sdd/native-app-cam-output-developers.html) | 카메라 발견(1장), 스트림 설정(4장), 버퍼 할당(7장), 요청 완료(9장), 취소와 재사용(10장)에 절과 링크로 분산 | 9장의 완료 통지에서 설명을 마치면 파일을 열지 못해도 버퍼가 반환되는 이유를 찾을 수 없다. 4장과 7장은 요청을 준비할 때, 10장은 중지 후 재사용할 때 읽는 장이라 촬영 중 파일 이름과 쓰기 오류를 확인할 위치가 사라진다. | 고객사는 첫 프레임을 받은 자리에서 저장 시험을 마친다. 신입은 요청 완료 다음에 앱의 출력 경로를 따라간다. |
 | 18 | [출력 조합과 스트림 → GStreamer 출력 조합과 재협상 시험](https://ttolsun.github.io/libcamera-sdd/stream-candidates-pipeline-limits-vendors.html#vendor-gst-test) | [GStreamer 재협상](https://ttolsun.github.io/libcamera-sdd/gstreamer-negotiation-developers.html) | 스트림 검증(4장), 요청 제출과 취소(9·10장), 재설정 실패(11장), cam 출력(17장)에 분산 | 스트림 검증에서 멈추면 조정된 설정을 상대가 받아들인 뒤에도 이벤트나 풀 준비가 실패하는 지점을 놓친다. 요청과 재설정 장에서는 실행 중 협상에 실패한 뒤에도 플러그인이 같은 반복에서 시작과 제출을 시도하는 이유를 찾을 수 없다. cam은 별도 앱이다. | 고객사는 출력 조합을 정한 자리에서 변경 후 결과를 판정한다. 신입은 libcamerasrc의 협상부터 제출까지 한 장에서 추적한다. |
 | 19 | [외부 버퍼와 Fence → GStreamer 샘플의 보관·복사 선택과 메모리 회수 시험](https://ttolsun.github.io/libcamera-sdd/buffer-planes-import-vendors.html#vendor-sample-retention) | [GStreamer 샘플 수명](https://ttolsun.github.io/libcamera-sdd/gstreamer-memory-lifetime-developers.html) | 플레인(7장), 중지와 재사용(10장), 재협상과 요청 제출(18장)에 분산 | 플레인 구조나 요청의 종료만으로는 앱이 보관한 샘플의 참조를 추적할 수 없다. 재협상 장에 합치면 요청 제출 뒤에도 메모리가 남는 이유와 마지막 플레인 반환 후 프레임 재사용과 할당자 해제를 구별할 위치를 찾기 어렵다. | 고객사는 버퍼 보관 방식을 선택하는 자리에서 장치 시험을 마친다. 신입은 샘플에서 할당자까지 참조를 추적하고 NULL 전환 시험의 한계를 확인한다. |
+| 20 | [Request 처리와 복구 → Android 필수 출력과 JPEG 오류 결과의 인수 시험](https://ttolsun.github.io/libcamera-sdd/request-queue-completion-vendors.html#vendor-android-results) | [Android 요청과 결과](https://ttolsun.github.io/libcamera-sdd/android-hal-request-lifetime-developers.html) | 카메라 열기(3장), 스트림 구성(4장), 버퍼와 펜스(7·8장), 완료와 취소(9·10장)에 분산 | 카메라 열기와 스트림 구성은 요청을 받기 전까지를 다룬다. 버퍼와 요청의 반환 조건을 알아도 JPEG 작업이 끝날 때까지 어떤 객체가 결과를 보관하고 앞 요청 때문에 뒤 결과가 언제까지 기다리는지 추적할 곳이 없다. | 고객사는 Request 결과를 확인하는 자리에서 출력별 시험을 마친다. 신입은 Android 요청 하나를 기술자 생성부터 결과 콜백 뒤 해제까지 따라간다. |
 
 ## 본문을 확인한 뒤 달라진 판단
 

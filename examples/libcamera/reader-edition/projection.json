@@ -1,7 +1,7 @@
 {
   "source": "9b18b4427c28a51ceb895f92847adc5f60cfbdfd",
   "base": "89c985b962ad7c6c6c5e5d0b36c424cc73cae46f63c998dc35e94924e64f4452",
-  "sha256": "64e71d03a9d58466cd97ff609f530e3e18accd7b373cfafb40b48205bbca77a9",
+  "sha256": "ac953447085edcde5d5308fd19557db9af99e50f726bc381a6c71babe609c22f",
   "pages": {
     "V1": [
       "first-camera-check-vendors"
@@ -88,6 +88,9 @@
     ],
     "D19": [
       "gstreamer-memory-lifetime-developers"
+    ],
+    "D20": [
+      "android-hal-request-lifetime-developers"
     ]
   },
   "sections": {
@@ -150,7 +153,8 @@
       "outcome",
       "order",
       "capacity",
-      "acceptance"
+      "acceptance",
+      "vendor-android-results"
     ],
     "request-cancel-reuse-vendors": [
       "restart-case",
@@ -354,6 +358,13 @@
       "cookie-buffer-handoff",
       "pool-plane-return",
       "null-retention-limits"
+    ],
+    "android-hal-request-lifetime-developers": [
+      "descriptor-ownership",
+      "stream-buffers-fences",
+      "jpeg-post-processing",
+      "ordered-delivery",
+      "stop-and-flush"
     ]
   },
   "aliases": {
