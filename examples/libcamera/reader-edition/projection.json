@@ -1,7 +1,7 @@
 {
   "source": "9b18b4427c28a51ceb895f92847adc5f60cfbdfd",
   "base": "89c985b962ad7c6c6c5e5d0b36c424cc73cae46f63c998dc35e94924e64f4452",
-  "sha256": "1fb979f7fb33692a31bc65eceb31f9df303e22a4b877c25fde1455ea1deb20ab",
+  "sha256": "41d34c4d0632c7f58d789be08e5411b2e7a4701d2c9e6a8c65e45973e83a0d21",
   "pages": {
     "V1": [
       "first-camera-check-vendors"
@@ -94,6 +94,9 @@
     ],
     "D21": [
       "runtime-diagnostics-developers"
+    ],
+    "D22": [
+      "build-contribution-code-index-developers"
     ]
   },
   "sections": {
@@ -104,7 +107,8 @@
       "empty-list-verdict",
       "observation-next-action",
       "vendor-save-test",
-      "vendor-latency-test"
+      "vendor-latency-test",
+      "vendor-build-impact"
     ],
     "pipeline-factory-handler-lifetime-vendors": [
       "vendor-registration",
@@ -376,6 +380,13 @@
       "logs-and-tracing",
       "latency-boundaries",
       "controlled-comparison"
+    ],
+    "build-contribution-code-index-developers": [
+      "target-version-and-build",
+      "api-abi-and-index-version",
+      "responsibility-and-code-index",
+      "tests-and-regression",
+      "contribution-and-human-review"
     ]
   },
   "aliases": {
