@@ -83,7 +83,7 @@ def test_first_read_chapters_keep_decisions_in_both_languages():
 
 def test_whole_book_decisions_and_labels():
     chapters = json.loads(MODULE['EDITS'].with_name('whole-book.json').read_bytes())['chapters']
-    assert len(chapters) == 25
+    assert len(chapters) == 29
     for lang in ('ko', 'en'):
         assert 'bytesused:' in chapters['index.html'][0][lang][1]
     for lang in ('ko', 'en'):
@@ -98,3 +98,27 @@ def test_whole_book_decisions_and_labels():
         fence = chapters['fence-ownership-developers.html']
         cell, = [row['labels'][lang] for row in fence if row.get('cell')]
         assert 'Fence' in cell[1] and cell[2:] == [1, 1]
+
+
+def test_bilingual_configuration_and_submission_exceptions():
+    chapters = json.loads(MODULE['EDITS'].with_name('whole-book.json').read_bytes())['chapters']
+    for lang in ('ko', 'en'):
+        for chapter, terms in (
+            ('index', ['ScalerCropMaximum', 'FrameMetadata']),
+            ('runtime-diagnostics-developers', ['version: 1', 'configuration', 'software_isp', 'mode: cpu']),
+            ('build-contribution-code-index-developers', ['tryCompleteRequest', 'gst_libcamera_src_negotiate']),
+            ('android-hal-request-lifetime-developers', ['processCaptureRequest', 'descriptors_', 'queueRequest']),
+            ('sensor-configuration-validation-vendors', ['CROP_BOUNDS', 'CROP_DEFAULT']),
+            ('gstreamer-negotiation-developers', ['30fps', 'FrameDurationLimits']),
+        ):
+            rows = chapters[chapter + '.html']
+            assert any(all(term in row[lang][1] for term in terms) for row in rows if lang in row)
+
+
+def test_download_sources_only_differ_in_markdown_escaping():
+    chapters = json.loads(MODULE['EDITS'].with_name('whole-book.json').read_bytes())['chapters']
+    for rows in chapters.values():
+        for row in rows:
+            for lang, source in row.get('download_source', {}).items():
+                plain = source.replace(r'\_', '_').replace(r'\~', '~')
+                assert plain == MODULE['markdown'](row[lang][0])
