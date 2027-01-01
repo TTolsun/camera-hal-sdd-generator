@@ -1,7 +1,7 @@
 {
   "source": "9b18b4427c28a51ceb895f92847adc5f60cfbdfd",
   "base": "89c985b962ad7c6c6c5e5d0b36c424cc73cae46f63c998dc35e94924e64f4452",
-  "sha256": "ac953447085edcde5d5308fd19557db9af99e50f726bc381a6c71babe609c22f",
+  "sha256": "1fb979f7fb33692a31bc65eceb31f9df303e22a4b877c25fde1455ea1deb20ab",
   "pages": {
     "V1": [
       "first-camera-check-vendors"
@@ -91,6 +91,9 @@
     ],
     "D20": [
       "android-hal-request-lifetime-developers"
+    ],
+    "D21": [
+      "runtime-diagnostics-developers"
     ]
   },
   "sections": {
@@ -100,7 +103,8 @@
       "support-scope-classification",
       "empty-list-verdict",
       "observation-next-action",
-      "vendor-save-test"
+      "vendor-save-test",
+      "vendor-latency-test"
     ],
     "pipeline-factory-handler-lifetime-vendors": [
       "vendor-registration",
@@ -365,6 +369,13 @@
       "jpeg-post-processing",
       "ordered-delivery",
       "stop-and-flush"
+    ],
+    "runtime-diagnostics-developers": [
+      "configuration-lookup",
+      "environment-overrides",
+      "logs-and-tracing",
+      "latency-boundaries",
+      "controlled-comparison"
     ]
   },
   "aliases": {
