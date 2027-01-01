@@ -95,7 +95,7 @@ def build(source, out, public_url, edits_file=EDITS):
                     if md:
                         old = markdown(old)
                         if 'download' in file.parts and old not in text:
-                            old = old.replace('_', r'\_')
+                            old = edit.get('download_source', {}).get(lang, old.replace('_', r'\_'))
                     else:
                         old, new = '<p>' + old + '</p>', inline(new)
                     if 'see' in edit:
