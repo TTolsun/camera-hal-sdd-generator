@@ -15,11 +15,13 @@ from .locking import locked
 from .state_io import save
 from .site_build import MANIFEST, verify_site
 from .config import cron
-from .publish_site import check_destination, publish, validate
+from .publish_site import check_destination, deployment, validate
 
 
 def _settings(cfg):
     opts, pub = cfg.automation.publication_options()
+    if not isinstance(pub.get("browser", False), bool):
+        raise ValueError("publish.browser는 true 또는 false로 지정하세요.")
     dest = cfg.root / pub["destination"]
     out = dest.resolve()
     check_destination(out)
@@ -34,11 +36,11 @@ def _settings(cfg):
     return opts, pub, out
 
 
-def _hook(command, job, out, timeout):
+def _hook(command, job, out, timeout, root):
     env = dict(os.environ, SDD_SOURCE_COMMIT=job["target"], SDD_SITE_DIR=str(out),
                SDD_BUILD_ID=job["build_id"])
     try:
-        subprocess.run(command, cwd=out.parent, env=env, check=True, timeout=timeout)
+        subprocess.run(command, cwd=root, env=env, check=True, timeout=timeout)
     except subprocess.TimeoutExpired as exc:
         raise RuntimeError("배포/확인 명령의 실행 시간이 초과됐습니다.") from exc
 
@@ -116,26 +118,27 @@ def _resume(cfg, opts, pub, out, path, state, job):
         manifest = json.loads((staged / MANIFEST).read_text(encoding="utf-8"))
         job["build_id"] = manifest["build_id"]
         phase("copy")
-    if job["phase"] == "copy":
-        staged = cfg.build_dir / "automation-site"
-        publish(staged, out, bilingual=False, expected=job["build_id"])
-        phase("deploy")
-    if validate(out, bilingual=False) != job["build_id"]:
-        raise RuntimeError("게시 대기 중인 산출물이 변경됐습니다.")
-    timeout = int(pub.get("timeout_sec", 900))
-    if job["phase"] == "deploy":
-        if pub.get("deploy_command"):
-            _hook(pub["deploy_command"], job, out, timeout)
-        phase("verify")
-    if job["phase"] == "verify":
-        _hook(pub["verify_command"], job, out, timeout)
+    staged = cfg.build_dir / "automation-site"
+    with deployment(staged, out) as replace:
+        if job["phase"] == "copy":
+            replace(bilingual=False, expected=job["build_id"], browser=pub.get("browser", False))
+            phase("deploy")
         if validate(out, bilingual=False) != job["build_id"]:
-            raise RuntimeError("게시 확인 중 산출물이 변경됐습니다.")
-        from .document_health import checkpoint
-        checkpoint(cfg, job.get("document_health"))
-        state["last_published"] = {k: job[k] for k in ("target", "build_id", "identity")}
-        state.pop("pending")
-        state.pop("error", None)
-        save(path, state)
-        print(f"게시 확인 완료: {job['target']} ({job['build_id']})")
-    return 0
+            raise RuntimeError("게시 대기 중인 산출물이 변경됐습니다.")
+        timeout = int(pub.get("timeout_sec", 900))
+        if job["phase"] == "deploy":
+            if pub.get("deploy_command"):
+                _hook(pub["deploy_command"], job, out, timeout, cfg.root)
+            phase("verify")
+        if job["phase"] == "verify":
+            _hook(pub["verify_command"], job, out, timeout, cfg.root)
+            if validate(out, bilingual=False) != job["build_id"]:
+                raise RuntimeError("게시 확인 중 산출물이 변경됐습니다.")
+            from .document_health import checkpoint
+            checkpoint(cfg, job.get("document_health"))
+            state["last_published"] = {k: job[k] for k in ("target", "build_id", "identity")}
+            state.pop("pending")
+            state.pop("error", None)
+            save(path, state)
+            print(f"게시 확인 완료: {job['target']} ({job['build_id']})")
+        return 0

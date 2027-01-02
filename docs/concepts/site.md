@@ -529,7 +529,7 @@ edges:
 
 ## 한영 사이트 발행 경로
 
-[발행 명령](../../skills/camera-hal-sdd/SKILL.md#한영-사이트를-루트에-발행하기)은 빌드 결과와 발행 폴더, 공개 주소를 따로 받습니다. [libcamera 프로필](../../examples/libcamera/publication.json)은 저장소의 `docs/index.html`과 `docs/en/index.html`을 각각 `/libcamera-sdd/`와 `/libcamera-sdd/en/`에서 바로 제공합니다. 선택 화면이나 중간 폴더를 추가하지 않습니다.
+[발행 명령](../../skills/camera-hal-sdd/SKILL.md#한영-사이트를-루트에-발행하기)은 빌드 결과와 발행 폴더, 공개 주소를 따로 받습니다. libcamera의 Pages 배포는 빌드 산출물의 `index.html`과 `en/index.html`을 각각 `/libcamera-sdd/`와 `/libcamera-sdd/en/`에서 바로 제공합니다. 선택 화면이나 중간 폴더를 추가하지 않습니다.
 
 ## 전권 편집과 근거 추적
 
