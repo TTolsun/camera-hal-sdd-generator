@@ -1,6 +1,8 @@
 """Keep answer failures distinct from authoring work in standalone checks."""
 import pytest
 
+from sdd.editorial import READER_GOALS
+
 from sdd.first_read import assess
 from sdd.first_read_causes import summary
 
@@ -22,7 +24,8 @@ def assess_page(decisions, impacts=("blocked_task",), citation=FIRST):
         return dict(answers=[dict(answer="장치를 선택합니다.", quotes=[citation], obstacle="", reading="clear")])
 
     def judge(system, data, schema):
-        return dict(assessment="최초 판정", findings=findings)
+        return dict(assessment="최초 판정", goals={key: dict(status="met", quote="시작하기 전에", reason="과업 해결")
+                         for key in READER_GOALS}, findings=findings)
 
     def check(system, data, schema):
         assert decisions is not None, "Do not recheck minor findings or citations alone"

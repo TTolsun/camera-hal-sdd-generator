@@ -7,13 +7,13 @@ import re
 from .config import section_output
 from .document_metadata import split_frontmatter
 from .state_io import json_digest, save
-from .editorial import READER_RULES as RULES
+from .editorial import READER_GOALS, READER_RULES as RULES
 
 ROLES = {
-    "vendor": "고객사가 적용 조건과 확인 방법, 진행하거나 멈출 기준을 판단하게 합니다.",
-    "developer": "신입 개발자가 담당 주체와 호출 순서, 결과가 갈리는 분기와 확인 지점을 찾게 합니다.",
+    "vendor": "고객사가 기본 제공 범위와 설정·구현할 지점을 찾고 적용 조건과 확인 방법을 판단하게 합니다.",
+    "developer": "신입이 대표 동작에서 책임을 나눈 효과와 결과가 갈리는 분기를 이해하고 첫 함수와 다음 객체를 찾게 합니다.",
     "team": "다른 팀이 입력과 출력, 맡은 일과 책임 경계를 알게 합니다.",
-    "start": "처음 온 독자가 제품의 범위와 첫 확인 방법, 다음에 읽을 장을 고르게 합니다.",
+    "start": "처음 온 독자가 제품의 가치와 전체 구조를 이해하고 한 프레임을 따라 읽을 장을 고르게 합니다.",
 }
 
 
@@ -122,7 +122,7 @@ def inventory(cfg):
         for rel in match["pages"]:
             item = plans[rel]
             item["related"] = sorted(set(item["related"]).union(match["pages"]) - {rel})
-    save(cfg.build_dir / "first-read-plan.json", dict(chapters=plans, repeated_candidates=repeats,
+    save(cfg.build_dir / "first-read-plan.json", dict(goals=READER_GOALS, chapters=plans, repeated_candidates=repeats,
                                                      semantic_review="not-run", human_review="not-run"))
     return plans, texts
 
