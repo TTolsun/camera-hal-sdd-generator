@@ -99,7 +99,15 @@
           "Update boundary inside configure"
         ]
       },
-      "see": "stream-candidates-pipeline-limits-developers#dev-configure-revalidation"
+      "see": "stream-candidates-pipeline-limits-developers#dev-configure-revalidation",
+      "reference": {
+        "target": "stream-candidates-pipeline-limits-vendors#stop",
+        "after": 3,
+        "label": [
+          "재시작 후 실제 출력 확인하기",
+          "Check actual outputs after capture restarts"
+        ]
+      }
     },
     {
       "title": [
