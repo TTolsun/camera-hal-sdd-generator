@@ -9,7 +9,10 @@ from .site_paths import owned_path
 
 
 def _visible(node):
-    return node.get("hidden") is None and node.get("aria-hidden", "").lower() != "true"
+    """Reject explicit hiding in generated markup. Check the stylesheet in a browser."""
+    return (node.get("hidden") is None and node.get("aria-hidden", "").lower() != "true"
+            and not re.search(r"(?:^|;)\s*(?:display\s*:\s*none|visibility\s*:\s*hidden)\b",
+                              node.get("style", ""), re.I))
 
 
 def _prose(node):
@@ -26,8 +29,14 @@ def _sections(path):
     """Only visible article prose can witness an answer, never navigation or figures."""
     tree = html5lib.parse(path.read_bytes(), override_encoding="utf-8", namespaceHTMLElements=False)
     articles = tree.findall(".//article")
-    if len(articles) != 1 or not _visible(articles[0]):
+    if len(articles) != 1:
         raise ValueError(f"Expected one article in {path.name}")
+    parents = {child: parent for parent in tree.iter() for child in parent}
+    ancestor = articles[0]
+    while ancestor is not None:
+        if not _visible(ancestor):
+            raise ValueError(f"Hidden article in {path.name}")
+        ancestor = parents.get(ancestor)
     sections = {}
     section = None
     for node in articles[0]:

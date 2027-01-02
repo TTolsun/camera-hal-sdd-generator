@@ -34,7 +34,8 @@ def timeline(figure, language):
     graph, rows = ['flowchart TB'], []
     for i, step in enumerate(figure['steps'], 1):
         phase, label, detail = (step[key][lang] for key in ('phase', 'label', 'detail'))
-        graph.append(f'  v{i}["{phase} · {label} · {detail}"]')
+        caption = ' · '.join((phase, label, detail)).replace('"', '#quot;')
+        graph.append(f'  v{i}["{caption}"]')
         refs = f'v{i}'
         if i > 1:
             graph.append(f'  v{i-1} --> v{i}')
@@ -148,19 +149,36 @@ def manuscripts(book, inputs, project):
 
 
 def source_revision(source):
-    git = ['git', '-C', source]
+    git = ['git', '-c', 'core.fsmonitor=false', '-C', source]
     commit = subprocess.check_output([*git, 'rev-parse', 'HEAD'], text=True).strip()
     if subprocess.check_output([*git, 'status', '--porcelain', '--untracked-files=no']):
         raise ValueError('Tracked source edits are outside the reviewed revision')
     return commit
 
 
+def edition_inputs(commit, assets):
+    repo = HERE.parents[2]
+    roots = {key: repo / key for key in ('style', 'templates', 'prompts')}
+    roots.update(config=HERE.parent / 'config', mermaid=assets)
+    dependencies = {name: {p.relative_to(folder).as_posix(): digest(p)
+                           for p in sorted(folder.rglob('*')) if p.is_file()}
+                    for name, folder in roots.items()}
+    dependencies['sdd.yaml'] = digest(HERE.parent / 'sdd.yaml')
+    return dict(source=commit, book=digest(HERE / 'book.json'),
+                dependencies=hashlib.sha256(json.dumps(dependencies, sort_keys=True).encode()).hexdigest(),
+                reading_paths=digest(HERE / 'reading-paths.json'),
+                lifecycle=digest(HERE / 'chapter-changes.json'), renderer=digest(Path(__file__)),
+                terms=digest(HERE / 'additional-terms.json'), profile=digest(HERE / 'profile.json'),
+                chapters={p.stem: digest(p) for p in sorted((HERE / 'chapters').glob('*.json'))})
+
+
 def render(source, assets, output):
     repo = HERE.parents[2]
+    commit = source_revision(source)
+    edition = edition_inputs(commit, assets)
     book = read(HERE / 'book.json')
     change = read(HERE / 'chapter-changes.json')
     archive = HERE / 'inputs.zip'
-    commit = source_revision(source)
     if commit != book['source'] or digest(archive) != book['archive_sha256']:
         raise ValueError('Different source revision or illustration archive')
     output.mkdir(parents=True)
@@ -196,16 +214,14 @@ def render(source, assets, output):
     samples = reading_paths.reading_samples(final, read(tasks))
     manifest = read(final / MANIFEST)
     manifest['engine']['reading_paths.py'] = digest(Path(reading_paths.__file__))
-    manifest['inputs']['edition'] = dict(source=commit, book=digest(HERE / 'book.json'),
-        reading_paths=digest(tasks),
-        lifecycle=digest(HERE / 'chapter-changes.json'), renderer=digest(Path(__file__)),
-        terms=digest(HERE / 'additional-terms.json'), profile=digest(HERE / 'profile.json'),
-        chapters={p.stem: digest(p) for p in sorted((HERE / 'chapters').glob('*.json'))})
+    manifest['inputs']['edition'] = edition
     write_manifest(final, manifest, manifest['outputs'])
     apply_bookmarks(final, change['previous'], current, change['decisions'])
     inventory(final, redirects=redirects)
     if source_revision(source) != commit:
         raise ValueError('Source changed during rendering')
+    if edition_inputs(commit, assets) != edition or digest(archive) != book['archive_sha256']:
+        raise ValueError('Edition inputs changed during rendering')
     save(output / 'reading-samples.json', samples)
     save(output / 'next-review.json', next_review(change['previous'], current, change['decisions']))
     save(output / 'relocations.json', redirects)

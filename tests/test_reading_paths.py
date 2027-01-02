@@ -39,6 +39,7 @@ def test_two_language_samples_include_prose_but_no_answer_keys(tmp_path, book):
     '<p>Only the link remains.</p>',
     '<p><a href="#return">Call receive</a></p>',
     '<p><span hidden>Call receive</span></p>',
+    '<p style="color:red; display: none !important">Call receive</p>',
     '<h2 id="other">More</h2><p>Call receive</p>',
     '<pre><svg><text>Call receive</text></svg></pre>',
 ])
@@ -56,6 +57,13 @@ def test_lost_navigation_and_coverage(tmp_path, book):
         reading_samples(tmp_path, book)
     del book["design"]
     with pytest.raises(ValueError, match="reader goals"):
+        reading_samples(tmp_path, book)
+
+
+def test_hidden_article_cannot_prove_navigation(tmp_path, book):
+    path = tmp_path / "start.html"
+    path.write_text('<main aria-hidden="true">' + path.read_text("utf8") + '</main>', encoding="utf8")
+    with pytest.raises(ValueError, match="Hidden article"):
         reading_samples(tmp_path, book)
 
 
