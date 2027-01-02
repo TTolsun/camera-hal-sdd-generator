@@ -48,7 +48,7 @@ class Script:
     def __init__(self, status="revise", effect="changed", target=KEY):
         self.calls = {}
         self.responses = dict(
-            effect=dict(effect=effect, before="false", after="true"),
+            effect=dict(effect=effect, before="false", after="true", contracts=[]),
             scope=dict(status=status, paragraphs=[target] if status == "revise" else [],
                        goals=["frame"], reason="버퍼 반환 조건 확인"),
             revision={KEY: ["교체", "New"]})
@@ -76,6 +76,48 @@ def test_compare_git_evidence_then_write_only_selected_pair(history, book):
     assert book["capture"]["sections"][0]["body"][0] == ["기존", "Old"]
     with pytest.raises(ValueError, match="Manuscript changed"):
         update.revised_chapters(draft, report)
+
+
+@pytest.mark.parametrize("initial", ["keep", "review", "revise"])
+def test_missing_provider_requirement_survives_first_decision(history, book, initial):
+    agent = Script(initial)
+    agent.responses["effect"]["contracts"] = [
+        dict(kind="require", actor="provider", change="check availability before registering")]
+    task = Script().responses["scope"]
+    agent.responses["actions"] = {"c0_0": task}
+    if initial != "keep":
+        agent.responses["actions"]["prior"] = task
+    result = update.propose(*history, book, agent)
+    assert result["initial"]["status"] == initial
+    assert result["status"] == "revise" and result["check"]["status"] == "pass"
+    assert result["paragraphs"] == [KEY] and result["actions"]["c0_0"] == task
+    assert "expected" not in agent.calls["actions"]
+    assert agent.calls["actions"]["prose"][KEY] == "기존"
+
+
+def test_every_contract_is_required_and_an_unresolved_one_blocks_all(history, book):
+    agent = Script("keep")
+    agent.responses["effect"]["contracts"] = [
+        dict(kind="invoke", actor="driver", change="argument order"),
+        dict(kind="transfer", actor="client", change="release on failure")]
+    checks = agent.responses["actions"] = {"c0_0": Script().responses["scope"]}
+    with pytest.raises(ValueError, match="Incomplete reader action"):
+        update.propose(*history, book, agent)
+    checks["c0_1"] = Script("review").responses["scope"]
+    result = update.propose(*history, book, agent)
+    assert result["status"] == "review" and result["paragraphs"] == []
+    assert not result["edits"] and "revision" not in agent.calls
+
+
+def test_unrelated_condition_is_not_a_reason_to_expand_the_book(history, book):
+    agent = Script("keep")
+    agent.responses["effect"]["contracts"] = [dict(kind="reject", actor="plugin", change="invalid format")]
+    agent.responses["actions"] = {"c0_0": agent.responses["scope"]}
+    result = update.propose(*history, book, agent)
+    assert result["status"] == "keep" and "revision" not in agent.calls
+    del agent.responses["effect"]["contracts"]
+    with pytest.raises(ValueError, match="Incomplete source comparison"):
+        update.propose(*history, book, agent)
 
 
 def test_same_tree_no_call_and_reverse_is_rejected(history, book):
