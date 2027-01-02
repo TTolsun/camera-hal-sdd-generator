@@ -97,7 +97,7 @@ python tools/run_sdd.py @common --reuse build/ko --prepare-english translate.yam
 
 첫 명령은 번역용 CLI로 문구를 번역하고 모델의 사건과 연결을 유지해 영어 SVG를 다시 그립니다. 별도 독자에게 영문 과제와 영문 문서만 보여 줍니다. 언어와 최종 설계 검토에서 Critical이나 Major가 나오면 발행을 중단합니다. 중간본은 `private-preview`에 남습니다. 번역 프로필의 `review.cli_checkpoint`를 켜면 실행을 재개할 때 기존 배치의 원문·문맥·프롬프트·모델·응답 기록을 대조합니다.
 
-두 번째 명령은 번역과 검토 영수증을 검증하고 재구성한 화면이 검토본과 일치하는지 대조합니다. 로컬 HTTP에서 Chromium으로 언어 전환과 검색, 그림, 다운로드를 검사합니다. 브라우저가 인쇄 화면을 열면 자동 시험은 Chromium의 PDF 출력으로 저장합니다. 이 시험에는 Playwright Chromium과 PDF 의존성이 필요합니다. 통과한 `site`만 전달 후보입니다. 사람 승인과 외부 배포 확인은 별도로 기록합니다.
+두 번째 명령은 번역과 검토 영수증을 검증하고 재구성한 화면이 검토본과 일치하는지 대조합니다. 로컬 HTTP에서 Chromium으로 언어 전환과 검색, 그림, 다운로드를 검사합니다. 자동 시험은 Playwright Chromium으로 인쇄 화면을 검사합니다. 통과한 `site`만 전달 후보입니다. 사람 승인과 외부 배포 확인은 별도로 기록합니다.
 
 영문 검토에서 원문과 번역의 의미가 다르다는 판정이 나오면 반려된 출력과 호출 기록을 보존합니다. 원문 또는 잘못 번역된 문구가 검토 위치의 마지막 큰따옴표 안에 있고 한 항목에만 대응하면 다음처럼 다시 번역할 수 있습니다.
 
@@ -199,12 +199,12 @@ python -m http.server 8765 --bind 127.0.0.1 --directory <설정 디렉터리>/bu
 
 | 범위 | PDF | Markdown |
 |---|---|---|
-| 현재 페이지 | `download/pages/<페이지>.pdf` | `download/pages/<페이지>.md` |
-| 전체 문서 | `download/full.pdf` | `download/full.md` |
+| 현재 페이지 | `download/pages/<페이지>.html?print` | `download/pages/<페이지>.md` |
+| 전체 문서 | `download/full.html?print` | `download/full.md` |
 
-공개 libcamera 사이트에서는 범위 아래의 파일 형식을 누르면 바로 내려받습니다. 영어판 파일은 `en/download/`에 있습니다. 전체 PDF에는 선택한 언어판의 모든 글이 목차 순서로 들어갑니다.
+PDF를 누르면 그림과 글꼴이 준비된 뒤 인쇄 창이 열립니다. 저장 대상에서 PDF를 선택하세요. Markdown은 바로 내려받습니다. 영어판 사본은 `en/download/`에 있습니다.
 
-직접 다운로드를 제공하려면 빌드 설정에 `site.pdf_downloads: true`와 로컬 Mermaid 배포본의 위치(`site.mermaid_dir`)를 지정합니다. 빌드 환경에서 `uv sync --extra pdf`와 `uv run --extra pdf python -m playwright install chromium --only-shell`로 렌더러를 준비하고 같은 Chromium 버전을 사용하세요. 한글과 영문 글꼴은 사이트에 동봉됩니다. PDF 생성 중에는 사이트에 동봉된 자산만 읽으며 그림이나 자산을 불러오지 못하면 빌드가 실패합니다. 기존 설정의 기본값인 `pdf_downloads: false`에서는 PDF 메뉴가 인쇄용 HTML을 엽니다.
+빌드에는 로컬 Mermaid 자산과 동봉한 한영 글꼴을 사용합니다. 인쇄용 HTML과 Markdown을 포함한 사이트는 배포 폴더에만 둡니다.
 
 1. **최종 페이지에서 만듭니다.** 번역과 검토 기록, 다음 단계 링크까지 반영된 페이지 HTML을 메뉴 순서대로 모읍니다. 원고를 다시 읽지 않으므로 사이트와 사본의 내용이 같습니다.
 2. **빠지는 내용이 없어야 합니다.** 접힌 소스 발췌와 검토 기록은 펼친 상태로 넣습니다. Markdown 변환이 본문 글자를 하나라도 쓰지 못하면 빌드가 실패하고 기존 사이트를 유지합니다.
@@ -619,6 +619,21 @@ python -m sdd.system_map model.json SOURCE_ROOT chapters.json bundle.json --titl
 사내 프로젝트는 생성기의 사이트 자산과 배포 명세를 함께 반입합니다. 글꼴 파일과 각 SIL OFL 원문은 생성기의 `src/sdd/site_assets/fonts/`에 있습니다. 출처와 변환 범위는 같은 폴더의 `SOURCES.txt`에 기록합니다. 기본 한영판에는 별도 글꼴 서버가 필요 없습니다. 한자 등 동봉 범위 밖의 문자는 시스템 글꼴을 사용하므로 해당 문자를 쓰는 프로젝트는 빌드 장비에서 글자 표시를 확인하세요.
 
 - `site.theme`은 화면과 인쇄에서 쓸 테마를 정합니다. 공통 글꼴·그림 설정은 `reading.css`, Svelte의 제목·본문·강조색은 `svelte.css`에서 관리합니다. `paths.style`은 집필 규칙입니다.
-- `site.pdf_downloads: true`를 쓰면 빌드에서 1440px와 390px 화면 및 인쇄용 HTML을 확인합니다. 번들 글꼴을 읽지 못하거나 그림이 잘리고 제목이 겹치는 경우 빌드를 중지합니다. PDFium으로 각 PDF를 다시 그려 빈 쪽이나 용지 경계에 닿는 내용이 있으면 빌드를 중지합니다. 마지막 표시가 쪽 상단 3분의 1 안에 있으면 여백 검토 경고를 남기고, 위쪽 12% 안에만 있으면 제목이나 링크만 남았는지 확인하라고 알립니다. 짧은 마지막 문단도 이 범위에 들어갈 수 있어 여백만으로 발행을 막지 않습니다. 큰 그림 바로 앞의 여백은 정상일 수 있습니다.
-- `site.full_document: false`이면 사본을 만들지 않습니다. 브라우저 인쇄만 사용하면 빌드 시 PDF 검사도 실행되지 않습니다. 배포할 때는 휴대용 사본의 링크가 열리도록 사내 주소를 `site.public_url`에 지정하세요.
-- 사내 개발망에서 승인된 wheel과 브라우저 캐시를 준비한 뒤 [반입 절차](../inhouse/package.md)를 따릅니다. 최종 배포 시 `assets/fonts/`의 WOFF2와 라이선스까지 포함한 출력 디렉터리를 그대로 옮깁니다.
+- `site.full_document: false`이면 사본을 만들지 않습니다. 사본에서 원문으로 연결하려면 `site.public_url`에 사내 주소를 지정하세요.
+- [반입 절차](../inhouse/package.md)에 따라 Python 환경과 Mermaid 자산을 준비합니다. 화면 자동 검사 옵션을 사용할 때만 Playwright용 Chromium 캐시와 시스템 라이브러리가 필요합니다.
+
+## Git에 파일을 올리지 않고 배포하기
+
+사내 서버의 전용 폴더를 정합니다. 아래 명령은 생성기 루트에서 실행합니다.
+
+~~~sh
+python tools/run_sdd.py --config ../hal-sdd-project/sdd.yaml export-site
+python tools/run_sdd.py --config ../hal-sdd-project/sdd.yaml deploy-site --dest /srv/www/hal
+python tools/run_sdd.py verify-publication --site /srv/www/hal --url https://docs.internal/hal/
+~~~
+
+`deploy-site`는 기본적으로 프로젝트의 `build/site`를 읽습니다. 다른 경로는 `--out`으로 지정합니다. 파일 목록과 해시, 내부 링크를 확인하고 같은 파일 시스템의 임시 폴더에 복사해 다시 검사한 뒤 게시 폴더를 교체합니다. 처음에는 비어 있거나 없는 경로를 쓰세요. 다음부터는 이전 사이트의 매니페스트와 일치하는 폴더만 교체합니다. 서버 설정과 수동 파일은 밖에 두세요. 새 산출물에 PDF가 있으면 중단합니다.
+
+`--bilingual`은 두 언어의 시작 페이지를 요구합니다. `--browser`는 외부 요청을 차단하고 본문을 1440px와 390px에서, 인쇄용 HTML을 인쇄 모드에서 검사합니다. 글꼴과 그림의 로딩, 잘림과 제목 중복을 확인하며 PDF 파일을 만들지 않습니다. 실제 용지의 페이지 나눔은 독자의 브라우저와 인쇄 설정에 따라 달라집니다.
+
+공개판은 [독자판 빌드 절차](../../examples/libcamera/reader-edition/README.md)에 따라 일회성 작업 디렉터리에 배포하고 GitHub Pages로 전달합니다. 생성한 HTML과 PDF를 커밋하지 않습니다.

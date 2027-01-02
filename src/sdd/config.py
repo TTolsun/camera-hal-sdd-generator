@@ -102,7 +102,6 @@ class SiteConfig:
     reading_checkpoints: dict = field(default_factory=dict)
     # Whole-document print page and Markdown file for sharing outside the site.
     full_document: bool = True
-    pdf_downloads: bool = False
     public_url: str = ''
     theme: str = 'svelte'
 
@@ -161,11 +160,8 @@ class AutomationConfig:
             raise ValueError("누락 점검에는 automation.hermes.enabled가 필요합니다.")
         if int(pub.get("timeout_sec", 900)) <= 0:
             raise ValueError("publish.timeout_sec은 양수여야 합니다.")
-        for key in ("repo", "directory", "remote", "branch"):
-            if not isinstance(pub.get(key), str) or not pub[key].strip():
-                raise ValueError(f"automation.publish.{key}가 필요합니다.")
-        if pub["remote"].startswith("-") or pub["branch"].startswith("-"):
-            raise ValueError("Git remote/branch는 옵션으로 시작할 수 없습니다.")
+        if not isinstance(pub.get("destination"), str) or not pub["destination"].strip():
+            raise ValueError("automation.publish.destination에 Git 밖의 전용 폴더를 지정하세요.")
         command_arguments(pub.get("verify_command"), "publish.verify_command")
         if pub.get("deploy_command") is not None:
             command_arguments(pub["deploy_command"], "publish.deploy_command")

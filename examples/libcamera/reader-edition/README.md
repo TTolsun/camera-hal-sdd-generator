@@ -48,8 +48,10 @@ python examples/libcamera/reader-edition/render.py "$LIBCAMERA" "$MERMAID" "$OUT
 한영 메뉴, 절 제목, 그림과 도착점을 대조합니다. 기존 제목 지문을 확인하고 변경이 승인된 제목으로 새 지문을 계산한 뒤 공개 저장소에서 다음 검사를 실행합니다.
 
 ~~~sh
-python -m sdd.publish_site examples/libcamera/publication.json "$PUBLIC_REPO" --stage "$OUT/site"
-python "$PUBLIC_REPO/publication/check_edition.py"
+python tools/run_sdd.py --config examples/libcamera/sdd.yaml deploy-site --out "$OUT/site" --dest "$OUT/pages" --browser --bilingual
+python "$PUBLIC_REPO/publication/check_edition.py" "$OUT/pages"
 ~~~
+
+공개 저장소의 `publication/generator.rev`에 검증한 생성기 병합 커밋 전체 SHA를 기록하고 PR을 엽니다. 필요한 경우 목차·이동 경로·제목 지문도 갱신합니다. Actions가 이 버전과 `book.json`의 소스를 받아 재빌드하고 검증합니다. main 병합 후 같은 검사를 통과한 작업의 산출물만 Pages에 전달합니다. 사이트 폴더를 복사해 커밋하지 않습니다.
 
 게시 전에는 사이트 매니페스트의 outputs 전체를 대조합니다. 사내 HAL의 소스와 배포 설정은 이 공개 예제에 포함하지 않습니다.

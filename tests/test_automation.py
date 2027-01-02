@@ -7,7 +7,7 @@ import pytest
 
 from sdd import automation, update
 from sdd.facts.model import KnowledgeModel
-from sdd.site_build import digest
+from sdd.site_build import digest, write_manifest
 
 
 def git(repo, *args):
@@ -33,16 +33,16 @@ def seed(tmp_path_factory):
 
 @pytest.fixture
 def pipeline(tmp_cfg, tmp_path, monkeypatch, seed):
-    # Only the seed is shared. Each test commits and pushes to its own clones.
+    # A source checkout and an unrelated Git remote must be left untouched.
     identity = ("-c", "user.name=Test", "-c", "user.email=test@example.com")
     git(tmp_path, "clone", *identity, str(seed), str(tmp_cfg.source_root))
     remote = tmp_path / "remote.git"
     git(tmp_path, "clone", "--bare", str(seed), str(remote))
     repo = tmp_path / "docs"
-    git(tmp_path, "clone", *identity, str(remote), str(repo))
+    repo.mkdir()
     tmp_cfg.raw["automation"] = {
         "to": "main", "fetch": False,
-        "publish": {"repo": str(repo), "directory": "docs", "remote": "origin", "branch": "main",
+        "publish": {"destination": str(repo / "docs"),
                     "verify_command": [sys.executable, "-c", "pass"]}}
     calls = []
 
@@ -54,8 +54,7 @@ def pipeline(tmp_cfg, tmp_path, monkeypatch, seed):
     def export(cfg, out):
         out.mkdir(parents=True, exist_ok=True)
         (out / "index.html").write_text("<html><body>test</body></html>")
-        (out / "site-manifest.json").write_text(json.dumps({
-            "schema": 1, "build_id": "test-build", "outputs": {"index.html": digest(out / "index.html")}}))
+        write_manifest(out, {"schema": 1}, ["index.html"])
         return out
     monkeypatch.setattr(update, "run_update", run_update)
     monkeypatch.setattr(automation, "export_site", export)
@@ -67,10 +66,12 @@ def test_publish_and_no_change_does_not_create_commit(pipeline):
     assert automation.run(cfg) == 0
     state = json.loads((cfg.build_dir / "automation-state.json").read_text())
     assert "pending" not in state
-    assert state["last_published"]["docs_commit"] == git(remote, "rev-parse", "main")
-    first = git(repo, "rev-parse", "HEAD")
+    assert "docs_commit" not in state["last_published"]
+    first = git(remote, "rev-parse", "main")
+    assert (repo / "docs/index.html").exists()
     assert automation.run(cfg) == 0
-    assert first == git(repo, "rev-parse", "HEAD")
+    assert first == git(remote, "rev-parse", "main")
+    assert not (repo / ".git").exists()
 
 
 def test_document_health_blocks_publication_and_preserves_remote(pipeline):
@@ -95,24 +96,16 @@ def test_changed_publication_policy_is_not_skipped(pipeline):
     assert state["pending"]["phase"] == "verify"
 
 
-def test_pending_publication_rejects_changed_remote_url(pipeline, monkeypatch, tmp_path):
+def test_pending_publication_rejects_changed_destination(pipeline):
     cfg, repo, remote, calls = pipeline
-    real = automation.git
-    def offline(repo, *args):
-        if args[0] == "push":
-            raise RuntimeError("offline")
-        return real(repo, *args)
-    monkeypatch.setattr(automation, "git", offline)
-    with pytest.raises(RuntimeError, match="offline"):
+    pub = cfg.raw["automation"]["publish"]
+    pub["verify_command"] = [sys.executable, "-c", "raise SystemExit(7)"]
+    with pytest.raises(subprocess.CalledProcessError):
         automation.run(cfg)
-    replacement = tmp_path / "replacement.git"
-    git(tmp_path, "clone", "--bare", str(remote), str(replacement))
-    before = git(replacement, "rev-parse", "HEAD")
-    git(repo, "remote", "set-url", "--push", "origin", str(replacement))
-    monkeypatch.setattr(automation, "git", real)
+    pub["destination"] = str(repo / "replacement")
     with pytest.raises(RuntimeError, match="설정이 바뀌었습니다"):
         automation.run(cfg)
-    assert git(replacement, "rev-parse", "HEAD") == before
+    assert not (repo / "replacement").exists()
 
 
 def test_verification_retry_keeps_same_target_even_after_new_source_commit(pipeline):
@@ -138,20 +131,15 @@ def test_verification_retry_keeps_same_target_even_after_new_source_commit(pipel
     assert state["last_published"]["target"] == first
 
 
-def test_push_retry_does_not_regenerate(pipeline, monkeypatch):
+def test_deploy_retry_does_not_regenerate(pipeline):
     cfg, repo, remote, calls = pipeline
-    real = automation.git
-    def broken(repo, *args):
-        if args[0] == "push":
-            raise RuntimeError("offline")
-        return real(repo, *args)
-    monkeypatch.setattr(automation, "git", broken)
-    with pytest.raises(RuntimeError, match="offline"):
+    cfg.raw["automation"]["publish"]["deploy_command"] = [
+        sys.executable, "-c", "import pathlib,sys;sys.exit(0 if pathlib.Path('ready').exists() else 7)"]
+    with pytest.raises(subprocess.CalledProcessError):
         automation.run(cfg)
-    commit = git(repo, "rev-parse", "HEAD")
-    monkeypatch.setattr(automation, "git", real)
+    (repo / "ready").touch()
     assert automation.run(cfg) == 0
-    assert len(calls) == 1 and git(repo, "rev-parse", "HEAD") == commit
+    assert len(calls) == 1
 
 
 def test_review_gate_never_builds_or_pushes(pipeline, monkeypatch):
@@ -163,32 +151,26 @@ def test_review_gate_never_builds_or_pushes(pipeline, monkeypatch):
     assert git(remote, "rev-parse", "HEAD") == before
 
 
-def test_crash_after_commit_recovers_without_duplicate_commit(pipeline, monkeypatch):
+def test_crash_after_copy_recovers_without_rebuild(pipeline, monkeypatch):
     cfg, repo, remote, calls = pipeline
-    real = automation.git
-    def crash(repo, *args):
-        result = real(repo, *args)
-        if args[0] == "commit":
-            raise RuntimeError("crash after commit")
-        return result
-    monkeypatch.setattr(automation, "git", crash)
-    with pytest.raises(RuntimeError, match="crash after commit"):
+    real = automation.publish
+
+    def crash(*args, **kwargs):
+        real(*args, **kwargs)
+        raise RuntimeError("crash after copy")
+
+    monkeypatch.setattr(automation, "publish", crash)
+    with pytest.raises(RuntimeError, match="crash after copy"):
         automation.run(cfg)
-    first = git(repo, "rev-parse", "HEAD")
-    monkeypatch.setattr(automation, "git", real)
+    monkeypatch.setattr(automation, "publish", real)
     assert automation.run(cfg) == 0
-    assert git(repo, "rev-parse", "HEAD") == first
     assert len(calls) == 1
 
 
-def test_dirty_clone_and_existing_unpushed_commit_are_rejected(pipeline):
+def test_git_destination_is_rejected(pipeline):
     cfg, repo, remote, calls = pipeline
-    (repo / "personal").write_text("keep")
-    with pytest.raises(RuntimeError, match="기존 변경"):
-        automation.run(cfg)
-    git(repo, "add", ".")
-    git(repo, "commit", "-qm", "personal")
-    with pytest.raises(RuntimeError, match="미게시 커밋"):
+    init(repo)
+    with pytest.raises(ValueError, match="Git"):
         automation.run(cfg)
     assert calls == []
 

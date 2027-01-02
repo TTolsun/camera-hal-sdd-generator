@@ -144,56 +144,14 @@ def test_visual_review_reuse_ignores_only_the_exact_download_menu(tmp_cfg, sampl
     edited = with_menu.replace('.pdf</a>', '.pdf copy</a>', 1)
     assert normalized(edited) != normalized(without)
 
-@pytest.mark.parametrize('english', [False, True])
-def test_static_pdf_downloads_link_to_both_scopes(tmp_cfg, sample_model, monkeypatch, english):
-    from sdd.full_document import publish
-    import shutil
-
+def test_retired_pdf_option_cannot_emit_binaries(tmp_cfg, sample_model):
     prepare(tmp_cfg, sample_model)
-    tmp_cfg.raw['site']['full_document'] = False
+    tmp_cfg.raw["site"]["pdf_downloads"] = True
     out = export_site(tmp_cfg)
-    prefix = 'en/' if english else ''
-    if english:
-        (out / 'en/nested').mkdir(parents=True)
-        shutil.copyfile(out / 'nested/detail.html', out / 'en/nested/detail.html')
-
-    def renderer(root, views, public_url):
-        for view in views:
-            source = root / view
-            assert source.is_file()
-            source.with_suffix('.pdf').write_bytes(b'%PDF-test')
-
-    monkeypatch.setattr('sdd.site_pdf.render_pdfs', renderer)
-    publish(out, [('Details', '', 'nested/detail.md')], site_title='Manual', pdf_downloads=True)
-    menu = (out / (prefix + 'nested/detail.html')).read_text(encoding='utf-8')
-    ext = '.en.pdf' if english else '.pdf'
-    for path, name in [('pages/nested/detail', 'detail'), ('full', 'Manual')]:
-        assert f'href="../download/{path}.pdf" download="{name}{ext}"' in menu
-        assert (out / (prefix + 'download') / (path + '.pdf')).is_file()
-    assert '?print' not in menu
-
-
-def test_pdf_table_ids_follow_reading_order_with_reversed_browser_ids():
-    pdf_lib = pytest.importorskip('pikepdf')
-    from sdd.site_pdf import _stable_table_headers
-
-    with pdf_lib.Pdf.new() as pdf:
-        ids = pdf_lib.NameTree.new(pdf)
-        headers = []
-        for browser_id in ('node20', 'node10'):
-            header = pdf.make_indirect(pdf_lib.Dictionary(S=pdf_lib.Name.TH, ID=browser_id))
-            ids[browser_id] = header
-            headers.append(header)
-        cell = pdf.make_indirect(pdf_lib.Dictionary(S=pdf_lib.Name.TD,
-                                  A=pdf_lib.Dictionary(Headers=['node20', 'node10'])))
-        pdf.Root.StructTreeRoot = pdf_lib.Dictionary(IDTree=ids.obj, K=[*headers, cell])
-
-        _stable_table_headers(pdf, pdf_lib)
-
-        assert [str(h.ID) for h in headers] == ['header-00000000', 'header-00000001']
-        assert list(cell.A.Headers) == [h.ID for h in headers]
-        stable = pdf_lib.NameTree(pdf.Root.StructTreeRoot.IDTree)
-        assert stable['header-00000000'].objgen == headers[0].objgen
+    assert not list(out.rglob("*.pdf"))
+    menu = (out / "device.html").read_text("utf8")
+    assert "download/pages/device.html?print" in menu and "download/full.html?print" in menu
+    assert '.pdf" download' not in menu
 
 
 def test_on_demand_print_fits_a_tall_diagram_before_opening_the_dialog(tmp_path):
