@@ -46,6 +46,23 @@ def timeline(figure, language):
     return source, view
 
 
+def add_reference(blocks, part, headings, pair, body_start):
+    """Insert a labelled section link without changing the heading or existing routes."""
+    reference = part['reference']
+    target = reference['target']
+    if target not in headings:
+        raise ValueError(f'Unknown reference target: {target}')
+    name, key = target.split('#')
+    after = reference['after']
+    if after == 'figure' and part.get('figure'):
+        position = len(blocks)
+    elif type(after) is int and 1 <= after <= len(part['body']):
+        position = body_start + after
+    else:
+        raise ValueError(f'Invalid reference position: {after}')
+    blocks.insert(position, f"[{pair(reference['label'])}]({name}.md#{key})")
+
+
 def manuscripts(book, inputs, project):
     """Create a clean active tree. No previous article is used as a chapter body."""
     pages = project / 'pages'
@@ -93,6 +110,7 @@ def manuscripts(book, inputs, project):
             blocks.append(f"## {pair(part['title'])} {{#{part['id']}}}")
             if not part['body']:
                 raise ValueError(f"Empty section: {slug}#{part['id']}")
+            body_start = len(blocks)
             blocks.extend(pair(value) for value in part['body'])
             if fig := part.get('figure'):
                 if 'steps' in fig:
@@ -108,6 +126,8 @@ def manuscripts(book, inputs, project):
                 blocks.extend([f"### {pair(fig['title'])} {{#{fig['anchor']}}}", '~~~mermaid\n'+diagram+'\n~~~'])
                 views[rel].append(view)
                 figures[page].append(english)
+            if 'reference' in part:
+                add_reference(blocks, part, headings, pair, body_start)
             if dest := part.get('see'):
                 name, key = dest.split('#')
                 blocks.append(f'[{pair(headings[dest])}]({name}.md#{key})')

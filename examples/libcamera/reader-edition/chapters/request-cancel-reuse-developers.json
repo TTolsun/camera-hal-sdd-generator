@@ -108,7 +108,7 @@
       ],
       "body": [
         [
-          "Camera::queueRequest는 카메라 상태와 Request의 소속 및 Pending 상태, 설정, 버퍼와 스트림을 검사합니다. 여기서 음수로 거절되면 그 호출의 완료 통지를 기다리지 말고 반환값을 처리합니다.",
+          "Camera::queueRequest는 카메라 상태와 Request의 소속 및 Pending 상태, 카메라 제어 항목, 버퍼와 스트림을 검사합니다. 여기서 음수로 거절되면 그 호출의 완료 통지를 기다리지 말고 반환값을 처리합니다.",
           "Camera::queueRequest checks the camera state, the Request's camera and Pending state, controls, buffers, and streams. If it immediately returns a negative error, handle that return value rather than waiting for a completion notification for that call."
         ],
         [
@@ -128,6 +128,14 @@
         "title": [
           "재제출 실패의 두 관측 경로",
           "Two observation paths for resubmission failure"
+        ]
+      },
+      "reference": {
+        "target": "stream-candidates-pipeline-limits-vendors#stop",
+        "after": 1,
+        "label": [
+          "Request 재개를 허용하는 시점",
+          "Point at which request resumption is allowed"
         ]
       }
     }

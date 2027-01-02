@@ -192,6 +192,26 @@ def test_render_uses_only_active_paired_manuscripts(tmp_path):
         assert strings[meta["title"][0]] == meta["title"][1]
         assert len(views[key + ".md"]) == len(figures[key + ".html"])
 
+@pytest.mark.parametrize(("after", "position"), [(1, 2), ("figure", 5)])
+def test_reader_reference_preserves_surrounding_blocks(after, position):
+    script = Path(__file__).parents[1] / "examples/libcamera/reader-edition/render.py"
+    insert = runpy.run_path(str(script))["add_reference"]
+    part = dict(body=["before", "after"], figure={"anchor": "fig"},
+                reference=dict(after=after, label=["대조", "Compare"], target="other#check"))
+    blocks = ["section", "before", "after", "caption", "diagram"]
+    original = blocks.copy()
+    insert(blocks, part, {"other#check": ["제목", "Title"]}, lambda pair: pair[0], 1)
+    assert blocks.pop(position) == "[대조](other.md#check)"
+    assert blocks == original
+    with pytest.raises(ValueError, match="Unknown reference target"):
+        insert(blocks, part, {}, lambda pair: pair[0], 1)
+    part.pop("figure")
+    for bad in [0, 3, True, "figure"]:
+        part["reference"]["after"] = bad
+        with pytest.raises(ValueError, match="Invalid reference position"):
+            insert(blocks, part, {"other#check": []}, lambda pair: pair[0], 1)
+
+
 def test_first_read_gate_stops_before_export(tmp_cfg, sample_model, monkeypatch):
     from argparse import Namespace
     from sdd import cli, export_site

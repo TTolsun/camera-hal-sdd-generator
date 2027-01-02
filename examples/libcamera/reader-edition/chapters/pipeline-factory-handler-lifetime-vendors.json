@@ -54,10 +54,6 @@
           "UVC registers PipelineHandlerUVC under the name uvcvideo. Check that the new name does not duplicate an existing registration name."
         ],
         [
-          "match()에서 필요한 장치를 점유하고 카메라를 만들어 등록한 경우에만 true를 반환합니다. 더 맡을 장치가 없거나 카메라를 구성하지 못하면 false를 반환합니다.",
-          "Return true from match() only after claiming the required devices and creating and registering a camera. Return false when there are no more devices to handle or a camera cannot be configured."
-        ],
-        [
           "같은 장치를 반복해서 시도한다면 장치 점유와 카메라 등록을 확인하고 중복 카메라 ID로 등록이 거절됐는지 로그를 조사합니다.",
           "If the same device is repeatedly tried, check device claims and camera registration, and inspect the logs for registration rejected due to a duplicate camera ID."
         ]
@@ -171,12 +167,8 @@
           "Do not judge the field of view and sensor mode required by the product from configuration success alone. After success, compare the size and format code returned by the driver and the crop, which selects the sensor area to read, with the request. Verify binning, which combines neighbouring pixels, and skipping, which skips pixels, against the driver information."
         ],
         [
-          "센서 설정 적용은 비트 깊이와 출력 크기를 대조하므로 출력 크기가 같아도 필요한 화각과 축소 방식이 적용됐는지 확인합니다. 일치하지 않으면 드라이버가 지원하는 모드와 실제 적용 상태를 확인하고 제품 요구에 맞게 다시 설정합니다.",
-          "Sensor configuration matches bit depth and output size, so verify the required field of view and reduction method even when the output size matches. If they do not match, check the modes supported by the driver and the actual applied state, then configure again to meet the product requirements."
-        ],
-        [
-          "설정에 실패하면 검증, 반전, 형식 설정 중 실패 지점과 실제 장치 상태를 확인한 뒤 다시 설정합니다. 반전이나 RkISP1의 미디어 링크가 바뀐 채 남을 수 있습니다. Raspberry Pi에서는 해제된 버퍼와 지워진 External 표시가 복원되지 않을 수 있으므로 구성을 다시 수행하고 버퍼를 다시 할당합니다.",
-          "If configuration fails, identify whether validation, flip, or format setting failed and inspect the actual device state before configuring again. A flip or RkISP1 media links may remain changed. On Raspberry Pi, released buffers and the cleared External flag may not be restored, so configure the pipeline and allocate buffers again."
+          "설정에 실패하면 검증, 반전, 형식 설정 중 실패 지점과 실제 장치 상태를 확인한 뒤 다시 설정합니다.",
+          "If configuration fails, identify whether validation, flip, or format setting failed and inspect the actual device state before configuring again."
         ]
       ],
       "id": "vendor-sensor-mode-request",
