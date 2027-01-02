@@ -162,9 +162,11 @@ def _prompt(cfg, section, excerpt):
             'Only required can add_topic. Reuse the EXISTING task requirement ID and question; use a new topic ID. '
             'For optional-detail/already-covered/out-of-scope/deferred return needs_review, without new prose. '
             'no_gap applies only to this window, never whole-guide completion. ')
+    maintenance = ('"maintenance":{"goal":"frame","loss":"specific blocked task",'
+                   '"alternative":"why revising or linking cannot solve it"},')
     prose_example = (
         '{"kind":"add_topic","section":"existing-id","reason":"why missing",'
-        '"requirement":{"id":"new-id","question":"..."},'
+        + maintenance + '"requirement":{"id":"new-id","question":"..."},'
         '"topic":{"id":"same-new-id","title":"...","question":"same question",'
         '"sources":[{"id":"source-id","file":"given file","start":"exact unique text","end":"exact later text"}],'
         '"statements":[{"text":"Korean factual explanation","evidence":["source-id"],"covers":["new-id"]}]}}')
@@ -189,11 +191,11 @@ def _prompt(cfg, section, excerpt):
             "For prose sections: " + prose_example + ". "
             "Source start/end must both occur in the supplied window. Do not supply hashes. "
             "For per-scenario sections only: {\"kind\":\"add_scenario\",\"section\":\"existing-id\","
-            "\"reason\":\"why missing\",\"scenario\":{\"id\":\"new-id\",\"title\":\"Korean title\","
+            "\"reason\":\"why missing\"," + maintenance + "\"scenario\":{\"id\":\"new-id\",\"title\":\"Korean title\","
             "\"from\":\"Class::method(parameter types)\"}}. An actual extraction must find that entry. "
             "Prefer missing shutdown/cancellation or ownership/error contracts over cosmetic edits.\n"
-            + json.dumps({"reader_goals": READER_GOALS, "catalogue": catalogue, "selected": selected, "scenarios": cfg.scenarios(),
-                          "source_window": excerpt}, ensure_ascii=False))
+            + json.dumps({"catalogue": catalogue, "selected": selected, "scenarios": cfg.scenarios(),
+                          "source_window": excerpt, "reader_goals": READER_GOALS}, ensure_ascii=False))
 
 
 def _proposal(data, section, excerpt, cfg):

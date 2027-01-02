@@ -240,6 +240,9 @@ def test_json_review_does_not_inherit_markdown_writer_contract(idle_case):
     prompt = idle_review._prompt(cfg, section, excerpt)
     assert "Return only Markdown paragraphs" not in prompt
     assert "Return ONLY one JSON object" in prompt
+    assert prompt.count('"maintenance":{') == 2
+    payload = json.loads(prompt[prompt.index('{"catalogue":'):])
+    assert set(payload["reader_goals"]) == {"value", "structure", "frame", "design", "newcomer"}
     assert "기존 계약을 유지합니다." in prompt
 
 
