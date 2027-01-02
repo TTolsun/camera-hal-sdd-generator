@@ -53,9 +53,21 @@
         [
           "장치도 두 플레인을 요구하면 연속성 검사를 거치지 않지만 장치 큐에 등록할 때 offset은 전달되지 않습니다. 공급사에 실제 플레인 값과 장치의 플레인 수, 0이 아닌 offset 지원 여부를 확인합니다.",
           "If the device also requires two planes, the contiguity check is skipped, but offsets are not passed when the buffer is queued to the device. Ask the supplier for the actual plane values, the device plane count and support for nonzero offsets."
+        ],
+        [
+          "배치를 바로잡은 뒤에도 Request::addBuffer()가 버퍼 등록을 거절하면 호출자가 변수에 보관한 Fence를 계속 소유합니다. 반환값 0은 버퍼 등록에 성공했다는 뜻입니다. 이때 유효한 Fence를 전달한 경우에만 FrameBuffer가 소유권을 넘겨받습니다.",
+          "If Request::addBuffer() rejects the buffer after you correct the layout, you retain ownership of the Fence you passed from a named variable. A return value of 0 means registration succeeded. The FrameBuffer takes ownership only if you supplied a valid Fence."
         ]
       ],
       "id": "vendor-plane-layout",
+      "reference": {
+        "after": 4,
+        "target": "fence-ownership-developers#dev-add-buffer",
+        "label": [
+          "Request::addBuffer()의 거절 사유와 Fence 소유권 이동 확인하기",
+          "Check Request::addBuffer() rejection reasons and Fence transfer"
+        ]
+      },
       "figure": {
         "page": "buffer-planes-import-vendors",
         "number": 1,

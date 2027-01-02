@@ -66,6 +66,27 @@ def add_reference(blocks, part, headings, pair, body_start):
     blocks.insert(position, f"[{pair(reference['label'])}]({name}.md#{key})")
 
 
+def render_table(table, headings, pair):
+    """Render paired text cells and resolve optional links to existing sections."""
+    def cell(value):
+        if isinstance(value, dict):
+            target = value['target']
+            if target not in headings:
+                raise ValueError(f'Unknown reference target: {target}')
+            name, key = target.split('#')
+            return f"[{cell(value['label'])}]({name}.md#{key})"
+        if any('|' in text for text in value):
+            raise ValueError('Unexpected table delimiter')
+        return pair(value)
+
+    columns, rows = table['columns'], table['rows']
+    if not columns or not rows or any(len(row) != len(columns) for row in rows):
+        raise ValueError('Invalid reader table dimensions')
+    lines = [[cell(value) for value in columns], ['---'] * len(columns)]
+    lines.extend([cell(value) for value in row] for row in rows)
+    return '\n'.join('| ' + ' | '.join(line) + ' |' for line in lines)
+
+
 def manuscripts(book, inputs, project):
     """Create a clean active tree. No previous article is used as a chapter body."""
     pages = project / 'pages'
@@ -140,6 +161,11 @@ def manuscripts(book, inputs, project):
                 figures[page].append(english)
             if 'reference' in part:
                 add_reference(blocks, part, headings, pair, body_start)
+            if 'after_figure_table' in part:
+                if not fig:
+                    raise ValueError(f'Missing figure for table: {slug}#{part["id"]}')
+                table = part['after_figure_table']
+                blocks.extend([pair(table['intro']), render_table(table, headings, pair)])
             if dest := part.get('see'):
                 blocks.append(section_link(dest))
             if routes := part.get('routes'):
