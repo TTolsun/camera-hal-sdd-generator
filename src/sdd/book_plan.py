@@ -62,20 +62,24 @@ def review_keys(plan, inventory, published, articles, evidence):
 
 
 def repeated_passages(articles, min_length=80):
-    """Report substantial identical paragraphs for review, without deleting context."""
+    """Locate repeated prose within and across chapters. Never remove it automatically."""
+    from .document_health import paragraphs
+
     if min_length < 1:
         raise ValueError("Expected a positive paragraph threshold")
     groups = {}
     for page, versions in articles.items():
         for lang, text in versions.items():
-            for block in re.split(r"\n\s*\n", text):
-                if block.lstrip().startswith(("#", "|", ">", "<", "~~~", "```")):
-                    continue
-                normalized = " ".join(block.split())
-                if len(normalized) >= min_length:
-                    groups.setdefault((lang, fingerprint(normalized)), set()).add(page)
-    return [dict(language=lang, digest=digest, pages=sorted(pages))
-            for (lang, digest), pages in sorted(groups.items()) if len(pages) > 1]
+            for n, block in enumerate(paragraphs(text), 1):
+                # A reused explanation may have a different lead-in or a new exception.
+                sentences = re.split(r"(?<=[.!?])\s+", block)
+                for passage in ([block, *sentences] if len(sentences) > 1 else sentences):
+                    if len(passage) >= min_length:
+                        groups.setdefault((lang, fingerprint(passage)), []).append(
+                            dict(page=page, paragraph=n))
+    return [dict(language=lang, digest=digest, pages=sorted({p["page"] for p in locations}),
+                 locations=locations)
+            for (lang, digest), locations in sorted(groups.items()) if len(locations) > 1]
 
 
 def cross_reference(target, anchor, labels, titles):

@@ -33,10 +33,12 @@ JUDGE = ("이 장만 읽은 답을 질문과 완결 조건에 맞춰 대조하�
          " 각 obstacle을 따로 대조하세요. 도입부에서 역할을 몰라 사례를 되짚고 뒤에서 이해했다면 "
          "원문의 소개 순서가 원인인지 확인하고 해당하면 wording으로 기록하세요. "
          "각 지적의 flow에는 점검 순서 충돌은 check_order, 개념 소개 지연은 late_definition, "
-         "인접 문단 중복은 adjacent_repeat, 그 밖의 문제는 other를 쓰세요. "
+         "인접 문단 중복은 adjacent_repeat, 과업을 가리는 세부나 여러 절의 같은 답은 excess, 그 밖은 other입니다. "
+         "excess라면 무엇을 덜고 어디에 답을 남길지 짚으세요. 새 기능을 빠짐없이 소개할 필요는 없습니다. "
          "location에 해당 문구를 짚고 reason에 판단에 미친 영향을 적으세요. 근거가 없으면 지적을 만들지 마세요.")
 
-FLOW_TYPES = {"check_order": "점검 순서", "late_definition": "개념 소개", "adjacent_repeat": "인접 문단 중복"}
+FLOW_TYPES = {"check_order": "점검 순서", "late_definition": "개념 소개", "adjacent_repeat": "인접 문단 중복",
+              "excess": "불필요한 상세와 통합 후보"}
 
 
 def goal_fields(required):

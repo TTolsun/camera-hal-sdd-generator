@@ -47,6 +47,8 @@ def idle_case(tmp_cfg, idle_history):
 
 def proposal():
     return {"kind": "add_topic", "section": "api", "reason": "취소 계약이 설명되지 않았습니다.",
+        "maintenance": {"goal": "frame", "loss": "대기 요청의 최종 상태를 알 수 없습니다.",
+                        "alternative": "기존 계약에는 종료 분기나 이를 설명하는 연결 대상이 없습니다."},
         "requirement": {"id": "cancel", "question": "대기 중인 요청은 어떻게 종료됩니까?"},
         "topic": {"id": "cancel", "title": "요청 취소", "question": "대기 중인 요청은 어떻게 종료됩니까?",
             "sources": [{"id": "cancel", "file": "api.cpp", "start": "CANCEL_BEGIN", "end": "CANCEL_END"}],
@@ -57,7 +59,9 @@ def test_idle_adds_one_topic_and_does_not_repeat(idle_case, monkeypatch):
     cfg, target = idle_case
     calls = []
     monkeypatch.setattr(idle_review, "_ask", lambda *a: (calls.append(1) or proposal()))
-    assert idle_review.run(cfg, target, "job1")["status"] == "applied"
+    result = idle_review.run(cfg, target, "job1")
+    assert result["status"] == "applied"
+    assert result["maintenance"] == proposal()["maintenance"]
     assert len(cfg.sections()) == 1
     assert len(cfg.sections()[0]["design_topics"]) == 2
     assert "대기 중인 요청은 취소됩니다." in (cfg.sdd_dir / "api.md").read_text(encoding="utf-8")
@@ -65,6 +69,21 @@ def test_idle_adds_one_topic_and_does_not_repeat(idle_case, monkeypatch):
     assert idle_review.run(cfg, target, "job2")["status"] == "exhausted"
     assert calls == [1]
     assert not (cfg.sdd_dir / "approvals.json").exists()
+
+
+@pytest.mark.parametrize("invalid", [None, {"goal": "coverage"}, {"loss": " "}, {"alternative": []}])
+def test_feature_alone_cannot_expand_a_book(idle_case, monkeypatch, invalid):
+    cfg, target = idle_case
+    before = idle_review._snapshot(cfg)
+    data = proposal()
+    if invalid is None:
+        data.pop("maintenance")
+    else:
+        data["maintenance"].update(invalid)
+    monkeypatch.setattr(idle_review, "_ask", lambda *a: data)
+    result = idle_review.run(cfg, target, "feature")
+    assert result["status"] == "deferred" and "교체·통합" in result["reason"]
+    assert idle_review._snapshot(cfg) == before
 
 
 def test_interrupted_promotion_rechecks_product_assets(idle_case, monkeypatch):
@@ -180,6 +199,8 @@ def test_idle_scenario_uses_real_extraction(idle_case, monkeypatch, entry, expec
         "arguments": ["clang++", "-std=c++17", "-c", "api.cpp"]}]), encoding="utf-8")
     cfg.clang_uml_bin = "none"
     data = {"kind": "add_scenario", "section": "flows", "reason": "종료 호출을 추적합니다.",
+            "maintenance": {"goal": "frame", "loss": "캡처 중단 후 취소 경로를 알 수 없습니다.",
+                            "alternative": "종료를 출발점으로 하는 호출 흐름이 없습니다."},
             "scenario": {"id": "stop", "title": "캡처 종료", "from": entry}}
     monkeypatch.setattr(idle_review, "_ask", lambda *a: data)
     before = idle_review._snapshot(cfg)
@@ -219,6 +240,9 @@ def test_json_review_does_not_inherit_markdown_writer_contract(idle_case):
     prompt = idle_review._prompt(cfg, section, excerpt)
     assert "Return only Markdown paragraphs" not in prompt
     assert "Return ONLY one JSON object" in prompt
+    assert prompt.count('"maintenance":{') == 2
+    payload = json.loads(prompt[prompt.index('{"catalogue":'):])
+    assert set(payload["reader_goals"]) == {"value", "structure", "frame", "design", "newcomer"}
     assert "기존 계약을 유지합니다." in prompt
 
 
