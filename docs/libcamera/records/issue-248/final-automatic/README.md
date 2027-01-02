@@ -33,11 +33,11 @@
 
 개요의 한 질문에는 behavior·limitation·boundary를 어떻게 집필할지 지시하는 문장이 남아 있었습니다. 기존 공통 `coverage_question_edits`를 재사용해 [원래 질문 전체 해시](guide-repair/binding.json)에 연결한 두 독자 질문으로 표시합니다. 원래 요구사항·본문·조건·근거·상세 링크와 원고 29개는 그대로입니다. 새 상태·순서를 설명하는 변경이 아니므로 별도 그림을 추가하지 않았고 기존 그림을 보존했습니다.
 
-최초 영어 안내는 ‘문서화의 한계’가 상태·반환값까지 수식할 수 있어 [독립 검토에서 거절](guide-repair/english-review-v1.json)했습니다. 한국어 질문을 두 문장으로 분리하고 실제 CLI로 다시 번역해 [최종 검토](guide-repair/english-review.json)를 통과했습니다. 실패한 번역과 원래 판정은 [네이티브 원본](native-evidence.zip)에 보존합니다.
+최초 영어 안내는 ‘문서화의 한계’가 상태·반환값까지 수식할 수 있어 [독립 검토에서 거절](guide-repair/english-review-v1.json)했습니다. 한국어 질문을 두 문장으로 분리하고 실제 CLI로 다시 번역해 [최종 검토](guide-repair/english-review.json)를 통과했습니다. 실패한 번역과 원래 판정은 [네이티브 원본](https://github.com/TTolsun/camera-hal-sdd-generator/blob/2e07f51d1205216835fa2026ff4c7cf55579bf7c/docs/libcamera/records/issue-248/final-automatic/native-evidence.zip)에 보존합니다.
 
 [반복 빌드](guide-repair/site-verification.json)의 build_id는 `ba53bbf0e176385195a877db564a61fdd872d3795091c6f9a231cdd5b942b120`입니다. 두 번의 manifest가 같고 HTML 66개·산출물 350개·끊어진 내부 링크 0개를 확인했습니다. 변경 산출물은 한영 개요 두 개뿐이며 생성 HTML을 직접 수정하지 않았습니다. 계약 대조는 원래 네이티브 90단위를 재검증했고 새 계약 호출은 0개이며 기존 미판정 8건을 보존했습니다.
 
-[수정 후 화면 검사](ui-after/report.json)는 개요의 한영·1280px·390px에서 질문·링크·Escape·초점·넘침을 확인했습니다. 전체 66페이지의 UI 검사로 확대하지 않습니다. 기존 회귀는 [117개 통과](regression-final.log)했으며, 기본 sandbox 임시 디렉터리 때문에 실패했던 최초 실행도 보존합니다. 신입 역할의 [좁은 반복 확인](reader-new/guide-regression.md)은 작성 지시가 사라졌다고 응답했지만, 반복 노출이므로 독립적인 최초 독해나 사람의 자연스러움 향상으로 세지 않습니다. 이 수정으로 S·R·X 미충족이 해결됐다고 주장하지 않습니다.
+[수정 후 화면 검사](ui-after/report.json)는 개요의 한영·1280px·390px에서 질문·링크·Escape·초점·넘침을 확인했습니다. 전체 66페이지의 UI 검사로 확대하지 않습니다. 기존 회귀는 [117개 통과](https://github.com/TTolsun/camera-hal-sdd-generator/blob/2e07f51d1205216835fa2026ff4c7cf55579bf7c/docs/libcamera/records/issue-248/final-automatic/regression-final.log)했으며, 기본 sandbox 임시 디렉터리 때문에 실패했던 최초 실행도 보존합니다. 신입 역할의 [좁은 반복 확인](reader-new/guide-regression.md)은 작성 지시가 사라졌다고 응답했지만, 반복 노출이므로 독립적인 최초 독해나 사람의 자연스러움 향상으로 세지 않습니다. 이 수정으로 S·R·X 미충족이 해결됐다고 주장하지 않습니다.
 
 [네이티브 검증](native-verification.json)은 새 실제 CLI 호출 13개(답변 판정·재검토 8개, 질문 검토·번역·한영 검토 5개)의 요청·응답·원시 stdout·영수증을 확인했습니다. 공개 #249 archive의 원래 소스·집필 규칙·검증 프로필·Mermaid 자산을 복원했으며, 복원 실패와 실행기 수정 기록도 남겼습니다. 과거 호출을 신규 호출로 세거나 다른 CLI·직접 API·수동 답변으로 성공을 대신하지 않았습니다.
 

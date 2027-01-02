@@ -66,4 +66,4 @@ A1~A4는 기존 #111, A5/A6는 #118, A7과 B1/B2/B4/B5의 기반은 착수 전�
 
 최신 Pages build `1322916456`, Actions [40792236143](https://github.com/TTolsun/libcamera-sdd/actions/runs/40792236143)가 해당 보완 커밋으로 성공했다. 공개 manifest의 build ID는 `e1569641fe806423639aec719259b261f025ad17db1a0110fa8e6768680c1fbe`이며 실제 공개254파일·60쪽의 SHA가 검증본과 전부 일치한다. 실제 공개 브라우저의 여섯 본문도 로컬과 같고 모바일·검색·근거·그림·기존 앵커32개·한영 인덱스 원문/근거 패널 확인이 통과했다. 웹 검색 도구 자체는 URL을 읽지 못했지만 별도의 실제 HTTPS 전수 검증과 Chrome 접속은 성공했다.
 
-세부 배포/API/파일별 해시/브라우저 기록은 [공개 반영 검증](goal-138-140/publication-verification.json)에 보존한다. 사람 승인이나 사내 HAL 검증으로 승격하지 않으며 공개 정기 예약도 만들지 않았다.
+세부 배포/API/파일별 해시/브라우저 기록은 [공개 반영 검증](https://github.com/TTolsun/camera-hal-sdd-generator/blob/2e07f51d1205216835fa2026ff4c7cf55579bf7c/docs/inhouse/records/goal-138-140/publication-verification.json)에 보존한다. 사람 승인이나 사내 HAL 검증으로 승격하지 않으며 공개 정기 예약도 만들지 않았다.
