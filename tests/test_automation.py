@@ -153,16 +153,17 @@ def test_review_gate_never_builds_or_pushes(pipeline, monkeypatch):
 
 def test_crash_after_copy_recovers_without_rebuild(pipeline, monkeypatch):
     cfg, repo, remote, calls = pipeline
-    real = automation.publish
+    from sdd import publish_site
+    real = publish_site._publish
 
     def crash(*args, **kwargs):
         real(*args, **kwargs)
         raise RuntimeError("crash after copy")
 
-    monkeypatch.setattr(automation, "publish", crash)
+    monkeypatch.setattr(publish_site, "_publish", crash)
     with pytest.raises(RuntimeError, match="crash after copy"):
         automation.run(cfg)
-    monkeypatch.setattr(automation, "publish", real)
+    monkeypatch.setattr(publish_site, "_publish", real)
     assert automation.run(cfg) == 0
     assert len(calls) == 1
 
@@ -239,3 +240,20 @@ def test_actual_http_publication_verification(tmp_path):
         server.shutdown()
         server.server_close()
         thread.join()
+
+
+def test_hooks_hold_the_publication_lock(pipeline, monkeypatch):
+    cfg, repo, remote, calls = pipeline
+    cfg.raw["automation"]["publish"]["deploy_command"] = [sys.executable, "-c", "pass"]
+    seen = []
+
+    def hook(command, job, out, timeout, root):
+        assert root == cfg.root
+        with pytest.raises(RuntimeError, match="이미 실행"):
+            with automation.deployment(cfg.build_dir / "automation-site", out):
+                pytest.fail("unlocked during hook")
+        seen.append(job["phase"])
+
+    monkeypatch.setattr(automation, "_hook", hook)
+    assert automation.run(cfg) == 0
+    assert seen == ["deploy", "verify"]

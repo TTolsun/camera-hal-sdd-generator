@@ -1,5 +1,7 @@
 """Publish a verified bilingual tree independently of its HTTP mount point."""
 import argparse
+from contextlib import contextmanager
+from functools import partial
 import hashlib
 import json
 import shutil
@@ -70,6 +72,13 @@ def check_destination(dest):
 
 def publish(stage, dest, *, bilingual=True, browser=False, expected=None):
     """Replace only a managed site, leaving the current release intact on failure."""
+    with deployment(stage, dest) as replace:
+        return replace(bilingual=bilingual, browser=browser, expected=expected)
+
+
+@contextmanager
+def deployment(stage, dest):
+    """Hold the same destination lock through any follow-up deployment hooks."""
     for path in (stage, dest):
         if path.is_symlink() or (path.exists() and getattr(
                 path.lstat(), "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT):
@@ -80,7 +89,7 @@ def publish(stage, dest, *, bilingual=True, browser=False, expected=None):
     if dest.is_relative_to(stage) or stage.is_relative_to(dest):
         raise ValueError("Stage and publication directory must be separate")
     with locked(dest.parent / f".{dest.name}.sdd.lock", "사이트 배포"):
-        return _publish(stage, dest, bilingual, browser, expected)
+        yield partial(_publish, stage, dest)
 
 
 def _publish(stage, dest, bilingual, browser, expected):
