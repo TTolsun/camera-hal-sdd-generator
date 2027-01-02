@@ -51,7 +51,7 @@
 
 실제 진입점의 통제 회귀는 동일 재개, 선행 정책 미통합, 호출 중 입력 변경과 출력 보존, 병행 선택 ref 변경과 무관 ref 보존, 명시적 사용자 범위 추가, 비차단 후속 발견을 검증합니다. `tests/test_publication_operation.py`의 transport 대역을 실제 모델 검토로 집계하지 않습니다. 공개 native 관측은 별도로 위 표와 원본 기록에 남겼습니다.
 
-최종 기록의 측정·배포 주장도 별도 native Codex CLI/Terra High로 대조했고 지적은 0건이었습니다. [원본 요청·응답·영수증](../libcamera/records/issue241/completion-review-originals.tar.gz)은 별도 보관하며 이 보고서 대조 1회를 문서 생성·검토 13회에 더하지 않습니다. 검토 창 밖의 코드·CI를 새로 검증한 결과로 표시하지 않습니다.
+최종 기록의 측정·배포 주장도 별도 native Codex CLI/Terra High로 대조했고 지적은 0건이었습니다. [원본 요청·응답·영수증](https://github.com/TTolsun/camera-hal-sdd-generator/blob/2e07f51d1205216835fa2026ff4c7cf55579bf7c/docs/libcamera/records/issue241/completion-review-originals.tar.gz)은 별도 보관하며 이 보고서 대조 1회를 문서 생성·검토 13회에 더하지 않습니다. 검토 창 밖의 코드·CI를 새로 검증한 결과로 표시하지 않습니다.
 
 독립 native 코드 검토 19-core·21-translation·22-profiles는 수정 후 추가 지적이 없었습니다. 과거 지적·실패·자체 중단한 부분 시험은 보존하고 완료 검증으로 합치지 않았습니다. 최종 PR CI는 Python 3.11/3.14 × Ubuntu/Windows에서 모두 통과했습니다.
 

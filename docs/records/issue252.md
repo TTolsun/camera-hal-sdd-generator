@@ -52,7 +52,7 @@
 
 코드 검토 25의 통과 뒤 바뀐 계획 upsert와 발췌 보완은 원래 검토 파일의 해시에 결합한 별도 delta 검토 27에서 확인했습니다. 최초 CI에서 발견한 주제 개수와 역할별 소유권 연결도 수정했습니다. 이 시점의 로컬 그림·설정·역할 연결·검토 펜스 회귀 200개가 통과했습니다. 전체 CI와 병합 상태는 PR에서 별도로 확인합니다.
 
-[코드·소스 원본 archive](../libcamera/records/issue252/code-and-source-evidence.zip), [항목별 해시](../libcamera/records/issue252/code-and-source-index.json), [패키지 범위](../libcamera/records/issue252/code-and-source-package.json)에서 실제 요청·응답·native stdout·영수증·실패 시도·빌드·추출·프로브를 확인할 수 있습니다. 최종 원고의 질문별 전후 답변 가능성과 한영·화면·배포 결과는 공개 기록에서 구분합니다. 분량·그림 수·검토 반복 수를 개선 성과로 세지 않습니다.
+[코드·소스 원본 archive](https://github.com/TTolsun/camera-hal-sdd-generator/blob/2e07f51d1205216835fa2026ff4c7cf55579bf7c/docs/libcamera/records/issue252/code-and-source-evidence.zip), [항목별 해시](https://github.com/TTolsun/camera-hal-sdd-generator/blob/2e07f51d1205216835fa2026ff4c7cf55579bf7c/docs/libcamera/records/issue252/code-and-source-index.json), [패키지 범위](../libcamera/records/issue252/code-and-source-package.json)에서 실제 요청·응답·native stdout·영수증·실패 시도·빌드·추출·프로브를 확인할 수 있습니다. 최종 원고의 질문별 전후 답변 가능성과 한영·화면·배포 결과는 공개 기록에서 구분합니다. 분량·그림 수·검토 반복 수를 개선 성과로 세지 않습니다.
 
 코드 archive의 질문 설정은 코드 검토 당시 snapshot입니다. 이후 명시적·재귀 메시지 소비의 설명 보완을 포함한 최종 설정·원고·별도 검토는 공개 기록에 보존합니다.
 

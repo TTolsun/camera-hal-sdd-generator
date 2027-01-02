@@ -1,6 +1,6 @@
 # 한국어와 원고 귀속을 고친 뒤 다시 측정한 정지 검토
 
-**최종 세 회차에서 전체·증분 모두 앱 진단의 일본어 출력과 정지 처리의 원고 과장이 재발하지 않았습니다.** 중요 항목 3/3과 시간 절감은 매번 재현되지 않았습니다. 토큰은 증분이 세 번 모두 적었습니다. [최종 원본 영수증·익명 채점·사전 기준](grounded-final-evidence.zip)
+**최종 세 회차에서 전체·증분 모두 앱 진단의 일본어 출력과 정지 처리의 원고 과장이 재발하지 않았습니다.** 중요 항목 3/3과 시간 절감은 매번 재현되지 않았습니다. 토큰은 증분이 세 번 모두 적었습니다. [최종 원본 영수증·익명 채점·사전 기준](https://github.com/TTolsun/camera-hal-sdd-generator/blob/2e07f51d1205216835fa2026ff4c7cf55579bf7c/docs/libcamera/records/stop-review-comparison/grounded-final-evidence.zip)
 
 ## 검토가 여섯 번 모두 알아낸 것은 무엇인가요?
 
@@ -73,7 +73,7 @@ flowchart LR
 
 ## 원본 확인과 재실행
 
-증거 ZIP의 `control/summary.json`에는 회차별 비용과 판정, `grade*/`에는 익명 채점 입력과 판정·대응표, `block*/`에는 새 검토 응답과 실패 영수증이 들어 있습니다. `verified-parent/`에는 최종 기준으로 새로 만든 부모 판정이 있습니다. 첫 수정에서 중단된 준비 시도는 첫 수정의 증거 ZIP에 들어 있습니다. `sha256.json`으로 파일별 무결성을 확인할 수 있습니다. [검토와 채점 원본](grounded-final-evidence.zip)
+증거 ZIP의 `control/summary.json`에는 회차별 비용과 판정, `grade*/`에는 익명 채점 입력과 판정·대응표, `block*/`에는 새 검토 응답과 실패 영수증이 들어 있습니다. `verified-parent/`에는 최종 기준으로 새로 만든 부모 판정이 있습니다. 첫 수정에서 중단된 준비 시도는 첫 수정의 증거 ZIP에 들어 있습니다. `sha256.json`으로 파일별 무결성을 확인할 수 있습니다. [검토와 채점 원본](https://github.com/TTolsun/camera-hal-sdd-generator/blob/2e07f51d1205216835fa2026ff4c7cf55579bf7c/docs/libcamera/records/stop-review-comparison/grounded-final-evidence.zip)
 
 같은 CLI 실행 파일·모델·추론 설정이 준비된 프로젝트 환경에서 아래 명령을 실행하세요. 기존 자료가 있다면 처음 두 명령은 생략할 수 있습니다. 재측정에는 새 `build/quality-final` 디렉터리를 사용합니다. 중단된 동일 입력의 작업은 같은 경로에서 이어집니다.
 

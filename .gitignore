@@ -12,6 +12,42 @@ approvals.lock
 
 # 로컬 전용 설정
 sdd.local.yaml
-# Isolated CLI working directories are temporary; completed schemas, raw output
-# and immutable call receipts are archived separately and remain tracked.
-examples/libcamera/validation/issue211/runs/**/prompts/cli/call-*/
+
+# Keep new trial outputs outside Git. Existing regression fixtures stay tracked.
+/examples/libcamera/validation/**/runs/
+/docs/libcamera/records/**/*.zip
+/docs/libcamera/records/**/*.gz
+/docs/libcamera/records/**/*.xz
+/docs/libcamera/records/**/*.tar
+/docs/libcamera/records/**/*.tgz
+/docs/libcamera/records/**/*.txz
+/docs/libcamera/records/**/*.bz2
+/docs/libcamera/records/**/*.tbz2
+/docs/libcamera/records/**/*.zst
+/docs/libcamera/records/**/*.7z
+/docs/libcamera/records/**/*.rar
+/docs/libcamera/records/**/*.log
+/docs/inhouse/records/**/*.zip
+/docs/inhouse/records/**/*.gz
+/docs/inhouse/records/**/*.xz
+/docs/inhouse/records/**/*.tar
+/docs/inhouse/records/**/*.tgz
+/docs/inhouse/records/**/*.txz
+/docs/inhouse/records/**/*.bz2
+/docs/inhouse/records/**/*.tbz2
+/docs/inhouse/records/**/*.zst
+/docs/inhouse/records/**/*.7z
+/docs/inhouse/records/**/*.rar
+/docs/inhouse/records/**/*.log
+/examples/libcamera/validation/**/*.zip
+/examples/libcamera/validation/**/*.gz
+/examples/libcamera/validation/**/*.xz
+/examples/libcamera/validation/**/*.tar
+/examples/libcamera/validation/**/*.tgz
+/examples/libcamera/validation/**/*.txz
+/examples/libcamera/validation/**/*.bz2
+/examples/libcamera/validation/**/*.tbz2
+/examples/libcamera/validation/**/*.zst
+/examples/libcamera/validation/**/*.7z
+/examples/libcamera/validation/**/*.rar
+/examples/libcamera/validation/**/*.log

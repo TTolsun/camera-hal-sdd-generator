@@ -67,7 +67,7 @@
 
 최신 42개 변경 파일에 대한 전체 `impact.json`과 설정 영향 보고서를 별도로 보존했습니다. 전체 플랫폼·하드웨어를 검증했다는 뜻은 아니며 추출 빌드는 ipu3/rkisp1/uvcvideo입니다. 이미 이번 CLI로 검증한 onboarding·vendor-overview·overview·vendor-integration 4문서는 현재 소스에서 재검증·재구성하여 **추가 호출 0회**, 각 **5.578/5.656/6.594/5.969초**에 최신 SHA로 이월했습니다. 원래 작성 모델과 이월 출처를 원고에 남기며 신규 생성 성공으로 세지 않습니다.
 
-원본 호출 식별자와 실측 요약은 [measurements.json](goal-138-140/measurements.json), [completed-call-identities.json](goal-138-140/completed-call-identities.json)에 있습니다. 최종 6문서 시험과 공개 배포는 진행 중이므로 이 파일의 `completed` 분모와 상태를 함께 읽어야 합니다.
+원본 호출 식별자와 실측 요약은 [measurements.json](https://github.com/TTolsun/camera-hal-sdd-generator/blob/2e07f51d1205216835fa2026ff4c7cf55579bf7c/docs/inhouse/records/goal-138-140/measurements.json), [completed-call-identities.json](https://github.com/TTolsun/camera-hal-sdd-generator/blob/2e07f51d1205216835fa2026ff4c7cf55579bf7c/docs/inhouse/records/goal-138-140/completed-call-identities.json)에 있습니다. 최종 6문서 시험과 공개 배포는 진행 중이므로 이 파일의 `completed` 분모와 상태를 함께 읽어야 합니다.
 
 ## 다음 필수 작업
 

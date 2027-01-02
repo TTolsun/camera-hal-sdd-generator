@@ -24,7 +24,7 @@
 
 ## 원본 보존
 
-[원본 ZIP](reader-cli-comparisons.zip)과 [파일별 해시](archive-index.json)에 5개 실행, 실제 요청·응답·CLI 영수증·native 출력, 입력 facts·설정·생성 원고·현재 체크포인트·실행 보고서를 보존했습니다. 1,659개 파일, 원본 29,680,424바이트이며 ZIP의 각 파일을 다시 읽어 SHA-256을 대조했습니다. 원고·응답을 수동으로 고치거나 저장 응답을 새 모델 호출로 보고하지 않습니다.
+[원본 ZIP](https://github.com/TTolsun/camera-hal-sdd-generator/blob/2e07f51d1205216835fa2026ff4c7cf55579bf7c/docs/inhouse/records/goal-164-166/followup/reader-cli-comparisons.zip)과 [파일별 해시](https://github.com/TTolsun/camera-hal-sdd-generator/blob/2e07f51d1205216835fa2026ff4c7cf55579bf7c/docs/inhouse/records/goal-164-166/followup/archive-index.json)에 5개 실행, 실제 요청·응답·CLI 영수증·native 출력, 입력 facts·설정·생성 원고·현재 체크포인트·실행 보고서를 보존했습니다. 1,659개 파일, 원본 29,680,424바이트이며 ZIP의 각 파일을 다시 읽어 SHA-256을 대조했습니다. 원고·응답을 수동으로 고치거나 저장 응답을 새 모델 호출로 보고하지 않습니다.
 
 [공유 체크포인트 읽기 전용 확인](current-checkpoint-revalidation.json)은 변경 없는 source212의 한 단위를 현재 검사와 정확한 원본 grounding 영수증으로 재검증한 결과입니다. 검사 해시 변경을 무시하는 예외를 만들지 않았고, 원본 체크포인트·영수증을 쓰지도 않았습니다. 이 한 단위를 전체 배치 통과로 확대하지 않습니다.
 
