@@ -87,6 +87,9 @@ site:
   mermaid_dir: assets/mermaid # sdd fetch-mermaid 로 준비한 사본을 동봉한다 (외부 CDN 코드를 실행하지 않음)
   require_approval: false     # 첫 실행에서는 승인 전 문서로 사이트를 확인한다. 게시 전에 true 로 바꾼다 (4단계)
   nav_groups: ["시작하기", "For Vendors", "For Developers"]
+  # 첫 검토 뒤 이 프로젝트의 실제 절, 문구와 상대 링크를 등록한다.
+  # 한국어판은 languages: [ko]와 checks를 가진 JSON 객체, 한영판은 검사 목록을 사용한다.
+  # reader_checks: config/reader-checks.json
 
 # update.compdb_cmd 를 두지 않으면 sdd update 가 커밋마다 위 ndk_build 설정(project_dir, args)으로
 # sdd compdb 와 같은 방법으로 DB 를 다시 만든다. 제품 빌드 스크립트를 따로 써야 할 때만 적는다.

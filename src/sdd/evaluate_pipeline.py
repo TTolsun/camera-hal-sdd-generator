@@ -215,7 +215,11 @@ def evaluate(cfg, out: Path, *, translate: bool = False, previous: Path | None =
         return report
     def preview():
         korean = copy.deepcopy(trial)
-        korean.raw['site'].pop('english_catalog', None)
+        settings = korean.raw['site']
+        if settings.pop('english_catalog', None):
+            # This private preview only discovers translation inputs. The final export
+            # still requires the original, bilingual profile in the isolated snapshot.
+            settings.pop('reader_checks', None)
         export_site(korean, out / 'ko-preview')
         return verify_site(out / 'ko-preview')
     if not stage('site-preflight', preview):

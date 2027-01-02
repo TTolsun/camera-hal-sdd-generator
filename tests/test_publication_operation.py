@@ -700,6 +700,19 @@ def test_publication_policy_changes_require_an_explicit_revision(tmp_cfg, sample
         pass
 
 
+def test_reader_checks_are_pinned_as_publication_inputs(tmp_cfg, sample_model):
+    configure(tmp_cfg, sample_model, ['device'])
+    tmp_cfg.raw.setdefault("site", {})["reader_checks"] = "rules.json"
+    path = tmp_cfg.root / "rules.json"
+    path.write_text('[{"section":"device.html#setup","kind":"prose","both":["open()"]}]', "utf8")
+    with Execution(tmp_cfg, object(), model=sample_model).track('generation'):
+        pass
+    path.write_text("[]", "utf8")
+    with pytest.raises(ValueError, match='new revision'):
+        with Execution(tmp_cfg, object(), model=sample_model).track('generation'):
+            pytest.fail("changed reader checks reused a sealed revision")
+
+
 @pytest.mark.parametrize('external_edit', [False, True])
 @pytest.mark.parametrize('use_profile', [False, True])
 def test_catalog_keeps_declared_basis_and_guards_commit_and_rollback(tmp_cfg, sample_model, monkeypatch, external_edit, use_profile):

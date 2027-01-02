@@ -305,7 +305,10 @@ class Contract:
 
     def _pin_publication_inputs(self):
         from .product_context import input_paths
+        from .reader_checks import profile_path
         from .render_profiles import paths, for_page
+        if self.cfg.site.reader_checks is not None:
+            self.watch.read(profile_path(self.cfg))
         for path in input_paths(self.cfg):
             self.watch.read(path)
         for name in (self.cfg.visuals.file, self.cfg.site.intro, self.cfg.site.guide_visuals,

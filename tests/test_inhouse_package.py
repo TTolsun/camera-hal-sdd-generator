@@ -33,6 +33,10 @@ def kit_repo(tmp_path):
         "skills/camera-hal-sdd/SKILL.md": "Skill.",
         "examples/inhouse-template/sdd.yaml": "agent: {kind: dry-run}",
         "examples/inhouse-template/config/visuals.yaml": "schema: 1\nsections: {}\n",
+        "examples/mini-hal/config/reader-checks.ko.json": "{}",
+        "src/sdd/reader_checks.py": "",
+        "src/sdd/reader_markup.py": "",
+        "docs/concepts/reader-quality.md": "# Reader quality",
         "src/sdd/generated_visuals.py": "# graph draft runtime\n",
         "src/sdd/evaluate_pipeline.py": "# full model trial\n",
         "src/sdd/provenance.py": "# HTTP authorship verification\n",
@@ -258,6 +262,9 @@ def test_real_import_runs_task_navigation(tmp_path, profile):
                  'mermaid': 'https://assets.internal.invalid/mermaid.mjs'},
     }
     config = project / 'sdd.yaml'
+    checks = project / 'checks.json'
+    shutil.copyfile(source / 'config/reader-checks.ko.json', checks)
+    cfg['site']['reader_checks'] = checks.name
     config.write_text(yaml.safe_dump(cfg), encoding='utf-8')
     bootstrap = (
         'import sys; from pathlib import Path; sys.path.insert(0,sys.argv[1]); '
@@ -282,6 +289,16 @@ def test_real_import_runs_task_navigation(tmp_path, profile):
                             cwd=project, capture_output=True)
     assert result.returncode == 0, result.stderr
     assert (site / 'site-manifest.json').read_bytes() == manifest
+    import hashlib
+    assert json.loads(manifest)['inputs']['reader_checks'] == hashlib.sha256(checks.read_bytes()).hexdigest()
+    assert not (site / checks.name).exists()
+    checks.write_text(checks.read_text('utf8').replace('sendResult()', 'missingResult()'), 'utf8')
+    for command in ('verify-site', 'export-site'):
+        failed = subprocess.run([sys.executable, str(kit / 'tools/run_sdd.py'), '--config', str(config), command],
+                                cwd=project, capture_output=True)
+        assert failed.returncode != 0 and (b'changed' if command == 'verify-site' else b'missingResult') in (
+            failed.stdout + failed.stderr)
+        assert (site / 'site-manifest.json').read_bytes() == manifest
 
 
 def test_runtime_is_self_contained_and_omits_public_project(tmp_path):

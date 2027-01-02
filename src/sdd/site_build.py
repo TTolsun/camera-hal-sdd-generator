@@ -247,8 +247,8 @@ def build_site(cfg: Config, out: Path, render, mermaid_src: str | None) -> Path:
                 "dependencies": {name: version(name) for name in ("Markdown", "pymdown-extensions", "PyYAML", "html5lib")},
                 "outputs": outputs}
         if cfg.site.reader_checks is not None:
-            from .reader_checks import check_edition
-            check_edition(stage, owned_path(cfg.root, cfg.site.reader_checks), data)
+            from .reader_checks import check_edition, profile_path
+            check_edition(stage, profile_path(cfg), data)
         data["build_id"] = hashlib.sha256(json.dumps(data, sort_keys=True).encode()).hexdigest()
         verify_published(stage, data)
         from .generation_run import observed

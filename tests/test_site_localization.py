@@ -30,6 +30,30 @@ def bilingual(cfg, model):
     return out, path, catalog
 
 
+def test_nested_hal_export_and_stale_deployment(tmp_cfg, sample_model, monkeypatch):
+    from argparse import Namespace
+    from sdd import cli
+
+    out, _, _ = bilingual(tmp_cfg, sample_model)
+    profile = tmp_cfg.root / "checks.json"
+    profile.write_text(json.dumps([
+        dict(section="nested/detail.html#methods", kind="prose", links=["../device.html#evidence"]),
+        dict(section="device.html#evidence", kind="prose", links=["nested/detail.html#methods"]),
+    ]), "utf8")
+    tmp_cfg.raw["site"]["reader_checks"] = profile.name
+    args = Namespace(out=out, dest=tmp_cfg.root / "published", bilingual=True, browser=False)
+    monkeypatch.setattr(cli, "_cfg", lambda args: tmp_cfg)
+    with pytest.raises(ValueError, match="Rebuild"):
+        cli.cmd_verify_site(args)
+    export_site(tmp_cfg)
+    assert cli.cmd_verify_site(args) == 0
+    profile.write_text("[]", "utf8")
+    for command in (cli.cmd_verify_site, cli.cmd_deploy_site):
+        with pytest.raises(ValueError, match="changed"):
+            command(args)
+    assert not args.dest.exists()
+
+
 def test_bilingual_routes_search_sources_and_repeatability(tmp_cfg, sample_model):
     out, _, _ = bilingual(tmp_cfg, sample_model)
     originals = {p: p.read_bytes() for p in tmp_cfg.sdd_dir.rglob('*.md')}

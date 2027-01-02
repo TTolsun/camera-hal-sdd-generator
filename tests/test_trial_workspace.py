@@ -30,6 +30,24 @@ def test_output_allows_new_build_trial_without_creating_it(tmp_cfg):
     assert not out.exists()
 
 
+def test_reader_profile_stays_with_isolated_trial(tmp_cfg):
+    tmp_cfg.raw.setdefault("site", {})["reader_checks"] = "review/hal.json"
+    profile = tmp_cfg.root / "review/hal.json"
+    with pytest.raises(ValueError, match="isolated"):
+        validate_output(tmp_cfg, profile.parent)
+    profile.parent.mkdir()
+    profile.write_bytes(b'[{"section":"start.html#setup","kind":"prose","both":["configure()"]}]')
+    out = validate_output(tmp_cfg, tmp_cfg.build_dir / "trial")
+    out.mkdir(parents=True)
+    trial = clone_config(tmp_cfg, out)
+    write_snapshot(trial, out / "sdd.yaml")
+    archived = load(out / "sdd.yaml")
+    copy_path = archived.root / archived.site.reader_checks
+    assert copy_path.is_relative_to(out) and copy_path.read_bytes() == profile.read_bytes()
+    profile.write_bytes(b"[]")
+    assert copy_path.read_bytes() != profile.read_bytes()
+
+
 def test_config_files_in_project_root_still_allow_a_build_trial(tmp_cfg):
     tmp_cfg.paths['config'] = tmp_cfg.root
     out = tmp_cfg.build_dir / 'trial'

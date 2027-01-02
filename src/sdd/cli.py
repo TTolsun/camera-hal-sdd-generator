@@ -439,16 +439,22 @@ def cmd_history_candidates(args: argparse.Namespace) -> int:
 
 def cmd_deploy_site(args: argparse.Namespace) -> int:
     from .publish_site import publish
+    from .reader_checks import verify_configured
     cfg = _cfg(args)
     stage = Path(args.out) if args.out else cfg.build_dir / "site"
-    print(publish(stage, args.dest, bilingual=args.bilingual, browser=args.browser))
+    expected = verify_configured(cfg, stage)
+    print(publish(stage, args.dest, bilingual=args.bilingual, browser=args.browser, expected=expected))
     return 0
 
 
 def cmd_verify_site(args: argparse.Namespace) -> int:
+    from .reader_checks import verify_configured
     from .site_build import verify_site
     cfg = _cfg(args)
-    print(verify_site(Path(args.out) if args.out else cfg.build_dir / "site"))
+    stage = Path(args.out) if args.out else cfg.build_dir / "site"
+    result = verify_site(stage)
+    verify_configured(cfg, stage)
+    print(result)
     return 0
 
 
