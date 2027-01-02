@@ -17,7 +17,7 @@ def routes(chapters, paths):
     """Fingerprint complete reviewed sections, including both languages and links."""
     if set(paths) != set(READER_GOALS):
         raise ValueError("Need all five reading tasks")
-    sections = {f"{slug}.html#{s['id']}": s for slug, page in chapters.items() for s in page["sections"]}
+    sections = {f"{slug}.html#{s['id']}": (page["intro"], s) for slug, page in chapters.items() for s in page["sections"]}
     result = {}
     for goal, task in paths.items():
         if not task["steps"]:
@@ -36,6 +36,8 @@ def advance(chapters, pair, report, paths, *, recheck=None):
     """Neither an invalid proposal nor a changed reading route can advance the chain."""
     if (report["base"], report["head"]) != pair:
         raise ValueError("Wrong source interval")
+    if report["status"] == "revise" and report.get("check", {}).get("status") != "pass":
+        raise ValueError("Missing or failed revision review")
     result = revised_chapters(chapters, report)
     if routes(chapters, paths) != routes(result, paths):
         # A caller can render and independently check a changed answer. A
@@ -52,11 +54,12 @@ def advance(chapters, pair, report, paths, *, recheck=None):
     return result
 
 
-def replay(source, base, head, chapters, paths, agent_for, *, windows=(), recheck=None):
+def replay(source, base, head, chapters, paths, agent_for, *, windows=(), recheck=None, reviewer_for=None):
     """Yield each result before continuing. A hold must never become the next input."""
     routes(chapters, paths)
     for pair in history(source, base, head):
-        report = propose(source, *pair, chapters, agent_for(pair[1]), windows=windows)
+        reviewer = reviewer_for(pair[1]) if reviewer_for else None
+        report = propose(source, *pair, chapters, agent_for(pair[1]), windows=windows, reviewer=reviewer)
         if report["status"] == "review":
             yield report, None
             return

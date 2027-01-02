@@ -152,9 +152,10 @@ def test_series_preserves_middle_revision_even_when_endpoints_match(tmp_path, bo
         git("add", ".")
         git("commit", "-qm", value, "--allow-empty")
         commits.append(git("rev-parse", "HEAD"))
-    key = "capture#intro"
+    book["guide"] = dict(intro=["안내문", "Intro"], sections=[])
+    key = "guide#intro"
     agents = {sha: Script(target=key) for sha in commits[1:]}
-    for sha, phrase in zip(commits[1::2], (["새 안내", "New"], ["안내", "Guide"])):
+    for sha, phrase in zip(commits[1::2], (["새 안내", "New"], ["안내문", "Intro"])):
         agents[sha].responses["revision"] = {key: phrase}
     steps = list(replay(tmp_path, commits[0], commits[-1], book, trial_paths(), agents.__getitem__))
     assert [r["status"] for r, _ in steps] == ["revise", "keep", "revise"]
@@ -252,3 +253,69 @@ def test_large_revision_checks_every_patch(history, book, monkeypatch):
     report = update.propose(*history, book, agent)
     assert report["status"] == "revise" and report["summary_only"]
     assert len(agent.checked) == 2 and "".join(agent.checked) == delta
+
+
+def test_review_cannot_be_bypassed_by_applying_a_draft(history, book):
+    from sdd.edition_series import advance
+
+    proposal = update.propose(*history, book, Script())
+    proposal.pop("check")
+    with pytest.raises(ValueError, match="revision review"):
+        advance(book, history[1:], proposal, trial_paths())
+
+
+def test_large_keep_checks_all_source_groups_and_stops_on_omission(history, book, monkeypatch):
+    class Incomplete(Script):
+        def __init__(self):
+            super().__init__("keep")
+            self.checked = []
+            self.cfg = self.SimpleNamespace(max_input_chars=13000)
+
+        def chat(self, system, user, tag):
+            if tag == "coverage":
+                self.checked.append(json.loads(user)["diff"])
+                return json.dumps(dict(status="review", reason="재시도 조건을 비교에서 빠뜨림"))
+            if tag == "challenge":
+                assert len(json.loads(user)["concerns"]) == 2
+                return json.dumps(dict(status="review", paragraphs=[], goals=["frame"], reason="확인 필요"))
+            return super().chat(system, user, tag)
+
+    delta = "".join(f"diff --git a/{i} b/{i}\n+" + "x" * 7000 + "\n" for i in range(2))
+    monkeypatch.setattr(update.source_git, "diff_text", lambda *args, **kw: delta)
+    agent = Incomplete()
+    report = update.propose(*history, book, agent)
+    assert report["status"] == "review" and report["edits"] == {}
+    assert len(agent.checked) == 2 and "".join(agent.checked) == delta
+
+
+def test_intro_changes_require_recheck_and_writing_uses_own_agent(history, book):
+    from sdd.edition_series import replay
+
+    writer, reviewer = Script(), Script(target="capture#intro")
+    writer.responses["revision"] = {"capture#intro": ["안내 수정", "Updated guide"]}
+    (report, after), = replay(*history, book, trial_paths(), lambda _: writer, reviewer_for=lambda _: reviewer)
+    assert report["status"] == "review" and after is None
+    assert list(writer.calls) == ["revision"]
+    assert list(reviewer.calls) == ["effect", "scope", "necessity", "check"]
+
+
+def test_summary_challenge_can_restore_a_missed_condition(history, book, monkeypatch):
+    class Missed(Script):
+        def __init__(self):
+            super().__init__()
+            self.cfg = self.SimpleNamespace(max_input_chars=13000)
+
+        def chat(self, system, user, tag):
+            if tag == "scope":
+                return json.dumps(dict(status="keep", paragraphs=[], goals=[], reason="기존 설명"))
+            if tag == "coverage":
+                return json.dumps(dict(status="review", reason="설정 거절 조건 누락"))
+            if tag == "challenge":
+                return json.dumps(self.responses["scope"])
+            return super().chat(system, user, tag)
+
+    delta = "".join(f"diff --git a/{i} b/{i}\n+" + "x" * 7000 + "\n" for i in range(2))
+    monkeypatch.setattr(update.source_git, "diff_text", lambda *args, **kw: delta)
+    result = update.propose(*history, book, Missed())
+    assert result["status"] == "revise" and result["check"]["status"] == "pass"
+    assert result["paragraphs"] == [KEY] and len(result["coverage"]) == 2

@@ -52,6 +52,9 @@
     "d694890400a1dfff1251369f6bb0971eab001afc": [
       "pipeline-factory-handler-lifetime-vendors#vendor-helper-tuning@0"
     ],
+    "38b1cf31893473c528950272d3d84688c4b82d46": [
+      "sensor-configuration-validation-developers#developer-sensor-mode-model@0"
+    ],
     "8b48f906ecdd66c3e00b24394856163a17320510": [
       "gstreamer-negotiation-developers#runtime-renegotiation-failure@2"
     ]
