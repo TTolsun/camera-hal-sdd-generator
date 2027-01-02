@@ -23,6 +23,51 @@ def section():
             'design_topics': [{'id': 'input-flow', 'covers': ['inputs']}]}
 
 
+def test_task_can_own_specific_review_criteria(tmp_cfg):
+    from sdd import reader_tasks, first_read
+    from sdd.editorial import READER_GOALS
+
+    sec = section()
+    task = sec["reader_scope"]["tasks"][0]
+    task["criteria"] = ["value", "structure"]
+    assert not configuration_errors(sec)
+    plan = reader_tasks.plan(sec, tmp_cfg)
+    assert plan["criteria"] == {"value": [1], "structure": [1]}
+    assert READER_GOALS["value"] in reader_tasks.owner_guidance(sec, tmp_cfg)
+    goals = first_read.verdict_schema(plan["criteria"])["properties"]["goals"]["properties"]
+    assert "outside" not in goals["structure"]["properties"]["status"]["enum"]
+    assert "outside" in goals["frame"]["properties"]["status"]["enum"]
+    for invalid in ([], ["frame", "frame"], ["unknown"]):
+        task["criteria"] = invalid
+        assert configuration_errors(sec)
+
+
+def test_shared_criterion_requires_evidence_for_each_task():
+    from jsonschema import validate
+    from jsonschema.exceptions import ValidationError
+    from sdd import first_read
+
+    item = dict(role="developer", reader="신입", questions=["누가 접수하나?", "누가 알리나?"],
+                completion=[], criteria={"frame": [1, 2]})
+    page = "관리자가 접수하고 장치가 알립니다."
+    rows = [dict(answer=q, quotes=[q], obstacle="", reading="clear") for q in ("관리자가", "장치가")]
+    met = dict(status="met", quote="관리자가", reason="접수 주체")
+    goals = {key: met for key in ("value", "structure", "design", "newcomer", "frame_1")}
+    verdict = dict(assessment="검토", findings=[], goals=goals)
+    schema = first_read.verdict_schema(item["criteria"])
+    with pytest.raises(ValidationError):
+        validate(verdict, schema)
+    for status, quote, passed in (("blocked", "장치가", False), ("met", "없는 근거", False),
+                                  ("met", "장치가", True)):
+        goals["frame_2"] = dict(status=status, quote=quote, reason="통지 주체")
+        validate(verdict, schema)
+        def check(*_):
+            return dict(decisions=[dict(finding=1, question=2, cause="uncertain",
+                                        quotes=["장치가"], reason="두 번째 과업")])
+        result = first_read.assess(item, page, {}, lambda *_: dict(answers=rows), lambda *_: verdict, check)
+        assert result["passed"] is passed
+
+
 def decision(disposition='required'):
     return {'kind': 'add_topic', 'requirement': {'id': 'inputs'},
             'topic': {'sources': [{'id': 'condition'}]},

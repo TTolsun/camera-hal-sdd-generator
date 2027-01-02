@@ -1,0 +1,903 @@
+{
+  "source": "9b18b4427c28a51ceb895f92847adc5f60cfbdfd",
+  "generator_base": "6270b2e93969dc9c30eb00413d958dc78ffd21e2",
+  "public_base": "f7d2a7725dd1ceb5590e7b46a5415feec05faf3c",
+  "build_id": [
+    "cdce4cee92887693aa25929c812686b330083e533300da1907757716f59060c0",
+    "9557b24d978781a0c370b558e3353e7fbcaa836c04de1b20755196a2c44d3f39"
+  ],
+  "human_review": "not-run",
+  "profile": "codex gpt-6.1-terra high",
+  "scope": "한국어 다운로드 원고 32편과 그림 원문, 바뀐 한영 도입과 본문 앞 3000자, 변경한 설명에 관련된 공개 소스 발췌. 전 소스 및 모든 그림의 재검증과 영어판 전체의 기술 재검토는 제외.",
+  "axes": "제품 가치, 구조, 한 프레임, 설계 배경과 효과, 신입 접근성 순. P 충족, M 필수 보완, - 해당 장 범위 밖. ko/en은 전후 다운로드 원고 SHA-256. 각 기술 검토는 발췌별로 독립 판정.",
+  "menu_sha256": "1780693b678fc0cb44e04a2c76208e95e84d776272f2b94cf8d965cfc23d1685",
+  "menu": {
+    "검토범위": "제공된 한영 메뉴와 제목만 검토했습니다. 본문, 링크, 번역의 실제 품질은 확인하지 못했습니다.",
+    "예상_도착점": {
+      "고객사_제품_가치": "시작하기 > 문서 안내의 ‘하드웨어 추상화와 지원 조건’, ‘앱 지원 기능과 연결 경로’와 For Vendors > 제품 이해 > ‘제품 구조와 첫 프레임’에 도착할 수 있습니다. 제품이 기본 제공하는 기능과 고객사 구현 범위를 구분할 수 있는지는 제목만으로 확정하기 어렵습니다.",
+      "고객사_새_보드": "For Vendors > 하드웨어 연동 > ‘새 보드·핸들러·IPA’에서 핸들러 등록과 IPA 구현·탑재를, ‘센서 연결과 튜닝’에서 센서 통합 조건을 찾을 수 있습니다.",
+      "신입_전체_구조": "시작하기 > 문서 안내의 ‘카메라 관리·장치 처리·영상 알고리즘의 분담’과 ‘앱에서 카메라까지의 연결 경로’가 출발점입니다. For Developers의 ‘카메라 발견’, ‘핸들러 선택’으로 세부 흐름을 따라갈 수 있습니다.",
+      "신입_한_프레임": "시작하기 > 문서 안내의 ‘UVC의 한 프레임 Request와 완료’에서 시작해 For Developers > 한 프레임의 생명주기 > ‘버퍼 할당과 등록’, ‘Request 제출과 완료’, ‘cam 호출과 파일 저장’으로 이어집니다.",
+      "신입_설계_이유": "문서 안내의 ‘공개 API와 장치별 처리의 책임’, ‘카메라 관리·장치 처리·영상 알고리즘의 분담’이 후보입니다. 책임을 나눈 이유와 효과까지 설명하는지는 제목만으로 확인할 수 없습니다.",
+      "신입_용어": "시작하기 > ‘용어집’이 직접적인 도착점입니다. Request, Fence, IPA 등의 수록 여부와 설명 수준은 확인할 수 없습니다."
+    },
+    "Critical_Major": [
+      {
+        "심각도": "Major",
+        "판정": "신입의 전체 구조와 한 프레임 개요가 For Developers 메뉴에서 직접 드러나지 않습니다.",
+        "근거": "‘프로젝트 이해’ 아래에는 ‘카메라 발견’과 ‘핸들러 선택’이 있지만 전체 구조 항목은 없고, 한 프레임의 개요는 공통 ‘문서 안내’의 ‘UVC의 한 프레임 Request와 완료’에 있습니다. 신입이 개발자 메뉴만 따라가면 세부 항목부터 접할 수 있습니다.",
+        "제안": "문서 안내의 구조와 프레임 흐름을 신입의 명시적 출발점으로 연결하고 메뉴에서도 찾을 수 있게 표시합니다."
+      },
+      {
+        "심각도": "Major",
+        "판정": "Fence 원리와 소유권을 양쪽 독립 메뉴에서 상당 부분 반복하며, 통합 시 필수 과업의 손실은 제목만으로 입증되지 않습니다.",
+        "근거": "고객사용 ‘외부 버퍼와 Fence’의 ‘Fence의 의미와 결과별 책임’, ‘등록 반환값에 따른 소유권 계약’, ‘회수와 재등록의 순서’와 개발자용 ‘Fence 대기와 회수’의 ‘소유권이 옮겨지는 조건’, ‘Fence 회수와 Request 재사용’이 겹칩니다.",
+        "제안": "원리와 예외의 중심 장을 하나로 정하고, 고객사 장에는 버퍼 제공·회수 계약과 시험 조건을 절로 남겨 연결합니다. 실제 본문과 링크를 확인해 통합 손실을 최종 판정합니다."
+      }
+    ],
+    "독자간_중복과_통합_손실": [
+      {
+        "대상": "‘제품 구조와 첫 프레임’ / ‘카메라 발견과 첫 프레임’",
+        "판정": "카메라 발견·획득 흐름은 겹치지만 고객사는 성공 기준과 제품 지원 범위를, 신입은 객체 책임과 호출 흐름을 찾습니다.",
+        "통합_손실": "고객사의 확인 절차와 신입의 구조 설명이 각각 해당 독자의 예상 도착점에서 사라지면 과업이 어려워집니다. 한 중심 장에 두 과업을 절로 배치하고 양쪽에서 연결하는 대안은 검토할 가치가 있습니다."
+      },
+      {
+        "대상": "‘새 보드의 핸들러와 IPA’ / ‘핸들러 선택과 장치 점유’, ‘IPA 로드와 격리 경계’",
+        "판정": "선택·로드 원리는 겹치지만 고객사용에는 ‘공급사 핸들러의 등록’, ‘공급사 IPA의 구현과 탑재’라는 구현 과업이 있습니다.",
+        "통합_손실": "공급사 구현 위치를 찾는 경로가 개발자 내부 구조에 묻힐 수 있습니다. 공통 원리는 개발자 장으로 연결하고 구현 조건은 고객사 장에 유지하는 편이 적절합니다."
+      },
+      {
+        "대상": "‘출력 조합과 스트림 설정’ / ‘스트림 후보와 경로 배정’",
+        "판정": "동일한 RAW·처리 영상 조합을 다루지만 고객사는 보드별 수용 조건과 시험을, 신입은 후보 생성과 경로 배정의 흐름을 찾습니다.",
+        "통합_손실": "보드 시험의 진입점이나 단계별 코드 이해 경로가 없어질 수 있습니다. 공통 제약의 설명을 중심 장에 두고 각 과업의 절을 연결하는 대안을 본문에서 확인해야 합니다."
+      },
+      {
+        "대상": "‘Android 카메라 알림과 열기’ / ‘연결 알림과 카메라 사용권’",
+        "판정": "PRESENT와 열기 조건이 겹치지만 고객사는 제품 시험을, 신입은 객체 책임과 오류 전달을 찾습니다.",
+        "통합_손실": "알림·열기 시험의 도착점 또는 계층별 책임 설명이 사라질 수 있습니다. 공통 조건을 한곳에 두고 시험 절과 내부 구조 절에서 연결하는 대안을 검토합니다."
+      }
+    ],
+    "Minor_Query": [
+      {
+        "심각도": "Query",
+        "내용": "‘문서 안내’와 ‘제품 구조와 첫 프레임’의 제목만으로 기본 제공 동작과 고객사 구현 책임의 구분을 확인할 수 없습니다."
+      },
+      {
+        "심각도": "Query",
+        "내용": "‘용어집’의 항목 목록이 없어 신입에게 필요한 용어의 수록 여부를 판단할 수 없습니다."
+      },
+      {
+        "심각도": "Minor",
+        "내용": "영문 메뉴의 ‘Output combinations and Streams’, ‘External Buffers and Fences’, ‘Auto Exposure Value Decisions’ 등은 대문자 사용 방식이 일정하지 않습니다."
+      }
+    ],
+    "한영_차이": [
+      {
+        "심각도": "Minor",
+        "한국어": "‘버퍼와 설정을 묶은 Request’",
+        "영어": "‘Requests combining buffers and controls’",
+        "판정": "‘설정’과 ‘controls’의 범위가 다르게 읽힐 수 있으므로 원래 의도에 맞춰 맞춥니다."
+      },
+      {
+        "심각도": "Query",
+        "한국어": "‘RAW 센서의 영역 조회와 필수 제어 검사’",
+        "영어": "‘RAW sensor crop query and control checks’",
+        "판정": "영문 ‘crop’은 한국어 ‘영역’보다 좁게 읽힐 수 있고 ‘필수’도 드러나지 않습니다. 실제 대상에 맞춰 대조해야 합니다."
+      },
+      {
+        "심각도": "Query",
+        "한국어": "‘반복 지속을 일으킬 수 있는 true 반환’",
+        "영어": "‘True returns that can prolong retries indefinitely’",
+        "판정": "영문의 ‘indefinitely’는 한국어보다 무기한 반복 가능성을 더 구체적으로 주장합니다. 근거에 맞춰 수위를 맞춰야 합니다."
+      },
+      {
+        "심각도": "Minor",
+        "한국어": "‘영상이 지나는 장치’",
+        "영어": "‘Image Data Path’",
+        "판정": "한국어는 장치, 영어는 데이터 경로를 가리켜 예상 내용이 다릅니다."
+      }
+    ]
+  },
+  "trials": {
+    "auto-exposure-isp-features-developers.md": [
+      {
+        "passed": true,
+        "goals": {
+          "value": "outside",
+          "structure": "outside",
+          "frame": "met",
+          "design": "met",
+          "newcomer": "met"
+        },
+        "answer": "이번 요청에 쓸 노출과 게인은 통계가 도착하기 전에 `prepare`에서 확정되지만, 다음 자동 값은 이후 `processStats`가 통계를 보고 계산하기 때문에 따로 기록합니다. 이번 요청의 확정값은 `frameContext`에, 여러 요청에 걸쳐 사용할 자동 계산값은 `activeState`에 둡니다. 새 계산값은 이미 준비된 요청을 바꾸지 않고, 그 뒤에 실행되는 `prepare`가 읽어 자동 항목에 반영합니다. 같은 `processStats` 호출의 `setControls`는 새 계산값이 아니라 해당 요청의 `frameContext`에 정해진 값을 보냅니다.",
+        "reading": "clear"
+      },
+      {
+        "passed": true,
+        "goals": {
+          "value": "outside",
+          "structure": "outside",
+          "frame": "met",
+          "design": "met",
+          "newcomer": "met"
+        },
+        "answer": "이번 요청에 사용할 노출·게인은 통계가 도착하기 전에 정해야 하므로 요청별 `frameContext`에 기록하고, 여러 요청에 걸쳐 사용할 다음 자동 계산값은 `activeState`에 보관합니다. 이후 통계로 새 값을 계산해도 이미 준비된 요청의 값은 바뀌지 않습니다. 새 값은 그 뒤에 실행되는 `prepare`에서 자동 항목에 사용됩니다. 다만 요청에 값이 기록됐다는 것만으로 센서에 실제 적용된 프레임을 확인할 수는 없습니다.",
+        "reading": "clear"
+      }
+    ],
+    "pipeline-factory-handler-lifetime-vendors.md": [
+      {
+        "passed": true,
+        "goals": {
+          "value": "outside",
+          "structure": "met",
+          "frame": "outside",
+          "design": "outside",
+          "newcomer": "met"
+        },
+        "answer": "새 보드의 장치는 파이프라인 핸들러가 맡고, 노출과 색 등 화질에 필요한 계산은 IPA가 맡습니다. 기존 핸들러가 장치를 맡을 수 있으면 그 핸들러를 사용하고, 맡을 핸들러가 없다면 `PipelineHandler`를 상속해 `match()`를 구현하고 등록합니다.",
+        "reading": "clear"
+      },
+      {
+        "passed": true,
+        "goals": {
+          "value": "outside",
+          "structure": "met",
+          "frame": "outside",
+          "design": "met",
+          "newcomer": "met"
+        },
+        "answer": "장치별 제어는 파이프라인 핸들러가, 화질 관련 계산은 영상 알고리즘 모듈인 IPA가 맡습니다. 기존 핸들러가 새 보드의 장치를 맡을 수 있으면 먼저 그 핸들러를 시도하고, 맡을 핸들러가 없으면 `PipelineHandler`를 상속해 구현하고 등록합니다.",
+        "reading": "clear"
+      }
+    ]
+  },
+  "pages": {
+    "android-hal-request-lifetime-developers.md": {
+      "before": {
+        "task": "Android 요청 기술자와 후처리의 수명 및 결과 전달을 추적한다.",
+        "axes": "PPPMM",
+        "evidence": "소유 관계와 JPEG 경로는 전달 순서와 한계를 설명하지만, 기술자와 스트림별 작업을 나눈 효과와 Request 등 첫 용어가 충분히 설명되지 않는다.",
+        "visual": "생성·해제, 후처리, 결과 순서와 정지 위험을 각각 보여 준다.",
+        "severity": "Major"
+      },
+      "after": {
+        "severity": "Pass",
+        "reason": "촬영 완료와 JPEG 결과 전달 사이의 차이, 기술자와 작업 스레드의 역할 및 결과 전달 순서를 한영 양쪽에서 설명합니다."
+      },
+      "technical": [
+        {
+          "severity": "Query",
+          "reason": "CameraDevice::completeDescriptor(), streamProcessingComplete(), sendCaptureResults()는 후처리 완료와 앞선 기술자 순서에 따른 결과 전달을 뒷받침한다. 셔터 알림, PostProcessorWorker의 스레드 소속과 JPEG 변환은 발췌에 없어 확인할 수 없다. 한영 의미는 일치한다."
+        },
+        {
+          "severity": "Query",
+          "reason": "CameraDevice::requestComplete()는 정상 Request 완료 뒤 셔터를 알리고 후처리를 시작하며, CameraStream::configure()와 PostProcessorWorker는 JPEG 처리와 작업 스레드를 보여 줍니다. 다만 제공된 발췌에는 모든 대기 출력 완료와 앞선 요청의 결과 전달 순서를 결정하는 코드가 없어 그 조건은 확인할 수 없습니다. 한영 의미는 같습니다."
+        }
+      ],
+      "ko": [
+        "7df2010d3c0d71cf3b96c4408ca609552b1e52a46b024673bbbb901f7eceb756",
+        "a989d474e8c3b81269f6dc33f1f28327d156236468e841b625007a3eff9c72f0"
+      ],
+      "en": [
+        "733676f151b7729df36b6d73a6c79ef1214d60fc5a7d10a52d78cd8e7381a070",
+        "dbb2839d046f0e332e2e4e287d18e262d17c3c1ec8e2a111783fcb88af1ea232"
+      ]
+    },
+    "auto-exposure-isp-features-developers.md": {
+      "before": {
+        "task": "신입은 한 Request의 노출·게인 결정과 자동·수동 전환을 추적한다.",
+        "axes": "PPPMP",
+        "evidence": "값의 저장·사용 시점과 한계는 설명하지만, 공유 자동 상태와 요청별 기록으로 책임을 나눈 효과는 독자가 추측해야 한다.",
+        "visual": "값의 생성과 사용, 수동 전환과 자동 복귀를 시간순으로 보여준다.",
+        "severity": "Major"
+      },
+      "after": {
+        "severity": "Minor",
+        "reason": "자동 값의 생성과 이후 요청에 적용되는 시점은 한영 모두 설명하지만 첫 본문의 AE 평균과 히스토그램은 처음 접하는 독자에게 낯설 수 있습니다."
+      },
+      "technical": [
+        {
+          "severity": "Minor",
+          "reason": "AgcAlgorithm::prepare()는 자동 모드와 자동에서 수동으로 전환하는 경우에 노출·게인을 frameContext에 반영하며, vblank는 이 함수에서 확정되지 않는다. 따라서 한영의 '값을 정한다/selects values'는 모든 값과 모드에 대한 설명으로 읽히지 않도록 범위를 좁힐 수 있다. Agc::process()와 setControls()의 TODO는 요청별 기록만으로 센서 적용 프레임을 확정할 수 없다는 설명을 뒷받침한다."
+        },
+        {
+          "severity": "Query",
+          "reason": "AGC의 activeState, prepare, frameContext 및 processStats 구현이 제공되지 않아 요청별 값의 고정과 새 값의 사용 시점을 대조할 수 없습니다. 센서 적용 프레임을 별도로 확인해야 한다는 한계의 근거도 이 발췌에는 없습니다. 한영 의미는 같습니다."
+        }
+      ],
+      "ko": [
+        "7da9f3b25ff04daac83f53cb728b8d31d6b3f7c698180b6e09219be083230f51",
+        "405c112bc023fd529137be33f36f5f779e6c432d00d6793d1e12cde01956396c"
+      ],
+      "en": [
+        "8eef8605dfd9d03a412d4fbbb2178e7ebd3496b4be13eb36754f81c218551491",
+        "166fd2afe24e75000834a4d98743c8724e3aeab2bc9f1fd0cfb601bba141762e"
+      ]
+    },
+    "buffer-planes-import-developers.md": {
+      "before": {
+        "task": "신입은 버퍼 할당부터 완료·해제까지의 책임과 실패 시 확인할 코드를 설명한다.",
+        "axes": "PPPPP",
+        "evidence": "도입은 공유 메모리의 가치를 설명하고, UVC 흐름과 마지막 표는 책임 분리의 효과·한계 및 첫 코드를 제시한다.",
+        "visual": "정상 흐름과 정지 실패 상태를 각각 그림으로 구분한다.",
+        "severity": "Pass"
+      },
+      "ko": [
+        "e8b5811d99e4b3f37573eca228d9101d768c5c3fb08c042d28dcacd3ed5ccfc4",
+        "e8b5811d99e4b3f37573eca228d9101d768c5c3fb08c042d28dcacd3ed5ccfc4"
+      ],
+      "en": [
+        "422eef9d92976c5e07f612fbf8232f2aa9b8bd852ec0c8dbe3fcc6bfecd8d3ad",
+        "422eef9d92976c5e07f612fbf8232f2aa9b8bd852ec0c8dbe3fcc6bfecd8d3ad"
+      ]
+    },
+    "buffer-planes-import-vendors.md": {
+      "before": {
+        "task": "고객사는 외부 버퍼와 Fence의 지원 조건 및 앱·공급사의 책임을 정한다.",
+        "axes": "PPP-P",
+        "evidence": "첫 프레임 조건부터 완료·회수까지 기본 동작과 앱의 확인 책임을 구분하고 등록 함수와 장치별 조건을 제시한다.",
+        "visual": "슬롯 준비, Fence 소유권과 부분 신호 결과를 그림으로 보여 준다.",
+        "severity": "Pass"
+      },
+      "ko": [
+        "962d1e45cc6632fdd776eb60ec5ec41a699d32fbe7a94d470d4c834778a861a6",
+        "962d1e45cc6632fdd776eb60ec5ec41a699d32fbe7a94d470d4c834778a861a6"
+      ],
+      "en": [
+        "4e6f79f0c914aa01179b29f4255dd2179edfffa6967096da92668e1b781f7a46",
+        "4e6f79f0c914aa01179b29f4255dd2179edfffa6967096da92668e1b781f7a46"
+      ]
+    },
+    "build-contribution-code-index-developers.md": {
+      "before": {
+        "task": "설정 변경에 필요한 빌드·시험 조건과 수정할 코드의 책임을 찾는다.",
+        "axes": "-P--P",
+        "evidence": "대상 버전과 빌드 선택에서 시험 등록 조건을, 수정 책임에서 앱·공통 검사·핸들러의 담당과 코드 진입점을 구분한다.",
+        "visual": "설정 변경 그림이 앱의 설정 생성부터 핸들러 적용까지 책임 전달을 보여 준다.",
+        "severity": "Pass"
+      },
+      "ko": [
+        "525f5452fb3494e9912323695d3e0e7a2a7e9a52e82214f070a08d667e29ad5d",
+        "525f5452fb3494e9912323695d3e0e7a2a7e9a52e82214f070a08d667e29ad5d"
+      ],
+      "en": [
+        "fc6fa175ea2207ce5511a488067d6db0c4d865413c12d581013e84f96059e7c7",
+        "fc6fa175ea2207ce5511a488067d6db0c4d865413c12d581013e84f96059e7c7"
+      ]
+    },
+    "fence-ownership-developers.md": {
+      "before": {
+        "task": "신입은 Fence의 소유권 이동과 대기·취소·회수 경로를 설명하고 관련 코드를 찾는다.",
+        "axes": "PPPPP",
+        "evidence": "도입과 정상 흐름은 이전 사용 종료를 기다리는 가치를, 마지막 표는 경로별 정리 책임과 첫 코드를 설명한다.",
+        "visual": "등록 분기와 신호·만료 뒤 상태 확정 경로를 나타낸다.",
+        "severity": "Pass"
+      },
+      "ko": [
+        "437b968ebd5e5a1d20573ae8424ba7428152ce22446035f82907a7ba9d25ca66",
+        "437b968ebd5e5a1d20573ae8424ba7428152ce22446035f82907a7ba9d25ca66"
+      ],
+      "en": [
+        "3ba0b710b5335178f63cd9d2dc14dc645b20f5bfd4a12aecab8d4172b96a4f6c",
+        "3ba0b710b5335178f63cd9d2dc14dc645b20f5bfd4a12aecab8d4172b96a4f6c"
+      ]
+    },
+    "first-camera-check-developers.md": {
+      "before": {
+        "task": "카메라 발견부터 첫 정상 프레임까지의 흐름과 다음에 읽을 코드를 설명한다.",
+        "axes": "PPPPP",
+        "evidence": "도입에서 발견·설정·요청·결과를 잇고, 초기화 대기의 효과와 선택·획득 분리의 한계를 설명한다.",
+        "visual": "목록 조회와 획득·반환 분기를 그림으로 나누어 보여 준다.",
+        "severity": "Pass"
+      },
+      "after": {
+        "severity": "Pass",
+        "reason": "카메라 발견부터 첫 프레임 확인까지의 책임과 실패 조건을 설명하고 전체 구조와 다음 코드로 안내하며 한영 도입이 동등합니다."
+      },
+      "technical": [
+        {
+          "severity": "Pass",
+          "reason": "CameraManager::start()와 createPipelineHandlers(), Camera::generateConfiguration(), Camera::queueRequest()가 카메라 탐색, 핸들러 위임, 요청 완료 신호의 개요를 뒷받침한다. 한영 의미는 일치한다."
+        },
+        {
+          "severity": "Pass",
+          "reason": "PipelineHandler::registerCamera()는 핸들러가 카메라를 관리자에 등록하는 모습을 보여 줍니다. CameraSession은 요청 제출과 완료 신호 연결을 보여 줍니다. 한영 의미가 같으며 장치별 구성의 전체 구현은 발췌 범위 밖입니다."
+        }
+      ],
+      "ko": [
+        "d7e980100997ac0816d3ae9e8326419ba4a7a6eedae6fba532db04e20063b304",
+        "06fe3266a6685e898fec9a4527ad3368994e9b46975a41c4db3d56a55fd69384"
+      ],
+      "en": [
+        "c0cb8c197192ae602e40580b76e57de47b5a172c7e29821726ae8636bf9d38fc",
+        "b328a96a6104e7438fa94154168f0a525ffb5fcdd311d9c5f4e5cc1636483989"
+      ]
+    },
+    "first-camera-check-vendors.md": {
+      "before": {
+        "task": "기존 지원과 제품 구현 경계를 파악하고 첫 프레임 시험의 결과를 판정한다.",
+        "axes": "PPPP-",
+        "evidence": "도입에서 기존 핸들러 재사용과 확장 대상을 제시하고, 완료 줄과 실제 영상 검증을 구분한다.",
+        "visual": "역할 관계와 선택·획득·구성 분기가 시험 결과를 해석하도록 돕는다.",
+        "severity": "Pass"
+      },
+      "ko": [
+        "e4368eea92e35382d5e211b9a149d73e8fb3e1fe244471213aabd575788a930e",
+        "e4368eea92e35382d5e211b9a149d73e8fb3e1fe244471213aabd575788a930e"
+      ],
+      "en": [
+        "6a9c715dac013f57b36ce20afe3ddb5852fea7bac301707694ff7f2b33966e8a",
+        "6a9c715dac013f57b36ce20afe3ddb5852fea7bac301707694ff7f2b33966e8a"
+      ]
+    },
+    "frame-control-history-developers.md": {
+      "before": {
+        "task": "센서 제어값의 쓰기와 프레임별 이력 조회를 추적한다.",
+        "axes": "PPPPM",
+        "evidence": "노출 2000의 쓰기와 조회, 순번 건너뜀의 한계를 설명한다. IPA, RAW, VBLANK 등 처음 나오는 용어는 신입이 이해하기 어렵다.",
+        "visual": "값의 적재·쓰기·반영과 이력 불일치를 보여 준다.",
+        "severity": "Major"
+      },
+      "after": {
+        "severity": "Pass",
+        "reason": "제어값이 센서에 반영되기까지의 지연과 장치 순번으로 조회한 이력을 IPA에 전달하는 경로 및 취소 조건을 한영 양쪽에서 설명합니다."
+      },
+      "technical": [
+        {
+          "severity": "Minor",
+          "reason": "setSensorControls()는 제어값을 DelayedControls에 넣고 frameStart는 applyControls에 연결된다. 다만 한영의 '프레임이 시작되면 이 값들을 쓴다/writes the values when a frame starts'는 지연이 다른 모든 값을 즉시 함께 쓰는 것으로 읽힐 수 있다. 각 제어의 지연에 따라 해당 시점에 적용할 값을 쓴다고 명확히 할 필요가 있다. RAW와 비RAW의 이력 조회 및 processStats() 전달은 정상 버퍼 경로에서 확인되며, 취소 버퍼는 예외다."
+        },
+        {
+          "severity": "Major",
+          "reason": "DelayedControls::applyControls()는 프레임 시작마다 제어별 지연을 반영해 갱신이 필요한 값을 선택하여 씁니다. 한영 원고의 '프레임이 시작되면 이 값들을 센서에 쓴다'는 대기 중인 값을 다음 프레임에 한꺼번에 쓴다는 오해를 줄 수 있어, 지연에 맞춰 쓸 값을 선택한다고 밝혀야 합니다. RAW와 비RAW 경로의 이력 조회·IPA 전달 코드는 발췌에 없어 확인할 수 없습니다."
+        },
+        {
+          "severity": "Pass",
+          "reason": "제공된 코드에서 노출·게인·VBLANK는 센서별 제어 지연을 사용하며, 프레임 시작 시 지연에 따라 선택된 갱신값을 센서에 씁니다. RAW 경로는 취소되지 않은 영상 버퍼의 순번으로, 비RAW 경로는 취소되지 않은 통계 버퍼의 순번으로 이력을 조회해 processStats에 전달합니다. 해당 버퍼가 취소되면 조회와 호출을 건너뜁니다. 한영 설명의 의미도 일치합니다."
+        }
+      ],
+      "ko": [
+        "8a33a9467cfde9b088ad8372f3565f994492cba9510a370a2ba36ee7854cb968",
+        "28f91ba3e334ba94a6fbe8437ef780667ec090baac98536f1a53b7d43faedf46"
+      ],
+      "en": [
+        "a14a5f07203cf188adcdeb108563501af42a832a51832a5190ec6f3ec1ba9baa",
+        "4e197144914a7e599e7c2e0bb97471be3d54494f43f8b9c43d90393af358320d"
+      ]
+    },
+    "glossary.md": {
+      "before": {
+        "task": "문서에서 만난 용어의 뜻과 관련 코드·용어를 찾아 이해한다.",
+        "axes": "----P",
+        "evidence": "도입에서 검색과 용어 설명 사용법을 안내하고, Request 등에서 관련 용어와 코드 진입점을 연결한다.",
+        "visual": "독립적인 용어 정의와 링크가 중심이므로 그림 없이도 찾는 과업을 수행할 수 있다.",
+        "severity": "Pass"
+      },
+      "ko": [
+        "9afec4fb9ee8457ee8f7e798358560ecdd08995c6d64d03ad925f4278f4a2596",
+        "9afec4fb9ee8457ee8f7e798358560ecdd08995c6d64d03ad925f4278f4a2596"
+      ],
+      "en": [
+        "93d5ba1cbd1caac3518d8590ed211e54c8143749b294dc94e7dbac9400f7c157",
+        "93d5ba1cbd1caac3518d8590ed211e54c8143749b294dc94e7dbac9400f7c157"
+      ]
+    },
+    "gstreamer-memory-lifetime-developers.md": {
+      "before": {
+        "task": "GStreamer 샘플 보유가 원본 프레임의 수명에 미치는 영향을 설명한다.",
+        "axes": "PPPPP",
+        "evidence": "원본과 복사 경로, cookie 인계, 플레인 반환과 NULL 전환 후 시험 한계를 연결하고 확인할 함수를 제시한다.",
+        "visual": "버퍼 인계, 플레인 반환과 마지막 참조 해제 순서를 보여 준다.",
+        "severity": "Pass"
+      },
+      "ko": [
+        "f1eda6b6ac9a2a520741746179d136b081ddbffe1085cb2b891b76aefc36fd0f",
+        "f1eda6b6ac9a2a520741746179d136b081ddbffe1085cb2b891b76aefc36fd0f"
+      ],
+      "en": [
+        "7b60000c23ae8d693faf48ae26f9de9a60d6fbae34a1f5d7e1ce12a56342fdd2",
+        "7b60000c23ae8d693faf48ae26f9de9a60d6fbae34a1f5d7e1ce12a56342fdd2"
+      ]
+    },
+    "gstreamer-negotiation-developers.md": {
+      "before": {
+        "task": "GStreamer 협상부터 프레임 전달까지의 책임과 재협상 실패를 추적한다.",
+        "axes": "PPPPM",
+        "evidence": "협상·설정·버퍼 제출의 경계와 실패 후 진행을 설명한다. 하류, Request, Stride 등은 첫 등장부터 신입이 이해하기 어렵다.",
+        "visual": "조정된 설정의 적용, 실패 후 진행과 버퍼 부족 정리를 보여 준다.",
+        "severity": "Major"
+      },
+      "after": {
+        "severity": "Pass",
+        "reason": "caps 수락 이후에도 영상 전달까지 필요한 단계와 패드·풀의 역할을 설명하고 협상 함수와 후속 확인 지점을 한영 양쪽에서 제시합니다."
+      },
+      "technical": [
+        {
+          "severity": "Query",
+          "reason": "gst_libcamera_src_negotiate()는 패드별 상대 caps 조회, 설정 검증·적용, caps 전달과 풀 준비를 보여 준다. 명시적인 accept-caps 조회는 설정이 Adjusted인 경우에만 수행된다. 카메라 시작·Request 제출과 실행 중 재협상 실패 경로는 발췌에 없어 확인할 수 없다. 한영 의미는 일치한다."
+        },
+        {
+          "severity": "Query",
+          "reason": "GstLibcameraSrcState::queueRequest()는 소스 패드별 풀에서 버퍼를 얻어 Request에 붙입니다. 재협상 실패 시 태스크를 멈춘 뒤 start() 호출에 도달하는 코드와 최초 협상 실패 시 return하는 코드도 구분됩니다. 다만 상대 caps 조회와 스트림 배정의 구현은 발췌에 없어 확인할 수 없습니다. 한영 의미는 같습니다."
+        }
+      ],
+      "ko": [
+        "ab107cba6f7624cc62b89bca98bed5ea9aaad775a6e7553cf2a5ad69f400ffa9",
+        "d1ee844fadddc7a95163b8133e2794678287d97c67530c280e036968d701becd"
+      ],
+      "en": [
+        "f57bb35522981a0d0ac6b09f9c4e2d82fcf3c560b9c226f8de74fe2310fb8183",
+        "37b4b398c1fa4f0ba7f7c0459b80955aff8e43f87d6bae9b31994b29bc9f57f1"
+      ]
+    },
+    "hotplug-exclusive-access-developers.md": {
+      "before": {
+        "task": "Android 알림·열기·제거의 책임과 사용권 및 객체 수명 위험을 추적한다.",
+        "axes": "PP-PP",
+        "evidence": "임시 획득과 열기 획득을 구분하고 계층별 책임, 오류 변환과 제거 위험을 설명한다.",
+        "visual": "추가·제거와 상호 대기 분기를 보여 주며, 오류 변환은 표와 본문으로 보완한다.",
+        "severity": "Pass"
+      },
+      "ko": [
+        "d7a314ae16b0cd4b2c86581632ef99f63d2f4099954f92c8c3e841a222d5236e",
+        "d7a314ae16b0cd4b2c86581632ef99f63d2f4099954f92c8c3e841a222d5236e"
+      ],
+      "en": [
+        "2a6a04f08e52e780cd38014ac8e07ec64bca859ef8b09d8ca627c441c06ff7ed",
+        "2a6a04f08e52e780cd38014ac8e07ec64bca859ef8b09d8ca627c441c06ff7ed"
+      ]
+    },
+    "hotplug-exclusive-access-vendors.md": {
+      "before": {
+        "task": "Android 제품에서 카메라 알림과 열기를 따로 시험하고 실패 시 제품 대응을 정한다.",
+        "axes": "PP-P-",
+        "evidence": "등록과 열기의 기본 동작을 설명하고 재시도·사용자 안내를 제품이 정하도록 구분한다.",
+        "visual": "분류와 알림 후 열기 분기를 보여 주고, 콜백 없는 제거 위험은 그림 가까이에 명시한다.",
+        "severity": "Pass"
+      },
+      "ko": [
+        "220d7724e0b9b3eb4591ce86412c4ff0fa952d7871377cf04f8f8543c0311e64",
+        "220d7724e0b9b3eb4591ce86412c4ff0fa952d7871377cf04f8f8543c0311e64"
+      ],
+      "en": [
+        "79692bf81ef9163ceade9fda38eff53a162d8615e325108fa0f2749fad686ee7",
+        "79692bf81ef9163ceade9fda38eff53a162d8615e325108fa0f2749fad686ee7"
+      ]
+    },
+    "index.md": {
+      "before": {
+        "task": "고객사는 구현 경로를, 신입은 한 프레임의 구조와 다음에 읽을 코드를 찾는다.",
+        "axes": "PPPPP",
+        "evidence": "하드웨어 추상화에서 가치와 지원 조건을 설명하고, UVC 흐름과 독자별 경로에서 완료 및 다음 코드를 안내한다.",
+        "visual": "연결 경로·객체 수명·프레임 흐름을 각각 그림으로 보여준다.",
+        "severity": "Pass"
+      },
+      "after": {
+        "severity": "Pass",
+        "reason": "제품이 하드웨어 차이를 감추는 가치와 지원 조건을 설명하고 고객사가 확인할 범위 및 구조를 찾아갈 방향을 제시하며, 비교 가능한 한영 도입도 동등합니다."
+      },
+      "technical": [
+        {
+          "severity": "Query",
+          "reason": "CameraManager::start(), Camera::generateConfiguration(), Camera::queueRequest()는 발견·설정·요청 완료의 일부를 뒷받침한다. 다만 공개 예제 전체와 처리된 프레임의 앱 반환은 발췌에 없어 문서 범위를 확인할 수 없다. 한영 의미는 일치한다."
+        },
+        {
+          "severity": "Pass",
+          "reason": "CameraSession::queueRequest()와 requestComplete()는 예제의 요청 제출과 완료 처리를 보여 줍니다. 한영 의미가 같습니다. 카메라 발견과 설정의 전체 과정은 발췌 범위 밖입니다."
+        }
+      ],
+      "ko": [
+        "97b8286c2fd886011cd0ce29d3df7ec69ac9bce2acaa1a7979f3724938f0e054",
+        "c13e6e8fbb7c86dfdd9ae74e7d13186f2faa28234a0a8a9365e69d3c79bf3fab"
+      ],
+      "en": [
+        "b3b0eb61596d9e14ed9ae2f1547536e39790bd64effa934812c78252a0368b73",
+        "fd14a49a7e02c314c7887a9d037c71370552ab2cf8bcd2acfe39a05a0d99ae0f"
+      ]
+    },
+    "ipa-loading-isolation-developers.md": {
+      "before": {
+        "task": "IPA 모듈 선택부터 프록시 생성과 초기화까지의 경계를 설명한다.",
+        "axes": "MP-PP",
+        "evidence": "도입이 로그에서 시작해 IPA가 제품에서 제공하는 가치와 담당을 먼저 파악하기 어렵다. 본문은 선택·격리·초기화의 차이와 한계를 설명한다.",
+        "visual": "프록시 선택 분기와 격리 워커의 초기화 실패를 보여 준다.",
+        "severity": "Major"
+      },
+      "after": {
+        "severity": "Pass",
+        "reason": "IPA와 프록시의 역할, 실행 방식 분리의 효과 및 초기화 성공을 별도로 확인해야 하는 한계를 한영 양쪽에서 설명합니다."
+      },
+      "technical": [
+        {
+          "severity": "Query",
+          "reason": "제공된 ipa_proxy.cpp는 설정 파일 탐색만 보여 주므로 프록시의 실행 방식 추상화, 격리 프록시 생성 로그와 초기화 실패의 관계는 확인할 수 없다. RkISP1 Agc::process()는 통계를 이용한 알고리즘 처리의 한 예를 보여 준다. 한영 의미는 일치한다."
+        },
+        {
+          "severity": "Query",
+          "reason": "IPAManager::module()과 RkISP1CameraData::loadIPA()는 모듈 선택, 프록시 생성과 IPA init 실패가 구분되는 점을 뒷받침합니다. 실행 방식별 프록시 호출과 격리 프록시 로그 자체는 발췌에 없어 확인할 수 없습니다. 한영 의미는 같습니다."
+        }
+      ],
+      "ko": [
+        "a985ff11efcad8d4713c9291f4e957aa41bb1ad91d9493df4dc0317fcccb5766",
+        "2c1d743bf582617360190b298ef926f3f387fd602bedfc18eafdab356cc3dfa1"
+      ],
+      "en": [
+        "bd3cc35ea73c8c693f98b54399599d836635255ae3cbf36e729cb41f59187095",
+        "703168e9b98878709dde59722dcf89b00e24211ffe17e6f3094f3abb8fcba14a"
+      ]
+    },
+    "isp-completion-conditions-developers.md": {
+      "before": {
+        "task": "RkISP1 Request의 영상·매개변수·메타데이터 완료 조건을 추적한다.",
+        "axes": "PPPMM",
+        "evidence": "합류 조건과 누락 위험은 구체적이지만 책임 분리의 효과를 독자가 추측해야 한다. ISP, IPA, RAW 등 첫 용어도 설명이 부족하다.",
+        "visual": "처리 경로, 합류 순서와 선두 Request 지연의 파급을 보여 준다.",
+        "severity": "Major"
+      },
+      "after": {
+        "severity": "Minor",
+        "reason": "영상 버퍼와 요청 전체의 완료 조건 및 확인할 코드는 한영 모두 제시하지만 매개변수 버퍼와 메타데이터의 역할은 신입에게 다소 추상적입니다."
+      },
+      "technical": [
+        {
+          "severity": "Pass",
+          "reason": "PipelineHandlerRkISP1::tryCompleteRequest()는 미완료 Request 버퍼가 없고 metadataProcessed가 참이며 비RAW에서는 paramDequeued도 참이어야 완료한다. metadataReady()와 매개변수 버퍼 콜백이 각각 재확인한다. 원고는 정상 비RAW 경로로 범위를 한정하며 한영 의미도 일치한다."
+        },
+        {
+          "severity": "Pass",
+          "reason": "PipelineHandlerRkISP1::tryCompleteRequest()는 대기 버퍼가 없고 metadataProcessed가 참이며, 비RAW에서는 paramDequeued도 참이어야 완료합니다. 한영의 세 완료 조건은 이 정상 비RAW 경로의 검사와 부합합니다. 콜백별 처리 순서의 전체 구현은 발췌 범위 밖입니다."
+        }
+      ],
+      "ko": [
+        "194415d81db591107d13abe58bf2e41b7ba086eebf224401a2dc6a8411e7366c",
+        "b01821122f14097aa0c980e13000e7d6fdaff970d1b7625afdb7a936bd1fb5c9"
+      ],
+      "en": [
+        "e978e5ba802200235676cd22147682888e61e7806b4af4fe8232290a0008b0c5",
+        "4c0830c0edc86195887313630779627edbaa5bf4408a4bb457f74f644dccc2bb"
+      ]
+    },
+    "media-links-format-negotiation-developers.md": {
+      "before": {
+        "task": "미디어 경로 탐색과 링크·포맷 적용의 실패 경계를 추적한다.",
+        "axes": "PP-PP",
+        "evidence": "도입과 순서 설명은 경로 기록과 실제 적용을 구분한다. 마지막 표는 책임 분리의 효과와 처음 열 코드를 명시한다.",
+        "visual": "장치 연결, 탐색 분기, 부분 실패와 포맷 비교를 보여 준다.",
+        "severity": "Pass"
+      },
+      "ko": [
+        "1e52bd387241c118251b5463e1590b350a2583cc0478a067c451e827ab3c1104",
+        "1e52bd387241c118251b5463e1590b350a2583cc0478a067c451e827ab3c1104"
+      ],
+      "en": [
+        "adb6f85fa57e4b2c13ffaa08ad54b5ee9f18ee1d21f94ae74a23b7bd73d940f3",
+        "adb6f85fa57e4b2c13ffaa08ad54b5ee9f18ee1d21f94ae74a23b7bd73d940f3"
+      ]
+    },
+    "native-app-cam-output-developers.md": {
+      "before": {
+        "task": "cam의 촬영 완료부터 싱크 처리와 파일 저장까지 추적한다.",
+        "axes": "PPPPP",
+        "evidence": "완료와 저장 성공의 차이, 싱크의 버퍼 보유와 반환, 쓰기 실패의 한계를 설명하고 CameraSession을 시작점으로 제시한다.",
+        "visual": "세션의 준비·종료와 화면 싱크의 Request 반환을 보여 준다.",
+        "severity": "Pass"
+      },
+      "ko": [
+        "89d874f644da2b892ca5f7dfaef28d389ed71ca9ed7300117c06ae87e1128ed5",
+        "89d874f644da2b892ca5f7dfaef28d389ed71ca9ed7300117c06ae87e1128ed5"
+      ],
+      "en": [
+        "84ebe069ac882d014f4ab05be75b406d401f168dc034a30c1e6f272c362ef089",
+        "84ebe069ac882d014f4ab05be75b406d401f168dc034a30c1e6f272c362ef089"
+      ]
+    },
+    "pipeline-factory-handler-lifetime-developers.md": {
+      "before": {
+        "task": "핸들러 선택부터 장치 반환까지의 책임과 수명을 코드에서 추적한다.",
+        "axes": "PP-PP",
+        "evidence": "반복 매칭의 효과와 중복 ID에 따른 반복 위험을 설명하고, 처음 열 함수와 후속 코드를 제시한다.",
+        "visual": "매칭 반복, 검색 조건, 참조 해제 그림이 각 분기와 수명을 보여 준다.",
+        "severity": "Pass"
+      },
+      "ko": [
+        "eac6a09b94d69fa60750565930949e1af664a80f70ca36eab746b8b25734273b",
+        "eac6a09b94d69fa60750565930949e1af664a80f70ca36eab746b8b25734273b"
+      ],
+      "en": [
+        "890609212ae7be732b0ba89c851b2a95902a22b2cad2a7a39fc3d02d5139f80a",
+        "890609212ae7be732b0ba89c851b2a95902a22b2cad2a7a39fc3d02d5139f80a"
+      ]
+    },
+    "pipeline-factory-handler-lifetime-vendors.md": {
+      "before": {
+        "task": "고객사는 새 보드에 필요한 핸들러와 IPA의 구현·탑재 조건을 판단한다.",
+        "axes": "MPPP-",
+        "evidence": "도입이 로그 명령부터 시작해 제품의 기본 제공과 공급사 구현의 경계를 먼저 판단하기 어렵다. 등록과 IPA 구현 조건은 뒤에서 찾을 수 있다.",
+        "visual": "팩토리 반복, 서명 시점과 경로 설정·복구 순서를 구분한다.",
+        "severity": "Major"
+      },
+      "after": {
+        "severity": "Pass",
+        "reason": "기존 핸들러의 재사용과 신규 구현 조건, 등록과 매칭의 차이 및 고객사의 확인 지점을 한영 양쪽에서 설명합니다."
+      },
+      "technical": [
+        {
+          "severity": "Query",
+          "reason": "createPipelineHandlers()는 등록된 핸들러 또는 설정된 선호 목록을 순회하고 DEBUG 로그를 남긴다. 그러나 발췌에는 환경 변수와 listOption()의 연결, cam 실행 방법, 핸들러 등록 절차가 없다. RkISP1 Agc::process()의 통계 처리도 확인되지만 IPA 전체의 동작을 검증하기에는 범위가 제한된다. 한영 의미는 일치한다."
+        },
+        {
+          "severity": "Query",
+          "reason": "환경 변수의 설정 항목 연결은 global_configuration.cpp에서 확인되지만, Camera:DEBUG 로그가 빌드된 핸들러의 시도 여부를 보여 주는지, 핸들러 등록 방법과 RkISP1 IPA의 노출 계산은 발췌만으로 확인할 수 없습니다. 한영 의미는 같습니다."
+        }
+      ],
+      "ko": [
+        "d88b6004692b6c0378e41dc4b3f2e46acea8f04e1ca7c736e8db947b03865725",
+        "db00676aba07d12e1fca875002cdbbc0b3767c28382dea0e6ecb36dfcfc32afd"
+      ],
+      "en": [
+        "80ba60705b0258d0318c2eee025d848285f495a6cfba79963c07aea3db482790",
+        "7fd788d777b1afb2da7e75bb039abf4b6bff2ba63c111552a7003dc2a5b2b311"
+      ]
+    },
+    "reconfigure-request-validation-developers.md": {
+      "before": {
+        "task": "재설정 실패 뒤 Request 검사의 범위와 안전한 재구성 조건을 설명한다.",
+        "axes": "PP-PP",
+        "evidence": "활성 목록의 갱신 경계와 포인터 검사 한계를 A·B 사례로 설명하고 새 설정으로 버퍼와 Request를 준비하도록 안내한다.",
+        "visual": "제출 검사 순서와 configure의 갱신 경계를 보여 준다.",
+        "severity": "Pass"
+      },
+      "ko": [
+        "4927955dbb8413032976b6e350b18cfb394cb053c8fe6c36c9fa2eb98bd06e55",
+        "4927955dbb8413032976b6e350b18cfb394cb053c8fe6c36c9fa2eb98bd06e55"
+      ],
+      "en": [
+        "6eece612a5d32f0640778f9927704420b9dca19ca6c7fb180317b1ee923cab3b",
+        "6eece612a5d32f0640778f9927704420b9dca19ca6c7fb180317b1ee923cab3b"
+      ]
+    },
+    "request-cancel-reuse-developers.md": {
+      "before": {
+        "task": "신입은 중지 시 Request 정리 책임과 재사용 조건을 설명한다.",
+        "axes": "PPPPM",
+        "evidence": "중지 절은 장치와 대기 요청의 정리 순서 및 조건을 설명하지만, 핵심인 Request와 파이프라인 핸들러를 처음 접하는 신입에게 정의하지 않는다.",
+        "visual": "중지 순서와 재사용 갈래를 그림으로 구분한다.",
+        "severity": "Major"
+      },
+      "after": {
+        "severity": "Pass",
+        "reason": "장치에 넘긴 요청과 대기 요청의 정리 책임, 순서의 효과, Fence를 확인한 뒤 재사용해야 하는 조건이 한영 양쪽에서 드러납니다."
+      },
+      "technical": [
+        {
+          "severity": "Query",
+          "reason": "PipelineHandler::stop()은 대기 요청을 분리한 뒤 stopDevice()를 호출하고, 이후 대기 요청을 취소·완료한다. stopDevice() 계약은 미완료 요청을 오류 상태로 완료하도록 한다. Fence의 잔존과 재제출 실패 조건은 제공된 발췌에 없어 검증할 수 없다. 한영 의미는 일치한다."
+        },
+        {
+          "severity": "Minor",
+          "reason": "PipelineHandler::stop()은 장치 중지 후 대기 요청을 취소합니다. Request::addBuffer()는 신호되지 않은 Fence가 남은 버퍼의 재사용이 실패할 수 있음을 뒷받침합니다. 다만 두 언어 모두 FrameBuffer::releaseFence()로 남은 Fence를 회수해야 한다는 다음 행동이 빠져 있습니다. 발췌는 특히 Fence 시간 초과 상황을 설명합니다."
+        }
+      ],
+      "ko": [
+        "aa0ac7e850f1f2a5f00b0a475ef1e1a9559cad55fa118548a8c210583f9b149b",
+        "1f7cef362ae7dd99eba949ec149924a7c0d48c5712851ea6212225fb92a63648"
+      ],
+      "en": [
+        "564d26743632a7475726477e43b2b5b896c407ad8d39db556cacd44e6abf536c",
+        "5755ff118873b199ca3f427212a4439a90dd99ce48fb5fd8b004d3da35363fe9"
+      ]
+    },
+    "request-queue-completion-developers.md": {
+      "before": {
+        "task": "신입은 Request의 접수부터 장치 제출과 순서 있는 완료까지 추적한다.",
+        "axes": "PPPPP",
+        "evidence": "도입에서 순서 관리의 효과와 스레드 한계를 설명하고, UVC 완료 경로와 다음 코드를 제시한다.",
+        "visual": "역순 처리와 순서 있는 신호 발신, 제출·오류 흐름을 보여준다.",
+        "severity": "Pass"
+      },
+      "ko": [
+        "4afbc1016ede9afdc6a5cf3ffadc87b7994aa352edb45c9c453e9a70cb11b2a6",
+        "4afbc1016ede9afdc6a5cf3ffadc87b7994aa352edb45c9c453e9a70cb11b2a6"
+      ],
+      "en": [
+        "ba80e1672fa2ceb3520e79759f0207144493e567abb3d0f84cd016b3f9699d00",
+        "ba80e1672fa2ceb3520e79759f0207144493e567abb3d0f84cd016b3f9699d00"
+      ]
+    },
+    "request-queue-completion-vendors.md": {
+      "before": {
+        "task": "고객사는 Request의 결과·중지·복구 조건을 제품 구현과 시험에 반영한다.",
+        "axes": "PPP-P",
+        "evidence": "도입은 접수와 정상 영상의 차이를 밝히고, 완료·회수·재설정 절은 라이브러리 동작과 제품의 확인 책임을 구분한다.",
+        "visual": "접수 후 결과, 중지 회수와 설정 실패 복구의 갈래를 보여 준다.",
+        "severity": "Pass"
+      },
+      "ko": [
+        "ba8d8034bd593c1861e8e44c90c164862765efca0da26097fbe5e7a52d2cf506",
+        "ba8d8034bd593c1861e8e44c90c164862765efca0da26097fbe5e7a52d2cf506"
+      ],
+      "en": [
+        "60dc7a273cb3f7390ad59d7a85f47b8a446b1fa3b1a784bdc41a1d6d5c639bda",
+        "60dc7a273cb3f7390ad59d7a85f47b8a446b1fa3b1a784bdc41a1d6d5c639bda"
+      ]
+    },
+    "runtime-diagnostics-developers.md": {
+      "before": {
+        "task": "적용된 설정과 실제 처리 경로를 확인하고 같은 조건에서 지연을 비교한다.",
+        "axes": "-PP-M",
+        "evidence": "설정 탐색과 Request 완료 구간은 따라갈 수 있으나 LTTng, IPA, EGL, Debayer가 설명 없이 등장해 신입이 측정 대상과 도구를 구분하기 어렵다.",
+        "visual": "설정 선택 분기와 Request 완료·앱 통지 순서를 그림으로 구분한다.",
+        "severity": "Major"
+      },
+      "after": {
+        "severity": "Minor",
+        "reason": "설정 선택과 지연 측정 구간의 차이는 한영 모두 설명하지만 도입의 Bayer와 EGL은 처음 접하는 독자에게 역할이 충분히 풀리지 않습니다."
+      },
+      "technical": [
+        {
+          "severity": "Query",
+          "reason": "DebayerCpu와 DebayerEGL 발췌는 CPU 구현과 EGL 셰이더 구현을 뒷받침한다. 실제 실행 장치, LTTng 계측 지점, IPA 구간과 설정 선택의 측정 관계는 발췌에 없어 검증 범위 밖이다. 한영 의미는 일치한다."
+        },
+        {
+          "severity": "Query",
+          "reason": "DebayerEGL의 셰이더 코드는 EGL 처리 경로의 일부를 보여 주지만, CPU 경로, LTTng의 추적 지점 및 설정별 실제 경로 선택은 제공된 발췌만으로 대조할 수 없습니다. 한영 의미는 같습니다."
+        }
+      ],
+      "ko": [
+        "0ed4511624542a1f02e2ccab17ba2bcf407613a21533ccf3bf74a2d670b2b1a1",
+        "4427c7005baf128e331edd20305ad474b7a60827453ecd49bfeab8837dd8fa3a"
+      ],
+      "en": [
+        "35039f48a675093cefbe99108171b853d4067d193375addba10bc928cb6a5a4a",
+        "f0d5d7fabbeb28f381e55fea1f96b31a97b600dc7f14db28102bf62813ad7abc"
+      ]
+    },
+    "sensor-configuration-validation-developers.md": {
+      "before": {
+        "task": "신입이 센서 모드의 선택과 적용 책임을 구분하고 다음에 읽을 코드를 찾는다.",
+        "axes": "MP-PP",
+        "evidence": "도입은 tryFormat 시험부터 시작해 제품이 센서 모드 선택으로 제공하는 가치를 먼저 설명하지 않는다. 적용 결과 비교 절은 책임 분리의 효과와 코드 진입점을 제시한다.",
+        "visual": "포맷 후보 분기와 플랫폼별 적용 순서를 그림으로 보여 준다.",
+        "severity": "Major"
+      },
+      "after": {
+        "severity": "Pass",
+        "reason": "출력 크기와 센서 모드의 차이, 선택과 적용의 책임 및 핸들러별 예외를 한영 양쪽에서 설명하고 확인할 코드를 제시합니다."
+      },
+      "technical": [
+        {
+          "severity": "Query",
+          "reason": "RkISP1의 sensor->getFormat() 호출과 RkISP1Path::generateConfiguration()은 센서와 출력 크기가 별도로 다뤄짐을 보여 준다. 그러나 출력 영상 노드에서 tryFormat()을 호출하는 부분은 발췌에 없어 해당 위치와 시험 성공의 효과를 확인할 수 없다. 한영 의미는 일치한다."
+        },
+        {
+          "severity": "Pass",
+          "reason": "RkISP1Path의 검증 코드는 영상 노드에서 tryFormat()을 호출하고 반환된 stride와 frameSize를 사용합니다. 이는 센서 포맷 적용 자체가 아닙니다. 한영 의미가 같습니다. 센서 모드 선택 전체 과정은 발췌 범위 밖입니다."
+        }
+      ],
+      "ko": [
+        "8aa9cb23ede4d52440d2bc2882ec1d554d0cbec40d201de3e030d0ddde30881e",
+        "4d0740539ffd721fdbfa1881e0de0ed3d8b4b2fa92a09a1d80f9821ea862957b"
+      ],
+      "en": [
+        "1da335971d2e6db5bb573c3cccbc34d1acb3bd2cf8036c228455101572199899",
+        "55913beeb3e3f60d95fdc517902761a51f0ff987d4134b1d307156552991e831"
+      ]
+    },
+    "sensor-configuration-validation-vendors.md": {
+      "before": {
+        "task": "고객사가 센서 연결에 필요한 드라이버·게인 변환·튜닝과 보드 시험을 구분한다.",
+        "axes": "MP-PP",
+        "evidence": "도입은 초기화 실패와 구현 판별 로그부터 제시해 제품이 제공하는 기능과 가치를 먼저 파악하기 어렵다. 본문은 필수 제어, helper와 튜닝의 경계를 설명한다.",
+        "visual": "초기화 실패 분기와 요청값·실측값 대조 순서를 보여 준다.",
+        "severity": "Major"
+      },
+      "after": {
+        "severity": "Pass",
+        "reason": "초기화 실패 장면에서 출발해 제품이 맡는 부분과 고객사가 확인할 드라이버 정보, 구현 구분 및 측정 조건을 한영 양쪽에서 안내합니다."
+      },
+      "technical": [
+        {
+          "severity": "Query",
+          "reason": "CameraSensorLegacy 초기화는 포맷 열거와 드라이버 검증을 보여 주지만, 노출·게인·타이밍·영역 각각이 어느 센서 구현에서 필수인지와 초기화 실패 조건은 발췌만으로 확인할 수 없다. VIMC 예외도 있다. 한영 의미는 일치한다."
+        },
+        {
+          "severity": "Pass",
+          "reason": "CameraSensorRaw는 영역 조회 실패와 필수 노출·게인·타이밍 제어 누락을 검사합니다. CameraSensorLegacy는 일부 영역 정보에 대체값을 사용하므로 구현별 요구사항을 확인하라는 한영 문구도 적절합니다."
+        }
+      ],
+      "ko": [
+        "10648a0e69fc8d55fe6947f67da67bf12a86f6e9971cb5d1e58aeea4e2500912",
+        "680f48dbf80798d4abe08e8187e2a819ae10740ca4ae84839021f715e8a24e30"
+      ],
+      "en": [
+        "4c6f6234ee04599638a80ef45bc9edff8616ba52c284c6121624c8a1758ad34a",
+        "d000df3851ce59d2c95cf9854d3091b192d9a431b2a68aae880c874fd6354a4c"
+      ]
+    },
+    "stream-candidates-pipeline-limits-developers.md": {
+      "before": {
+        "task": "신입이 스트림 후보부터 경로 배정과 Request 완료까지 책임을 따라가고 검증 코드를 찾는다.",
+        "axes": "PPPPP",
+        "evidence": "도입은 후보의 가치와 재검증을 설명한다. Request 절은 버퍼 전달부터 마지막 버퍼 완료까지 다루며, 회귀 시험 절은 단계별 책임 분리 효과와 첫 코드를 제시한다.",
+        "visual": "재검증, 경로 배정, 큐 전달과 완료 분기를 각각 보여 준다.",
+        "severity": "Pass"
+      },
+      "ko": [
+        "bb71766a56620241d55af5c3fe403931465daaccd91e3ee4d115bdd2fee4c701",
+        "bb71766a56620241d55af5c3fe403931465daaccd91e3ee4d115bdd2fee4c701"
+      ],
+      "en": [
+        "17b80ea2fddc514c5897435294499acf728a4e595dba2efb51234f27e1f6cf35",
+        "17b80ea2fddc514c5897435294499acf728a4e595dba2efb51234f27e1f6cf35"
+      ]
+    },
+    "stream-candidates-pipeline-limits-vendors.md": {
+      "before": {
+        "task": "고객사가 원하는 출력 조합의 지원 여부와 플랫폼 수정 지점을 판단한다.",
+        "axes": "PP-PP",
+        "evidence": "도입은 후보 생성과 검증의 가치, 플랫폼별 RAW 혼합 한계와 수정 진입점을 제시한다. 보드 시험은 원래 요청과 적용 결과의 비교 기준을 제공한다.",
+        "visual": "후보와 직접 추가의 시험 분기를 보여 주지만 일부 노드의 함수 표기가 깨져 있다.",
+        "severity": "Minor"
+      },
+      "ko": [
+        "bba87dd7b16c44bed78d237c2dcde427505f2d0c15eadbff7ca7834ab3c692f5",
+        "bba87dd7b16c44bed78d237c2dcde427505f2d0c15eadbff7ca7834ab3c692f5"
+      ],
+      "en": [
+        "74864ca59e69643c6c68e06207c849a81fed031acd16aa7f59f2376ca1fd187a",
+        "74864ca59e69643c6c68e06207c849a81fed031acd16aa7f59f2376ca1fd187a"
+      ]
+    },
+    "v4l2-buffer-request-pool-developers.md": {
+      "before": {
+        "task": "V4L2 호환 계층의 파일별 권한과 공유 Request 풀을 추적한다.",
+        "axes": "MPPPP",
+        "evidence": "도입은 fd와 풀의 개수부터 설명해 호환 계층이 앱에 제공하는 기능과 가치를 먼저 알기 어렵다. 본문은 권한과 풀의 책임 및 실패 경로를 설명한다.",
+        "visual": "파일 객체 관계, 요청 결과 전달과 부분 제출 실패를 보여 준다.",
+        "severity": "Major"
+      },
+      "after": {
+        "severity": "Pass",
+        "reason": "복제와 별도 열기에서 파일 객체와 공유 풀이 어떻게 달라지는지 예로 설명하고 클래스별 책임과 첫 코드를 한영 양쪽에서 안내합니다."
+      },
+      "technical": [
+        {
+          "severity": "Pass",
+          "reason": "V4L2CompatManager::openat()은 같은 카메라 인덱스의 프록시를 사용하고 별도 파일 객체를 만들며, dup()은 같은 파일 객체를 공유한다. V4L2CameraProxy::open()은 파일별 소유권을 설명하고 V4L2Camera::allocBuffers()는 프록시가 사용하는 버퍼와 Request 풀을 보여 준다. 한영 의미는 일치한다."
+        },
+        {
+          "severity": "Query",
+          "reason": "V4L2 호환 계층의 open, dup 및 풀 소유권 구현이 제공되지 않아 같은 프로세스의 별도 open이 버퍼와 Request 풀을 공유한다는 핵심 주장을 대조할 수 없습니다. 한영 의미는 같습니다."
+        }
+      ],
+      "ko": [
+        "f5aaef00024abdc91debdb55c06aa97d2536958f252282d8e8f42a0d9ca5e8f0",
+        "ce3095120e104d201335cc9555c6c8b2daa12c584bf04ffd69442122f4ce4e48"
+      ],
+      "en": [
+        "3a9ac88664965eb6528bd789e44554d8026781adea2d5d99cf5c07a0e95a7450",
+        "45df0f1d4103248b4b78fc5cc0c4b85cf68a4f7f7d580447ee01ab7ac501ae2c"
+      ]
+    },
+    "v4l2-buffer-request-pool-vendors.md": {
+      "before": {
+        "task": "기존 V4L2 앱이 호환 계층에 연결 가능한지 판단하고 캡처와 재시작을 시험한다.",
+        "axes": "PPPP-",
+        "evidence": "도입에서 코드 재사용 가치와 지원 범위 조건을 제시하고, ioctl 목록과 정상 캡처·재시작 시험으로 고객사의 확인 지점을 안내한다.",
+        "visual": "원본 fd를 사용하는 한 프레임의 캡처와 해제 순서를 보여 준다.",
+        "severity": "Pass"
+      },
+      "ko": [
+        "3a8bc63cc0e26165adb6bbd4208f0036f88ba8f19846f2ff9bf9d9625417647e",
+        "3a8bc63cc0e26165adb6bbd4208f0036f88ba8f19846f2ff9bf9d9625417647e"
+      ],
+      "en": [
+        "3d28e1475307ac39cfb66eb02f0dbd1df82b422ebc6a4667a22c0c8bc98e6cba",
+        "3d28e1475307ac39cfb66eb02f0dbd1df82b422ebc6a4667a22c0c8bc98e6cba"
+      ]
+    }
+  },
+  "reviewed_build_id": "d60928009f6996f9d05ee0bc2b4d65873f07a01f90f342189c3d5aac78d3a62b",
+  "verification": "최종 생성기 지문을 반영한 뒤 검토판과 산출물 319개의 경로 및 해시가 모두 같음을 확인했다."
+}

@@ -1,6 +1,8 @@
 """Evidence classification on synthetic, page-local examples."""
 import pytest
 
+from sdd.editorial import READER_GOALS
+
 from sdd.first_read import assess
 from sdd.first_read_quotes import PageQuotes, summary, supported
 
@@ -61,7 +63,8 @@ def test_gate_checks_every_quote_and_keeps_raw_answer(quotes, failed):
     item = dict(role="team", reader="독자", questions=["언제?"], completion=[])
     row = dict(answer="준비 후", quotes=quotes, obstacle="", reading="clear")
     result = assess(item, page, {"other": "없음"}, lambda *_: dict(answers=[row]),
-                    lambda *_: dict(assessment="확인", findings=[]), None)
+                    lambda *_: dict(assessment="확인", goals={key: dict(status="met", quote="장치는", reason="과업 해결")
+                         for key in READER_GOALS}, findings=[]), None)
     assert result["passed"] is not failed
     assert result["unsupported_answers"] == ([1] if failed else [])
     assert "quote_checks" not in row
@@ -77,7 +80,8 @@ def test_reviewer_uses_same_rule_and_does_not_override_blocking_verdict():
     decision = dict(finding=1, question=1, cause="answer_omission", reason="연결이 필요",
                     quotes=["장치가 연결 후 제출", "연결 후 제출"])
     result = assess(item, page, {}, lambda *_: dict(answers=[row]),
-                    lambda *_: dict(assessment="확인", findings=[issue]),
+                    lambda *_: dict(assessment="확인", goals={key: dict(status="met", quote="장치는", reason="과업 해결")
+                         for key in READER_GOALS}, findings=[issue]),
                     lambda *_: dict(decisions=[decision]))
     assert not result["passed"]
     attribution, = result["attributions"]

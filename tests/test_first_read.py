@@ -6,6 +6,7 @@ import pytest
 import yaml
 
 from sdd import document_health, first_read, reader_tasks
+from sdd.editorial import READER_GOALS
 from sdd.generate import Generator
 from sdd.state_io import read_json
 
@@ -55,7 +56,64 @@ def test_prose_generation_emits_a_local_plan_without_model_or_template(tmp_cfg, 
     report = read_json(tmp_cfg.build_dir / "first-read-plan.json")
     assert report["chapters"]["device.md"]["role"] == "vendor"
     assert report["semantic_review"] == "not-run"
+    assert report["goals"] == READER_GOALS
+    assert set(report["goals"]) == {"value", "structure", "frame", "design", "newcomer"}
+    for term in ("제품이 덜어", "전체 구조", "한 프레임", "설계 효과", "한국인 신입"):
+        assert term in report["chapters"]["device.md"]["policy"]
     assert reader_tasks.RULES not in (tmp_cfg.sdd_dir / "device.md").read_text("utf8")
+
+
+def test_full_book_cannot_exclude_the_same_goal_everywhere():
+    plans = {role: dict(role=role) for role in ("start", "vendor", "developer")}
+    results = {role: dict(goal_status={key: "outside" if key == "frame" else "met"
+                                       for key in READER_GOALS}) for role in plans}
+    groups = first_read.goal_pages(results)
+    assert first_read.uncovered_goals(plans, groups) == ["frame"]
+    assert first_read.uncovered_goals({"vendor": plans["vendor"]}, groups) == []
+    results["developer"]["goal_status"]["frame"] = "met"
+    assert not first_read.uncovered_goals(plans, first_read.goal_pages(results))
+
+
+@pytest.mark.parametrize(("status", "quote", "expected"), [
+    ("met", "촬영 한 건", "met"),
+    ("met", "문서에 없는 근거", "unverified"),
+    ("blocked", "촬영 한 건", "blocked"),
+    ("outside", "", "outside"),
+    ("outside", "촬영 한 건", "unverified"),
+])
+def test_goal_evidence_and_scope_are_independent_of_answer_success(status, quote, expected):
+    from jsonschema import validate
+    from jsonschema.exceptions import ValidationError
+
+    page = "촬영 한 건을 요청으로 묶습니다."
+    item = dict(role="developer", reader="신입", questions=["요청의 단위는?"], completion=[])
+    goals = {key: dict(status="met", quote="촬영 한 건", reason="요청의 역할을 이해함")
+             for key in READER_GOALS}
+    goals["design"] = dict(status=status, quote=quote, reason="책임 분담 검토")
+    verdict = dict(assessment="단위 확인", findings=[], goals=goals)
+
+    def read(system, data, schema):
+        assert "goals" not in data and "책임 분담 검토" not in system
+        return dict(answers=[dict(answer="촬영 한 건", quotes=["촬영 한 건"], obstacle="", reading="clear")])
+
+    def judge(system, data, schema):
+        assert all(q in system for q in READER_GOALS.values())
+        validate(verdict, schema)
+        return verdict
+
+    def check(system, data, schema):
+        assert status == "blocked" and data["findings"][0]["impact"] == "blocked_task"
+        return dict(decisions=[dict(finding=1, question=1, cause="document_gap",
+                                    quotes=[quote], reason="분담 효과 누락")])
+
+    result = first_read.assess(item, page, {}, read, judge, check)
+    assert bool(result["attributions"]) == (status == "blocked")
+    assert not verdict["findings"]
+    assert result["passed"] == (expected in {"met", "outside"})
+    assert first_read.goal_pages({"capture.md": result})["design"][expected] == ["capture.md"]
+    goals["newcomer"]["status"] = "outside"
+    with pytest.raises(ValidationError):
+        validate(verdict, first_read.verdict_schema())
 
 
 def test_only_exact_required_repeats_are_exempt(tmp_cfg, sample_model):
@@ -91,7 +149,8 @@ def test_readers_do_not_receive_other_chapters_or_solution(tmp_cfg):
         return dict(answers=[dict(answer="설정 성공 뒤", quotes=quotes, obstacle="", reading="clear")])
     def judge(system, data, schema):
         assert data["plan"]["completion"] == ["private rubric"]
-        return dict(assessment="근거 확인", findings=findings)
+        return dict(assessment="근거 확인", goals={key: dict(status="met", quote="설정 성공 뒤", reason="과업 해결")
+                         for key in READER_GOALS}, findings=findings)
     def check(system, data, schema):
         assert findings and "other chapter" not in str(data)
         return dict(decisions=[dict(finding=1, question=1, cause="answer_error",
@@ -121,9 +180,10 @@ def test_render_applies_each_reviewed_layer_in_order(tmp_path, monkeypatch):
         calls.append((cmd[2], cmd[3], cmd[5]))
     monkeypatch.setattr(module["subprocess"], "run", call)
     module["apply_layers"](tmp_path / "reading", tmp_path)
-    assert [c[2] for c in calls] == ["topic-edits.json", "reader-seven.json", "first-read.json", "whole-book.json"]
+    assert [c[2] for c in calls] == ["topic-edits.json", "reader-seven.json", "first-read.json",
+                                    "whole-book.json", "reader-goals.json"]
     assert calls[0][0] == tmp_path / "reading"
-    assert calls[1][0] == calls[0][1] and calls[2][0] == calls[1][1]
+    assert all(current[0] == previous[1] for previous, current in zip(calls, calls[1:]))
     assert calls[-1][1] == tmp_path / "site"
 
 def test_first_read_gate_stops_before_export(tmp_cfg, sample_model, monkeypatch):
@@ -191,7 +251,8 @@ def test_flow_review_keeps_reader_experience_and_severity_separate(flow, impact)
     def judge(prompt, data, schema):
         assert FLOW_REVIEW in prompt
         finding = dict(flow=flow, impact=impact, location="도입", reason="점검 설명")
-        response = dict(assessment="검토", findings=[finding, dict(finding, flow="other", impact="wording")])
+        response = dict(assessment="검토", goals={key: dict(status="met", quote="전원", reason="과업 해결")
+                         for key in READER_GOALS}, findings=[finding, dict(finding, flow="other", impact="wording")])
         validate_original(json.dumps(response), schema)
         return response
 

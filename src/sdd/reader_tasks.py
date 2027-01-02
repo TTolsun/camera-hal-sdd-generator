@@ -7,13 +7,13 @@ import re
 from .config import section_output
 from .document_metadata import split_frontmatter
 from .state_io import json_digest, save
-from .editorial import READER_RULES as RULES
+from .editorial import READER_GOALS, READER_RULES as RULES
 
 ROLES = {
-    "vendor": "고객사가 적용 조건과 확인 방법, 진행하거나 멈출 기준을 판단하게 합니다.",
-    "developer": "신입 개발자가 담당 주체와 호출 순서, 결과가 갈리는 분기와 확인 지점을 찾게 합니다.",
+    "vendor": "고객사가 기본 제공 범위와 설정·구현할 지점을 찾고 적용 조건과 확인 방법을 판단하게 합니다.",
+    "developer": "신입이 대표 동작에서 책임을 나눈 효과와 결과가 갈리는 분기를 이해하고 첫 함수와 다음 객체를 찾게 합니다.",
     "team": "다른 팀이 입력과 출력, 맡은 일과 책임 경계를 알게 합니다.",
-    "start": "처음 온 독자가 제품의 범위와 첫 확인 방법, 다음에 읽을 장을 고르게 합니다.",
+    "start": "처음 온 독자가 제품의 가치와 전체 구조를 이해하고 한 프레임을 따라 읽을 장을 고르게 합니다.",
 }
 
 
@@ -53,6 +53,10 @@ def for_section(system, section, cfg):
 
 def owner_guidance(section, cfg):
     rules = ""
+    for task in (section.get("reader_scope") or {}).get("tasks", []):
+        if task.get("criteria"):
+            rules += f" ‘{task['goal']}’에서 반드시 답할 질문은 " + " ".join(
+                READER_GOALS[key] for key in task["criteria"])
     if owners := ownership(section, cfg):
         if "id" in section and section_output(section) in owners:
             rules += " 이 장이 맡은 질문은 적용 조건부터 판단 근거까지 설명합니다."
@@ -71,6 +75,8 @@ def plan(section, cfg):
     if isinstance(questions, str):
         questions = [questions]
     return dict(role=role(section), reader=section.get("reader", ""), questions=questions,
+                criteria={key: [n for n, task in enumerate(tasks, 1) if key in task.get("criteria", [])]
+                          for key in READER_GOALS if any(key in t.get("criteria", []) for t in tasks)},
                 requirements=[r["question"] for r in section.get("design_requirements", []) if r.get("question")],
                 owners=ownership(section, cfg),
                 completion=[t["completion"] for t in tasks],
@@ -122,7 +128,7 @@ def inventory(cfg):
         for rel in match["pages"]:
             item = plans[rel]
             item["related"] = sorted(set(item["related"]).union(match["pages"]) - {rel})
-    save(cfg.build_dir / "first-read-plan.json", dict(chapters=plans, repeated_candidates=repeats,
+    save(cfg.build_dir / "first-read-plan.json", dict(goals=READER_GOALS, chapters=plans, repeated_candidates=repeats,
                                                      semantic_review="not-run", human_review="not-run"))
     return plans, texts
 

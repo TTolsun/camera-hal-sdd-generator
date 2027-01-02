@@ -1,0 +1,178 @@
+{
+  "chapters": {
+    "index.html": [
+      {
+        "ko": [
+          "이 문서는 libcamera 공개 예제를 대상으로, 카메라가 발견되고 설정되어 프레임이 돌아오기까지의 동작과 그 사이에서 확인할 지점을 설명합니다.",
+          "카메라 하드웨어가 달라져도 앱은 libcamera가 제공하는 일관된 방법으로 사진 한 장을 요청할 수 있습니다. 이 문서는 libcamera 공개 예제에서 카메라 발견과 설정부터 처리된 프레임이 앱에 돌아오기까지의 동작과 확인할 지점을 살펴봅니다."
+        ],
+        "en": [
+          "Using libcamera's public examples, this document explains how a camera is discovered, configured, and returns a Frame, along with the points to check along the way.",
+          "Even when camera hardware differs, an app can request a photo through the consistent interface provided by libcamera. Using libcamera's public examples, this document follows camera discovery and configuration through the return of a processed frame to the app, explaining what to check along the way."
+        ]
+      }
+    ],
+    "first-camera-check-developers.html": [
+      {
+        "ko": [
+          "<span class=\"code-unit\"><code>CameraManager</code>는</span> 목록을 관리하고 핸들러는 장치별 구성을 맡습니다.",
+          "`CameraManager`가 카메라 목록을 관리하고 핸들러가 장치별 구성을 맡으므로, 앱은 공통 창구에서 카메라를 찾아 사용할 수 있습니다. 이후 앱의 촬영 요청은 카메라와 핸들러를 거쳐 처리되고 완료 신호로 앱에 돌아옵니다."
+        ],
+        "en": [
+          "<code>CameraManager</code> manages the list, while each Handler manages the configuration of its devices.",
+          "`CameraManager` manages the camera list while handlers configure their respective devices, giving the app a common entry point for finding and using a camera. A capture request then passes through the camera and handler for processing, and a completion signal returns to the app."
+        ],
+        "see": [
+          "index.html",
+          "architecture",
+          "전체 구조와 한 프레임의 흐름",
+          "Architecture and the path of a single frame"
+        ]
+      }
+    ],
+    "pipeline-factory-handler-lifetime-vendors.html": [
+      {
+        "ko": [
+          "빌드에 넣은 핸들러가 시도됐는지 보려면 먼저 현재 환경에서 <span class=\"code-unit\"><code>LIBCAMERA_LOG_LEVELS=Camera:DEBUG cam -l</code>을</span> 실행합니다. 로그와 카메라 목록을 함께 보관하고, 설정을 바꾸기 전에 <span class=\"code-unit\"><code>printenv LIBCAMERA_PIPELINES_MATCH_LIST</code>로</span> 선호 목록도 기록합니다.",
+          "파이프라인 핸들러는 장치별 제어를 맡습니다. 영상 알고리즘 모듈인 `IPA`는 화질 관련 계산을 맡습니다. 예를 들어 RkISP1의 IPA는 영상 통계를 이용해 노출을 계산합니다. 새 보드의 장치를 기존 핸들러가 맡을 수 있다면 그 핸들러를 시도합니다. 맡을 핸들러가 없다면 `PipelineHandler`를 상속해 구현하고 등록합니다.\n\n빌드에 넣은 핸들러가 시도됐는지 보려면 먼저 현재 환경에서 `LIBCAMERA_LOG_LEVELS=Camera:DEBUG cam -l`을 실행합니다. 로그와 카메라 목록을 함께 보관하고, 설정을 바꾸기 전에 `printenv LIBCAMERA_PIPELINES_MATCH_LIST`로 선호 목록도 기록합니다."
+        ],
+        "en": [
+          "To see whether libcamera tried the handler you built, run <code>LIBCAMERA_LOG_LEVELS=Camera:DEBUG cam -l</code> in the current environment. Save the log and camera list together. Before changing any settings, record the preferred list with <code>printenv LIBCAMERA_PIPELINES_MATCH_LIST</code>.",
+          "A pipeline handler manages device-specific control. An image processing algorithm module, or `IPA`, performs image quality calculations. For example, the RkISP1 IPA uses image statistics to calculate exposure. If an existing handler can manage the new board's device, try that handler. If none can, implement and register a class derived from `PipelineHandler`.\n\nTo see whether libcamera tried the handler included in the build, first run `LIBCAMERA_LOG_LEVELS=Camera:DEBUG cam -l` in the current environment. Save the log and camera list together, and record the preferred list with `printenv LIBCAMERA_PIPELINES_MATCH_LIST` before changing any settings."
+        ]
+      }
+    ],
+    "auto-exposure-isp-features-developers.html": [
+      {
+        "ko": [
+          "자동 노출 제어 알고리즘(AGC)은 여러 요청에 걸쳐 자동 계산값을 <span class=\"code-unit\"><code>activeState</code>에</span> 보관합니다. <span class=\"code-unit\"><code>prepare</code>가</span> 이번 촬영에 쓸 값을 요청별 기록인 <span class=\"code-unit\"><code>frameContext</code>에</span> 정하고, 이후 <span class=\"code-unit\"><code>processStats</code>가</span> 영상 통계로 다음 자동 값을 계산합니다.",
+          "RkISP1의 자동 노출 제어 알고리즘인 AGC는 여러 요청에 걸친 자동 계산값을 `activeState`에 보관하고, `prepare`는 이번 촬영에 쓸 값을 요청별 기록인 `frameContext`에 정합니다. 이후 `processStats`가 영상 통계로 다음 자동 값을 계산해도 이미 준비된 요청의 값은 바뀌지 않으며, 새 값은 이후에 실행되는 `prepare`에서 사용할 수 있습니다. 다만 요청별 기록에 값이 정해졌다는 사실만으로 그 값이 센서에 적용된 프레임까지 확인할 수는 없습니다."
+        ],
+        "en": [
+          "The auto-exposure algorithm (AGC) keeps automatic values across requests in <code>activeState</code>. First <code>prepare</code> selects values for this capture in its per-request record, <code>frameContext</code>. Later <code>processStats</code> uses image statistics to calculate new automatic values.",
+          "In RkISP1, the auto-exposure algorithm, AGC, keeps automatic values across requests in `activeState`, while `prepare` selects values for the current capture in the per-request `frameContext`. When `processStats` later calculates new automatic values from image statistics, values in already prepared requests do not change, and a subsequent `prepare` can use the new values. However, the per-request record alone does not establish which frame received those values at the sensor."
+        ]
+      }
+    ],
+    "request-cancel-reuse-developers.html": [
+      {
+        "ko": [
+          "중지할 때 이미 장치로 넘어간 Request와 차례를 기다리는 Request가 섞여 있을 수 있습니다. 버퍼의 이전 사용이 끝났는지 알려 주는 신호가 Fence입니다. 요청이 취소돼도 신호가 오지 않은 Fence는 버퍼에 남을 수 있으므로 완료 통지만 보고 다시 제출하면 실패할 수 있습니다.",
+          "Request 하나는 촬영 한 건을 나타냅니다. 중지할 때 일부 Request는 이미 장치로 넘어가고 다른 Request는 차례를 기다릴 수 있습니다. 장치별 처리를 맡는 파이프라인 핸들러에서는 장치별 코드가 장치에 넘긴 Request를 완료해야 합니다. 그다음 공통 코드가 대기 중인 Request를 취소합니다.\n\nFence는 버퍼의 이전 사용이 끝났는지 알려 주는 신호입니다. 요청이 취소돼도 신호가 오지 않은 Fence는 버퍼에 남을 수 있습니다. 따라서 완료 통지만 보고 다시 제출하면 실패할 수 있습니다."
+        ],
+        "en": [
+          "At shutdown some Requests have reached the device while others are still waiting. A Fence signals the end of previous use of a buffer. An unsignalled Fence may remain attached after cancellation, so resubmitting immediately on completion can fail.",
+          "Each Request represents one capture. At shutdown, some Requests may already have reached the device while others are still waiting. In the pipeline handler, which handles device-specific processing, device-specific code must complete Requests passed to the device. Common code then cancels the waiting Requests.\n\nA Fence signals the end of a buffer's previous use. An unsignalled Fence may remain attached to the buffer after cancellation. Resubmitting based only on the completion notification can therefore fail."
+        ]
+      }
+    ],
+    "sensor-configuration-validation-developers.html": [
+      {
+        "ko": [
+          "RkISP1에서 앱이 요청한 출력 포맷을 <span class=\"code-unit\"><code>tryFormat()</code>으로</span> 시험하는 곳은 영상 노드입니다. 영상 노드는 앱에 전달할 영상을 받는 장치의 접근 지점입니다. 이 시험이 성공해도 센서가 내보낼 포맷까지 적용된 것은 아닙니다.",
+          "앱이 1920×1080 영상을 요청해도 센서는 더 큰 크기로 영상을 내보낼 수 있으므로, 센서가 내보낼 크기와 포맷을 정하는 센서 모드 선택이 필요합니다. RkISP1에서 앱이 요청한 출력 포맷을 `tryFormat()`으로 시험하는 곳은 앱에 전달할 영상을 받는 장치의 접근 지점인 영상 노드입니다. 이 시험이 성공해도 센서가 내보낼 포맷까지 적용된 것은 아닙니다."
+        ],
+        "en": [
+          "In RkISP1, <code>tryFormat()</code> tests the output format requested by the app on the video node, the device interface that supplies captured images. A successful test does not mean that the sensor output format has been applied.",
+          "Even when an app requests a 1920×1080 image, the sensor may output a larger image, so a sensor mode must be selected to determine the sensor output size and format. In RkISP1, `tryFormat()` tests the output format requested by the app on the video node, the device interface that supplies captured images. A successful test does not mean that the sensor output format has been applied."
+        ]
+      }
+    ],
+    "sensor-configuration-validation-vendors.html": [
+      {
+        "ko": [
+          "다른 프로그램에서는 영상이 나오던 센서가 libcamera에서는 초기화 단계에서 멈출 수 있습니다. libcamera는 영상 포맷뿐 아니라 노출, 게인, 타이밍, 영역 정보도 드라이버에서 읽기 때문입니다.",
+          "다른 프로그램에서는 영상이 나오던 센서가 libcamera에서는 초기화 단계에서 멈출 수 있습니다. libcamera가 장치별 처리를 맡아 앱이 드라이버 차이를 직접 다루는 일을 덜어 주지만, 영상 포맷뿐 아니라 노출, 게인, 타이밍, 영역 정보도 드라이버에서 읽기 때문입니다. 고객사는 사용하는 센서 구현의 요구사항에 맞게 드라이버가 이 정보를 제공하는지 확인해야 합니다."
+        ],
+        "en": [
+          "A Sensor that produced images in another program may stop at initialization in libcamera. This is because libcamera reads not only the image Format but also exposure, gain, timing and region information from the Driver.",
+          "A sensor that produced images in another program may stop at initialization in libcamera. libcamera handles device-specific processing, so the app has less need to deal directly with driver differences, but libcamera reads exposure, gain, timing and region information from the driver as well as the image format. The customer must check that the driver provides the information required by the sensor implementation in use."
+        ]
+      }
+    ],
+    "runtime-diagnostics-developers.html": [
+      {
+        "ko": [
+          "설정을 바꿨는데 지연 값이 그대로라면 먼저 실행 중인 libcamera가 어느 설정을 선택했고 실제로 어떤 처리 경로를 사용했는지 확인합니다. 설정 파일의 존재와 측정값의 변화만으로는 적용 여부나 비교 구간의 일치를 증명할 수 없습니다.",
+          "설정을 바꿨는데 지연 값이 그대로라면 먼저 실행 중인 libcamera가 어느 설정을 선택했고 실제로 어떤 처리 경로를 사용했는지 확인합니다. 설정 파일의 존재와 측정값의 변화만으로는 적용 여부나 비교 구간의 일치를 증명할 수 없습니다.\n\n추적 도구 LTTng는 특정 지점의 시각을 기록합니다. 영상 알고리즘 모듈 IPA의 호출 구간은 앱 전체 지연과 다릅니다. Debayer는 Bayer 원본에서 색 영상을 만듭니다. CPU로 처리하는 경로와 EGL을 통해 GPU로 처리하는 경로가 있습니다. 실제 경로와 측정 시작·종료 지점을 확인해 비교합니다."
+        ],
+        "en": [
+          "If latency remains unchanged after a configuration change, first check which configuration the running libcamera selected and which processing path it actually used. The existence of a configuration file and a change in measured values alone do not prove that the configuration was applied or that the measurement intervals match.",
+          "If latency remains unchanged after a configuration change, first check which configuration the running libcamera selected and which processing path it actually used. The existence of a configuration file and a change in measured values alone do not prove that the configuration was applied or that the measurement intervals match.\n\nThe LTTng tracing tool records timestamps at specific points. The call interval for IPA, an image processing algorithm module, differs from overall app latency. Debayer produces color images from Bayer raw data. It can use a CPU path or an EGL path that uses the GPU. Check the actual path and the measurement start and end points before comparing results."
+        ]
+      }
+    ],
+    "android-hal-request-lifetime-developers.html": [
+      {
+        "ko": [
+          "사진을 찍자 셔터 알림이 왔고 libcamera Request도 완료되었는데 JPEG 결과는 아직 기다리는 중일 수 있습니다. 공개 libcamera의 Android 어댑터는 필요한 후처리가 끝나고 앞서 접수한 Request의 결과를 보낼 수 있어야 이 결과를 전달합니다. Request 하나의 버퍼와 상태는 요청 기술자 Camera3RequestDescriptor가 관리하고, JPEG 변환 같은 후처리는 출력 스트림에 딸린 작업 스레드 PostProcessorWorker가 맡습니다.",
+          "사진을 찍자 셔터 알림이 왔고 촬영 한 건을 나타내는 libcamera Request도 완료되었는데, JPEG 결과는 아직 기다리는 중일 수 있습니다. 공개 libcamera의 Android 어댑터는 필요한 후처리가 끝나고 앞서 접수한 Request의 결과를 보낼 수 있어야 이 결과를 전달합니다.\n\n요청 기술자 `Camera3RequestDescriptor`는 Request 하나의 출력별 버퍼 정보와 상태를 기록해 아직 끝나지 않은 출력을 확인합니다. 출력 스트림에 딸린 작업 스레드 `PostProcessorWorker`는 JPEG 변환 같은 후처리를 맡으며, 대기 중인 출력이 모두 끝나야 기술자가 결과를 보낼 수 있는 상태가 됩니다."
+        ],
+        "en": [
+          "You take a picture, the shutter notification arrives and the libcamera request completes, yet the JPEG result may still be waiting. The Android adapter in public libcamera delivers this result only once the required post-processing has finished and the results of earlier accepted requests can be sent. The request descriptor, Camera3RequestDescriptor, manages the buffers and state of a single request, while PostProcessorWorker, a worker thread attached to the output stream, handles post-processing such as JPEG conversion.",
+          "You take a picture, the shutter notification arrives, and the libcamera Request representing that capture completes, yet the JPEG result may still be waiting. The Android adapter in public libcamera delivers the result only after the required post-processing has finished and the results of earlier accepted Requests can be sent.\n\nThe request descriptor `Camera3RequestDescriptor` records the output buffer information and state for one Request, so it can track which outputs are still pending. `PostProcessorWorker`, a worker thread attached to an output stream, handles post-processing such as JPEG conversion, and the descriptor becomes ready to send only when all pending outputs have finished."
+        ]
+      }
+    ],
+    "frame-control-history-developers.html": [
+      {
+        "ko": [
+          "밝기를 높이려고 노출을 바꿨는데, 값을 보낸 무렵의 영상은 그대로일 수 있습니다. 센서는 새 값을 몇 프레임 뒤부터 반영하기 때문입니다. RkISP1은 DelayedControls에 보낸 값을 쌓아 두고, 프레임이 시작될 때 센서에 쓰며, 나중에 장치 순번으로 그 프레임의 값을 되찾습니다. 여기서는 노출값 2000 하나를 따라가겠습니다.",
+          "밝기를 높이려고 노출을 바꿨는데, 값을 보낸 무렵의 영상은 그대로일 수 있습니다. 센서가 새 값을 반영하기까지 걸리는 프레임 수는 제어값과 센서에 따라 다를 수 있습니다. RkISP1은 영상 알고리즘 모듈 IPA가 보낸 노출과 세로 공백 줄 수 VBLANK 같은 제어값을 `DelayedControls`에 쌓습니다. 프레임이 시작될 때 각 제어값의 지연에 맞춰 그때 쓸 값을 선택해 센서에 씁니다.\n\nRAW(센서 원본 영상) 경로에서는 원본 영상 버퍼가 취소되지 않았을 때 장치 순번으로 해당 프레임의 이력을 조회합니다. RAW가 아닌 경로에서는 통계 버퍼가 취소되지 않았을 때 그 장치 순번으로 이력을 조회합니다. 조회한 값은 IPA의 `processStats`에 전달하며, 해당 버퍼가 취소되면 조회와 전달을 건너뜁니다. 여기서는 노출값 2000 하나를 따라가겠습니다."
+        ],
+        "en": [
+          "You change the exposure to brighten the picture, yet the video from around the time you sent the value may look the same. That is because a sensor applies a new value only some frames later. RkISP1 queues the values it sends in DelayedControls, writes them to the sensor when a frame starts, and later retrieves the values for that frame by device sequence. Here we follow a single exposure value of 2000.",
+          "You change the exposure to brighten the picture, yet the video from around the time you sent the value may look the same. The number of frames before a new value takes effect can vary by control and sensor. RkISP1 queues controls sent by the Image Processing Algorithm module, or IPA, in `DelayedControls`. These include exposure and VBLANK, the number of vertical blanking lines. At each frame start, it selects the values due to be written according to each control's delay and writes them to the sensor.\n\nOn the RAW (original sensor image) path, RkISP1 uses the image buffer's device sequence to look up the frame's history if the buffer was not cancelled. On the non-RAW path, it uses the statistics buffer's device sequence if that buffer was not cancelled. It passes the retrieved values to the IPA's `processStats`; if the relevant buffer was cancelled, it skips the lookup and call. Here we follow a single exposure value of 2000."
+        ]
+      }
+    ],
+    "gstreamer-negotiation-developers.html": [
+      {
+        "ko": [
+          "하류가 caps를 받을 수 있다고 답했는데도 화면에 영상이 나오지 않을 수 있습니다. 수락 조회는 포맷을 받을 수 있는지 묻는 한 단계일 뿐이며, caps 전달과 버퍼 준비, 카메라 시작, Request 제출, 프레임 전달이 따로 남아 있습니다. caps는 영상 포맷과 크기 같은 조건을 적은 설명입니다. 패드는 GStreamer 요소의 연결 지점이고, 상대 패드는 거기에 연결된 반대편입니다. 풀은 버퍼를 미리 마련해 빌려 주고 돌려받는 곳입니다. libcamerasrc는 소스 패드마다 스트림 하나를 맡겨 상대의 caps를 조회하고, 카메라를 설정한 뒤 풀의 버퍼를 Request에 담아 제출합니다. 실행 중 재협상도 같은 협상 함수를 쓰지만 실패한 뒤의 진행이 최초 협상과 다릅니다.",
+          "하류는 파이프라인에서 영상을 이어받는 뒤쪽 요소입니다. caps는 영상 포맷과 크기 같은 조건을 적은 설명입니다. 하류가 caps를 받을 수 있다고 답해도 화면에 영상이 나오지 않을 수 있습니다. 수락 조회는 한 단계일 뿐입니다. 이후에도 caps 전달, 버퍼 준비, 카메라 시작, 촬영 한 건을 나타내는 Request 제출과 프레임 전달이 남아 있습니다.\n\n패드는 GStreamer 요소의 연결 지점입니다. 상대 패드는 거기에 연결된 반대편 패드입니다. 풀은 버퍼를 미리 마련해 빌려 주고 돌려받는 곳입니다. `libcamerasrc`는 소스 패드마다 스트림 하나를 맡겨 상대의 caps를 조회합니다. 카메라를 설정한 뒤에는 풀의 버퍼를 Request에 담아 제출합니다. 영상 한 줄의 시작점에서 다음 줄의 시작점까지의 바이트 간격인 stride도 살펴볼 값입니다. 실행 중 재협상도 같은 협상 함수를 쓰지만 실패한 뒤의 진행은 최초 협상과 다릅니다."
+        ],
+        "en": [
+          "Video may fail to appear on screen even after downstream has answered that it can accept the caps. The acceptance query is only one step that asks whether a format can be accepted, and caps delivery, buffer preparation, camera start, request submission and frame delivery still remain. Caps are a description of conditions such as video format and size. A pad is a connection point of a GStreamer element, and the peer pad is the opposite end connected to it. A pool is where buffers are prepared in advance, lent out and taken back. libcamerasrc assigns one stream to each source pad, queries the peer's caps, configures the camera and then submits the pool's buffers in a Request. Runtime renegotiation uses the same negotiation function, but the path after a failure differs from that of the initial negotiation.",
+          "Downstream means the elements later in the pipeline that receive video. Caps describe conditions such as video format and size. Video may still fail to appear even after downstream says it can accept the caps. The acceptance query is only one step. Caps delivery, buffer preparation, camera start, submission of a Request representing one capture, and frame delivery still follow.\n\nA pad is a connection point of a GStreamer element. A peer pad is the pad connected at the opposite end. A pool prepares buffers in advance, lends them out, and takes them back. `libcamerasrc` assigns one stream to each source pad and queries the peer's caps. After configuring the camera, it submits the pool's buffers in a Request. Stride, the byte distance between the start of one image row and the next, is another value to examine. Runtime renegotiation uses the same negotiation function, but the path after a failure differs from that of the initial negotiation."
+        ]
+      }
+    ],
+    "ipa-loading-isolation-developers.html": [
+      {
+        "ko": [
+          "RkISP1 로그에서 격리 프록시가 만들어진 것처럼 보이는데 IPA 초기화는 실패할 수 있습니다. IPA는 <span class=\"code-unit\"><code>Image Processing Algorithm</code>의</span> 줄임말로, 영상 통계로 화질 설정값을 계산하는 모듈입니다. 핵심은 모듈 선택, 프록시 생성, 초기화 성공을 서로 다른 판정으로 읽는 것입니다.",
+          "장치 제어와 영상 통계를 바탕으로 한 화질 계산은 별도 모듈이 맡습니다. IPA는 `Image Processing Algorithm`의 줄임말로, 영상 통계에서 화질 설정값을 계산하는 모듈입니다. 프록시는 핸들러와 IPA 사이에서 호출을 연결하는 객체입니다. 프록시가 실행 방식의 차이를 맡으므로 핸들러가 방식마다 호출을 따로 구현하지 않아도 됩니다.\n\nRkISP1 로그에서 격리 프록시가 만들어진 것처럼 보여도 IPA 초기화는 실패할 수 있습니다. 따라서 모듈 선택, 프록시 생성, 초기화 성공을 각각 확인해야 합니다."
+        ],
+        "en": [
+          "An RkISP1 log may seem to show that an isolated proxy was created, yet IPA initialization can still fail. IPA stands for <code>Image Processing Algorithm</code>, a module that calculates image quality settings from image statistics. The key is to read module selection, proxy creation and successful initialization as separate decisions.",
+          "Device control and image quality calculations based on image statistics are handled by separate modules. IPA stands for `Image Processing Algorithm`, a module that calculates image quality settings from image statistics. A proxy is an object that connects calls between the handler and the IPA. The proxy handles differences between execution modes, so the handler does not need to implement a separate calling method for each mode.\n\nAn RkISP1 log may seem to show that an isolated proxy was created, yet IPA initialization can still fail. Check module selection, proxy creation, and successful initialization separately."
+        ]
+      }
+    ],
+    "isp-completion-conditions-developers.html": [
+      {
+        "ko": [
+          "화면에 쓸 영상은 이미 도착했는데, 앱은 그 Request의 완료를 아직 기다립니다. RkISP1의 비RAW Request는 영상 버퍼가 끝나는 것만으로 완료되지 않고, 매개변수 버퍼의 반환과 통계에서 이어지는 IPA 메타데이터 처리까지 모여야 합니다. 어느 조건이 마지막에 채워지는지는 콜백의 도착 순서에 따라 달라집니다.",
+          "화면에 쓸 영상은 이미 도착했는데, 앱은 촬영 한 건을 나타내는 Request의 완료를 아직 기다립니다. RkISP1의 정상 비RAW 경로에서는 영상 버퍼가 끝나는 것만으로 Request가 완료되지 않습니다.\n\n영상 처리 장치 ISP의 매개변수 버퍼도 돌아와야 합니다. 통계에 이어 영상 알고리즘 모듈 IPA의 메타데이터 처리도 끝나야 합니다. 이 세 조건을 한 Request에서 확인하면 앱은 영상 버퍼의 완료와 촬영 전체의 완료를 구분할 수 있습니다. 어느 조건이 마지막에 채워지는지는 콜백의 도착 순서에 따라 달라집니다."
+        ],
+        "en": [
+          "The image to be shown on screen has already arrived, but the application is still waiting for that Request to complete. A non-RAW RkISP1 Request does not complete just because its image buffers finish. The return of the parameter buffer and the IPA metadata processing that follows from the statistics must also come together. Which condition is satisfied last depends on the order in which the callbacks arrive.",
+          "The image to be shown on screen has already arrived, but the application is still waiting for the Request representing that capture to complete. On RkISP1's normal non-RAW path, the Request does not complete just because its image buffers finish.\n\nThe parameter buffer for the Image Signal Processor, or ISP, must also return. The Image Processing Algorithm module, or IPA, must finish the metadata processing that follows from the statistics. Checking all three conditions for the same Request lets the application distinguish image buffer completion from completion of the whole capture. Which condition is satisfied last depends on the order in which the callbacks arrive."
+        ]
+      }
+    ],
+    "v4l2-buffer-request-pool-developers.html": [
+      {
+        "ko": [
+          "파일 디스크립터(fd)는 열린 파일 객체를 가리키는 번호입니다. <span class=\"code-unit\"><code>dup</code>은</span> 같은 객체를 가리키는 번호를 하나 더 만들고, 별도로 열면 새 객체가 생깁니다. 한 프로세스에서 카메라를 열어 A를 얻고, A를 dup한 뒤, 같은 장치를 다시 열어 B를 얻는다고 가정하겠습니다. fd는 셋이지만 파일 객체는 둘이고 버퍼와 Request 풀은 하나입니다. 파일별로 갈리는 것은 그 풀을 다룰 권한입니다.",
+          "호환 계층을 이용하면 기존 V4L2 앱이 libcamera로 촬영할 수 있습니다. Request 하나는 촬영 한 건을 나타냅니다. 같은 프로세스에서 같은 카메라를 열면 버퍼와 Request 풀을 공유합니다. 풀을 다룰 권한은 파일 객체별로 다릅니다.\n\n파일 디스크립터(fd)는 열린 파일 객체를 가리키는 번호입니다. `dup`은 같은 객체를 가리키는 번호를 하나 더 만듭니다. 별도로 열면 새 객체가 생깁니다. 한 프로세스에서 카메라를 열어 A를 얻고 A를 `dup`한 뒤 같은 장치를 다시 열어 B를 얻는다고 가정합니다. 이때 fd는 셋이지만 파일 객체는 둘이고 버퍼와 Request 풀은 하나입니다."
+        ],
+        "en": [
+          "A file descriptor (fd) is a number referring to an open file object. <code>dup</code> supplies another number for the same object, whereas a separate open creates a new object. Suppose one process opens a camera to get A, dups A, and then opens the same device again to get B. There are three fds but two file objects, and one pool of Buffers and Requests. What differs per file is the permission to operate on that pool.",
+          "The compatibility layer lets an existing V4L2 application capture using libcamera. Each Request represents one capture. Opens of the same camera in the same process share a buffer and Request pool. Permission to operate on the pool differs by file object.\n\nA file descriptor (fd) is a number referring to an open file object. `dup` supplies another number for the same object. A separate open creates a new object. Suppose one process opens a camera to get A, uses `dup` on A, and then opens the same device again to get B. There are three fds but two file objects and one pool of buffers and Requests."
+        ]
+      }
+    ]
+  }
+}

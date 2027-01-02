@@ -158,6 +158,7 @@ if __name__ == '__main__':
     parser.add_argument('source', type=Path)
     parser.add_argument('out', type=Path)
     parser.add_argument('--public-url', default='https://ttolsun.github.io/libcamera-sdd/')
-    parser.add_argument('--edits', default=EDITS.name, choices=[EDITS.name, 'reader-seven.json', 'first-read.json', 'whole-book.json'])
+    parser.add_argument('--edits', default=EDITS.name, choices=[
+        EDITS.name, 'reader-seven.json', 'first-read.json', 'whole-book.json', 'reader-goals.json'])
     args = parser.parse_args()
     print(build(args.source, args.out, args.public_url, EDITS.with_name(args.edits)))
