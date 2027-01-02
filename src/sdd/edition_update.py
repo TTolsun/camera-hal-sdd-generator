@@ -34,6 +34,10 @@ REJECTION = """원고가 직접 가르치는 입력을 새 구현이 명시적�
 알 수 없다면 해당 입력을 설명하는 한 문단을 revise로 고릅니다. 모든 장치에 대한 보장이 없다는 말이나
 일반적인 검증 안내만으로 이 거절 뒤의 행동을 알 수는 없습니다. 원고가 가르치지 않는 선택 기능이나
 기존의 같은 대응으로 해결되는 조정값·지원 모델 차이는 추가하지 않습니다.
+새 구현이 기존의 구체적인 입력이나 연동 방법을 거절하는 경우와 그 구현에만 속하는
+새로운 작업을 구별합니다. 원고가 대상별로 맞는 자료를 준비하라고만 안내하면, 새 구현 전용
+자료의 내부 형식과 검사 절차까지 가르치는 과업은 아닙니다. 기존에 특정 형식·값·호출을
+지시하거나 공통 구현을 맡긴 경우에는 그 안내가 여전히 충분한지 별도로 확인합니다.
 판단 단위는 기존 문구보다 독자의 작업입니다. 원고가 어떤 부품을 직접 구현·등록하거나 재사용하도록
 안내하면 그 부품이 제공한 값 때문에 공통 코드가 작업을 거절하는 조건도 그 구현 과업에 속합니다.
 값에 기본값이 있어도 조합에 따라 실패한다면 필수 검사입니다. 원고에 조건 자체가 없다는 이유로
@@ -478,7 +482,10 @@ def narrow(agent, chapters, data, report):
 기존 문단이 실제로 맡긴 작업에 한정합니다. 같은 단어가 등장해도
 다른 계층의 설정 실패, 계산식이나 기본값 추가, 지원 사례 열거는 근거가 되지 않습니다.
 그대로 두면 틀리는 문구나 실제로 실패할 독자 행동을 하나씩 지목하세요. 없으면 keep입니다.
-기존 절차가 유효해도 새 구현 시 반드시 알아야 할 준비 조건이 바뀌면 한 곳에서만 설명합니다.
+공통 경로가 요구하는 필수 준비 조건이 바뀌면 값을 제공하는 구현 안내 한 곳에서만 설명합니다.
+앞선 후보의 이유를 그대로 승인하지 마세요. 그 문단이 실제로 지시한 입력, 호출, 구현 중
+어느 것을 그대로 따르면 실패하는지 또는 어느 분기의 행동이 달라지는지 대조합니다.
+특정 대상에 맞는 자료를 준비하라는 일반 안내를 대상별 작성법과 오류 목록으로 늘리지 마세요.
 후보 밖에서 꼭 필요한 수정이 보이면 review입니다. reason에 제외한 이유도 짧게 남깁니다.""",
                                    body, tag="necessity"))
     choice = _choice(choice, rows)
@@ -536,8 +543,10 @@ def propose(source, base, head, chapters, agent, *, windows=(), reviewer=None):
         if expanded != data:
             report = scope(reviewer, chapters, expanded, retry)
             data = expanded
-    report = narrow(reviewer, chapters, data, report)
     report = review_actions(reviewer, chapters, data, report)
+    # A newly discovered obligation is a candidate, not permission to
+    # write. Prune the combined set exactly once, after all proposals.
+    report = narrow(reviewer, chapters, data, report)
     report = confirm_retention(reviewer, chapters, data, report)
     if report["status"] == "revise":
         report = write_revision(agent, chapters, data, report)

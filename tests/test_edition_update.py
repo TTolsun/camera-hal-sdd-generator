@@ -57,7 +57,9 @@ class Script:
         self.calls[tag] = json.loads(user)
         if tag == "check":
             return json.dumps(dict(status="pass", reason="근거 확인"))
-        return json.dumps(self.responses["scope" if tag == "necessity" else tag])
+        if tag == "necessity":
+            return json.dumps(self.responses.get(tag, self.responses["scope"]))
+        return json.dumps(self.responses[tag])
 
 
 def test_compare_git_evidence_then_write_only_selected_pair(history, book):
@@ -85,6 +87,7 @@ def test_missing_provider_requirement_survives_first_decision(history, book, ini
         dict(kind="require", actor="provider", change="check availability before registering")]
     task = Script().responses["scope"]
     agent.responses["actions"] = {"c0_0": task}
+    agent.responses["necessity"] = task
     if initial != "keep":
         agent.responses["actions"]["prior"] = task
     result = update.propose(*history, book, agent)
@@ -93,6 +96,18 @@ def test_missing_provider_requirement_survives_first_decision(history, book, ini
     assert result["paragraphs"] == [KEY] and result["actions"]["c0_0"] == task
     assert "expected" not in agent.calls["actions"]
     assert agent.calls["actions"]["prose"][KEY] == "기존"
+    assert list(agent.calls).index("actions") < list(agent.calls).index("necessity")
+
+
+def test_new_action_candidate_is_pruned_before_writing(history, book):
+    agent = Script("keep")
+    agent.responses["effect"]["contracts"] = [
+        dict(kind="reject", actor="new plugin", change="plugin-specific format")]
+    agent.responses["actions"] = {"c0_0": Script().responses["scope"]}
+    result = update.propose(*history, book, agent)
+    assert agent.calls["necessity"]["candidates"] == [KEY]
+    assert result["status"] == "keep" and result["pruned"]
+    assert not result["edits"] and "revision" not in agent.calls
 
 
 def test_every_contract_is_required_and_an_unresolved_one_blocks_all(history, book):
