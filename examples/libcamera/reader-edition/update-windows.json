@@ -4,5 +4,29 @@
     "file": "include/libcamera/internal/request.h",
     "start": "class Request::Private :",
     "end": "ControlList &metadata()"
+  },
+  {
+    "symbol": "controls_.applyControls(",
+    "file": "src/gstreamer/gstlibcamera-controls.cpp.in",
+    "start": "void GstCameraControls::applyControls(",
+    "end": "void GstCameraControls::readMetadata("
+  },
+  {
+    "symbol": "controls_.applyControls(",
+    "file": "src/gstreamer/gstlibcamerasrc.cpp",
+    "start": "int GstLibcameraSrcState::queueRequest()",
+    "end": "queuedRequests_.push(std::move(wrap));"
+  },
+  {
+    "file": "src/ipa/libipa/agc_mean_luminance.cpp",
+    "symbol": "impl.configure(session.lineDuration",
+    "start": "void AgcMeanLuminance::configure(",
+    "end": "\n}"
+  },
+  {
+    "file": "src/ipa/libipa/exposure_mode_helper.cpp",
+    "symbol": "impl.configure(session.lineDuration",
+    "start": "void ExposureModeHelper::configure(",
+    "end": "\n}"
   }
 ]

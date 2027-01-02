@@ -111,8 +111,8 @@
       ],
       "body": [
         [
-          "센서에 쓰는 게인 코드는 실제 신호 증폭 배율과 같지 않으며 변환 규칙도 센서마다 다릅니다. CameraSensorHelper가 코드와 배율을 양방향으로 변환하므로 사용할 libcamera 버전에 해당 모델이 등록되어 있는지 확인하고 없으면 변환을 구현합니다.",
-          "The gain code written to a sensor is not the signal amplification multiplier, and the conversion differs by sensor. CameraSensorHelper converts in both directions, so check whether the model is registered in the libcamera version in use and implement the conversion if it is absent."
+          "CameraSensorHelper는 센서별 게인 코드와 실제 증폭 배율을 서로 변환합니다. 사용할 libcamera 버전에 새 센서 모델이 등록되어 있지 않다면 기존 헬퍼의 게인 변환, 블랙 레벨, 노출 여유 줄 수 등이 새 센서에 맞는지 확인합니다. 맞으면 기존 헬퍼에 센서 이름을 추가하고, 다르면 새 헬퍼를 구현합니다. REGISTER_CAMERA_SENSOR_HELPER에는 헬퍼 클래스 뒤에 센서 이름을 하나 이상 지정합니다. 노출 여유 줄 수는 노출 종료와 프레임 끝 사이에 필요한 줄 수입니다. libIPA는 최소 노출 줄 수와 여유 줄 수의 합이 한 프레임의 최소 총 줄 수 이상이면 자동 노출 설정을 거절합니다. 여유 줄 수를 얻지 못하면 경고하고 네 줄을 사용합니다.",
+          "CameraSensorHelper converts between sensor-specific gain codes and actual amplification factors. If the new sensor model is not registered in the libcamera version you will use, check whether an existing helper's gain conversion, black level, and exposure margin suit the sensor. If they do, add the sensor name to that helper. Otherwise, implement a new helper. Pass the helper class followed by one or more sensor names to REGISTER_CAMERA_SENSOR_HELPER. The exposure margin is the number of lines needed between the end of exposure and the end of the frame. libIPA rejects automatic exposure configuration if the minimum exposure lines plus the margin are greater than or equal to the minimum total lines per frame. If the margin is unavailable, it logs a warning and uses four lines."
         ],
         [
           "화질을 조정하는 튜닝은 게인 변환과 별개입니다. 대상 플랫폼과 센서에 맞는 튜닝 파일을 준비하고 제품에서 사용할 조명과 모드로 화질을 평가합니다. 같은 센서를 다른 플랫폼에서 지원한다는 사실만으로 파일을 재사용하지 않습니다.",

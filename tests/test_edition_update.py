@@ -42,6 +42,9 @@ def book():
 
 
 class Script:
+    from types import SimpleNamespace
+    cfg = SimpleNamespace(max_input_chars=96000)
+
     def __init__(self, status="revise", effect="changed", target=KEY):
         self.calls = {}
         self.responses = dict(
@@ -52,13 +55,15 @@ class Script:
 
     def chat(self, system, user, tag):
         self.calls[tag] = json.loads(user)
-        return json.dumps(self.responses[tag])
+        if tag == "check":
+            return json.dumps(dict(status="pass", reason="근거 확인"))
+        return json.dumps(self.responses["scope" if tag == "necessity" else tag])
 
 
 def test_compare_git_evidence_then_write_only_selected_pair(history, book):
     agent = Script()
     report = update.propose(*history, book, agent, windows=[WINDOW])
-    assert list(agent.calls) == ["effect", "scope", "revision"]
+    assert list(agent.calls) == ["effect", "scope", "necessity", "revision", "check"]
     assert "prose" not in agent.calls["effect"]
     assert "+return queued();" in agent.calls["effect"]["diff"]
     evidence, = agent.calls["scope"]["support"]
@@ -126,3 +131,220 @@ def test_history_control_and_expected_keys_are_separate(book):
     assert replay["compare"](original, report, case["expected"]) == "mismatch"
     with pytest.raises(ValueError, match="historical inputs"):
         replay["baseline"](book, dict(case, before={KEY: ["수정", "Modified"]}))
+
+
+def trial_paths(section="capture.html#retry"):
+    return {key: dict(steps=[dict(section=section)]) for key in update.READER_GOALS}
+
+
+def test_series_preserves_middle_revision_even_when_endpoints_match(tmp_path, book):
+    from sdd.edition_series import replay
+
+    def git(*args):
+        return subprocess.check_output(["git", *args], cwd=tmp_path, encoding="utf8").strip()
+
+    git("init", "-q")
+    git("config", "user.name", "Test")
+    git("config", "user.email", "test@example.com")
+    commits = []
+    for value in ["old", "new", "new", "old"]:
+        (tmp_path / "source").write_text(value, encoding="utf8")
+        git("add", ".")
+        git("commit", "-qm", value, "--allow-empty")
+        commits.append(git("rev-parse", "HEAD"))
+    book["guide"] = dict(intro=["안내문", "Intro"], sections=[])
+    key = "guide#intro"
+    agents = {sha: Script(target=key) for sha in commits[1:]}
+    for sha, phrase in zip(commits[1::2], (["새 안내", "New"], ["안내문", "Intro"])):
+        agents[sha].responses["revision"] = {key: phrase}
+    steps = list(replay(tmp_path, commits[0], commits[-1], book, trial_paths(), agents.__getitem__))
+    assert [r["status"] for r, _ in steps] == ["revise", "keep", "revise"]
+    assert [r["head"] for r, _ in steps] == commits[1:]
+    assert not agents[commits[2]].calls
+    assert agents[commits[-1]].calls["scope"]["prose"][key] == "새 안내"
+    assert steps[-1][1] == book != steps[0][1]
+    assert all(a["output"] == b["manuscript"] for (a, _), (b, _) in zip(steps, steps[1:]))
+
+
+def test_hold_on_changed_route_or_duplicate(history, book):
+    from sdd.edition_series import advance, replay
+
+    (held, after), = replay(*history, book, trial_paths(), lambda _: Script())
+    assert held["status"] == "review" and after is None
+    assert "Reading task" in held["reason"]
+    book["capture"]["sections"].append(dict(id="other", body=[]))
+    report = update.propose(*history, book, Script(target=KEY))
+    report["edits"][KEY] = ["수정", "Guide"]
+    with pytest.raises(ValueError, match="Duplicate"):
+        advance(book, history[1:], report, trial_paths("capture.html#other"))
+
+
+def test_chunks_are_complete_and_oversized_file_is_not_clipped():
+    a = "diff --git a/a b/a\n+one\n"
+    b = "diff --git a/b b/b\n+two\n"
+    assert list(update.chunks(a + b, 40)) == [a, b]
+    with pytest.raises(ValueError, match="Single file"):
+        list(update.chunks(a + b, 10))
+
+
+def test_reject_unnecessary_change_or_failed_review(history, book):
+    class Guard(Script):
+        def __init__(self, prune):
+            super().__init__()
+            self.prune = prune
+            self.writes = 0
+
+        def chat(self, system, user, tag):
+            if self.prune and tag == "necessity":
+                return json.dumps(dict(status="keep", paragraphs=[], goals=[], reason="기존 안내 유지"))
+            if tag == "check":
+                return json.dumps(dict(status="review", reason="필수 조건 누락"))
+            if tag == "revision":
+                self.writes += 1
+                if self.writes == 2:
+                    assert json.loads(user)["feedback"]["reason"] == "필수 조건 누락"
+            return super().chat(system, user, tag)
+
+    pruned = Guard(True)
+    assert update.propose(*history, book, pruned)["status"] == "keep"
+    assert pruned.writes == 0
+    refused = Guard(False)
+    result = update.propose(*history, book, refused)
+    assert refused.writes == 2 and result["status"] == "review" and not result["edits"]
+
+
+def test_uncertain_keep_requires_independent_confirmation(history, book):
+    class Uncertain(Script):
+        def chat(self, system, user, tag):
+            if tag == "retention":
+                return json.dumps(dict(status="review", reason="독자 행동 변경 가능"))
+            return super().chat(system, user, tag)
+
+    assert update.propose(*history, book, Uncertain("keep", "unknown"))["status"] == "review"
+
+
+def test_changed_route_only_advances_with_matching_review(history, book):
+    from sdd.edition_series import replay, routes
+
+    def checked(head, chapters, paths):
+        return dict(head=head, manuscript=json_digest(chapters), routes=routes(chapters, paths))
+
+    for callback, expected in [(lambda *args: True, "review"), (checked, "revise")]:
+        (report, _), = replay(*history, book, trial_paths(), lambda _: Script(), recheck=callback)
+        assert report["status"] == expected
+
+
+def test_large_revision_checks_every_patch(history, book, monkeypatch):
+    class Split(Script):
+        def __init__(self):
+            super().__init__()
+            self.checked = []
+            self.cfg = self.SimpleNamespace(max_input_chars=13000)
+
+        def chat(self, system, user, tag):
+            assert len(system) + len(user) < self.cfg.max_input_chars
+            if tag == "check":
+                self.checked.append(json.loads(user)["diff"])
+            return super().chat(system, user, tag)
+
+    delta = "".join(f"diff --git a/{i} b/{i}\n+" + "x" * 7000 + "\n" for i in range(2))
+    monkeypatch.setattr(update.source_git, "diff_text", lambda *args, **kw: delta)
+    agent = Split()
+    report = update.propose(*history, book, agent)
+    assert report["status"] == "revise" and report["summary_only"]
+    assert len(agent.checked) == 2 and "".join(agent.checked) == delta
+
+
+def test_review_cannot_be_bypassed_by_applying_a_draft(history, book):
+    from sdd.edition_series import advance
+
+    proposal = update.propose(*history, book, Script())
+    proposal.pop("check")
+    with pytest.raises(ValueError, match="revision review"):
+        advance(book, history[1:], proposal, trial_paths())
+
+
+def test_large_keep_checks_all_source_groups_and_stops_on_omission(history, book, monkeypatch):
+    class Incomplete(Script):
+        def __init__(self):
+            super().__init__("keep")
+            self.checked = []
+            self.cfg = self.SimpleNamespace(max_input_chars=13000)
+
+        def chat(self, system, user, tag):
+            if tag == "coverage":
+                self.checked.append(json.loads(user)["diff"])
+                return json.dumps(dict(status="review", reason="재시도 조건을 비교에서 빠뜨림"))
+            if tag == "challenge":
+                assert len(json.loads(user)["concerns"]) == 2
+                return json.dumps(dict(status="review", paragraphs=[], goals=["frame"], reason="확인 필요"))
+            return super().chat(system, user, tag)
+
+    delta = "".join(f"diff --git a/{i} b/{i}\n+" + "x" * 7000 + "\n" for i in range(2))
+    monkeypatch.setattr(update.source_git, "diff_text", lambda *args, **kw: delta)
+    agent = Incomplete()
+    report = update.propose(*history, book, agent)
+    assert report["status"] == "review" and report["edits"] == {}
+    assert len(agent.checked) == 2 and "".join(agent.checked) == delta
+
+
+def test_intro_changes_require_recheck_and_writing_uses_own_agent(history, book):
+    from sdd.edition_series import replay
+
+    writer, reviewer = Script(), Script(target="capture#intro")
+    writer.responses["revision"] = {"capture#intro": ["안내 수정", "Updated guide"]}
+    (report, after), = replay(*history, book, trial_paths(), lambda _: writer, reviewer_for=lambda _: reviewer)
+    assert report["status"] == "review" and after is None
+    assert list(writer.calls) == ["revision"]
+    assert list(reviewer.calls) == ["effect", "scope", "necessity", "check"]
+
+
+def test_summary_challenge_can_restore_a_missed_condition(history, book, monkeypatch):
+    class Missed(Script):
+        def __init__(self):
+            super().__init__()
+            self.cfg = self.SimpleNamespace(max_input_chars=13000)
+
+        def chat(self, system, user, tag):
+            if tag == "scope":
+                return json.dumps(dict(status="keep", paragraphs=[], goals=[], reason="기존 설명"))
+            if tag == "coverage":
+                return json.dumps(dict(status="review", reason="설정 거절 조건 누락"))
+            if tag == "challenge":
+                return json.dumps(self.responses["scope"])
+            return super().chat(system, user, tag)
+
+    delta = "".join(f"diff --git a/{i} b/{i}\n+" + "x" * 7000 + "\n" for i in range(2))
+    monkeypatch.setattr(update.source_git, "diff_text", lambda *args, **kw: delta)
+    result = update.propose(*history, book, Missed())
+    assert result["status"] == "revise" and result["check"]["status"] == "pass"
+    assert result["paragraphs"] == [KEY] and len(result["coverage"]) == 2
+
+
+def test_series_runner_stops_before_reusing_a_miss(tmp_path, monkeypatch):
+    import sys
+    from types import SimpleNamespace
+
+    folder = Path(__file__).parents[1] / "examples/libcamera/reader-edition"
+    monkeypatch.syspath_prepend(str(folder))
+    entry = runpy.run_path(str(folder / "series.py"))["main"]
+    case = dict(base="base", head="head", inputs="hash", edition="edition",
+                windows=[], expected={"first": [KEY]})
+
+    def incorrect(*args, **kwargs):
+        yield dict(head="first", status="keep", paragraphs=[]), {"chapter": {}}
+        pytest.fail("Missed edit was used as input for the next commit")
+
+    monkeypatch.setattr(sys, "argv", ["series", "source", str(tmp_path / "out")])
+    monkeypatch.setitem(entry.__globals__, "load", lambda *a, **kw: SimpleNamespace(agent=None))
+    for key in ("validate_profiles", "historical_edition", "baseline", "routes", "measure"):
+        monkeypatch.setitem(entry.__globals__, key, lambda *args: {})
+    monkeypatch.setitem(entry.__globals__, "read", lambda _: case)
+    monkeypatch.setitem(entry.__globals__, "file_at", lambda *args: "{}")
+    monkeypatch.setitem(entry.__globals__, "replay", incorrect)
+    with pytest.raises(SystemExit) as stopped:
+        entry()
+    assert stopped.value.code == 2
+    path = tmp_path / "out/first"
+    assert json.loads((path / "proposal.json").read_bytes())["scope_check"] == "unresolved"
+    assert not (path / "chapters.json").exists()

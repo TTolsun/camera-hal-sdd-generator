@@ -50,8 +50,8 @@
           "A request to change conditions during streaming does not immediately stop the camera. The source queries the peer using the current conditions and stops the camera, clears pending requests, and renegotiates only if the result is empty or its first structure differs from the current one."
         ],
         [
-          "최초 협상에 실패하면 오류를 알리고 작업을 멈춘 뒤 반환합니다. 실행 중 재협상에 실패하면 오류와 작업 중지를 요청해도 같은 반복에서 Camera::start와 촬영 한 건을 묶은 Request의 제출까지 진행합니다. 시작 반환값을 확인하지 않으므로 호출만 보고 재시작 성공으로 판단하면 안 됩니다.",
-          "If initial negotiation fails, the source reports an error, stops the task, and returns. If renegotiation fails during streaming, it reports an error and requests a task stop, but the same iteration continues to Camera::start and submission of a Request, which represents one capture. The start return value is not checked, so the call alone does not establish that the camera restarted."
+          "최초 협상에 실패하면 오류를 알리고 작업을 멈춘 뒤 반환합니다. 실행 중 재협상에 실패하면 오류를 알리고 작업 중지를 요청하지만, 같은 반복에서 Camera::start를 호출하고 촬영 한 건을 묶은 Request의 제출을 시도합니다. 시작 반환값을 확인하지 않으므로 호출만으로 재시작 성공을 판단할 수 없습니다.",
+          "If initial negotiation fails, the source reports an error, stops the task, and returns. If renegotiation fails during streaming, it reports an error and requests a task stop. In the same iteration, it calls Camera::start and attempts to submit a Request representing one capture. It does not check the start return value, so the call alone does not establish that the camera restarted."
         ],
         [
           "GstLibcameraSrcState::queueRequest는 패드마다 버퍼를 미리 마련하는 풀에서 버퍼를 얻습니다. 하나라도 부족하면 이미 얻은 버퍼를 놓고 기다릴 수 있으며, 노출 시간 같은 대기 중인 촬영 제어값은 남아 재시도에 쓰입니다. 모든 버퍼를 확보한 뒤에야 제어값을 Request에 옮기고 대기 목록에서 소비합니다. Request 생성에 실패하면 자원 오류를 알리고 멈춥니다. Camera::queueRequest가 제출을 거절해도 반환값을 확인하지 않으므로 제어값이 자동으로 재시도된다고 기대하면 안 됩니다. 영상이 없으면 제출 거부 로그와 완료 신호를 함께 살펴보고, 오류가 나면 검증된 조건으로 파이프라인을 다시 구성하며 필요한 제어값을 다시 설정합니다.",
