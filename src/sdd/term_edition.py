@@ -433,6 +433,12 @@ def compile_edition(source, output, cfg, *, section_routes=None):
         manifest['inputs']['terminology']['reviewed_prose'] = digest(terms.edits.path)
     for module in ('prose_edits.py', 'term_edition.py', 'terminology.py', 'spelling.py', 'glossary.py'):
         manifest['engine'][module] = digest(Path(__file__).with_name(module))
+    if cfg.site.reader_checks is not None or 'reader_checks' in manifest['inputs']:
+        from .reader_checks import check_edition
+        from .site_paths import owned_path
+        if cfg.site.reader_checks is None:
+            raise ValueError("Missing reader checks for the source edition")
+        check_edition(output, owned_path(cfg.root, cfg.site.reader_checks), manifest)
     write_manifest(output, manifest, manifest['outputs'])
     return verify_site(output)
 

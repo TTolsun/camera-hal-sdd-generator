@@ -2,53 +2,26 @@
 from pathlib import Path
 import re
 
-import html5lib
-
 from .editorial import READER_GOALS
+from .reader_markup import article, prose as _prose, visible
 from .site_paths import owned_path
-
-
-def _visible(node):
-    """Reject explicit hiding in generated markup. Check the stylesheet in a browser."""
-    return (node.get("hidden") is None and node.get("aria-hidden", "").lower() != "true"
-            and not re.search(r"(?:^|;)\s*(?:display\s*:\s*none|visibility\s*:\s*hidden)\b",
-                              node.get("style", ""), re.I))
-
-
-def _prose(node):
-    yield node.text or ""
-    for child in node:
-        if child.tag in {"code", "span", "strong", "em"} and _visible(child):
-            yield from _prose(child)
-        else:
-            yield " "
-        yield child.tail or ""
 
 
 def _sections(path):
     """Only visible article prose can witness an answer, never navigation or figures."""
-    tree = html5lib.parse(path.read_bytes(), override_encoding="utf-8", namespaceHTMLElements=False)
-    articles = tree.findall(".//article")
-    if len(articles) != 1:
-        raise ValueError(f"Expected one article in {path.name}")
-    parents = {child: parent for parent in tree.iter() for child in parent}
-    ancestor = articles[0]
-    while ancestor is not None:
-        if not _visible(ancestor):
-            raise ValueError(f"Hidden article in {path.name}")
-        ancestor = parents.get(ancestor)
+    _, body = article(path)
     sections = {}
     section = None
-    for node in articles[0]:
+    for node in body:
         if node.tag == "h2":
             key = node.get("id")
-            if not key or key in sections or not _visible(node):
+            if not key or key in sections or not visible(node):
                 raise ValueError(f"Missing or duplicate heading in {path.name}")
             section = sections[key] = ([], set())
-        elif section and node.tag == "p" and _visible(node):
+        elif section and node.tag == "p" and visible(node):
             prose, links = section
             links.update(link.get("href") for link in node.findall("a")
-                         if _visible(link) and "".join(_prose(link)).strip())
+                         if visible(link) and "".join(_prose(link)).strip())
             # Never accept a link label or the hidden contents of an inline element.
             line = " ".join("".join(_prose(node)).split())
             if line:

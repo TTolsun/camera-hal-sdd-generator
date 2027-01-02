@@ -17,6 +17,7 @@ from sdd.export_site import _render_site, export_site
 from sdd.figure_style import ACCENT, LINE, MUTED, _wrap
 from sdd.process_views import render_view
 from sdd import reading_paths
+from sdd.reader_checks import check_edition
 from sdd.site_build import MANIFEST, digest, verify_site, write_manifest
 from sdd.site_localization import source_hash
 from sdd.term_edition import compile_edition
@@ -250,6 +251,7 @@ def edition_inputs(commit, assets):
     return dict(source=commit, book=digest(HERE / 'book.json'),
                 dependencies=hashlib.sha256(json.dumps(dependencies, sort_keys=True).encode()).hexdigest(),
                 reading_paths=digest(HERE / 'reading-paths.json'),
+                reader_checks=digest(HERE / 'reader-checks.json'),
                 lifecycle=digest(HERE / 'chapter-changes.json'), renderer=digest(Path(__file__)),
                 terms=digest(HERE / 'additional-terms.json'), profile=digest(HERE / 'profile.json'),
                 chapters={p.stem: digest(p) for p in sorted((HERE / 'chapters').glob('*.json'))})
@@ -316,6 +318,7 @@ def _render(source, assets, output):
     tasks = HERE / 'reading-paths.json'
     samples = reading_paths.reading_samples(final, read(tasks))
     manifest = read(final / MANIFEST)
+    check_edition(final, HERE / 'reader-checks.json', manifest)
     manifest['engine']['reading_paths.py'] = digest(Path(reading_paths.__file__))
     manifest['inputs']['edition'] = edition
     write_manifest(final, manifest, [p.relative_to(final).as_posix() for p in final.rglob('*')

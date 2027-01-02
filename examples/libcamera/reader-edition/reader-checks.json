@@ -1,0 +1,488 @@
+[
+  {
+    "section": "index.html#vendor-path",
+    "kind": "prose",
+    "ko": [
+      "보드 지원과 앱의 연결 방식",
+      "기존 핸들러와 튜닝",
+      "필요한 출력과 반환 조건",
+      "연결 알림 뒤",
+      "캡처 방식",
+      "출력 조건을 수락한 뒤 영상이 도착"
+    ],
+    "en": [
+      "board support and the app interface separately",
+      "handler and tuning",
+      "required outputs and return conditions",
+      "opens after notification",
+      "capture mode",
+      "frames arrive after caps acceptance"
+    ],
+    "links": [
+      "pipeline-factory-handler-lifetime-vendors.html",
+      "stream-candidates-pipeline-limits-vendors.html",
+      "hotplug-exclusive-access-vendors.html",
+      "v4l2-buffer-request-pool-vendors.html",
+      "gstreamer-negotiation-developers.html"
+    ]
+  },
+  {
+    "section": "index.html#developer-path",
+    "kind": "prose",
+    "ko": [
+      "촬영 한 건과 그 버퍼가 앱으로 돌아오는",
+      "장치 설정이나 메모리 대기",
+      "RkISP1의 화질 계산"
+    ],
+    "en": [
+      "request and buffer return to the app",
+      "device setup or memory waits",
+      "separate RkISP1 example"
+    ],
+    "links": [
+      "first-camera-check-developers.html",
+      "stream-candidates-pipeline-limits-developers.html",
+      "buffer-planes-import-developers.html",
+      "request-queue-completion-developers.html",
+      "request-cancel-reuse-developers.html",
+      "sensor-configuration-validation-developers.html",
+      "media-links-format-negotiation-developers.html",
+      "fence-ownership-developers.html",
+      "ipa-loading-isolation-developers.html",
+      "frame-control-history-developers.html"
+    ]
+  },
+  {
+    "section": "index.html#fig-frame",
+    "kind": "prose",
+    "links": [
+      "request-queue-completion-developers.html#request",
+      "request-queue-completion-developers.html#app-handoff"
+    ]
+  },
+  {
+    "section": "stream-candidates-pipeline-limits-developers.html#fig-dev-configure-revalidation",
+    "kind": "prose",
+    "links": [
+      "request-cancel-reuse-developers.html#configure-failures",
+      "stream-candidates-pipeline-limits-vendors.html#vendor-basics",
+      "buffer-planes-import-developers.html#dev-allocation"
+    ]
+  },
+  {
+    "section": "glossary.html#term-fd",
+    "kind": "term",
+    "both": [
+      "File Descriptor"
+    ],
+    "links": [
+      "#term-파일-디스크립터"
+    ]
+  },
+  {
+    "section": "glossary.html#term-active-route",
+    "kind": "term",
+    "ko": [
+      "입력 쪽(Sink)",
+      "출력 쪽(Source)",
+      "Stream"
+    ],
+    "en": [
+      "input (sink) stream",
+      "output (source) stream"
+    ]
+  },
+  {
+    "section": "glossary.html#term-cameraconfiguration",
+    "kind": "term",
+    "ko": [
+      "출력별 설정",
+      "순서대로 묶어 함께 검증"
+    ],
+    "en": [
+      "ordered set",
+      "per output, validated together"
+    ]
+  },
+  {
+    "section": "glossary.html#term-framebuffer-plane",
+    "kind": "term",
+    "ko": [
+      "영상 한 장의 일부",
+      "시작 위치",
+      "길이"
+    ],
+    "en": [
+      "part of an image",
+      "offset",
+      "length"
+    ]
+  },
+  {
+    "section": "pipeline-factory-handler-lifetime-vendors.html#support-scope-classification",
+    "kind": "prose",
+    "ko": [
+      "cam -c 1로"
+    ],
+    "en": [
+      "run cam -c 1."
+    ],
+    "both": [
+      "cam -l",
+      "cam -c 1",
+      "cam -c 1 --capture=1",
+      "Failed to get default stream configuration"
+    ],
+    "links": [
+      "index.html#first-steps"
+    ]
+  },
+  {
+    "section": "pipeline-factory-handler-lifetime-vendors.html#vendor-driver-requirements",
+    "kind": "prose",
+    "both": [
+      "Failed to create sensor"
+    ]
+  },
+  {
+    "section": "ipa-loading-isolation-developers.html#failure-returns",
+    "kind": "prose",
+    "both": [
+      "Call timeout!"
+    ]
+  },
+  {
+    "section": "stream-candidates-pipeline-limits-vendors.html#vendor-plane-layout",
+    "kind": "prose",
+    "ko": [
+      "누가 언제 회수할지는 공급 계약",
+      "카메라와 다른 모든 사용자",
+      "계약상 반환 조건",
+      "반환을 미룹니다"
+    ],
+    "en": [
+      "supply contract who takes external buffers back and when",
+      "camera and all other users",
+      "contractual return conditions",
+      "defer the return"
+    ]
+  },
+  {
+    "section": "v4l2-buffer-request-pool-vendors.html#normal-capture-flow",
+    "kind": "prose",
+    "both": [
+      "MMAP",
+      "ENOTTY",
+      "mmap()"
+    ]
+  },
+  {
+    "section": "v4l2-buffer-request-pool-vendors.html#wait-and-complete",
+    "kind": "prose",
+    "both": [
+      "mmap()"
+    ]
+  },
+  {
+    "section": "v4l2-buffer-request-pool-vendors.html#fig-vendors-normal-capture-flow",
+    "kind": "figure",
+    "both": [
+      "MMAP",
+      "mmap()"
+    ]
+  },
+  {
+    "section": "v4l2-buffer-request-pool-vendors.html#fig-vendors-normal-capture-flow",
+    "kind": "table",
+    "ko": [
+      "장치와 입력 | QUERYCAP, ENUMINPUT, G_INPUT, S_INPUT",
+      "우선순위 | G_PRIORITY, S_PRIORITY",
+      "출력 포맷 | ENUM_FMT, ENUM_FRAMESIZES, G_FMT, TRY_FMT, S_FMT",
+      "버퍼 관리 | REQBUFS, QUERYBUF, PREPARE_BUF, QBUF, DQBUF, EXPBUF",
+      "촬영 시작과 중지 | STREAMON, STREAMOFF",
+      "촬영 매개변수 | G_PARM, S_PARM"
+    ],
+    "en": [
+      "Device and input | QUERYCAP, ENUMINPUT, G_INPUT, S_INPUT",
+      "Priority | G_PRIORITY, S_PRIORITY",
+      "Format | ENUM_FMT, ENUM_FRAMESIZES, G_FMT, TRY_FMT, S_FMT",
+      "Buffer management | REQBUFS, QUERYBUF, PREPARE_BUF, QBUF, DQBUF, EXPBUF",
+      "Streaming | STREAMON, STREAMOFF",
+      "Capture parameters | G_PARM, S_PARM"
+    ]
+  },
+  {
+    "section": "gstreamer-negotiation-developers.html#fig-developers-adjusted-result-acceptance",
+    "kind": "figure",
+    "ko": [
+      "각 패드의 수락 여부를 조회",
+      "앞 패드에 전달한 뒤 뒤 패드가 거절",
+      "해당 패드에 새 caps를 보내고 다음 패드에서 조회와 전달을 반복"
+    ],
+    "en": [
+      "Query each pad for acceptance",
+      "A later pad may reject after an earlier pad has received the event",
+      "send new caps to that pad, then repeat the query and delivery for the next pad"
+    ]
+  },
+  {
+    "section": "buffer-planes-import-developers.html#dev-allocation",
+    "kind": "prose",
+    "ko": [
+      "Request에 버퍼를 연결하는 일과 처리를 기다리는 버퍼를 장치의 큐에 넣는 일은 별개"
+    ],
+    "en": [
+      "Attaching a buffer to a Request is separate from queuing it for the device"
+    ]
+  },
+  {
+    "section": "request-cancel-reuse-developers.html#reuse-fence",
+    "kind": "prose",
+    "ko": [
+      "해당 촬영의 제어 값과 메타데이터를 비웁니다"
+    ],
+    "en": [
+      "clears controls and metadata"
+    ],
+    "both": [
+      "Request::reuse()"
+    ]
+  },
+  {
+    "section": "sensor-configuration-validation-developers.html#developer-sensor-format-overview",
+    "kind": "prose",
+    "ko": [
+      "이웃 픽셀을 합치는 비닝",
+      "일부를 건너뛰는 스키핑",
+      "실제 센서의 측정값은 아닙니다"
+    ],
+    "en": [
+      "combining neighboring pixels (binning)",
+      "omitting some pixels (skipping)"
+    ]
+  },
+  {
+    "section": "media-links-format-negotiation-developers.html#dev-link-activation-callers",
+    "kind": "prose",
+    "ko": [
+      "첫째 미디어 링크를 되돌리지 않고",
+      "커널의 연결 상태를 다시 읽어"
+    ],
+    "en": [
+      "without undoing the first change",
+      "read the kernel's current"
+    ],
+    "both": [
+      "media-ctl -p"
+    ]
+  },
+  {
+    "section": "frame-control-history-developers.html#fig-developers-frame-start-write",
+    "kind": "figure",
+    "both": [
+      "2000"
+    ],
+    "exclude": [
+      "3000"
+    ]
+  },
+  {
+    "section": "frame-control-history-developers.html#history-read",
+    "kind": "prose",
+    "ko": [
+      "A는 노출 2000과 게인 200",
+      "B는 노출 3000과 게인 300"
+    ],
+    "en": [
+      "A carries exposure 2000 and gain 200",
+      "B carries exposure 3000 and gain 300"
+    ]
+  },
+  {
+    "section": "frame-control-history-developers.html#fig-developers-history-limits",
+    "kind": "figure",
+    "both": [
+      "3000"
+    ]
+  },
+  {
+    "section": "pipeline-factory-handler-lifetime-vendors.html#fig-empty-list-verdict",
+    "kind": "figure",
+    "ko": [
+      "조건에 따라 선택되는 분기이며 동시 실행이 아닙니다. 시작에 성공해도 목록은 비어 있을 수 있고, 이 그림은 비어 있는 원인을 나타내지 않습니다."
+    ],
+    "en": [
+      "Startup can succeed with an empty list. This diagram does not identify the cause."
+    ]
+  },
+  {
+    "section": "pipeline-factory-handler-lifetime-vendors.html#fig-preferred-list",
+    "kind": "figure",
+    "ko": [
+      "목록이 있으면 목록의 이름만 시도합니다. 어느 경로에서든 match()가 false를 반환해야 다음 대상으로 넘어갑니다."
+    ],
+    "en": [
+      "With a preferred list, only listed names are tried. The search advances when match() returns false."
+    ]
+  },
+  {
+    "section": "pipeline-factory-handler-lifetime-vendors.html#fig-vendor-sensor-mode-request",
+    "kind": "figure",
+    "ko": [
+      "포맷 선택은 비트 깊이와 출력 크기를 대조하며, 아날로그 크롭과 축소 계수는 반영하지 않습니다."
+    ],
+    "en": [
+      "Format selection checks bit depth and output size. It does not consider analog crop or scaling factors."
+    ]
+  },
+  {
+    "section": "stream-candidates-pipeline-limits-vendors.html#fig-vendor-plane-layout",
+    "kind": "figure",
+    "ko": [
+      "연결선은 처리 순서나 시간 순서가 아니라 같은 fd 10 안에서의 메모리 위치 순서를 나타냅니다. 플레인 1은 464896에서 끝납니다. 이 값들은 설명용 예시이며 실제 장치에서 측정한 값은 아닙니다."
+    ],
+    "en": [
+      "These offsets illustrate memory positions, not timings or device measurements."
+    ]
+  },
+  {
+    "section": "hotplug-exclusive-access-vendors.html#fig-vendor-present-not-open",
+    "kind": "figure",
+    "ko": [
+      "등록 중 획득이나 초기화에 실패하면 알림이 없으며, 알림을 받은 뒤에도 열기는 실패할 수 있습니다."
+    ],
+    "en": [
+      "If acquisition or initialization fails during registration, there is no notification. Opening can still fail after notification."
+    ]
+  },
+  {
+    "section": "hotplug-exclusive-access-vendors.html#fig-dev-removal-branches",
+    "kind": "figure",
+    "ko": [
+      "삭제 전에 열림이나 실행 여부를 검사하지 않습니다."
+    ],
+    "en": [
+      "Removal does not first check whether the camera is open or running."
+    ]
+  },
+  {
+    "section": "first-camera-check-developers.html#fig-match-loop",
+    "kind": "figure",
+    "ko": [
+      "반복 횟수의 상한은 없습니다."
+    ],
+    "en": [
+      "There is no fixed retry limit."
+    ]
+  },
+  {
+    "section": "first-camera-check-developers.html#fig-ownership-release-duty",
+    "kind": "figure",
+    "ko": [
+      "그림은 패널의 배치 순서가 아니라 연결 조건과 대상 사건 번호를 따라 읽습니다."
+    ],
+    "en": [
+      "Follow the event references and conditions, not the panel positions."
+    ]
+  },
+  {
+    "section": "stream-candidates-pipeline-limits-developers.html#fig-dev-candidate-flow",
+    "kind": "figure",
+    "ko": [
+      "스트림 옵션이 있으면 역할 목록은 하나이며 RAW를 다시 시도하지 않습니다."
+    ],
+    "en": [
+      "With explicit stream options, cam does not retry with RAW."
+    ]
+  },
+  {
+    "section": "stream-candidates-pipeline-limits-developers.html#fig-dev-configure-revalidation",
+    "kind": "figure",
+    "ko": [
+      "Adjusted는 앱의 validate에서는 검토 대상이지만 configure에서는 거절 대상입니다."
+    ],
+    "en": [
+      "The app can review an Adjusted candidate. Camera::configure requires Valid on revalidation."
+    ]
+  },
+  {
+    "section": "stream-candidates-pipeline-limits-developers.html#fig-dev-rkisp1-paths",
+    "kind": "figure",
+    "ko": [
+      "항목이 둘이고 첫 항목이 두 경로에 모두 맞으면 둘째 항목을 먼저 평가합니다."
+    ],
+    "en": [
+      "With two entries, if the first fits both paths, the second is evaluated first."
+    ]
+  },
+  {
+    "section": "buffer-planes-import-developers.html#fig-dev-allocation",
+    "kind": "figure",
+    "ko": [
+      "내보낸 버퍼는 남지만 장치의 큐 사용 준비는 남지 않습니다."
+    ],
+    "en": [
+      "The exported buffers remain available, but the device still needs queue slots."
+    ]
+  },
+  {
+    "section": "buffer-planes-import-developers.html#fig-dev-completion",
+    "kind": "figure",
+    "ko": [
+      "UVC의 Request 완료는 버퍼의 성공을 뜻하지 않습니다."
+    ],
+    "en": [
+      "On UVC, a completed Request does not guarantee a successful buffer status."
+    ]
+  },
+  {
+    "section": "sensor-configuration-validation-developers.html#fig-developer-sensor-mode-model",
+    "kind": "figure",
+    "ko": [
+      "공식 문서의 개념 모델입니다. 현재 applyConfiguration이 각 단계를 모두 설정한다는 뜻은 아닙니다."
+    ],
+    "en": [
+      "This conceptual model from the official documentation does not imply that applyConfiguration sets every stage shown."
+    ]
+  },
+  {
+    "section": "sensor-configuration-validation-developers.html#fig-developer-raspberry-pi-validation",
+    "kind": "figure",
+    "ko": [
+      "성공 경로의 주요 순서입니다. RAW 베이어 순서 조정은 platformValidate 앞에서 이루어집니다."
+    ],
+    "en": [
+      "RAW Bayer order is adjusted before platformValidate in this success case."
+    ]
+  },
+  {
+    "section": "media-links-format-negotiation-developers.html#fig-dev-route-candidates-and-call-order",
+    "kind": "figure",
+    "ko": [
+      "구성 예시에서 첫 획득을 거치는 호출 순서입니다."
+    ],
+    "en": [
+      "This example shows the first acquisition."
+    ]
+  },
+  {
+    "section": "media-links-format-negotiation-developers.html#fig-dev-format-propagation-and-color-space",
+    "kind": "figure",
+    "ko": [
+      "첫 미디어 링크는 센서 설정 결과를 요청값으로 사용합니다. 다음 미디어 링크가 없으면 돌려받은 색 공간이 포맷에 남아 imx8-isi의 ISI 싱크 패드 설정 요청에 쓰입니다."
+    ],
+    "en": [
+      "The first link uses the sensor format. On imx8-isi, the last link’s returned color space is used for the ISI sink pad request."
+    ]
+  },
+  {
+    "section": "fence-ownership-developers.html#fig-dev-signal-cancel",
+    "kind": "figure",
+    "ko": [
+      "만료 처리와 Request 상태 확정은 서로 다른 시점일 수 있습니다."
+    ],
+    "en": [
+      "Request cancellation may be finalized after timeout handling."
+    ]
+  }
+]

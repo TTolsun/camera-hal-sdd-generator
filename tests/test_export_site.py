@@ -323,6 +323,17 @@ def test_failed_build_preserves_previous_site(tmp_cfg, sample_model):
     assert before == {p.relative_to(out): p.read_bytes() for p in out.rglob('*') if p.is_file()}
 
 
+def test_failed_reader_checks_preserve_previous_site(tmp_cfg, sample_model):
+    prepare(tmp_cfg, sample_model)
+    out = export_site(tmp_cfg)
+    before = {p.relative_to(out): p.read_bytes() for p in out.rglob('*') if p.is_file()}
+    tmp_cfg.raw.setdefault("site", {})["reader_checks"] = "checks.json"
+    (tmp_cfg.root / "checks.json").write_text("[]", encoding="utf8")
+    with pytest.raises(ValueError, match="nonempty list"):
+        export_site(tmp_cfg)
+    assert before == {p.relative_to(out): p.read_bytes() for p in out.rglob('*') if p.is_file()}
+
+
 def test_edited_artifact_is_not_silently_overwritten(tmp_cfg, sample_model):
     from sdd.site_build import verify_site
     prepare(tmp_cfg, sample_model)
