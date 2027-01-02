@@ -151,11 +151,15 @@ def load(cfg: Config) -> Glossary:
     if english:
         owners = {}
         spell = Spelling(terms, exceptions, forms)
-        for entry in terms:
+        for entry, raw in zip(terms, data['terms']):
             for name in entry.names():
                 if owners.setdefault(name.casefold(), entry.term) != entry.term:
                     raise ValueError(f"Ambiguous term or alias: {name}")
-            entry.definition = edits.apply(spell.markdown(entry.definition), 'glossary')
+            preserve = raw.get('preserve_definition', False)
+            if not isinstance(preserve, bool):
+                raise ValueError('preserve_definition must be boolean')
+            if not preserve:
+                entry.definition = edits.apply(spell.markdown(entry.definition), 'glossary')
         labels = {t.term for t in terms}
         for entry in terms:
             if set(entry.related) - (labels - {entry.term}):

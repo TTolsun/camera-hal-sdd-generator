@@ -1,5 +1,6 @@
 """Build the task-based edition from paired prose and selected, verified figures."""
 import argparse
+import hashlib
 import json
 from pathlib import Path
 import re
@@ -10,6 +11,8 @@ from sdd.chapter_lifecycle import apply_bookmarks, next_review, reconcile
 from sdd.config import load
 from sdd.editorial_titles import inventory
 from sdd.export_site import _render_site, export_site
+from sdd.process_views import render_view
+from sdd import reading_paths
 from sdd.site_build import MANIFEST, digest, write_manifest
 from sdd.site_localization import source_hash
 from sdd.term_edition import compile_edition
@@ -23,6 +26,24 @@ def read(path):
 
 def save(path, data):
     path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + '\n', encoding='utf8', newline='\n')
+
+
+def timeline(figure, language):
+    """Build both localized drawings from the same sequence of handoffs."""
+    lang = ('ko', 'en').index(language)
+    graph, rows = ['flowchart TB'], []
+    for i, step in enumerate(figure['steps'], 1):
+        phase, label, detail = (step[key][lang] for key in ('phase', 'label', 'detail'))
+        graph.append(f'  v{i}["{phase} · {label} · {detail}"]')
+        refs = f'v{i}'
+        if i > 1:
+            graph.append(f'  v{i-1} --> v{i}')
+            refs += f' v{i-1}>v{i}'
+        rows.append(dict(phase=phase, items=[dict(label=label, detail=detail, refs=refs)]))
+    source = '\n'.join(graph)
+    view = dict(kind='timeline', language=language, rows=rows, title=figure['title'][lang],
+                note=figure['note'][lang], sha256=hashlib.sha256(source.encode()).hexdigest())
+    return source, view
 
 
 def manuscripts(book, inputs, project):
@@ -74,14 +95,19 @@ def manuscripts(book, inputs, project):
                 raise ValueError(f"Empty section: {slug}#{part['id']}")
             blocks.extend(pair(value) for value in part['body'])
             if fig := part.get('figure'):
-                key, number = fig['page'] + '.md', fig['number']
-                view = prior[key][number]
-                diagram = re.findall(r'^~~~mermaid\n(.*?)\n~~~$', (source / 'pages' / key).read_text('utf8'),
-                                     re.S | re.M)[number]
+                if 'steps' in fig:
+                    diagram, view = timeline(fig, 'ko')
+                    english = render_view(*timeline(fig, 'en'))
+                else:
+                    key, number = fig['page'] + '.md', fig['number']
+                    view = prior[key][number]
+                    diagram = re.findall(r'^~~~mermaid\n(.*?)\n~~~$', (source / 'pages' / key).read_text('utf8'),
+                                         re.S | re.M)[number]
+                    english = translated[fig['page'] + '.html'][number]
                 current[page].append(fig['anchor'])
                 blocks.extend([f"### {pair(fig['title'])} {{#{fig['anchor']}}}", '~~~mermaid\n'+diagram+'\n~~~'])
                 views[rel].append(view)
-                figures[page].append(translated[fig['page'] + '.html'][number])
+                figures[page].append(english)
             if dest := part.get('see'):
                 name, key = dest.split('#')
                 blocks.append(f'[{pair(headings[dest])}]({name}.md#{key})')
@@ -101,12 +127,20 @@ def manuscripts(book, inputs, project):
     return current, strings, views, figures
 
 
+def source_revision(source):
+    git = ['git', '-C', source]
+    commit = subprocess.check_output([*git, 'rev-parse', 'HEAD'], text=True).strip()
+    if subprocess.check_output([*git, 'status', '--porcelain', '--untracked-files=no']):
+        raise ValueError('Tracked source edits are outside the reviewed revision')
+    return commit
+
+
 def render(source, assets, output):
     repo = HERE.parents[2]
     book = read(HERE / 'book.json')
     change = read(HERE / 'chapter-changes.json')
     archive = HERE / 'inputs.zip'
-    commit = subprocess.check_output(['git', '-C', source, 'rev-parse', 'HEAD'], text=True).strip()
+    commit = source_revision(source)
     if commit != book['source'] or digest(archive) != book['archive_sha256']:
         raise ValueError('Different source revision or illustration archive')
     output.mkdir(parents=True)
@@ -138,14 +172,21 @@ def render(source, assets, output):
     export_site(cfg, original, include_source_commit=False, localized_figures=figures)
     final = output / 'finalizing'
     compile_edition(original, final, load(HERE.parent / 'sdd.yaml'), section_routes=routes)
+    tasks = HERE / 'reading-paths.json'
+    samples = reading_paths.reading_samples(final, read(tasks))
     manifest = read(final / MANIFEST)
+    manifest['engine']['reading_paths.py'] = digest(Path(reading_paths.__file__))
     manifest['inputs']['edition'] = dict(source=commit, book=digest(HERE / 'book.json'),
+        reading_paths=digest(tasks),
         lifecycle=digest(HERE / 'chapter-changes.json'), renderer=digest(Path(__file__)),
         terms=digest(HERE / 'additional-terms.json'), profile=digest(HERE / 'profile.json'),
         chapters={p.stem: digest(p) for p in sorted((HERE / 'chapters').glob('*.json'))})
     write_manifest(final, manifest, manifest['outputs'])
     apply_bookmarks(final, change['previous'], current, change['decisions'])
     inventory(final, redirects=redirects)
+    if source_revision(source) != commit:
+        raise ValueError('Source changed during rendering')
+    save(output / 'reading-samples.json', samples)
     save(output / 'next-review.json', next_review(change['previous'], current, change['decisions']))
     save(output / 'relocations.json', redirects)
     save(output / 'reading-pages.json', ['index.html','glossary.html'] +
