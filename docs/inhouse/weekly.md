@@ -4,11 +4,10 @@
 
 예약 시각과 병렬 작업자 수만 바꿀 때는 새 집필 작업을 만들지 않습니다. 증분 모드에서는 집필·검토 설정 옆의 로컬 덮어쓰기 파일도 대조합니다. 모델이나 검토 기준이 달라지면 이전 판단을 그대로 승인하지 않습니다. 이전 형식에서 처음 넘어올 때는 한 번 다시 검증합니다. 성공한 이전 작업을 보존하면 소스 트리가 같은 저장소의 Git 객체 묶음과 검증된 Wiki 인용을 재사용합니다. 변경된 트리는 다시 묶습니다. 객체 파일은 하드 링크로 공유할 수 있으므로 직접 수정하지 마세요.
 
-먼저 반입한 ZIP의 Python 환경에 프로젝트와 PDF 의존성을 설치하고 Playwright Chromium 및 승인된 로컬 Mermaid 사본을 준비합니다. 사내 미러와 네트워크 정책을 따르세요. Python 모듈이 cron에서도 보이도록 이 환경에 설치하세요.
+먼저 반입한 ZIP의 Python 환경에 프로젝트 의존성을 설치하고 승인된 로컬 Mermaid 사본을 준비합니다. 사내 미러와 네트워크 정책을 따르세요. Python 모듈이 cron에서도 보이도록 이 환경에 설치하세요.
 
 ```sh
-python -m pip install '.[pdf]'
-python -m playwright install chromium
+python -m pip install .
 ```
 
 `examples/inhouse-template`을 사내 분석 설정 디렉터리에 복사합니다. `sdd.review.example.yaml`을 `sdd.review.yaml`로 복사하고 두 설정의 실행기와 모델을 확인합니다. `sdd.yaml`의 paths.style과 site.mermaid_dir은 실제 규칙과 자산 디렉터리를 가리켜야 합니다. source.exclude는 저장소 이름을 접두어로 포함합니다. 두 CLI의 max_input_chars는 실행기 한도에 맞추세요. 공개 비교에서는 96000자를 사용했습니다.

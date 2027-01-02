@@ -35,7 +35,7 @@ def verify(root: Path, output: Path):
 
 def _verify(root, output, origin):
     from playwright.sync_api import sync_playwright
-    import pikepdf
+    from .print_checks import check_layout
     output.mkdir(parents=True)
     records = []
     with sync_playwright() as engine:
@@ -122,11 +122,9 @@ def _verify(root, output, origin):
                             check_html(printer.content(), printer.url)
                             if f"/{prefix}download/{scope}.html" not in unquote(printer.url):
                                 raise ValueError("Wrong PDF target")
-                            pdf = dest.with_suffix(".pdf")
-                            printer.pdf(path=pdf, format="A4", prefer_css_page_size=True, print_background=True)
-                            with pikepdf.Pdf.open(pdf) as doc:
-                                if not doc.pages:
-                                    raise ValueError("Empty PDF")
+                            printer.emulate_media(media="print")
+                            check_layout(printer, scope)
+                            printer.emulate_media(media="screen")
                             page.goto(reader_url)
                     records.append(dict(width=width, page=prefix+path.name, figures=nodes.count()))
                     save(output/"checks.json", records)

@@ -26,23 +26,17 @@ NDK-build가 아닌 제품의 설정은 [환경별 선택](../../docs/inhouse/ag
 
 ## PDF 다운로드 준비
 
-템플릿에는 `site.pdf_downloads: true`가 설정되어 있습니다. 사이트를 빌드하면 독자는 다운로드 메뉴의 **현재 페이지**와 **전체 문서**에서 PDF를 바로 받을 수 있습니다. 아래 명령은 생성기 저장소 루트에서 실행합니다.
+PDF 메뉴는 현재 페이지나 전체 문서를 인쇄용 HTML로 열고 글꼴과 그림이 준비되면 인쇄 창을 띄웁니다. 독자가 PDF로 저장할 수 있습니다. 서버는 PDF를 만들거나 보관하지 않습니다.
 
-1. **빌드 장비에 PDF 렌더러를 설치합니다.** `uv sync --locked --extra dev --extra pdf`로 Playwright, pikepdf, pypdfium2를 설치하고, `uv run --no-sync python -m playwright install chromium --only-shell`로 해당 버전의 Chromium을 준비합니다. 기본 한영 글꼴은 사이트에 포함됩니다. Linux 빌드 이미지에는 Chromium 실행에 필요한 시스템 라이브러리가 있어야 합니다. [Playwright 설치 안내](https://playwright.dev/python/docs/browsers#install-system-dependencies)
-2. **Mermaid 본체와 그림 모듈을 함께 준비합니다.** 아래 예시에서 tarball 경로를 반입한 파일 위치로 바꾸세요. 사내 npm 미러에서 받을 때는 `--tarball ../mermaid-11.12.0.tgz` 대신 `--registry <사내 npm 미러 URL>`을 지정합니다. 명령이 끝나면 설정 파일 옆의 `assets/mermaid/`에 `mermaid.esm.min.mjs`와 `chunks/`가 생깁니다.
+[폐쇄망 설치 절차](../../docs/inhouse/package.md#반입-확인과-설치)에 따라 Python 환경을 준비합니다. 생성기 루트에서 승인된 Mermaid 배포본을 한 번 풀고, 원고를 준비한 뒤 사이트를 빌드합니다. 예시의 경로를 실제 반입 위치와 웹 서버의 전용 폴더로 바꾸세요.
 
-```bash
-uv run --no-sync sdd --config ../hal-sdd-project/sdd.yaml fetch-mermaid --tarball ../mermaid-11.12.0.tgz
-```
+~~~bash
+python tools/run_sdd.py --config ../hal-sdd-project/sdd.yaml fetch-mermaid --tarball ../mermaid-11.12.0.tgz
+python tools/run_sdd.py --config ../hal-sdd-project/sdd.yaml export-site
+python tools/run_sdd.py --config ../hal-sdd-project/sdd.yaml deploy-site --dest /srv/www/hal
+~~~
 
-폐쇄망에서는 반입 패키지의 `requirements-inhouse.txt`로 대상 OS·CPU·Python에 맞는 wheel을 준비합니다. 같은 OS·CPU에서 같은 Playwright 버전으로 설치한 브라우저 캐시도 함께 반입하고, 빌드 계정의 `PLAYWRIGHT_BROWSERS_PATH`를 반입한 캐시 디렉터리로 지정하세요. [폐쇄망 설치 절차](../../docs/inhouse/package.md#반입-확인과-설치)
-
-원고를 생성한 뒤 아래 명령으로 사이트를 빌드하고 검증합니다. 기본 출력은 `../hal-sdd-project/build/site/`이며, 현재 페이지 PDF는 `download/pages/<페이지>.pdf`, 전체 문서 PDF는 `download/full.pdf`에 있습니다.
-
-```bash
-uv run --extra pdf sdd --config ../hal-sdd-project/sdd.yaml export-site
-uv run --extra pdf sdd --config ../hal-sdd-project/sdd.yaml verify-site
-```
+[배포와 검사](../../docs/concepts/site.md#git에-파일을-올리지-않고-배포하기)는 외부 서비스 없이 실행할 수 있습니다. 게시 경로는 Git 밖에 둡니다. 한영판은 `--bilingual`을 추가합니다. `--browser`로 화면과 인쇄 레이아웃까지 검사할 때만 Playwright Chromium을 준비합니다.
 
 ## 사내 CLI 선택
 

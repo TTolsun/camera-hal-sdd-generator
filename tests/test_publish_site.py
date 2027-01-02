@@ -54,3 +54,34 @@ def test_protect_local_changes(tmp_path):
 def test_unsafe_destination(tmp_path, folder):
     with pytest.raises(ValueError):
         target(tmp_path, {"directory": folder, "base_url": "https://example.org/"})
+
+
+def test_migrate_old_site_without_publishing_pdfs(tmp_path):
+    old = site(tmp_path / "old", "English")
+    (old / "old.PDF").write_bytes(b"old")
+    write_manifest(old, {"schema": 1}, ["index.html", "en/index.html", "old.PDF"])
+    with pytest.raises(ValueError, match="PDF"):
+        publish(old, tmp_path / "bad")
+    new = tmp_path / "new"
+    new.mkdir()
+    (new / "index.html").write_text("new")
+    write_manifest(new, {"schema": 1}, ["index.html"])
+    with pytest.raises(ValueError, match="bilingual"):
+        publish(new, old)
+    publish(new, old, bilingual=False)
+    assert not (old / "old.PDF").exists()
+    assert (old / "index.html").read_text() == "new"
+
+
+def test_reject_tracked_and_unignored_git_destinations(tmp_path):
+    import subprocess
+    repo = tmp_path / "repo"
+    subprocess.run(["git", "init", "-q", str(repo)], check=True)
+    stage = site(tmp_path / "stage", "ok")
+    with pytest.raises(ValueError, match="Git"):
+        publish(stage, repo / "docs")
+    (repo / ".gitignore").write_text("build/\n")
+    publish(stage, repo / "build")
+    subprocess.run(["git", "add", "-f", "build/index.html"], cwd=repo, check=True)
+    with pytest.raises(ValueError, match="Git"):
+        publish(stage, repo / "build")

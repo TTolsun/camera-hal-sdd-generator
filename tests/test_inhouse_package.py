@@ -191,11 +191,12 @@ def test_real_package_has_no_relative_links_to_excluded_records(tmp_path):
     assert "README.md" not in pinned["files"] and "](AGENTS.md)" in docs["README.md"]
 
 
-def test_dependency_list_contains_locked_runtime_pdf_and_test_closure():
+def test_dependency_list_contains_locked_runtime_browser_and_test_closure():
     lines = builder.requirements((ROOT / "uv.lock").read_bytes()).decode().splitlines()
     pins = {line.split("==")[0] for line in lines if not line.startswith("#")}
     assert {"libclang", "markdown", "pymdown-extensions", "pyyaml", "tzdata", "pytest", "pluggy", "packaging"} <= pins
-    assert {"playwright", "pikepdf", "pypdfium2", "greenlet", "lxml", "pillow"} <= pins
+    assert {"playwright", "greenlet"} <= pins
+    assert not {"pikepdf", "pypdfium2"} & pins
     assert "mkdocs-material" not in pins
     assert not any("http" in line or line.startswith("-e") for line in lines)
 

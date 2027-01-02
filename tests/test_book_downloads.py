@@ -3,7 +3,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from sdd import site_config, site_pdf
+from sdd import site_config
 from sdd.config import SiteConfig
 from sdd.design_study.book_downloads import build_downloads
 
@@ -65,21 +65,19 @@ def test_inserted_chapter_keeps_reading_order_in_both_downloads(tmp_path, site):
             assert full.index("chapter-01") < full.index("chapter-03") < full.index("chapter-02")
 
 
-def test_static_pdf_uses_local_print_views(tmp_path, site, monkeypatch):
-    site.site = replace(site.site, pdf_downloads=True)
-    calls = []
-    monkeypatch.setattr(site_pdf, "render_pdfs", lambda *args: calls.append(args))
+def test_downloads_use_local_print_views(tmp_path, site):
     build_downloads(tmp_path, site, PLAN, PLAN, COMMIT)
-    root, paths, url = calls[0]
-    assert root == tmp_path and url == URL and len(paths) == 6
+    paths = [p.relative_to(tmp_path) for p in tmp_path.rglob("*.html") if "download" in p.parts]
+    assert len(paths) == 6
+    assert not list(tmp_path.rglob("*.pdf"))
     for path in paths:
         html = (tmp_path / path).read_text(encoding="utf-8")
         config, _ = site_config.read(html, path)
         assert (tmp_path / path).parent.joinpath(config["root"]).resolve() == tmp_path
         assert config["mermaid"] == "assets/mermaid/main.mjs"
     menu = (tmp_path / "en/chapter-01.html").read_text(encoding="utf-8")
-    assert 'href="download/pages/chapter-01.pdf" download=' in menu
-    assert 'href="download/full.pdf" download=' in menu
+    assert 'href="download/pages/chapter-01.html?print"' in menu
+    assert 'href="download/full.html?print"' in menu
 
 
 def test_no_sharing_when_disabled(tmp_path, site):

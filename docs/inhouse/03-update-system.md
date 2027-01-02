@@ -67,7 +67,7 @@ export-site → verify-site → 게시 (사내 웹 서버 / 문서 저장소)
 | 방식 | 언제 | 하는 일 |
 |---|---|---|
 | CI·cron에서 `sdd update` | 게시는 기존 배포 절차로 따로 합니다. | 갱신만 합니다. 성공하면 `export-site`·`verify-site` 뒤 사이트 디렉터리를 배포합니다. |
-| `sdd automate` | 갱신부터 게시·URL 확인까지 한 작업으로 돌립니다. | 갱신 → Hermes 재검토(선택) → 사이트 검증 → 문서 저장소 커밋·push → 배포 → 실제 URL 해시 확인. 실패하면 그 단계부터 재개합니다. |
+| `sdd automate` | 갱신부터 게시·URL 확인까지 한 작업으로 돌립니다. | 갱신 → Hermes 재검토(선택) → 사이트 검증 → 전용 폴더 교체 → 배포 → 실제 URL 해시 확인. 실패하면 그 단계부터 재개합니다. |
 
 `sdd automate`를 쓰는 순서입니다.
 
@@ -79,10 +79,7 @@ export-site → verify-site → 게시 (사내 웹 서버 / 문서 저장소)
      fetch: true
      schedule: {time: "07:30", timezone: Asia/Seoul, command: [/opt/sdd/bin/sdd, --config, "{config}", automate]}
      publish:
-       repo: ../hal-docs-publisher
-       directory: docs
-       remote: origin
-       branch: main
+       destination: /srv/www/hal
        verify_command: [/opt/sdd/bin/sdd, verify-publication, --url, "https://docs.internal/hal/"]
    ```
 

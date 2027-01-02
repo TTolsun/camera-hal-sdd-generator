@@ -30,4 +30,4 @@ def build_downloads(root: Path, cfg, ko: dict[str, str], en: dict[str, str], com
             if not path.is_file():
                 raise ValueError(f"설계서 페이지가 없습니다. {path}")
     publish(root, [("", "", name) for name in names], site_title=cfg.site.title,
-            source_commit=commit, public_url=cfg.site.public_url, pdf_downloads=cfg.site.pdf_downloads)
+            source_commit=commit, public_url=cfg.site.public_url)

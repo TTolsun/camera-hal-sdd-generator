@@ -1,6 +1,5 @@
 """Build the task-based edition from paired prose and selected, verified figures."""
 import argparse
-from importlib.metadata import version
 import tempfile
 import hashlib
 import json
@@ -242,15 +241,12 @@ def _render(source, assets, output):
         entries = [('', '', name + '.md') for name in book['chapters']]
         entries.insert(1, ('', '', 'glossary.md'))
         publish(final, entries,
-                site_title=settings.title, source_commit=commit, public_url=settings.public_url,
-                pdf_downloads=settings.pdf_downloads)
+                site_title=settings.title, source_commit=commit, public_url=settings.public_url)
     tasks = HERE / 'reading-paths.json'
     samples = reading_paths.reading_samples(final, read(tasks))
     manifest = read(final / MANIFEST)
     manifest['engine']['reading_paths.py'] = digest(Path(reading_paths.__file__))
     manifest['inputs']['edition'] = edition
-    if settings.full_document and settings.pdf_downloads:
-        manifest['dependencies'].update({name: version(name) for name in ('playwright', 'pikepdf', 'pypdfium2')})
     write_manifest(final, manifest, [p.relative_to(final).as_posix() for p in final.rglob('*')
                                     if p.is_file() and p != final / MANIFEST])
     verify_site(final)

@@ -4,6 +4,7 @@ import hashlib
 import json
 import shutil
 import stat
+import subprocess
 import tempfile
 from pathlib import Path
 from urllib.parse import quote, urlsplit
@@ -29,7 +30,7 @@ def target(repository, profile):
     return dest, base
 
 
-def validate(root):
+def validate(root, *, bilingual=True):
     files = set()
     for path in root.rglob("*"):
         if path.is_symlink() or getattr(path.lstat(), "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT:
@@ -44,27 +45,59 @@ def validate(root):
         raise ValueError("Invalid build ID")
     if files != set(data["outputs"]) | {MANIFEST}:
         raise ValueError("Unexpected or missing files in publication directory")
-    if not {"index.html", "en/index.html"} <= files:
+    if "index.html" not in files:
+        raise ValueError("Missing index.html")
+    if bilingual and "en/index.html" not in files:
         raise ValueError("Missing bilingual home pages")
     verify_site(root)
     return build
 
 
-def publish(stage, dest):
+def check_destination(dest):
+    if any(p.lower() == ".git" for p in dest.parts):
+        raise ValueError("Cannot deploy into Git metadata")
+    for parent in (dest, *dest.parents):
+        if (parent / ".git").exists():
+            # Allow a scratch tree only if Git ignores it and tracks nothing there.
+            rel = dest.relative_to(parent).as_posix()
+            if (parent == dest or subprocess.run(
+                    ["git", "check-ignore", "-q", "--", rel + "/"], cwd=parent).returncode
+                    or subprocess.check_output(["git", "ls-files", "--", ":(literal)" + rel], cwd=parent)):
+                raise ValueError("Use a destination outside Git or an ignored build directory")
+            break
+
+
+def publish(stage, dest, *, bilingual=True, browser=False, expected=None):
+    """Replace only a managed site, leaving the current release intact on failure."""
+    for path in (stage, dest):
+        if path.is_symlink() or (path.exists() and getattr(
+                path.lstat(), "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT):
+            raise ValueError(f"Linked directory: {path}")
+    dest = dest.resolve()
+    check_destination(dest)
     stage = stage.resolve()
     if dest.is_relative_to(stage) or stage.is_relative_to(dest):
         raise ValueError("Stage and publication directory must be separate")
-    build = validate(stage)
-    previous = validate(dest) if dest.exists() and any(dest.iterdir()) else None
+    build = validate(stage, bilingual=bilingual)
+    if expected is not None and build != expected:
+        raise ValueError("Unexpected staged build")
+    if any(path.suffix.lower() == ".pdf" for path in stage.rglob("*")):
+        raise ValueError("Prebuilt PDF files cannot be deployed")
+    if browser:
+        from .print_checks import check_tree
+        print(json.dumps(check_tree(stage)))
+        if validate(stage, bilingual=bilingual) != build:
+            raise ValueError("Stage changed during browser checks")
+    previous = validate(dest, bilingual=False) if dest.exists() and any(dest.iterdir()) else None
     if previous == build:
         return build
     dest.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=dest.parent) as work:
         new = Path(work) / "new"
         shutil.copytree(stage, new)
-        if validate(new) != build:
+        if validate(new, bilingual=bilingual) != build:
             raise ValueError("Stage changed during copy")
-        if (validate(dest) if dest.exists() and any(dest.iterdir()) else None) != previous:
+        if (validate(dest, bilingual=False) if dest.exists() and any(dest.iterdir()) else None) != previous:
             raise ValueError("Destination changed during copy")
         # Keep the backup outside the scratch directory even if rollback fails.
         backup = Path(tempfile.mkdtemp(dir=dest.parent))

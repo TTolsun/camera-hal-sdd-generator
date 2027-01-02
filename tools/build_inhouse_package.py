@@ -108,7 +108,7 @@ def requirements(lock, *, developer=True):
     packages = {p["name"]: p for p in tomllib.loads(lock.decode())["package"]}
     root = packages["camera-hal-sdd-generator"]
     extras = root.get("optional-dependencies", {})
-    todo = [d["name"] for d in root["dependencies"] + (extras.get("dev", []) if developer else []) + extras.get("pdf", [])]
+    todo = [d["name"] for d in root["dependencies"] + (extras.get("dev", []) if developer else []) + extras.get("browser", [])]
     seen = set()
     while todo:
         name = todo.pop()
@@ -118,7 +118,7 @@ def requirements(lock, *, developer=True):
         todo.extend(d["name"] for d in packages[name].get("dependencies", []))
     # Include conditional dependencies on all targets; pip still checks
     # wheel compatibility. Do not bundle host-specific virtual environments.
-    label = "Runtime, PDF and test" if developer else "Runtime and PDF"
+    label = "Runtime, browser and test" if developer else "Runtime and browser"
     return (f"# {label} dependencies pinned from the included uv.lock.\n" +
             "\n".join(f"{n}=={packages[n]['version']}" for n in sorted(seen)) + "\n").encode()
 
@@ -203,12 +203,12 @@ def build(repo, output, ref="HEAD", public_repo=PUBLIC_REPO, *, profile="develop
                 "excluded": ["Git history/remotes", "local configuration", "generated documents/facts/logs", "historical raw model responses/prompts", "docs/libcamera/records", "docs/inhouse/records", "public deployment agent instructions", "Python wheels", "product toolchain", "Mermaid distribution"],
                 "generated": {"AGENTS.md": "docs/inhouse/import-agent.md", "START_HERE.md": "tools/build_inhouse_package.py",
                               "START_PROMPT.txt": "docs/inhouse/package.md#시작-프롬프트",
-                              "requirements-inhouse.txt": "uv.lock runtime/dev/pdf dependency closure"},
+                              "requirements-inhouse.txt": "uv.lock runtime/dev/browser dependency closure"},
                 "pinned_public_links": {"base": f"{public_repo}/blob/{revision}/", "files": rewritten},
                 "files": {name: hashlib.sha256(data).hexdigest() for name, data in sorted(files.items())}}
     if runtime:
         manifest["excluded"].extend(["tests", "ci", "public project examples", "development tools"])
-        manifest["generated"]["requirements-inhouse.txt"] = "uv.lock runtime/pdf dependency closure"
+        manifest["generated"]["requirements-inhouse.txt"] = "uv.lock runtime/browser dependency closure"
     if profile == "weekly":
         manifest["excluded"].extend(trials)
     guide = startup["START.md"].decode("utf-8")

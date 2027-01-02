@@ -1,7 +1,12 @@
-"""Release checks for the live print DOM and the final PDF, using only local assets."""
+"""Release checks for reader and print HTML, using only local assets."""
 from __future__ import annotations
 
-import warnings
+import json
+import mimetypes
+from pathlib import Path
+from urllib.parse import quote, unquote, urlsplit
+
+from .site_paths import owned_path
 
 
 def check_layout(page, view, *, printing=True):
@@ -56,30 +61,58 @@ def check_reader(page, url, name):
         check_layout(page, name, printing=False)
 
 
-def check_pdf(path, pdfium):
-    """Check ink, not text length. A full-page drawing may have no searchable text."""
-    from PIL import ImageOps
+def check_tree(root: Path):
+    """Exercise the staged assets offline. Never call print() or write a PDF."""
+    from playwright.sync_api import sync_playwright
 
-    with pdfium.PdfDocument(str(path)) as doc:
-        if not len(doc):
-            raise RuntimeError(f"Empty PDF: {path.name}")
-        for number in range(1, len(doc) + 1):
-            page = doc[number - 1]
+    root = root.resolve()
+    names = json.loads((root / 'site-manifest.json').read_bytes())['outputs']
+    blocked = []
+    origin = 'https://sdd.invalid/'
+
+    def serve(route):
+        url = urlsplit(route.request.url)
+        name = unquote(url.path.lstrip('/'))
+        if url.scheme == 'https' and url.netloc == 'sdd.invalid' and name in names:
+            path = owned_path(root, name)
+            mime = ('application/javascript' if path.suffix in {'.js', '.mjs'}
+                    else mimetypes.guess_type(path.name)[0] or 'application/octet-stream')
+            route.fulfill(path=path, content_type=mime)
+        else:
+            blocked.append(route.request.url)
+            route.abort()
+
+    counts = dict(readers=0, print_views=0)
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        context = browser.new_context(service_workers='block')
+        context.route('**/*', serve)
+        for name in names:
+            if not name.endswith('.html'):
+                continue
+            html = owned_path(root, name).read_text('utf8')
+            printing = 'class="full-document"' in html
+            if not printing and 'id="site-config"' not in html:
+                continue  # compatibility redirects are verified by the site link checker
+            page = context.new_page()
             try:
-                bitmap = page.render(scale=0.5, grayscale=True)
-                try:
-                    image = ImageOps.invert(bitmap.to_pil().convert("L"))
-                    box = image.point(lambda value: 255 if value > 24 else 0).getbbox()
-                finally:
-                    bitmap.close()
-                if not box:
-                    raise RuntimeError(f"Blank PDF page: {path.name} p{number}")
-                left, top, right, bottom = box
-                if min(left, top, image.width - right, image.height - bottom) < 2:
-                    raise RuntimeError(f"Possible PDF clipping: {path.name} p{number}")
-                # A short final paragraph is valid. Occupancy alone cannot prove an orphan.
-                if bottom < image.height / 3:
-                    kind = "possible isolated content" if bottom < image.height * 0.12 else "whitespace"
-                    warnings.warn(f"Review PDF {kind}: {path} p{number}", stacklevel=2)
+                url = origin + quote(name)
+                if printing:
+                    page.goto(url)
+                    page.wait_for_selector('#print-document:enabled', state='attached', timeout=120_000)
+                    if page.locator('.mermaid:not([data-ready=true]),.mermaid:not(:has(svg))').count():
+                        raise RuntimeError(f'Missing print diagram in {name}')
+                    page.emulate_media(media='print')
+                    check_layout(page, name)
+                    counts['print_views'] += 1
+                else:
+                    check_reader(page, url, name)
+                    counts['readers'] += 1
+                if blocked:
+                    raise RuntimeError(f'Unbundled assets in {name}: {blocked[:3]}')
             finally:
                 page.close()
+        browser.close()
+    if not counts['readers']:
+        raise RuntimeError('No reader pages checked')
+    return counts

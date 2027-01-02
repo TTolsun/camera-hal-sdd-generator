@@ -128,7 +128,7 @@ uv run python -m sdd.design_study.concept_volume --config examples/libcamera/sdd
 발행 예시는 아래와 같습니다. 편집본을 재현해 승인된 결과와 일치할 때만 번역과 사이트 생성을 진행합니다.
 
 ```sh
-uv run --extra pdf python -m sdd.design_study.publish_book --config examples/libcamera/sdd.yaml --review-config examples/libcamera/studies/review.yaml --repo ../libcamera --book build/book-edited --navigation examples/libcamera/config/design-book.yaml --origins build/origins-01 --replan build/replan-01 --commit 8b48f906ecdd66c3e00b24394856163a17320510 --concepts build/concept-01 --site ../libcamera-sdd/docs --translations build/concept-en --jobs 4 --out build/concept-site
+uv run python -m sdd.design_study.publish_book --config examples/libcamera/sdd.yaml --review-config examples/libcamera/studies/review.yaml --repo ../libcamera --book build/book-edited --navigation examples/libcamera/config/design-book.yaml --origins build/origins-01 --replan build/replan-01 --commit 8b48f906ecdd66c3e00b24394856163a17320510 --concepts build/concept-01 --site build/edition/site --translations build/concept-en --jobs 4 --out build/concept-site
 ```
 
 ## 검토한 개념 목차로 전권 다시 쓰기
@@ -152,10 +152,10 @@ uv run python -m sdd.design_study.story_volume --config examples/libcamera/sdd.y
 
 ## 검토한 설계서로 기존 사이트 본문 교체하기
 
-아래 예에서 `../libcamera-sdd/docs`는 기존 매니페스트와 로컬 Mermaid가 있는 공개 독자판입니다. `build/book-edited`에는 위에서 `--edit`로 완성한 전권과 검토 기록이 필요합니다. PDF를 사용하면 Playwright Chromium도 준비하세요.
+아래 예에서 `build/edition/site`는 기존 매니페스트와 로컬 Mermaid가 있는 공개 독자판입니다. `build/book-edited`에는 위에서 `--edit`로 완성한 전권과 검토 기록이 필요합니다.
 
 ```sh
-uv run --extra pdf python -m sdd.design_study.publish_book --config examples/libcamera/sdd.yaml --review-config examples/libcamera/studies/review.yaml --navigation examples/libcamera/config/design-book.yaml --commit cc00c9690257ca82f311a62af3a7c5d7056cfe3b --site ../libcamera-sdd/docs --book build/book-edited --translations build/book-en --jobs 4 --out build/reader-with-book
+uv run python -m sdd.design_study.publish_book --config examples/libcamera/sdd.yaml --review-config examples/libcamera/studies/review.yaml --navigation examples/libcamera/config/design-book.yaml --commit cc00c9690257ca82f311a62af3a7c5d7056cfe3b --site build/edition/site --book build/book-edited --translations build/book-en --jobs 4 --out build/reader-with-book
 ```
 
 공개 예제는 `design-book.yaml`에서 `primary: true`를 사용합니다. 기존 사이드바의 그룹은 독자판 설정에서 가져오고 새 목차에는 설계 개요와 각 장을 순서대로 한 번씩 지정합니다. 기존 문서의 본문과 검색 항목을 제거하고 장별·전체 다운로드도 새로 만듭니다. 이전 문서 주소는 `aliases`로 관련 장에 연결하고 지정하지 않은 주소는 개요로 보냅니다. 이전 `book/` 주소는 같은 장으로 연결합니다. 용어집과 코드 색인은 이전 사이트에서 검색용 데이터만 읽고 색인의 출처는 별도로 표시합니다. 영어판은 한국어와 독립 대조하며 같은 소스 커밋, 원고, CLI 설정에서 검토를 통과한 번역만 다시 사용합니다.

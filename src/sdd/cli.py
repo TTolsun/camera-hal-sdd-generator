@@ -437,6 +437,14 @@ def cmd_history_candidates(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_deploy_site(args: argparse.Namespace) -> int:
+    from .publish_site import publish
+    cfg = _cfg(args)
+    stage = Path(args.out) if args.out else cfg.build_dir / "site"
+    print(publish(stage, args.dest, bilingual=args.bilingual, browser=args.browser))
+    return 0
+
+
 def cmd_verify_site(args: argparse.Namespace) -> int:
     from .site_build import verify_site
     cfg = _cfg(args)
@@ -655,7 +663,7 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("build").set_defaults(fn=cmd_build)
     sub.add_parser("improve", help="현재 facts 커밋에서 누락 한 항목을 점검·검증하여 보완 (Git 게시 없음)").set_defaults(fn=cmd_improve)
 
-    s = sub.add_parser("automate", help="Hermes 설명 검토·증분 갱신·Git 반영·배포 확인을 재개 가능한 작업으로 실행")
+    s = sub.add_parser("automate", help="Hermes 설명 검토·증분 갱신·전용 폴더 배포·배포 확인을 재개 가능한 작업으로 실행")
     s.add_argument("--cron", action="store_true", help="설정한 시간·시간대의 crontab 내용을 출력 (설치하지 않음)")
     s.set_defaults(fn=cmd_automate)
 
@@ -676,6 +684,12 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--out", required=True, help="새로 만들 결과 디렉터리")
     s.set_defaults(fn=cmd_replay)
 
+    s = sub.add_parser("deploy-site", help="검증한 사이트를 Git 커밋 없이 전용 폴더에 배포한다")
+    s.add_argument("--out", help="빌드된 사이트 경로 (기본 build/site)")
+    s.add_argument("--dest", type=Path, required=True, help="게시 전용 디렉터리")
+    s.add_argument("--bilingual", action="store_true", help="한영 시작 페이지를 모두 요구한다")
+    s.add_argument("--browser", action="store_true", help="로컬 자산으로 화면과 인쇄 레이아웃을 검사한다")
+    s.set_defaults(fn=cmd_deploy_site)
     s = sub.add_parser("verify-site", help="사이트 산출물 해시와 내부 링크를 검사한다")
     s.add_argument("--out", help="검사할 사이트 디렉터리 (기본: build/site)")
     s.set_defaults(fn=cmd_verify_site)

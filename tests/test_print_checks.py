@@ -6,7 +6,7 @@ import re
 import pytest
 
 from sdd import site_config
-from sdd.print_checks import check_layout, check_pdf
+from sdd.print_checks import check_layout
 
 
 def test_reader_fonts_are_local_and_licensed():
@@ -58,25 +58,6 @@ def test_browser_rejects_missing_face_and_overflow(tmp_path):
         with pytest.raises(RuntimeError, match="clipped label"):
             check_layout(page, "clipped")
         browser.close()
-
-
-@pytest.mark.parametrize("content,message", [(b"", "Blank"), (b"30 775 90 10 re f", "Isolated"),
-                                               (b"0 90 90 40 re f", "clipping")])
-def test_rendered_pdf_rejects_layout_regressions(tmp_path, content, message):
-    library = pytest.importorskip("pikepdf")
-    pdfium = pytest.importorskip("pypdfium2")
-    path = tmp_path / "sample.pdf"
-    with library.Pdf.new() as pdf:
-        for drawing in (b"30 200 90 200 re f", content):
-            page = pdf.add_blank_page(page_size=(595, 842))
-            page.Contents = pdf.make_stream(drawing)
-        pdf.save(path)
-    if message == "Isolated":
-        with pytest.warns(UserWarning, match="possible isolated content"):
-            check_pdf(path, pdfium)
-    else:
-        with pytest.raises(RuntimeError, match=message):
-            check_pdf(path, pdfium)
 
 
 def test_diagram_script_changes_the_emitted_asset_key(tmp_cfg, tmp_path, monkeypatch):
