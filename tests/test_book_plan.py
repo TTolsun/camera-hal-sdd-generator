@@ -21,6 +21,9 @@ def test_review_reused_sentence_without_merging_distinct_conditions():
     matches = repeated_passages({"one": {"ko": text}}, 12)
     assert len(matches) == 1
     assert matches[0]["locations"] == [dict(page="one", paragraph=i) for i in (1, 2)]
+    assert not repeated_passages({"one": {"ko": common}}, 12)
+    repeated = repeated_passages({"one": {"ko": f"{common} {common}"}}, 12)
+    assert repeated[0]["locations"] == [dict(page="one", paragraph=1)] * 2
 
 
 def example():

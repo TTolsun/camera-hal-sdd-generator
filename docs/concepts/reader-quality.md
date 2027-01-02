@@ -226,7 +226,7 @@ sdd --config sdd.yaml first-read --reader reader.yaml --reviewer reviewer.yaml
 
 각 답의 `reading`은 막힘 없음(`clear`), 되짚어서 해결(`recovered`), 해결하지 못함(`unresolved`)을 구분합니다. 독자가 되짚었다면 `obstacle`에 이유와 해결 지점을 남깁니다. 독자의 경험과 원문에 대한 채점은 따로 기록합니다.
 
-`flow_pages`에서 점검 순서 충돌(`check_order`), 개념 소개 지연(`late_definition`), 인접 문단 중복(`adjacent_repeat`)이 지적된 장을 찾습니다. 장별 `verdict.findings`의 `flow`, `location`, `reason`을 함께 확인합니다. 여러 문제가 한 장에 있을 수 있습니다. 가벼운 지적은 통과한 장에도 남습니다. 이 목록 자체로 실패 여부를 바꾸거나 원고를 자동으로 줄이지 않습니다.
+`flow_pages`에서 점검 순서 충돌(`check_order`), 개념 소개 지연(`late_definition`), 인접 문단 중복(`adjacent_repeat`), 불필요한 상세와 통합 후보(`excess`)가 지적된 장을 찾습니다. 장별 `verdict.findings`의 `flow`, `location`, `reason`을 함께 확인합니다. 여러 문제가 한 장에 있을 수 있습니다. 가벼운 지적은 통과한 장에도 남습니다. 이 목록 자체로 실패 여부를 바꾸거나 원고를 자동으로 줄이지 않습니다.
 
 중대한 지적이 있는 장마다 평가자를 한 번 더 호출합니다. 이때는 관련 장을 제외하고 해당 장 전체와 질문, 완결 조건, 답변, 지적을 대조합니다. 각 지적의 원인과 인용, 판단 이유는 `pages`의 해당 장 아래 `attributions`에 기록합니다.
 

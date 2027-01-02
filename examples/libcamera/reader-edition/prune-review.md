@@ -8,16 +8,16 @@
 
 두 메뉴에서 겹쳐 보인 여덟 주제다. 각 행에서 한쪽 설명을 링크만으로 대체하면 그쪽 독자가 아래 과업을 해당 경로에서 끝내기 어렵다. 공통 설명은 표와 대표 흐름으로 통합하고 기존 도착점은 유지했다.
 
-| 주제 | 고객사가 찾아야 할 것 | 신입이 따라갈 것 |
+| 주제와 중심 장 | 고객사가 찾아야 할 것 | 신입이 따라갈 것 |
 |---|---|---|
-| 첫 프레임 | 지원 여부와 보드 시험 판정 | 발견·등록부터 사용권 반환까지의 코드 |
-| 핸들러 | 새 보드 등록과 IPA 탑재 | 팩토리 선택과 장치 점유 수명 |
-| 스트림 | 출력 조합 수용과 중단 조건 | 후보 생성과 실제 경로 배정 |
-| 센서 | 드라이버 정보와 게인 구현 위치 | 모드 선택과 포맷 적용 책임 |
-| Fence | 외부 버퍼 회수 조건 | 대기 만료와 소유권 이전 |
-| Request | 접수 확인과 재개 조건 | 완료 순서와 취소·재사용 분기 |
-| Android | 연결 알림과 열기 시험 | 잠금·제거·동시성 처리 |
-| V4L2 | 기존 앱의 호출·해제 조건 | 파일별 권한과 공유 풀 상태 |
+| [첫 프레임](https://ttolsun.github.io/libcamera-sdd/index.html) | 지원 여부와 보드 시험 판정 | 발견·등록부터 사용권 반환까지의 코드 |
+| [핸들러](https://ttolsun.github.io/libcamera-sdd/pipeline-factory-handler-lifetime-developers.html) | 새 보드 등록과 IPA 탑재 | 팩토리 선택과 장치 점유 수명 |
+| [스트림](https://ttolsun.github.io/libcamera-sdd/stream-candidates-pipeline-limits-developers.html) | 출력 조합 수용과 중단 조건 | 후보 생성과 실제 경로 배정 |
+| [센서](https://ttolsun.github.io/libcamera-sdd/sensor-configuration-validation-developers.html) | 드라이버 정보와 게인 구현 위치 | 모드 선택과 포맷 적용 책임 |
+| [Fence](https://ttolsun.github.io/libcamera-sdd/fence-ownership-developers.html) | 외부 버퍼 회수 조건 | 대기 만료와 소유권 이전 |
+| [Request](https://ttolsun.github.io/libcamera-sdd/request-queue-completion-developers.html) | 접수 확인과 재개 조건 | 완료 순서와 취소·재사용 분기 |
+| [Android](https://ttolsun.github.io/libcamera-sdd/hotplug-exclusive-access-developers.html) | 연결 알림과 열기 시험 | 잠금·제거·동시성 처리 |
+| [V4L2](https://ttolsun.github.io/libcamera-sdd/v4l2-buffer-request-pool-developers.html) | 기존 앱의 호출·해제 조건 | 파일별 권한과 공유 풀 상태 |
 
 ## 장별 편집 판정
 
@@ -63,4 +63,4 @@
 - Codex CLI `gpt-6.1-terra` high로 한국어 전문 32편, 한영 변경 쌍과 영어 전문 32편을 나눠 검토했다. 본문을 가린 한영 목차 대조와 별도로 새 보드의 핸들러·IPA 구현 위치와 요청 접수·완료 순서 두 과업을 처음 읽기 시험에서 확인했다. 사람의 승인이나 장치 시험은 포함하지 않았다.
 - 같은 언어의 각 웹 페이지 본문에서 문단과 목록 항목의 태그를 걷고 연속 공백을 하나로 센 글자 수는 한국어 239,023 → 227,371, 영어 466,713 → 440,304다. 한국어 안내는 10,401 → 8,672다. 분량은 편집 결과를 설명하는 수치다.
 - 새 소스 대조는 공개 libcamera의 카메라 관리자·카메라·파이프라인 핸들러·요청·프레임 버퍼와 cam, Android의 선택 구간에 한정했다. 특히 FrameBuffer 생성자의 누적 위치 계산과 같은 메모리를 가리키는 조건을 구분했다. 전 소스 재검증이나 사내 HAL 검증은 수행하지 않았다.
-- 영어 Markdown에서 보이지 않던 제어 지연·노출 시험·이력 읽기 절의 세 도착점은 웹 HTML에서 확인했다. 표 안내 생략, 저장 명령 복사 편의, 용어집의 장 지칭과 일부 영문 표현은 후속 검토 사항이다. 생성기 점검 응답의 필수 필드가 예시에도 보이면 더 명확하다는 의견도 남았다.
+- 영어 Markdown에서 보이지 않던 제어 지연·노출 시험·이력 읽기 절의 세 도착점은 웹 HTML에서 확인했다. 표 안내 생략, 저장 명령 복사 편의, 용어집의 장 지칭과 일부 영문 표현은 후속 검토 사항이다. 생성기 점검 응답의 필수 필드는 주제와 시나리오 예시에 모두 반영했다.

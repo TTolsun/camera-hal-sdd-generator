@@ -72,7 +72,8 @@ def repeated_passages(articles, min_length=80):
         for lang, text in versions.items():
             for n, block in enumerate(paragraphs(text), 1):
                 # A reused explanation may have a different lead-in or a new exception.
-                for passage in {block, *re.split(r"(?<=[.!?])\s+", block)}:
+                sentences = re.split(r"(?<=[.!?])\s+", block)
+                for passage in ([block, *sentences] if len(sentences) > 1 else sentences):
                     if len(passage) >= min_length:
                         groups.setdefault((lang, fingerprint(passage)), []).append(
                             dict(page=page, paragraph=n))
