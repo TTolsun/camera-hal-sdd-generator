@@ -181,7 +181,7 @@ def test_render_applies_each_reviewed_layer_in_order(tmp_path, monkeypatch):
     monkeypatch.setattr(module["subprocess"], "run", call)
     module["apply_layers"](tmp_path / "reading", tmp_path)
     assert [c[2] for c in calls] == ["topic-edits.json", "reader-seven.json", "first-read.json",
-                                    "whole-book.json", "reader-goals.json"]
+                                    "whole-book.json", "reader-goals.json", "reader-prune.json"]
     assert calls[0][0] == tmp_path / "reading"
     assert all(current[0] == previous[1] for previous, current in zip(calls, calls[1:]))
     assert calls[-1][1] == tmp_path / "site"
@@ -229,7 +229,7 @@ def test_inhouse_template_resolves_shared_policy_and_distinct_reader_tasks():
 
 @pytest.mark.parametrize("flow, impact", [
     ("check_order", "wording"), ("late_definition", "wording"),
-    ("adjacent_repeat", "repetition"), ("check_order", "blocked_task"),
+    ("adjacent_repeat", "repetition"), ("excess", "repetition"), ("check_order", "blocked_task"),
 ])
 def test_flow_review_keeps_reader_experience_and_severity_separate(flow, impact):
     from sdd.editorial import FLOW_REVIEW

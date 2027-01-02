@@ -9,6 +9,49 @@ MODULE = runpy.run_path(str(Path(__file__).parents[1] / 'examples/libcamera/refr
 DATA = json.loads(MODULE['EDITS'].read_bytes())
 
 
+@pytest.mark.parametrize("md", [False, True])
+def test_condensed_routes_preserve_each_destination_and_reject_drift(md):
+    from hashlib import sha256
+    group = dict(ids=[1, 0], en="Start here")
+    text = ('- [A](#doc-3) — first\n- [B](#doc-4) — second' if md else
+            '<li><a href="a.html">A</a> — first</li>\n<li><a href="b.html">B</a> — second</li>')
+    file = Path('download/full.md' if md else 'index.html')
+    routes = [dict(count=2, en={file.as_posix(): sha256(text.encode()).hexdigest()}, groups=[group])]
+    compact = MODULE['group_routes'](text, routes, 'en', file)
+    assert compact == ('- **Start here** — [B](#doc-4) · [A](#doc-3)' if md else
+                       '<li><strong>Start here</strong> — <a href="b.html">B</a> · <a href="a.html">A</a></li>')
+    with pytest.raises(ValueError):
+        MODULE['group_routes'](text.replace("first", "changed"), routes, 'en', file)
+    with pytest.raises(ValueError):
+        changed = text.replace('#doc-3', '#doc-4').replace('a.html', 'b.html')
+        MODULE['group_routes'](changed, routes, 'en', file)
+    group['ids'] = [1, 1]
+    with pytest.raises(ValueError):
+        MODULE['group_routes'](text, routes, 'en', file)
+
+
+def test_removals_in_a_whole_book_are_chapter_local():
+    text = '<a id="doc-1"></a>\n# First\n\nKeep.\n<a id="doc-2"></a>\n# Second\n\nKeep.\n'
+    before, part, after = MODULE['book_chapter'](text, 'Second', True)
+    assert 'Keep.' in before and 'Keep.' in part and not after
+    with pytest.raises(ValueError):
+        MODULE['book_chapter'](text.replace('First', 'Second'), 'Second', True)
+
+
+def test_pruning_keeps_bilingual_pairs_and_all_role_routes():
+    data = json.loads(MODULE['EDITS'].with_name('reader-prune.json').read_bytes())
+    assert data['chapter_scope']
+    assert [r['count'] for r in data['routes']] == [8, 22]
+    for role in data['routes']:
+        assert sorted(n for g in role['groups'] for n in g['ids']) == list(range(role['count']))
+        assert all(g['ko'] and g['en'] for g in role['groups'])
+    for rows in data['chapters'].values():
+        for row in rows:
+            assert row['ko'][0] and row['en'][0]
+            assert bool(row['ko'][1]) == bool(row['en'][1])
+            assert row.get('occurrences', 1) > 0
+
+
 def test_pairs_keep_independent_actions_and_optional_detail():
     chapters = DATA['chapters']
     for rows in chapters.values():

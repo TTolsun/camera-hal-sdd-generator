@@ -1,0 +1,2609 @@
+{
+  "chapter_scope": true,
+  "routes": [
+    {
+      "count": 8,
+      "groups": [
+        {
+          "ids": [
+            0,
+            1
+          ],
+          "ko": "제품 파악과 새 보드 연결",
+          "en": "Understand the product and connect a new board"
+        },
+        {
+          "ids": [
+            2,
+            3
+          ],
+          "ko": "센서와 출력 설정",
+          "en": "Configure the sensor and outputs"
+        },
+        {
+          "ids": [
+            4,
+            5
+          ],
+          "ko": "버퍼 연결과 요청 복구",
+          "en": "Connect buffers and recover requests"
+        },
+        {
+          "ids": [
+            6,
+            7
+          ],
+          "ko": "Android와 V4L2 앱 연결",
+          "en": "Connect Android and V4L2 apps"
+        }
+      ],
+      "ko": {
+        "index.html": "3cf10f3e689217255842817f21dd77a0981525ec3deaabf7273cbd751043c278",
+        "index.md": "d145d60cf58007b44bb659e77aec07cebd2032b4bc1806cd867bd7f0541f1aa3",
+        "download/pages/index.md": "f2ce35056a4a271190f41b97a4716f165c23e87a77734c20659d950145032ec7",
+        "download/pages/index.html": "f972a9386dfae835a8c90eeaf14e5e56b8a70626569e296419eb2c4635f83e9d",
+        "download/full.html": "a9f2ff54b74904d3d75092de97ebdb1549356b5153a3096bb22d536e9078f753",
+        "download/full.md": "0dfdd5d4c0014c5675ae57e5ad9395d5ed5e83414d83a837702e6cb3f5514f39"
+      },
+      "en": {
+        "index.html": "1bc153f5f60b231f9578a8c0aadcb89503f7bc01c42bb4f9d8580295050c5bb1",
+        "download/pages/index.md": "8dcd9bbde7f69a56c5ebba5a91c716fc11e14e06e0e62b4f209834c143718ef6",
+        "download/pages/index.html": "d67af3ba9c533721583d8e7a1240d82611ccbf838487278a28161a42d3a47e4c",
+        "download/full.html": "cca7274bbf8f0a337a7c621cb0dc548ef98779b5aa6a13dc5e97ee7ffe44ad5d",
+        "download/full.md": "46d1c921d7dfd8e05f2e121f2762b4df321b2bba4c351ea42b9ae3094bd1579d"
+      }
+    },
+    {
+      "count": 22,
+      "groups": [
+        {
+          "ids": [
+            0,
+            1
+          ],
+          "ko": "카메라 발견과 핸들러 선택",
+          "en": "Discover cameras and select a handler"
+        },
+        {
+          "ids": [
+            5,
+            6,
+            7,
+            13
+          ],
+          "ko": "출력 경로 설정과 실패 추적",
+          "en": "Configure output paths and trace failures"
+        },
+        {
+          "ids": [
+            8,
+            9
+          ],
+          "ko": "버퍼와 Fence의 수명",
+          "en": "Follow buffer and fence lifetimes"
+        },
+        {
+          "ids": [
+            10,
+            12,
+            18
+          ],
+          "ko": "요청 완료·취소와 영상 후 ISP 완료 조건",
+          "en": "Follow request completion and cancellation and remaining ISP completion conditions"
+        },
+        {
+          "ids": [
+            16,
+            17,
+            19
+          ],
+          "ko": "IPA와 센서 제어",
+          "en": "Understand IPA and sensor controls"
+        },
+        {
+          "ids": [
+            11,
+            14
+          ],
+          "ko": "cam과 V4L2 앱의 호출·자원",
+          "en": "Follow calls and resources in cam and V4L2 apps"
+        },
+        {
+          "ids": [
+            2,
+            15
+          ],
+          "ko": "Android 카메라 열기와 결과 전달",
+          "en": "Open cameras and deliver results on Android"
+        },
+        {
+          "ids": [
+            20,
+            21
+          ],
+          "ko": "GStreamer 설정과 메모리 수명",
+          "en": "Follow GStreamer configuration and memory lifetime"
+        },
+        {
+          "ids": [
+            3,
+            4
+          ],
+          "ko": "설정·지연 비교와 빌드·기여 검토",
+          "en": "Compare settings and latency and review builds and contributions"
+        }
+      ],
+      "ko": {
+        "index.html": "d67c5712086dc7d4aa27c4aebd0c5c0643248c8e0bcde6ca1b6d308c6608fe99",
+        "index.md": "0749e59646179b2c5643420a5adfaf4057e789724a4c16c7b6bd87dcd0c483ad",
+        "download/pages/index.md": "20e79bfcb65e4cf07df0308a62d4bb3da2a0c4e63e0acad39d8b2e19489c5a57",
+        "download/pages/index.html": "d51293088271a23e931a96b1657dc2947ad9de2692f4a20276312d7922f40d67",
+        "download/full.html": "b70225afd734ef97530b05ae5db443dfedc8cf6285a9314f17faf7c04178b7d5",
+        "download/full.md": "8302f1e99cb6fcd6d1420512f1897788114e98171af3121e02c03e902a2e9ef4"
+      },
+      "en": {
+        "index.html": "89e77b6a0143294fde9aa0b188d0e6d23b4e876560b9d36058f8b2fe98749ccf",
+        "download/pages/index.md": "b0f9a46e40e19a0a29d8a6e2b837519d232f3a4239b8270deff629f271f9496c",
+        "download/pages/index.html": "9e96d69fee41afde2c3df8093f41a23c42102c40e7637f43ab31473c2d975b8f",
+        "download/full.html": "fcdf4e1b185922556a872b03c51d7b2c6d2b0c71031763385804533d53f1b5ef",
+        "download/full.md": "93d6f401b19e8cef217ec5073853a4ec2cf0bebaa7a7974cc6488f2b8b754106"
+      }
+    }
+  ],
+  "chapters": {
+    "index.html": [
+      {
+        "ko": [
+          "하드웨어 구성은 장치마다 달라 장치에 맞춘 처리가 필요한 경우가 많습니다. libcamera는 이런 차이를 감추고 카메라를 사용하는 앱에 일관된 사용 방법을 제공합니다.",
+          ""
+        ],
+        "en": [
+          "Hardware configurations differ between devices, so device-specific processing is often needed. libcamera hides these differences and gives apps that use cameras a consistent way to access them.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "첫 프레임이 오지 않을 때는 Request 접수, 장치 제출, 버퍼 회수, Request 완료를 서로 다른 확인 지점으로 보아야 합니다.",
+          ""
+        ],
+        "en": [
+          "When the first frame is missing, treat request acceptance, device submission, buffer retrieval and request completion as separate checkpoints.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "아래 표에서 살펴볼 구성 요소에 맞는 장을 찾을 수 있습니다.",
+          ""
+        ],
+        "en": [
+          "Use the table below to find chapters for your area.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "첫 시험에서는 <span class=\"code-unit\"><code>cam -l</code>로</span> 대상 카메라가 몇 번인지 확인합니다. 1번이라면 <span class=\"code-unit\"><code>cam -c 1</code>에서</span> <span class=\"code-unit\"><code>Using camera … as cam0</code>가</span> 나오는지 봅니다. 여기까지는 획득과 세션 구성에 성공한 것입니다. <span class=\"code-unit\"><code>cam -c 1 --capture=1</code>에서</span> <span class=\"code-unit\"><code>seq:</code>와</span> <span class=\"code-unit\"><code>bytesused:</code>가</span> 있는 완료 줄을 확인하십시오. 캡처 시작 안내만으로는 프레임 완료를 판단할 수 없습니다. 다음 세 결과를 따로 기록합니다.",
+          "첫 시험에서 `cam -l`로 대상 카메라 번호를 확인합니다. 1번이면 `cam -c 1`에서 `Using camera … as cam0`가 나오는지 확인합니다. 이는 획득과 세션 구성이 성공했다는 뜻입니다. `cam -c 1 --capture=1`에서는 `seq:`와 `bytesused:`가 있는 완료 줄을 확인합니다. 캡처 시작 안내만으로는 프레임 완료를 판단할 수 없습니다. 세 결과는 따로 기록합니다."
+        ],
+        "en": [
+          "Find the target camera number with <code>cam -l</code>. For camera 1, look for <code>Using camera … as cam0</code> from <code>cam -c 1</code>. This confirms acquisition and session setup. Run <code>cam -c 1 --capture=1</code> and look for a completion line containing <code>seq:</code> and <code>bytesused:</code>. A capture start message alone does not confirm completion. Record the three results separately.",
+          "Use `cam -l` to find the target camera number. For camera 1, `Using camera … as cam0` from `cam -c 1` confirms acquisition and session setup. Run `cam -c 1 --capture=1` and check for a completion line with `seq:` and `bytesused:`; a start message alone does not confirm frame completion. Record the three results separately."
+        ]
+      },
+      {
+        "ko": [
+          "나머지 장은 이 흐름에서 궁금한 지점이 생기거나 중지와 오류를 다루게 될 때 찾아 읽으시면 됩니다.",
+          ""
+        ],
+        "en": [
+          "Read the remaining chapters when you have questions about a point in this flow or need to deal with stopping and errors.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "장치를 연결하려면 파이프라인 핸들러와 센서 항목을 읽어 주십시오. 영상 출력과 메모리를 맞추려면 스트림 설정과 외부 버퍼 항목을 읽어 주십시오. 제품 플랫폼에 붙이려면 Request 처리와 Android 카메라 항목을 읽어 주십시오. 모든 장을 차례대로 읽지 않으셔도 됩니다.",
+          ""
+        ],
+        "en": [
+          "To connect a device, read the Pipeline Handler and Sensor topics. To match video output and Memory, read the Stream configuration and external Buffer topics. To integrate with your product platform, read the request handling and Android camera topics. You do not need to read every chapter in order.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "처음 합류하셨다면 한 프레임을 따라가 보시기를 권합니다. 카메라 발견과 첫 프레임에서 출발해 스트림 후보와 경로 배정을 살피고, 버퍼 할당과 등록을 거쳐 Request 제출과 완료까지 이어서 읽으시면 전체 흐름이 잡힙니다.",
+          ""
+        ],
+        "en": [
+          "If you are new to the project, we recommend following a single Frame. Start with camera discovery and the first frame, look at Stream candidates and path assignment, then continue through Buffer allocation and registration to Request submission and completion to get the overall flow.",
+          ""
+        ]
+      }
+    ],
+    "first-camera-check-vendors.html": [
+      {
+        "ko": [
+          "목록이 비어 있으면 캡처 단계로 넘어가지 않습니다.",
+          ""
+        ],
+        "en": [
+          "If the list is empty, do not proceed to the capture stage.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "아래 표에서 대상 장치의 이름을 찾습니다. 첫째 열은 분류이고, 둘째 열은 공식 문서에 기재된 대상이며, 셋째 열은 판단입니다.",
+          ""
+        ],
+        "en": [
+          "Find the name of your target device in the table below. The first column is the category, the second column is the targets listed in the official documentation, and the third column is the judgment.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "둘째 열의 영문 이름은 회사, 칩, 보드, 영상 처리 하드웨어 등을 가리킵니다. 예를 들어 IPU3와 IPU6는 Intel의 일부 플랫폼에서 카메라 영상 신호를 처리하는 하드웨어입니다. USB 비디오 클래스는 웹캠 같은 영상 장치가 USB 연결로 컴퓨터와 통신하는 방법을 정한 표준입니다. 괄호 안의 <span class=\"code-unit\"><code>uvcvideo</code>와</span> <span class=\"code-unit\"><code>simple</code>은</span> 해당 대상을 맡는 처리의 이름입니다.",
+          "둘째 열의 영문 이름은 회사, 칩, 보드, 영상 처리 하드웨어 등을 가리킵니다. 예를 들어 IPU3와 IPU6는 일부 Intel 플랫폼에서 카메라 영상 신호를 처리하는 하드웨어입니다. USB 비디오 클래스는 웹캠 같은 영상 장치가 USB로 컴퓨터와 통신하는 방법을 정한 표준입니다. 괄호 안의 `uvcvideo`와 `simple`은 각 대상을 맡는 처리의 이름입니다."
+        ],
+        "en": [
+          "The English names in the second column refer to companies, chips, boards, image processing hardware, and so on. For example, IPU3 and IPU6 are hardware that processes camera image signals on some Intel platforms. USB Video Class is a standard that defines how video devices such as webcams communicate with a computer over a USB connection. <code>uvcvideo</code> and <code>simple</code> in parentheses are the names of the processing that is responsible for the corresponding target.",
+          "The English names in the second column refer to companies, chips, boards, image processing hardware, and so on. For example, IPU3 and IPU6 process camera image signals on some Intel platforms. USB Video Class defines how video devices such as webcams communicate with a computer over USB. `uvcvideo` and `simple` in parentheses name the processing responsible for each target."
+        ]
+      },
+      {
+        "ko": [
+          "도입 후보 장치의 이름이 표에 보이지 않더라도 곧바로 제외하지 않습니다. 이런 장치는 추가 확인이 필요한 대상으로 분류합니다.",
+          ""
+        ],
+        "en": [
+          "Even if the name of a candidate device for adoption does not appear in the table, do not rule it out right away. Classify such a device as one that needs further checking.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "문서에 기재되어 있다는 사실은 특정 장치의 동작을 보장하지 않습니다. <span class=\"code-unit\"><code>vimc</code>는</span> 실제 카메라 없이 시험하는 데 쓰는 가상 드라이버이므로 제품 지원 대상과 구분합니다. <span class=\"code-unit\"><code>vimc</code>에서</span> 성공해도 실제 하드웨어 지원이 증명되지는 않습니다. libcamerify를 통한 성공은 해당 호환 경로의 결과이므로 제품의 네이티브 직접 획득과 첫 프레임은 별도로 확인하십시오.",
+          "문서에 기재됐다고 특정 장치의 동작이 보장되지는 않습니다. `vimc`는 실제 카메라 없이 시험하는 가상 드라이버이므로 제품 지원 대상과 구분합니다. `vimc`의 성공은 실제 하드웨어 지원을 증명하지 않습니다. libcamerify를 통한 성공은 해당 호환 경로의 결과이므로 제품의 네이티브 직접 획득과 첫 프레임은 별도로 확인합니다."
+        ],
+        "en": [
+          "Being listed in the documentation does not guarantee that a particular device works. <code>vimc</code> is a virtual driver used for testing without a real camera, so keep it separate from product support targets. Success with <code>vimc</code> does not prove that real hardware is supported. Success through libcamerify applies to that compatibility path; separately verify native direct acquisition and the first frame in the product.",
+          "A documentation listing does not guarantee that a device works. `vimc` is a virtual driver for testing without a real camera, so distinguish it from product support targets. Success with `vimc` does not prove real hardware support. Success through libcamerify applies to that compatibility path; separately verify native direct acquisition and the first frame in the product."
+        ]
+      },
+      {
+        "ko": [
+          "여기에서는 관찰한 출력에 따라 다음에 할 일을 정합니다.",
+          ""
+        ],
+        "en": [
+          "Here, you decide what to do next according to the output you observed.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "첫 프레임 시험에서 고객사가 측정 시작과 끝, 반복 횟수와 제품 수용 기준을 시험 전에 정하십시오. 예를 들어 앱의 촬영 시작 요청부터 첫 정상 프레임을 앱이 관찰할 때까지를 정의할 수 있습니다. 앱에서 양쪽 시각을 같은 시계로 기록하고 취소나 오류 프레임은 첫 정상 프레임으로 세지 않습니다.",
+          "고객사는 첫 프레임 시험 전에 측정 시작과 끝, 반복 횟수와 제품 수용 기준을 정합니다. 예를 들어 앱의 촬영 시작 요청부터 앱이 첫 정상 프레임을 관찰할 때까지를 측정할 수 있습니다. 앱에서 두 시각을 같은 시계로 기록하고 취소나 오류 프레임은 첫 정상 프레임으로 세지 않습니다."
+        ],
+        "en": [
+          "For the first-frame test, the customer should define the measurement start and end, number of repetitions, and product acceptance criteria before testing. For example, the interval can run from the app's capture start request to the app's observation of the first successful frame. Record both timestamps in the app using the same clock, and do not count cancelled or error frames as the first successful frame.",
+          "Before the first-frame test, the customer defines the measurement start and end, repetition count, and product acceptance criteria. For example, measure from the app’s capture start request to its observation of the first successful frame. Record both timestamps in the app using the same clock; do not count cancelled or error frames as the first successful frame."
+        ]
+      },
+      {
+        "ko": [
+          "대상 제품의 설정과 실제 처리 경로를 확인한 뒤 같은 조건으로 반복합니다. 공개 libcamera의 결과만으로 사내 HAL 검증을 대신하거나 libcamera가 제품 수용 수치를 정한다고 해석하지 마십시오. 설정 선택과 측정 경계의 상세 내용은 개발자 문서 설정 우선순위와 재현 가능한 지연 측정을 참조하십시오.",
+          "대상 제품의 설정과 실제 처리 경로를 확인하고 같은 조건으로 반복합니다. 공개 libcamera 결과만으로 사내 HAL 검증을 대신하거나 libcamera가 제품 수용 수치를 정한다고 해석하지 마십시오. 설정 선택과 측정 경계의 상세 내용은 개발자 문서 설정 우선순위와 재현 가능한 지연 측정을 참조합니다."
+        ],
+        "en": [
+          "Verify the target product's configuration and actual processing path, then repeat under the same conditions. Do not treat public libcamera results alone as a substitute for internal HAL validation or interpret libcamera as setting product acceptance values. For details on configuration selection and measurement boundaries, refer to the developer document Configuration Precedence and Reproducible Latency Measurement.",
+          "Verify the target product’s configuration and actual processing path, then repeat under the same conditions. Public libcamera results alone do not replace internal HAL validation, and libcamera does not set product acceptance values. For configuration selection and measurement boundaries, see the developer document Configuration Precedence and Reproducible Latency Measurement."
+        ]
+      },
+      {
+        "ko": [
+          "첫 프레임을 확인할 제품의 libcamera 버전, 전체 커밋, 제품 패치와 Meson 옵션을 먼저 고정하세요. 설정 요약에서 실제 포함된 핸들러와 IPA를 기록하고 제품 이미지에 들어간 결과와 대조합니다. 고객사는 제품별 합격 기준을 사전에 정하고 실제 시험 결과를 기준과 비교하세요. 필수 확인 항목이 실패하거나 확인되지 않으면 채택을 보류하고 원인을 해결한 뒤 다시 시험합니다. 이는 고객사의 제품 채택 판단이며 libcamera 정책이 아닙니다.",
+          "첫 프레임을 확인할 제품의 libcamera 버전, 전체 커밋, 제품 패치와 Meson 옵션을 고정합니다. 설정 요약에 실제 포함된 핸들러와 IPA를 기록하고 제품 이미지와 대조합니다. 고객사는 제품별 합격 기준을 미리 정해 실제 시험 결과와 비교합니다. 필수 항목이 실패하거나 확인되지 않으면 채택을 보류하고 원인을 해결한 뒤 재시험합니다. 이는 libcamera 정책이 아닌 고객사의 제품 채택 판단입니다."
+        ],
+        "en": [
+          "First, pin the libcamera version, full commit, product patches, and Meson options for the product whose first frame you will check. Record the handlers and IPAs actually included according to the configuration summary and compare them with the contents of the product image. The customer should define product-specific acceptance criteria in advance and compare actual test results against them. If a required check fails or remains unverified, hold adoption, resolve the cause, and retest. This is the customer's product adoption decision, not libcamera policy.",
+          "Pin the libcamera version, full commit, product patches, and Meson options for the product’s first-frame check. Record the handlers and IPAs included in the configuration summary and compare them with the product image. The customer defines product-specific acceptance criteria in advance and compares them with actual results. If a required check fails or is unverified, hold adoption, resolve the cause, and retest. This is the customer’s adoption decision, not libcamera policy."
+        ]
+      },
+      {
+        "ko": [
+          "제품 변경의 공개 프로젝트 반영 여부는 공개 프로젝트의 대상 브랜치와 커밋에서 해당 커밋의 조상 관계를 확인하고, 체리픽 등 커밋이 다른 경우 패치 내용의 동등성을 대조하세요. 공개 변경의 제품 적용 여부는 제품 기준 커밋의 조상 관계와 제품 패치를 별도로 확인하세요. 양쪽 모두 이후 변경이나 되돌리기까지 살펴보고, 증거가 불충분하면 확인되지 않은 것으로 기록합니다.",
+          "제품 변경이 공개 프로젝트에 반영됐는지 확인하려면 대상 브랜치와 커밋에서 조상 관계를 살피고, 체리픽 등으로 커밋이 다르면 패치 내용의 동등성을 대조합니다. 공개 변경의 제품 적용 여부는 제품 기준 커밋의 조상 관계와 제품 패치를 별도로 확인합니다. 양쪽 모두 이후 변경과 되돌리기를 살피고 증거가 불충분하면 확인되지 않은 것으로 기록합니다."
+        ],
+        "en": [
+          "To check whether a product change is reflected in the public project, check commit ancestry on the target public branch and compare patch equivalence when commits differ, as with cherry-picks. To check whether a public change is applied to the product, separately examine the product baseline commit's ancestry and product patches. In both directions, inspect later changes and reverts, and record the result as unverified if the evidence is inconclusive.",
+          "To check whether a product change reached the public project, examine commit ancestry on the target branch and compare patch equivalence when commits differ, as with cherry-picks. To check whether a public change reached the product, separately examine the product baseline’s ancestry and product patches. In both directions, inspect later changes and reverts; record the result as unverified if evidence is inconclusive."
+        ]
+      }
+    ],
+    "first-camera-check-developers.html": [
+      {
+        "ko": [
+          "설정된 스트림에 맞춰 영상 메모리인 버퍼를 준비합니다. 촬영 한 건을 나타내는 <span class=\"code-unit\"><code>Request</code>를</span> <span class=\"code-unit\"><code>createRequest()</code>로</span> 만들고 <span class=\"code-unit\"><code>addBuffer()</code>로</span> 스트림과 버퍼를 연결합니다. 완료 신호 <span class=\"code-unit\"><code>requestCompleted</code>를</span> 연결하고 카메라의 <span class=\"code-unit\"><code>start()</code>가</span> 성공하면 <span class=\"code-unit\"><code>queueRequest()</code>로</span> 제출합니다. 설정 적용이나 시작에 실패하면 제출하지 않습니다. 제출 자체가 거절되면 그 요청의 완료를 기다리지 않습니다.",
+          "설정된 스트림에 맞춰 영상 메모리인 버퍼를 준비합니다. 촬영 한 건을 나타내는 `Request`를 `createRequest()`로 만들고 `addBuffer()`로 스트림과 버퍼를 연결합니다. 완료 신호 `requestCompleted`를 연결한 뒤 카메라의 `start()`가 성공하면 `queueRequest()`로 제출합니다. 설정 적용이나 시작에 실패하면 제출하지 않고, 제출이 거절되면 그 요청의 완료를 기다리지 않습니다."
+        ],
+        "en": [
+          "Prepare image buffers for the configured streams. Call <code>createRequest()</code> to create a Request for one capture and <code>addBuffer()</code> to associate each stream with its buffer. Connect <code>requestCompleted</code> and submit with <code>queueRequest()</code> only after the camera’s <code>start()</code> succeeds. Do not submit if configuration or startup fails. If submission itself is rejected, do not wait for that request to complete.",
+          "Prepare image buffers for the configured streams. Create a Request for one capture with `createRequest()` and associate each stream with its buffer using `addBuffer()`. Connect `requestCompleted` and submit with `queueRequest()` after the camera’s `start()` succeeds. Do not submit if configuration or startup fails, or wait for completion if submission is rejected."
+        ]
+      },
+      {
+        "ko": [
+          "<span class=\"code-unit\"><code>cam -l</code>이</span> 출력하는 목록은 이 복사본입니다.",
+          ""
+        ],
+        "en": [
+          "<code>cam -l</code> prints this snapshot.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "아래 그림은 카메라를 획득하는 코드의 분기를 보여 줍니다.",
+          ""
+        ],
+        "en": [
+          "The acquisition branch is a code path.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "예를 들어 목록이 비어 있고 ID가 <span class=\"code-unit\"><code>1</code>인</span> 카메라도 없을 때 <span class=\"code-unit\"><code>cam -c 1</code>을</span> 실행하면, 선택 순서의 3번에서 끝납니다. <span class=\"code-unit\"><code>acquire()</code>는</span> 호출되지 않으므로 함께 나오는 <span class=\"code-unit\"><code>Failed to create camera session</code>을</span> 획득 실패의 증거로 쓰면 안 됩니다.",
+          "예를 들어 목록이 비어 있고 ID가 `1`인 카메라도 없을 때 `cam -c 1`을 실행하면 선택 순서의 3번에서 끝납니다. `acquire()`가 호출되지 않으므로 함께 나오는 `Failed to create camera session`은 획득 실패의 증거가 아닙니다."
+        ],
+        "en": [
+          "For example, if the list is empty and there is also no camera whose ID is <code>1</code>, running <code>cam -c 1</code> ends at step 3 of the selection order. <code>acquire()</code> is not called, so do not use the accompanying <code>Failed to create camera session</code> as evidence that acquisition failed.",
+          "For example, if the list is empty and no camera has ID `1`, `cam -c 1` ends at step 3 of the selection order. Since `acquire()` is not called, the accompanying `Failed to create camera session` is not evidence of acquisition failure."
+        ]
+      },
+      {
+        "ko": [
+          "따라서 <span class=\"code-unit\"><code>-EBUSY</code>만으로는</span> 다른 프로세스가 카메라를 점유했다고 확정할 수 없습니다.",
+          ""
+        ],
+        "en": [
+          "Therefore, <code>-EBUSY</code> alone cannot establish that another process has acquired the camera.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "예외와 주의점은 다음과 같습니다.",
+          ""
+        ],
+        "en": [
+          "The exceptions and cautions are as follows.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "실행 중이 아닌 카메라에 <span class=\"code-unit\"><code>Camera::stop()</code>을</span> 호출하면, 분리 여부를 검사하기 전에 0을 반환하고 아무 일도 하지 않습니다. 따라서 반환값 0만으로는 이번 호출이 캡처를 중단했다고 판단할 수 없습니다. 함수 주석에는 실행 중이 아닐 때의 <code>-EACCES</code> 오류도 적혀 있지만, 이 코드의 구현은 0을 반환합니다.",
+          "실행 중이 아닌 카메라에 `Camera::stop()`을 호출하면 분리 여부를 검사하기 전에 0을 반환하고 아무 일도 하지 않습니다. 따라서 반환값 0만으로 이번 호출이 캡처를 중단했다고 판단할 수 없습니다. 함수 주석은 실행 중이 아닐 때의 `-EACCES` 오류도 적지만, 이 코드의 구현은 0을 반환합니다."
+        ],
+        "en": [
+          "If <code>Camera::stop()</code> is called on a camera that is not running, it returns 0 before checking for disconnection and does nothing. Therefore, a return value of 0 alone does not let you conclude that this call stopped capture. The function comment also lists a <code>-EACCES</code> error for when the camera is not running, but the implementation in this code returns 0.",
+          "Called on a camera that is not running, `Camera::stop()` returns 0 before checking for disconnection and does nothing. A return value of 0 alone therefore does not establish that the call stopped capture. The function comment also lists `-EACCES` for a camera that is not running, but this implementation returns 0."
+        ]
+      }
+    ],
+    "pipeline-factory-handler-lifetime-vendors.html": [
+      {
+        "ko": [
+          "여기에서는 공급사 핸들러가 시도 대상이 될 수 있는지와 <span class=\"code-unit\"><code>match()</code>가</span> 올바르게 반환하는지를 판단합니다.",
+          ""
+        ],
+        "en": [
+          "Here, you determine whether the vendor handler can be a candidate for an attempt and whether <code>match()</code> returns correctly.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "아래 표는 위에서부터 차례로 확인합니다. 가운데 열은 확인할 것이고, 마지막 열은 해당 항목에 문제가 있을 때 보이는 모습이나 관련 동작입니다.",
+          ""
+        ],
+        "en": [
+          "Check the table below in order from the top. The middle column is what to check. The last column is the symptom you see, or the related behavior, when that item has a problem.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "서명 검증에 성공하면 IPA는 같은 프로세스의 별도 스레드 방식으로 실행됩니다. 서명이 없거나 검증에 실패하면 별도 프로세스로 격리합니다. <span class=\"code-unit\"><code>ipa.force_isolation</code>이</span> 참이어도 격리하며, 서명 검증을 지원하지 않는 빌드는 이 설정과 관계없이 항상 격리합니다.",
+          "서명 검증에 성공하면 IPA는 같은 프로세스의 별도 스레드에서 실행되고, 서명이 없거나 검증에 실패하면 별도 프로세스로 격리됩니다. `ipa.force_isolation`이 참이어도 격리되며, 서명 검증을 지원하지 않는 빌드는 이 설정과 관계없이 항상 격리합니다."
+        ],
+        "en": [
+          "If signature verification succeeds, the IPA runs in the same process using a separate thread. If the signature is missing or verification fails, it is isolated in a separate process. It is also isolated when <code>ipa.force_isolation</code> is <code>true</code>, and a build without signature verification support always isolates it regardless of this setting.",
+          "A verified IPA runs in a separate thread in the same process. A missing signature or failed verification isolates it in a separate process, as does `ipa.force_isolation` set to `true`. A build without signature verification support always isolates it, regardless of that setting."
+        ]
+      },
+      {
+        "ko": [
+          "공급사 핸들러가 빌드에 포함돼 있어도 선호 목록에서 빠지면 관리자가 시도하지 않습니다. 먼저 앱에 실제로 적용되는 목록을 확인하십시오.",
+          ""
+        ],
+        "en": [
+          "Even if the build includes your handler, the manager skips it if the preference list excludes it. Check which list applies to your application.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "어느 경우든 <span class=\"code-unit\"><code>match()</code>가</span> <span class=\"code-unit\"><code>true</code>를</span> 반환하면 같은 팩토리에서 새 핸들러를 만들어 다시 시도합니다. <span class=\"code-unit\"><code>false</code>를</span> 반환해야 다음 대상으로 넘어갑니다.",
+          ""
+        ],
+        "en": [
+          "In either case, when <code>match()</code> returns <code>true</code>, the manager tries again with a new handler from the same factory. It moves on to the next candidate when <code>match()</code> returns <code>false</code>.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "아래 표에서는 현재 상태와 같은 줄을 찾아 읽습니다. '동작'은 관리자가 하는 일이고, '주의할 점'은 판단할 때 놓치기 쉬운 내용입니다.",
+          ""
+        ],
+        "en": [
+          "In the table below, find and read the row that matches the current state. 'Action' is what the manager does, and 'Caution' is what is easy to miss when judging.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "공급사 핸들러가 시도 범위에 들어 있지 않으면 목록의 이름 철자와 환경 변수의 값을 확인해 주십시오.",
+          ""
+        ],
+        "en": [
+          "If the vendor handler is not within the range of attempts, check the spelling of the names in the list and the value of the Environment variable.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "모든 이름에 오타가 있어도 전체 시도로 되돌아가지 않습니다.",
+          ""
+        ],
+        "en": [
+          "Even if every name has a typo, it does not fall back to trying all of them.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "정상이라고 판단하려면 필요한 미디어 링크가 켜져 있어야 합니다. 각 패드에서 다시 읽은 포맷도 요구와 맞아야 합니다. 이 값들은 정해지는 시점이 서로 다르므로 알맞은 시점에 읽어야 합니다.",
+          ""
+        ],
+        "en": [
+          "To judge the result as correct, the required links must be enabled. The format read back from each pad must also match the requirements. These values are determined at different times, so you must read each at the appropriate time.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "찾은 경로가 실제 장치 상태와도 맞는지 판단해야 합니다.",
+          ""
+        ],
+        "en": [
+          "What you need to decide here is whether the result that a path was found also matches the actual device state.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "아래 표의 첫 열은 확인할 값이고, 둘째 열은 그 값에서 볼 내용입니다.",
+          ""
+        ],
+        "en": [
+          "The first column of the table below is the value to check, and the second column is what to look for in that value.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "필요한 경로가 이어져 있고 포맷이 요구와 맞아야 합니다. 결과가 다르면 경로 탐색에 성공했더라도 정상으로 판정하지 않습니다.",
+          ""
+        ],
+        "en": [
+          "The required path must be connected and the formats must match the requirements. If the result differs, do not judge it as correct, even if the path search succeeded.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "여기에서 판단할 것은 같은 설정을 그대로 다시 시도해도 되는지입니다.",
+          ""
+        ],
+        "en": [
+          "What you need to decide here is whether it is acceptable to retry the same settings as they are.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "시험마다 확인하는 범위가 다르므로, 시험 결과는 그 범위 안에서만 믿어야 합니다. 예를 들어 <code>color-space</code> 시험은 색 공간 값과 문자열 사이의 변환만 검사합니다. 이 시험은 패드 사이에서 포맷을 맞추는 과정을 검사하지 않습니다.",
+          "시험 결과는 각 시험의 검증 범위 안에서만 믿어야 합니다. 예를 들어 `color-space` 시험은 색 공간 값과 문자열 사이의 변환만 검사하며, 패드 사이에서 포맷을 맞추는 과정은 검사하지 않습니다."
+        ],
+        "en": [
+          "Each test checks a different scope, so trust a test result only within that scope. For example, the <code>color-space</code> test checks only the conversion between color space values and strings. This test does not check the process of matching formats between pads.",
+          "Trust each test result only within its scope. For example, the `color-space` test checks only conversion between color space values and strings, not the process of matching formats between pads."
+        ]
+      },
+      {
+        "ko": [
+          "필요한 조건이 갖추어지지 않으면 시험이 검사를 수행하지 못할 수 있습니다. 이런 결과는 통과로 보지 않아야 합니다. 예를 들어 미디어 링크 플래그 변경을 검사하는 <span class=\"code-unit\"><code>media_device_link_test</code>가</span> 검사를 수행하지 못하면 그 동작은 검증되지 않은 것입니다. 크기 보정을 검사하는 <span class=\"code-unit\"><code>test_formats</code>도</span> 마찬가지입니다.",
+          "필요한 조건이 갖추어지지 않아 시험이 검사를 수행하지 못했다면 통과로 보지 않습니다. 예를 들어 미디어 링크 플래그 변경을 검사하는 `media_device_link_test`가 검사를 수행하지 못하면 해당 동작은 검증되지 않은 것입니다. 크기 보정을 검사하는 `test_formats`도 마찬가지입니다."
+        ],
+        "en": [
+          "If the required conditions are not met, a test may be unable to perform its check. Such a result must not be treated as a pass. For example, if <code>media_device_link_test</code>, which checks link flag changes, cannot perform its check, that behavior is unverified. The same applies to <code>test_formats</code>, which checks size adjustment.",
+          "If required conditions prevent a test from performing its check, do not treat the result as a pass. For example, if `media_device_link_test` cannot check media link flag changes, that behavior is unverified. The same applies to `test_formats`, which checks size adjustment."
+        ]
+      }
+    ],
+    "pipeline-factory-handler-lifetime-developers.html": [
+      {
+        "ko": [
+          "장치 종류마다 다른 처리를 맡는 객체는 파이프라인 핸들러이며, 아래에서는 핸들러라고 부릅니다. 팩토리는 핸들러를 새로 만드는 객체입니다.",
+          ""
+        ],
+        "en": [
+          "The pipeline handler, called the handler below, is the object responsible for device-specific processing. A factory creates new handlers.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "장치를 찾는 <span class=\"code-unit\"><code>match()</code>는</span> <code>create()</code> 단계에서 호출되지 않습니다.",
+          ""
+        ],
+        "en": [
+          "<code>match()</code>, which finds devices, is not called during <code>create()</code>.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "팩토리 선택은 관리자가 어느 팩토리를 어떤 순서로 시도할지 정하는 일입니다.",
+          ""
+        ],
+        "en": [
+          "Factory selection means that the manager decides which factories to try and in what order.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "성공하면 팩토리를 선택하는 <code>createPipelineHandlers()</code> 함수를 호출합니다. 그 뒤에 열거기의 신호를 같은 함수에 연결합니다. 신호는 연결해 둔 함수를 실행시키는 알림이며, 여기에서 연결하는 것은 <span class=\"code-unit\"><code>devicesAdded</code>입니다</span>. 따라서 이 신호가 발생하면 팩토리 선택부터 다시 수행합니다.",
+          "성공하면 팩토리를 선택하는 `createPipelineHandlers()`를 호출한 뒤 열거기의 `devicesAdded` 신호를 같은 함수에 연결합니다. 신호는 연결된 함수를 실행시키는 알림이므로, 이 신호가 발생하면 팩토리 선택부터 다시 수행합니다."
+        ],
+        "en": [
+          "On success, it calls the <code>createPipelineHandlers()</code> function, which selects factories. After that, it connects the enumerator's signal to the same function. A signal is a notification that runs the functions connected to it, and the one connected here is <code>devicesAdded</code>. Therefore, when this signal is emitted, the process is performed again starting from factory selection.",
+          "On success, it calls `createPipelineHandlers()` to select factories, then connects the enumerator's `devicesAdded` signal to the same function. A signal is a notification that runs connected functions, so emitting this signal restarts the process from factory selection."
+        ]
+      },
+      {
+        "ko": [
+          "팩토리를 하나 고르면 관리자는 매칭을 시도합니다. 매칭은 핸들러가 자신이 맡을 장치를 찾아 카메라를 구성해 보는 단계입니다.",
+          ""
+        ],
+        "en": [
+          "After one factory is selected, the manager attempts matching. Matching is the step in which a handler finds the devices it will be responsible for and tries to set up cameras.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "반복 매칭에서는 같은 팩토리로 새 핸들러를 만들어 매칭하는 과정을 되풀이합니다. 매칭이 한 번 실패하면 반복을 끝내고 다음 이름이나 다음 팩토리로 넘어갑니다.",
+          ""
+        ],
+        "en": [
+          "Repeated matching means repeatedly creating a new handler from the same factory and matching with it. When a match fails once, the repetition ends, and processing moves to the next name or the next factory.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "반복 매칭이 끝나면 다음 이름이나 다음 팩토리를 시도합니다. 목록이 있는 경로에서는 전체 팩토리 경로로 돌아가지 않습니다.",
+          ""
+        ],
+        "en": [
+          "When repeated matching ends, the next name or next factory is tried. The path with a list does not fall back to the all-factories path.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "그림의 되돌아가는 화살표는 같은 핸들러를 재사용하는 대신 새 객체로 다음 장치를 찾는 과정입니다.",
+          ""
+        ],
+        "en": [
+          "The loop in the diagram creates a fresh handler to look for another device.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "앱이 <span class=\"code-unit\"><code>Camera::acquire()</code>를</span> 호출하면 <span class=\"code-unit\"><code>PipelineHandler::acquire()</code>가</span> 이어서 호출됩니다. 핸들러는 사용 횟수<span class=\"code-unit\">(<code>useCount_</code>)를</span> 기록하고, 잠금 다음에 카메라별 준비를 하는 <code>acquireDevice()</code> 함수를 호출합니다.",
+          "앱의 `Camera::acquire()` 호출은 `PipelineHandler::acquire()`로 이어집니다. 핸들러는 사용 횟수(`useCount_`)를 기록하고 잠금 후 `acquireDevice()`를 호출해 카메라별로 준비합니다."
+        ],
+        "en": [
+          "When the application calls <code>Camera::acquire()</code>, it in turn calls <code>PipelineHandler::acquire()</code>. The handler records its use count (<code>useCount_</code>) and, after locking, calls <code>acquireDevice()</code> to prepare the individual camera.",
+          "When the application calls `Camera::acquire()`, it calls `PipelineHandler::acquire()`. The handler records its use count (`useCount_`) and, after locking, calls `acquireDevice()` to prepare the individual camera."
+        ]
+      },
+      {
+        "ko": [
+          "<span class=\"code-unit\"><code>acquireDevice()</code>가</span> 실패하면 <span class=\"code-unit\"><code>useCount_</code>는</span> 늘어나지 않습니다.",
+          ""
+        ],
+        "en": [
+          "If <code>acquireDevice()</code> fails, <code>useCount_</code> is not incremented.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "표의 마지막 함수 <span class=\"code-unit\"><code>createCamera()</code>는</span> 센서 하나에 대한 카메라를 만듭니다. 끝까지 성공하면 센서의 ID를 가진 <span class=\"code-unit\"><code>Camera</code>를</span> 만듭니다. ID는 대상을 구별하는 이름이나 번호입니다. 그다음에 카메라를 등록하는 <code>registerCamera()</code> 함수를 호출하고 0을 반환합니다.",
+          "표의 마지막 함수 `createCamera()`는 센서 하나에 대한 카메라를 만듭니다. 끝까지 성공하면 센서의 ID를 가진 `Camera`를 만듭니다. ID는 대상을 구별하는 이름이나 번호입니다. 이어서 카메라를 등록하는 `registerCamera()`를 호출하고 0을 반환합니다."
+        ],
+        "en": [
+          "The last function in the table, <code>createCamera()</code>, creates the camera for one sensor. If it succeeds to the end, it creates a <code>Camera</code> that has the sensor's ID. An ID is a name or number that distinguishes a target. It then calls the <code>registerCamera()</code> function, which registers the camera, and returns 0.",
+          "The last function in the table, `createCamera()`, creates a camera for one sensor. If it succeeds to the end, it creates a `Camera` with the sensor's ID, a name or number that distinguishes a target. It then calls `registerCamera()` to register the camera and returns 0."
+        ]
+      },
+      {
+        "ko": [
+          "공통 초기화에는 하드웨어 리비전 확인, 노드 열기, 경로 초기화가 포함됩니다.",
+          ""
+        ],
+        "en": [
+          "Common initialization includes checking the revision, opening nodes, and initializing paths.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "소스 주석에 따르면, 열거기가 미디어 장치를 삭제하기 전에 카메라가 모두 삭제되게 하려는 순서입니다. 이 시점에는 이벤트 루프가 돌지 않으므로 지연 삭제를 직접 처리해야 합니다. 이벤트 루프는 스레드가 도착한 이벤트와 메시지를 차례로 꺼내 처리하는 반복 작업입니다.",
+          "소스 주석에 따르면 이 순서는 열거기가 미디어 장치를 삭제하기 전에 모든 카메라를 삭제하기 위한 것입니다. 이때 이벤트 루프가 돌지 않으므로 지연 삭제를 직접 처리해야 합니다. 이벤트 루프는 스레드가 도착한 이벤트와 메시지를 차례로 꺼내 처리하는 반복 작업입니다."
+        ],
+        "en": [
+          "According to a source comment, this order is intended to ensure that all cameras are deleted before the enumerator deletes the media devices. The Event loop is not running at this point, so deferred deletion must be processed directly. An Event loop is a repeated task in which a thread takes arriving events and messages one by one and processes them.",
+          "A source comment says this order ensures that all cameras are deleted before the enumerator deletes the media devices. The event loop is not running at this point, so deferred deletion must be processed directly. An event loop repeatedly takes arriving events and messages one by one for a thread to process."
+        ]
+      },
+      {
+        "ko": [
+          "테스트가 있다는 것과 위험을 검증했다는 것은 서로 다릅니다. 아래 표는 테스트마다 확인하는 범위를 구분합니다.",
+          ""
+        ],
+        "en": [
+          "Having a test is different from having verified a risk. The table below distinguishes what each test checks.",
+          ""
+        ]
+      }
+    ],
+    "ipa-loading-isolation-developers.html": [
+      {
+        "ko": [
+          "프록시를 얻은 뒤 <span class=\"code-unit\"><code>ipa_-&gt;init()</code>이</span> 음수를 반환하면 <span class=\"code-unit\"><code>IPA initialization failure</code>를</span> 기록하고 <span class=\"code-unit\"><code>loadIPA()</code>가</span> 그 오류를 그대로 반환합니다. 이 경우도 해당 센서의 등록 전에 멈춥니다. 초기화 검사를 통과해도 튜닝 파일을 읽다 실패할 수 있습니다. <span class=\"code-unit\"><code>loadIPA()</code>의</span> 0 반환을 확인한 뒤 실제 카메라 등록 결과를 확인하십시오.",
+          "프록시를 얻은 뒤 `ipa_->init()`이 음수를 반환하면 `IPA initialization failure`를 기록하고 `loadIPA()`가 그 오류를 그대로 반환해 해당 센서의 등록 전에 멈춥니다. 초기화 검사를 통과해도 튜닝 파일을 읽다 실패할 수 있습니다. `loadIPA()`의 0 반환 후 실제 카메라 등록 결과를 확인합니다."
+        ],
+        "en": [
+          "After proxy creation, a negative return from <code>ipa_-&gt;init()</code> logs <code>IPA initialization failure</code>. <code>loadIPA()</code> propagates that error and registration for the sensor stops before the camera is added. Even after the initialization check, loading the tuning file can fail. Confirm that <code>loadIPA()</code> returns zero, then check actual camera registration.",
+          "After proxy creation, a negative return from `ipa_->init()` logs `IPA initialization failure`, and `loadIPA()` returns that error before the sensor's camera is registered. Loading the tuning file can still fail after the initialization check. After confirming that `loadIPA()` returns zero, check actual camera registration."
+        ]
+      },
+      {
+        "ko": [
+          "Isolated의 isValid는 워커의 모듈 로드 성공까지 보장하지 않습니다. 부모는 clone3 성공까지만 확인합니다. 워커의 초기화 실패 값은 양수인데 main은 음수만 검사하므로, successfully initialized 로그도 성공 근거로 충분하지 않습니다. 이는 템플릿을 정적으로 확인한 결과입니다.",
+          "Isolated의 isValid는 워커의 모듈 로드 성공을 보장하지 않으며, 부모는 clone3 성공까지만 확인합니다. 워커의 초기화 실패 값은 양수인데 main은 음수만 검사하므로 successfully initialized 로그도 성공 근거로 충분하지 않습니다. 이는 템플릿을 정적으로 확인한 결과입니다."
+        ],
+        "en": [
+          "The isValid result of Isolated does not guarantee that the worker loaded the module successfully. The parent checks only that clone3 succeeded. The worker's initialization failure value is positive while main checks only for negative values, so the successfully initialized log is not sufficient evidence of success either. This was established by static inspection of the template.",
+          "Isolated's isValid does not guarantee successful module loading by the worker; the parent checks only that clone3 succeeded. The worker's initialization failure value is positive, but main checks only for negative values, so the successfully initialized log is not sufficient evidence of success either. This is based on static inspection of the template."
+        ]
+      },
+      {
+        "ko": [
+          "격리 워커는 새 사용자 및 네트워크 네임스페이스에서 시작하므로 대상 환경이 이를 허용하는지도 확인해야 합니다. 이것만으로 전체 샌드박스가 보장되지는 않습니다. LIBCAMERA_LOG_FILE이 syslog가 아니면 워커에서는 해제되므로 부모의 로그 파일 외에 표준 오류도 수집하십시오.",
+          "격리 워커는 새 사용자 및 네트워크 네임스페이스에서 시작하므로 대상 환경의 허용 여부를 확인합니다. 이것만으로 전체 샌드박스가 보장되지는 않습니다. 워커는 LIBCAMERA_LOG_FILE이 syslog가 아니면 이를 해제하므로 부모의 로그 파일과 표준 오류를 함께 수집합니다."
+        ],
+        "en": [
+          "The isolated worker starts in new user and network namespaces, so also check that the target environment allows this. This alone does not guarantee a complete sandbox. The worker unsets LIBCAMERA_LOG_FILE unless its value is syslog, so collect standard error in addition to the parent's log file.",
+          "The isolated worker starts in new user and network namespaces, so check that the target environment allows them. This alone does not guarantee a complete sandbox. The worker unsets LIBCAMERA_LOG_FILE unless it is syslog, so collect standard error alongside the parent's log file."
+        ]
+      }
+    ],
+    "sensor-configuration-validation-vendors.html": [
+      {
+        "ko": [
+          "다른 프로그램에서는 영상이 나오던 센서가 libcamera에서는 초기화 단계에서 멈출 수 있습니다. libcamera가 장치별 처리를 맡아 앱이 드라이버 차이를 직접 다루는 일을 덜어 주지만, 영상 포맷뿐 아니라 노출, 게인, 타이밍, 영역 정보도 드라이버에서 읽기 때문입니다. 고객사는 사용하는 센서 구현의 요구사항에 맞게 드라이버가 이 정보를 제공하는지 확인해야 합니다.",
+          "다른 프로그램에서 영상이 나오던 센서가 libcamera에서는 초기화 단계에서 멈출 수 있습니다. libcamera가 장치별 처리를 맡아 앱이 드라이버 차이를 직접 다루는 일을 덜지만, 영상 포맷뿐 아니라 노출·게인·타이밍·영역 정보도 드라이버에서 읽기 때문입니다. 고객사는 사용하는 센서 구현의 요구사항에 맞게 드라이버가 이 정보를 제공하는지 확인해야 합니다."
+        ],
+        "en": [
+          "A sensor that produced images in another program may stop at initialization in libcamera. libcamera handles device-specific processing, so the app has less need to deal directly with driver differences, but libcamera reads exposure, gain, timing and region information from the driver as well as the image format. The customer must check that the driver provides the information required by the sensor implementation in use.",
+          "A sensor that produced images in another program may stop during libcamera initialization. libcamera handles device-specific processing, reducing the app's need to handle driver differences, but it reads exposure, gain, timing and region information as well as image format from the driver. The customer must check that the driver provides the information required by the sensor implementation in use."
+        ]
+      },
+      {
+        "ko": [
+          "초기화 중에 실패하면 이 성공 로그가 남지 않을 수 있습니다. <span class=\"code-unit\"><code>Failed to create sensor</code>가</span> 보이면 같은 센서의 앞선 오류를 확인합니다. <span class=\"code-unit\"><code>CameraSensorRaw::match()</code>는</span> 카메라 센서로 등록된 V4L2 서브디바이스에서 내부 입력 단자(패드)가 한두 개이고 출력 패드가 하나인지 검사합니다. 이 조건을 통과해도 <span class=\"code-unit\"><code>init()</code>이</span> 실패할 수 있습니다.",
+          "초기화 중 실패하면 이 성공 로그가 남지 않을 수 있습니다. `Failed to create sensor`가 보이면 같은 센서의 앞선 오류를 확인합니다. `CameraSensorRaw::match()`는 카메라 센서로 등록된 V4L2 서브디바이스에 내부 입력 단자(패드)가 한두 개이고 출력 패드가 하나인지 검사합니다. 조건을 통과해도 `init()`이 실패할 수 있습니다."
+        ],
+        "en": [
+          "Initialization can fail before this success message appears. If you see <code>Failed to create sensor</code>, look for earlier errors for the same sensor. <code>CameraSensorRaw::match()</code> checks that a V4L2 subdevice registered as a camera sensor has one or two internal sink pads and one source pad. Even if these checks pass, <code>init()</code> can still fail.",
+          "Initialization may fail before this success message appears. If you see `Failed to create sensor`, check earlier errors for the same sensor. `CameraSensorRaw::match()` checks that a V4L2 subdevice registered as a camera sensor has one or two internal sink pads and one source pad. Even if these checks pass, `init()` can fail."
+        ]
+      },
+      {
+        "ko": [
+          "<span class=\"code-unit\"><code>CameraSensorRaw</code>를</span> 쓰는 보드에서는 드라이버 공급자에게 CROP_BOUNDS(픽셀 배열 크롭 경계), CROP_DEFAULT(기본 영역), CROP(현재 영역)의 조회와 여섯 제어 항목의 지원 여부를 확인합니다. 여섯 항목은 아날로그 게인, 노출, 수평·수직 여백, 픽셀 속도, 배치 정보입니다. 노출 단위가 영상의 줄 수인지도 확인합니다.",
+          "`CameraSensorRaw`를 쓰는 보드에서는 드라이버 공급자에게 CROP_BOUNDS(픽셀 배열 크롭 경계), CROP_DEFAULT(기본 영역), CROP(현재 영역)의 조회와 여섯 제어 항목의 지원 여부를 확인합니다. 항목은 아날로그 게인, 노출, 수평·수직 여백, 픽셀 속도, 배치 정보입니다. 노출 단위가 영상의 줄 수인지도 확인합니다."
+        ],
+        "en": [
+          "For boards using <code>CameraSensorRaw</code>, ask the driver supplier whether the driver can report CROP_BOUNDS (pixel array crop bounds), CROP_DEFAULT (default area), and CROP (current area), and supports six controls. These cover analogue gain, exposure, horizontal and vertical blanking, pixel rate, and orientation. Also confirm that exposure is expressed in image lines.",
+          "For boards using `CameraSensorRaw`, ask the driver supplier whether the driver reports CROP_BOUNDS (pixel array crop bounds), CROP_DEFAULT (default area) and CROP (current area), and supports six controls: analogue gain, exposure, horizontal and vertical blanking, pixel rate and orientation. Also confirm that exposure is expressed in image lines."
+        ]
+      },
+      {
+        "ko": [
+          "드라이버가 libcamera의 센서 초기화에 필요한 정보를 제공하는지 확인합니다. 다른 프로그램에서 영상이 나온 드라이버라도 필요한 정보를 모두 제공한다고 단정할 수 없습니다. libcamera는 포맷 외의 정보도 읽어야 하기 때문입니다.",
+          ""
+        ],
+        "en": [
+          "Check whether the driver provides the information libcamera needs to initialize the Sensor. Even if a driver has produced images with another program, it may not provide everything libcamera needs, because libcamera must read information beyond the Format.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "정상이라면 <span class=\"code-unit\"><code>CameraSensorRaw</code>는</span> 픽셀 배열 크롭 경계, 기본 영역, 현재 영역을 읽습니다. 그리고 여섯 제어를 모두 확인한 뒤 다음 초기화를 진행합니다.",
+          ""
+        ],
+        "en": [
+          "If everything is normal, <code>CameraSensorRaw</code> reads the pixel array crop bounds, default area, and current area. Then, after checking all six controls, it proceeds with the next initialization.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "영역 조회나 필수 제어 검사에서 실패하면 센서 초기화가 진행되지 않습니다.",
+          ""
+        ],
+        "en": [
+          "If the area query or mandatory control check fails, sensor initialization does not proceed.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "필수 제어 항목 외에도 밝기와 화질을 위해 준비할 항목이 있습니다. 제어 항목을 마련하고, 그 값을 올바르게 해석하고, 화질을 조정하는 일은 각각 따로 준비해야 합니다.",
+          ""
+        ],
+        "en": [
+          "Brightness and image quality require preparation beyond the mandatory controls. Providing a control, interpreting its value correctly, and tuning image quality are separate tasks.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "이 절에서는 요청한 센서 모드가 그대로 선택된다고 볼 수 있는지 설명합니다.",
+          ""
+        ],
+        "en": [
+          "This section explains whether you can assume that the requested sensor mode is selected as is.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "이 절에서는 설정 검증을 통과한 결과를 적용 성공으로 볼 수 있는지 설명합니다.",
+          ""
+        ],
+        "en": [
+          "This section explains whether a result that passed configuration validation can be regarded as successfully applied.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "플랫폼에 따라서는 적용에 실패한 뒤에 부작용이 남을 수 있습니다.",
+          ""
+        ],
+        "en": [
+          "On some Platforms, side effects may remain after applying fails.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "이 절에서는 출력 크기가 같은 모드의 프레임 속도가 같다고 볼 수 있는지 설명합니다.",
+          ""
+        ],
+        "en": [
+          "This section explains whether modes with the same output size can be assumed to have the same frame rate.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "도입 시 수행할 비교 순서입니다.",
+          ""
+        ],
+        "en": [
+          "This is the order of comparison to perform during adoption.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "요청값과 적용된 포맷 및 영역을 확인한 뒤 현재 타이밍 값으로 다시 계산합니다. 영상 출력 중 프레임 간격을 측정해 계산값과 비교합니다.",
+          ""
+        ],
+        "en": [
+          "Check the requested values and the applied format and regions, then recalculate using the current timing values. Measure the frame interval during video output and compare it with the calculation.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "이 절에서는 지원 목록에 센서 이름이 있을 때 판단할 수 있는 범위를 설명합니다.",
+          ""
+        ],
+        "en": [
+          "This section explains what you can conclude when a sensor name is in the support list.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "아래 표에서는 왼쪽 열에서 제조사를 찾고, 오른쪽 열에서 도입하려는 센서의 모델 이름을 찾습니다.",
+          ""
+        ],
+        "en": [
+          "In the table below, find the manufacturer in the left column, and find the model name of the sensor you want to adopt in the right column.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "센서 지연값은 CameraSensorProperties의 센서 모델별 항목에 있는 sensorDelays로 제공합니다. 값 N은 프레임에 쓴 뒤 N프레임 후부터 반영된다는 뜻입니다. 항목이 없거나 네 값이 모두 0이면 노출 2, 게인 1, VBLANK 2, HBLANK 2를 쓰고 경고를 남깁니다. 이 기본값은 검증된 값이 아니며, 일부만 0이면 표의 값을 그대로 씁니다. RkISP1은 이 가운데 HBLANK를 지연 제어에 등록하지 않습니다.",
+          "센서 지연값은 CameraSensorProperties의 센서 모델별 sensorDelays에 제공합니다. N은 프레임에 쓴 뒤 N프레임 후부터 반영된다는 뜻입니다. 항목이 없거나 네 값이 모두 0이면 노출 2, 게인 1, VBLANK 2, HBLANK 2를 쓰고 경고를 남깁니다. 이 기본값은 검증되지 않았습니다. 일부만 0이면 표의 값을 그대로 쓰며, RkISP1은 HBLANK를 지연 제어에 등록하지 않습니다."
+        ],
+        "en": [
+          "Sensor delay values are provided as sensorDelays in the entry for each sensor model in CameraSensorProperties. A value of N means that it takes effect from N frames after the frame in which it is written. If there is no entry or all four values are 0, exposure 2, gain 1, VBLANK 2 and HBLANK 2 are used and a warning is logged. These defaults are not verified values, and if only some are 0, the table values are used as they are. Of these, RkISP1 does not register HBLANK for delayed control.",
+          "Sensor delays are provided in sensorDelays for each model in CameraSensorProperties. N means the value takes effect from N frames after the frame in which it is written. If the entry is missing or all four values are 0, exposure 2, gain 1, VBLANK 2 and HBLANK 2 are used and a warning is logged. These defaults are unverified. If only some values are 0, the table values are used as-is. RkISP1 does not register HBLANK for delayed control."
+        ]
+      },
+      {
+        "ko": [
+          "RkISP1의 AGC 경로를 쓰는 제품은 앞에서 준비한 helper와 tuning을 바탕으로 대상 카메라를 시험합니다. 카메라의 튜닝 파일이 없으면 uncalibrated.yaml이 선택될 수 있으므로 실제로 읽은 파일을 기록합니다. 시험 전에는 Camera의 controls에서 두 모드의 선택지와 ExposureTime, AnalogueGain, FrameDurationLimits의 범위를 저장합니다.",
+          "RkISP1 AGC 경로를 쓰는 제품은 앞에서 준비한 helper와 tuning을 바탕으로 대상 카메라를 시험합니다. 카메라의 튜닝 파일이 없으면 uncalibrated.yaml이 선택될 수 있으므로 실제 읽은 파일을 기록합니다. 시험 전에는 Camera의 controls에서 두 모드의 선택지와 ExposureTime, AnalogueGain, FrameDurationLimits의 범위를 저장합니다."
+        ],
+        "en": [
+          "A product that uses the RkISP1 AGC path tests the target camera on the basis of the helper and tuning prepared earlier. If the camera has no tuning file, uncalibrated.yaml may be selected, so record the file actually read. Before testing, save from the Camera controls the options of both modes and the ranges of ExposureTime, AnalogueGain, and FrameDurationLimits.",
+          "For a product using the RkISP1 AGC path, test the target camera using the helper and tuning prepared earlier. If the camera has no tuning file, uncalibrated.yaml may be selected, so record the file read. Before testing, save the two mode options and the ranges of ExposureTime, AnalogueGain and FrameDurationLimits from the Camera controls."
+        ]
+      }
+    ],
+    "sensor-configuration-validation-developers.html": [
+      {
+        "ko": [
+          "시험은 현재 설정을 바꾸지 않습니다. 실제 설정을 적용할 때는 영상 노드와 센서를 구분하고, 각 장치의 <span class=\"code-unit\"><code>setFormat()</code>이</span> 돌려준 크기와 포맷을 그 장치에 요청한 값과 대조합니다. 실패하면 먼저 실패한 호출을 확인합니다. 센서 포맷을 설정하기 전에 바꾼 반전 상태나 RkISP1의 링크가 남을 수 있습니다. Raspberry Pi에서는 센서 설정 전에 버퍼를 해제하므로 재할당 경로도 확인합니다. 앱이 먼저 <span class=\"code-unit\"><code>validate()</code>의</span> 조정 결과를 확인하십시오. <code>configure()</code> 안에서 다시 검사할 때는 <span class=\"code-unit\"><code>Valid</code>만</span> 통과하며 <span class=\"code-unit\"><code>Adjusted</code>도</span> <span class=\"code-unit\"><code>-EINVAL</code>로</span> 거절됩니다.",
+          "시험은 현재 설정을 바꾸지 않습니다. 실제 설정을 적용할 때는 영상 노드와 센서를 구분해 각 장치의 `setFormat()`이 돌려준 크기와 포맷을 해당 장치에 요청한 값과 비교합니다. 실패하면 먼저 실패한 호출을 확인합니다. 센서 포맷 설정 전에 바꾼 반전 상태나 RkISP1 링크가 남을 수 있습니다. Raspberry Pi는 센서 설정 전에 버퍼를 해제하므로 재할당 경로도 확인합니다. 앱은 먼저 `validate()`의 조정 결과를 확인해야 합니다. `configure()`의 재검사는 `Valid`만 통과시키며 `Adjusted`도 `-EINVAL`로 거절합니다."
+        ],
+        "en": [
+          "The test leaves the current configuration unchanged. During configuration, treat the video node and sensor separately. For each device, compare the size and format returned by <code>setFormat()</code> with the values requested for that device. On failure, identify the failing call. Earlier changes to flips or RkISP1 links can persist. Raspberry Pi releases buffers before sensor configuration, so check the reallocation path as well. The app should review any adjustments from <code>validate()</code> first. Revalidation in <code>configure()</code> accepts only <code>Valid</code> and rejects even <code>Adjusted</code> with <code>-EINVAL</code>.",
+          "The test leaves the current configuration unchanged. During configuration, compare the size and format returned by each device's `setFormat()` with what was requested for that video node or sensor. On failure, first identify the failing call. Earlier changes to flips or RkISP1 links may persist. Raspberry Pi releases buffers before sensor configuration, so also check the reallocation path. The app should first review adjustments from `validate()`. Revalidation in `configure()` accepts only `Valid` and rejects even `Adjusted` with `-EINVAL`."
+        ]
+      },
+      {
+        "ko": [
+          "스트림 크기는 앱이 받으려는 최종 영상의 크기입니다. 센서 모드의 크기와 스트림 크기는 서로 다른 것이므로, 1920×1080 영상을 요청해도 센서는 더 큰 모드로 동작할 수 있습니다.",
+          ""
+        ],
+        "en": [
+          "The stream size is the size of the final image that the application wants to receive. The Sensor mode size and the stream size are different things, so the Sensor may operate in a larger mode even if a 1920×1080 image is requested.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "유효한 설정에서 요청한 비트 깊이에 맞는 code와 정확한 출력 크기의 후보가 없으면 <span class=\"code-unit\"><code>-EINVAL</code>을</span> 반환합니다. 반전을 지원하지 않으면 반전 설정 없이 포맷을 설정합니다.",
+          ""
+        ],
+        "en": [
+          "For a valid configuration, the function returns <code>-EINVAL</code> if there is no candidate with a code matching the requested bit depth and the exact output size. If flip is unsupported, it sets the format without setting flip.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "code를 비교할 때에는 반전의 영향을 고려해야 합니다. 센서에 따라 반전을 적용하면 베이어 순서가 바뀌고, code도 달라질 수 있습니다. <span class=\"code-unit\"><code>CameraSensorRaw</code>의</span> 소스 주석은 방향 변환으로 베이어 순서가 바뀐 경우에 실제 적용 포맷을 돌려주는 것이 의미가 있다고 적고 있습니다. 그러므로 code가 다르다는 사실만으로는 오류인지 판단할 수 없습니다.",
+          "code를 비교할 때는 반전의 영향을 고려해야 합니다. 일부 센서는 반전을 적용하면 베이어 순서와 code가 바뀔 수 있습니다. `CameraSensorRaw`의 소스 주석은 방향 변환으로 베이어 순서가 바뀐 경우 실제 적용 포맷을 돌려주는 것이 의미 있다고 설명합니다. 따라서 code 차이만으로 오류인지 판단할 수 없습니다."
+        ],
+        "en": [
+          "When comparing codes, the effect of flip must be taken into account. On some Sensors, applying a flip changes the Bayer order, and the code may change as well. A source comment in <code>CameraSensorRaw</code> states that returning the actually applied Format is meaningful when an orientation transform has changed the Bayer order. Therefore, a difference in code alone is not enough to decide whether it is an error.",
+          "Consider flip when comparing codes: on some sensors, a flip can change the Bayer order and code. A `CameraSensorRaw` source comment says returning the applied format is meaningful when an orientation transform changes the Bayer order. A code difference alone therefore cannot establish an error."
+        ]
+      },
+      {
+        "ko": [
+          "센서 설정이 있으면 <span class=\"code-unit\"><code>configure</code>는</span> 여기서 고른 포맷을 적용 code로 쓰지 않습니다. <span class=\"code-unit\"><code>applyConfiguration</code>이</span> 다시 고른 값으로 덮어쓰므로 두 code가 같다고 가정하지 않습니다.",
+          ""
+        ],
+        "en": [
+          "With a Sensor configuration, <code>configure</code> does not use the Format chosen here as the applied code. <code>applyConfiguration</code> overwrites it with the value it chooses again, so do not assume the two codes are the same.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "설정이 있으면 점수로 고른 code는 적용 code를 정하지 않습니다. <span class=\"code-unit\"><code>configure</code>에서</span> <span class=\"code-unit\"><code>applyConfiguration</code>이</span> 다시 고른 값으로 덮어쓰기 때문입니다. 두 선택 규칙이 다르므로 code가 같다고 가정하지 않습니다.",
+          ""
+        ],
+        "en": [
+          "With a configuration, the code chosen by score does not determine the applied code. This is because <code>configure</code> overwrites it with the value that <code>applyConfiguration</code> chooses again. The two selection rules differ, so do not assume the codes are the same.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "센서 실패 시점에는 미디어 링크 설정 단계를 이미 지난 상태입니다.",
+          ""
+        ],
+        "en": [
+          "By the time the sensor step fails, the link setup stage has already passed.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "버퍼 정리가 센서 적용보다 먼저이고 브리지 설정이 마지막입니다. 센서 설정이 있으면 applyConfiguration을, 없으면 <span class=\"code-unit\"><code>setFormat</code>을</span> 호출합니다.",
+          ""
+        ],
+        "en": [
+          "Buffer cleanup comes before applying the sensor settings, and bridge configuration is last. If a sensor configuration is present, applyConfiguration is called; otherwise, <code>setFormat</code> is called.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "브리지 설정은 마지막 단계입니다. 센서나 IPA 단계에서 실패하면 브리지 설정은 아직 실행되지 않은 상태입니다.",
+          ""
+        ],
+        "en": [
+          "The bridge setup is the last step. If a failure occurs at the Sensor or IPA step, the bridge setup has not yet run.",
+          ""
+        ]
+      }
+    ],
+    "frame-control-history-developers.html": [
+      {
+        "ko": [
+          "RAW(센서 원본 영상) 경로에서는 원본 영상 버퍼가 취소되지 않았을 때 장치 순번으로 해당 프레임의 이력을 조회합니다. RAW가 아닌 경로에서는 통계 버퍼가 취소되지 않았을 때 그 장치 순번으로 이력을 조회합니다. 조회한 값은 IPA의 <span class=\"code-unit\"><code>processStats</code>에</span> 전달하며, 해당 버퍼가 취소되면 조회와 전달을 건너뜁니다. 여기서는 노출값 2000 하나를 따라가겠습니다.",
+          "RAW(센서 원본 영상) 경로에서는 원본 영상 버퍼가 취소되지 않으면 장치 순번으로 해당 프레임의 이력을 조회합니다. 비RAW 경로에서는 통계 버퍼가 취소되지 않으면 그 장치 순번으로 이력을 조회합니다. 조회한 값은 IPA의 `processStats`에 전달하며, 해당 버퍼가 취소되면 조회와 전달을 건너뜁니다. 여기서는 노출값 2000을 따라갑니다."
+        ],
+        "en": [
+          "On the RAW (original sensor image) path, RkISP1 uses the image buffer's device sequence to look up the frame's history if the buffer was not cancelled. On the non-RAW path, it uses the statistics buffer's device sequence if that buffer was not cancelled. It passes the retrieved values to the IPA's <code>processStats</code>; if the relevant buffer was cancelled, it skips the lookup and call. Here we follow a single exposure value of 2000.",
+          "On the RAW (original sensor image) path, RkISP1 looks up the frame's history using the image buffer's device sequence if the buffer was not cancelled. On the non-RAW path, it uses the statistics buffer's device sequence if that buffer was not cancelled. It passes the retrieved values to the IPA's `processStats`; if the relevant buffer was cancelled, it skips the lookup and call. Here we follow exposure value 2000."
+        ]
+      },
+      {
+        "ko": [
+          "세 번호는 모두 0 근처에서 시작해 비슷해 보이지만 세는 대상이 다릅니다. 제어 번호 frame_은 RkISP1 파이프라인이 요청을 접수할 때 늘리며, IPA 호출과 프레임 처리 정보를 연결합니다. 카메라에 Request가 큐에 들어간 순서를 나타내는 <span class=\"code-unit\"><code>Request::sequence</code>와는</span> 별도의 값입니다. 장치 순번 sequence는 프레임 시작 이벤트와 버퍼에 붙어 옵니다. 이력 색인은 DelayedControls 안에서 값이 놓인 자리입니다. 예를 들어 제어 번호가 5인 요청의 영상에 장치 순번 8이 붙었다면, 적용 이력을 조회할 때 사용할 번호는 8입니다. 5에 지연을 더해 이력 색인을 만들지 않습니다.",
+          "세 번호는 모두 0 근처에서 시작하지만 세는 대상이 다릅니다. RkISP1 파이프라인은 요청을 접수할 때 제어 번호 frame_을 늘려 IPA 호출과 프레임 처리 정보를 연결합니다. 이는 Request가 카메라에 큐에 들어간 순서인 `Request::sequence`와 별개입니다. 장치 순번 sequence는 프레임 시작 이벤트와 버퍼에 붙어 오고, 이력 색인은 DelayedControls에서 값이 놓인 자리입니다. 예를 들어 제어 번호 5인 요청의 영상에 장치 순번 8이 붙었다면 적용 이력은 8로 조회합니다. 5에 지연을 더해 이력 색인을 만들지 않습니다."
+        ],
+        "en": [
+          "All three numbers start near 0 and look alike, but they count different things. The RkISP1 pipeline increments the control number frame_ when it accepts a request, and uses it to tie IPA calls to the frame processing information. It is a separate value from <code>Request::sequence</code>, which records the order in which requests are queued to the camera. The device sequence, sequence, arrives with frame-start events and buffers. The history index is the position of a value inside DelayedControls. For example, if an image for control number 5 has device sequence 8, look up the applied control history using 8. Do not form a history index by adding the delay to 5.",
+          "The three numbers start near 0 but count different things. The RkISP1 pipeline increments the control number frame_ when accepting a request and uses it to connect IPA calls with frame processing information. It is separate from `Request::sequence`, the order in which requests are queued to the camera. The device sequence arrives with frame-start events and buffers; the history index is a value's position in DelayedControls. For example, if the image for control number 5 has device sequence 8, look up the applied history using 8. Do not add the delay to 5 to form a history index."
+        ]
+      },
+      {
+        "ko": [
+          "RAW가 아닌 경로의 statBufferReady는 통계 버퍼의 sequence로 get한 값을, info의 프레임 필드에 담긴 제어 번호와 함께 processStats에 넘깁니다. RAW 경로의 <span class=\"code-unit\"><code>imageBufferReady</code>는</span> 영상 버퍼의 sequence를 쓰고 bufferId에 0을 넣습니다. 해당 버퍼가 취소되면 get과 processStats를 건너뛰고 metadataProcessed만 설정합니다.",
+          "비RAW 경로의 statBufferReady는 통계 버퍼의 sequence로 get한 값과 info의 프레임 필드에 담긴 제어 번호를 processStats에 넘깁니다. RAW 경로의 `imageBufferReady`는 영상 버퍼의 sequence를 쓰고 bufferId에 0을 넣습니다. 해당 버퍼가 취소되면 get과 processStats를 건너뛰고 metadataProcessed만 설정합니다."
+        ],
+        "en": [
+          "On the non-RAW path, statBufferReady passes to processStats the values obtained by get with the sequence of the statistics buffer, together with the control number held in the frame member of info. On the RAW path, <code>imageBufferReady</code> uses the sequence of the image buffer and puts 0 in bufferId. If that buffer is cancelled, it skips get and processStats and only sets metadataProcessed.",
+          "On the non-RAW path, statBufferReady passes processStats the values obtained by get using the statistics buffer's sequence, along with the control number in info's frame member. On the RAW path, `imageBufferReady` uses the image buffer's sequence and sets bufferId to 0. If that buffer is cancelled, it skips get and processStats and only sets metadataProcessed."
+        ]
+      },
+      {
+        "ko": [
+          "get이 돌려주는 값은 센서를 다시 읽은 결과가 아닙니다. 순번 0 뒤에 A와 B를 연달아 push하고 다음 이벤트가 순번 3이라고 해 보겠습니다. 이때는 노출 2000만 쓰고, 이어지는 순번 4에는 새로 쓸 값이 없습니다. 그런데 get(5)는 B의 3000과 300을 돌려줍니다. 센서에 마지막으로 요청한 값은 노출 2000과 초기 게인 100이므로 이력과 어긋납니다.",
+          "get이 돌려주는 값은 센서를 다시 읽은 결과가 아닙니다. 순번 0 뒤에 A와 B를 연달아 push하고 다음 이벤트가 순번 3이라고 해 보겠습니다. 이때 노출 2000만 쓰고, 순번 4에는 새로 쓸 값이 없습니다. 그런데 get(5)는 B의 3000과 300을 돌려줍니다. 센서에 마지막으로 요청한 노출 2000, 초기 게인 100과 이력이 어긋납니다."
+        ],
+        "en": [
+          "The values returned by get are not the result of reading the sensor again. Suppose A and B are pushed back to back after sequence 0 and the next event is sequence 3. Then only exposure 2000 is written, and at the following sequence 4 there is no new value to write. Yet get(5) returns 3000 and 300 of B. The values last requested from the sensor are exposure 2000 and the initial gain 100, so they disagree with the history.",
+          "The values returned by get are not read back from the sensor. Suppose A and B are pushed back to back after sequence 0, and the next event is sequence 3. Only exposure 2000 is written, and there is no new value to write at sequence 4. Yet get(5) returns B's 3000 and 300, differing from the last values requested from the sensor: exposure 2000 and initial gain 100."
+        ]
+      },
+      {
+        "ko": [
+          "순번 0 다음 이벤트가 3인 경우를 코드로 추적했습니다.",
+          ""
+        ],
+        "en": [
+          "Traced through the code for the case where the event after sequence 0 is 3.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "RPi는 ExposureTime, AnalogueGain, FrameDurationLimits, AeEnable, ExposureTimeMode, AnalogueGainMode를 바로 IPA 인자에 넣고, 나머지는 요청 sequence와 함께 보류합니다. 여기서 바로 넣는다는 말은 센서에 즉시 반영된다는 뜻이 아닙니다. 보류 항목은 번호가 delayContext 이하가 되면 순서대로 병합하고, 같은 제어는 뒤의 값이 덮어씁니다.",
+          "RPi는 ExposureTime, AnalogueGain, FrameDurationLimits, AeEnable, ExposureTimeMode, AnalogueGainMode를 IPA 인자에 바로 넣고 나머지는 요청 sequence와 함께 보류합니다. 바로 넣어도 센서에 즉시 반영되는 것은 아닙니다. 보류 항목은 번호가 delayContext 이하가 되면 순서대로 병합하며, 같은 제어는 뒤의 값이 덮어씁니다."
+        ],
+        "en": [
+          "RPi puts ExposureTime, AnalogueGain, FrameDurationLimits, AeEnable, ExposureTimeMode and AnalogueGainMode into the IPA arguments right away, and holds the rest together with the request sequence. Putting them in right away does not mean they take effect on the sensor immediately. Held entries are merged in order once their number is at or below delayContext, and for the same control the later value overwrites the earlier one.",
+          "RPi puts ExposureTime, AnalogueGain, FrameDurationLimits, AeEnable, ExposureTimeMode and AnalogueGainMode directly into the IPA arguments, and holds the rest with the request sequence. Direct insertion does not mean immediate effect on the sensor. Held entries are merged in order when their number is at or below delayContext; a later value overwrites an earlier value for the same control."
+        ]
+      }
+    ],
+    "auto-exposure-isp-features-developers.html": [
+      {
+        "ko": [
+          "<span class=\"code-unit\"><code>ExposureTimeMode</code>만</span> <span class=\"code-unit\"><code>Manual</code>로</span> 바꾸고 <span class=\"code-unit\"><code>AnalogueGainMode</code>를</span> <span class=\"code-unit\"><code>Auto</code>로</span> 두면 AGC가 계속 게인을 조절합니다. 한 Request를 따라가며 앱이 지정한 값과 AGC가 계산한 값이 각각 언제 쓰이는지 살펴보겠습니다. 수동 노출 시간은 라인 수로 바꾼 뒤 프레임 시간 범위로 제한됩니다. 자동 계산은 AGC가 켜진 비RAW 촬영에서 유효한 통계가 들어왔을 때의 동작입니다. AE나 히스토그램 통계가 빠지면 이전 값을 유지하고, 통계 버퍼가 취소되면 <code>processStats</code> 호출 자체가 없습니다.",
+          "`ExposureTimeMode`만 `Manual`로 바꾸고 `AnalogueGainMode`를 `Auto`로 두면 AGC가 계속 게인을 조절합니다. 한 Request에서 앱의 값과 AGC 계산값이 각각 언제 쓰이는지 살펴봅니다. 수동 노출 시간은 라인 수로 바꾼 뒤 프레임 시간 범위로 제한합니다. 자동 계산은 AGC가 켜진 비RAW 촬영에서 유효한 통계가 들어와야 수행합니다. AE나 히스토그램 통계가 빠지면 이전 값을 유지하고, 통계 버퍼가 취소되면 `processStats`를 호출하지 않습니다."
+        ],
+        "en": [
+          "If you set only <code>ExposureTimeMode</code> to <code>Manual</code> and leave <code>AnalogueGainMode</code> on <code>Auto</code>, AGC keeps adjusting gain. Follow one Request to see when the app’s settings and the values calculated by AGC are used. Manual exposure time is converted to lines and constrained by the frame duration limits. Automatic updates require a non-RAW capture with AGC enabled and valid statistics. Missing AE or histogram data leaves the previous automatic value in place. Cancellation of the statistics buffer skips <code>processStats</code> entirely.",
+          "Set only `ExposureTimeMode` to `Manual` and leave `AnalogueGainMode` on `Auto`, and AGC keeps adjusting gain. Follow one Request to see when the app's values and AGC's calculated values are used. Manual exposure time is converted to lines and constrained by frame duration limits. Automatic updates require valid statistics from a non-RAW capture with AGC enabled. Missing AE or histogram statistics leave the previous value in place; a cancelled statistics buffer skips `processStats` entirely."
+        ]
+      },
+      {
+        "ko": [
+          "AGC는 AE 평균과 히스토그램, DelayedControls에서 얻은 센서 노출·게인, Request의 제어를 입력으로 받습니다. 비RAW 처리에서 queueRequestDevice는 한 Request에 대해 <span class=\"code-unit\"><code>queueRequest</code>와</span> computeParams를 차례로 호출합니다. 따라서 이번 프레임의 노출·게인은 통계가 도착하기 전에 prepare에서 정해집니다.",
+          "AGC는 AE 평균과 히스토그램, DelayedControls에서 얻은 센서 노출·게인, Request 제어를 입력받습니다. 비RAW 처리에서 queueRequestDevice는 한 Request에 대해 `queueRequest`와 computeParams를 차례로 호출합니다. 따라서 이번 프레임의 노출·게인은 통계가 도착하기 전 prepare에서 정해집니다."
+        ],
+        "en": [
+          "AGC takes as inputs the AE means and histogram, the sensor exposure and gain obtained from DelayedControls, and the controls of the Request. In non-RAW processing, queueRequestDevice calls <code>queueRequest</code> and then computeParams for one Request. The exposure and gain of the current frame are therefore decided in prepare before the statistics arrive.",
+          "AGC takes AE means and histogram, sensor exposure and gain from DelayedControls, and Request controls as inputs. In non-RAW processing, queueRequestDevice calls `queueRequest` and then computeParams for one Request. The current frame's exposure and gain are therefore decided in prepare before statistics arrive."
+        ]
+      },
+      {
+        "ko": [
+          "제어 정의는 앱이 기대할 의미를 설명하고, RkISP1의 실제 동작은 AGC 코드가 정합니다. 두 설명이 갈리는 지점은 제품 시험에서 따로 확인해야 합니다.",
+          ""
+        ],
+        "en": [
+          "The control definitions describe the meaning an application can expect, while the AGC code determines the actual behavior of RkISP1. Points where the two descriptions diverge must be checked separately in product testing.",
+          ""
+        ]
+      }
+    ],
+    "stream-candidates-pipeline-limits-vendors.html": [
+      {
+        "ko": [
+          "검증만 바꾸면 된다고 가정하지 말고 장치가 해당 경로를 지원하는지와 설정을 적용하는 코드까지 확인해 주십시오. 후보의 항목이 둘이거나 스트림 상한 이내라는 사실만으로 원하는 조합을 지원한다고 판단해서도 안 됩니다.",
+          "검증만 바꾸면 된다고 가정하지 말고 장치의 경로 지원과 설정 적용 코드까지 확인합니다. 후보 항목이 둘이거나 스트림 상한 이내라는 사실만으로 원하는 조합을 지원한다고 판단해서도 안 됩니다."
+        ],
+        "en": [
+          "Do not assume that changing validation alone is enough. Also check the device's path support and the code that applies the configuration. Nor should you conclude that the desired combination is supported merely because the candidate has two entries or is within the stream limit.",
+          "Do not assume changing validation alone is enough; check device path support and the code that applies the configuration. A candidate with two entries or within the stream limit does not by itself establish support for the desired combination."
+        ]
+      },
+      {
+        "ko": [
+          "판단 대상은 원하는 영상 조합이 실제 카메라 설정까지 이어지는지입니다.",
+          ""
+        ],
+        "en": [
+          "What is being determined is whether the desired video combination carries through to an actual camera configuration.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "정상이라면 필요한 스트림이 모두 남습니다. 포맷과 크기는 제품의 허용 범위 안에 있고, <span class=\"code-unit\"><code>configure()</code>는</span> 0을 반환합니다.",
+          ""
+        ],
+        "en": [
+          "If all is normal, every required stream remains. The Format and size are within the product's allowed range, and <code>configure()</code> returns 0.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "확인은 다음 순서로 합니다.",
+          ""
+        ],
+        "en": [
+          "Check in the following order.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "여기에서는 같은 카메라에서 RAW와 미리보기를 한 번에 받을 수 있는지를 판단합니다. 결론은 <span class=\"code-unit\"><code>rkisp1</code>과</span> <code>imx8-isi</code> 모두 이 조합을 구성할 수 없다는 것입니다.",
+          ""
+        ],
+        "en": [
+          "Here we determine whether Raw and preview can be received at once from the same camera. The conclusion is that neither <code>rkisp1</code> nor <code>imx8-isi</code> can configure this combination.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "역할을 요청해 받은 후보는 이미 조정됐을 수 있습니다. 다시 검증해 <span class=\"code-unit\"><code>Valid</code>가</span> 나와도 원래 요청한 두 출력이 그대로 남았는지 직접 대조해야 합니다. 두 역할 조합의 후보 자체가 요구를 만족하더라도 <span class=\"code-unit\"><code>configure()</code>의</span> 반환값과 두 출력을 확인합니다. 별도의 직접 추가 시험은 독립된 구성으로, 안전하게 중지하고 자원을 회수한 뒤 진행합니다.",
+          "역할을 요청해 받은 후보는 이미 조정됐을 수 있으므로 재검증 결과가 `Valid`여도 두 출력이 원래 요청과 같은지 대조합니다. 두 역할의 후보가 요구를 만족하더라도 `configure()`의 반환값과 두 출력을 확인합니다. 별도의 직접 추가 시험은 안전하게 중지하고 자원을 회수한 뒤 독립된 구성으로 진행합니다."
+        ],
+        "en": [
+          "The handler may already have adjusted the candidate. Even if the next validation returns <code>Valid</code>, compare both outputs with the original request. Even when the candidate for the two roles meets the requirements, check the return value of <code>configure()</code> and both outputs. Run a separate direct addition test with an independent configuration after safely stopping and reclaiming resources.",
+          "The handler may already have adjusted the candidate, so compare both outputs with the original request even if revalidation returns `Valid`. Even if the candidate for both roles meets the requirements, check the `configure()` return value and both outputs. Run the separate direct addition test with an independent configuration after safely stopping and reclaiming resources."
+        ]
+      },
+      {
+        "ko": [
+          "<code>validate()</code> 결과가 <span class=\"code-unit\"><code>Invalid</code>이거나</span> 요구를 충족하지 못하면 해당 구성의 시험을 중단합니다.",
+          ""
+        ],
+        "en": [
+          "If <code>validate()</code> returns <code>Invalid</code> or the result does not meet the requirements, stop testing that configuration.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "동시 수신이 필수라면 이 두 구성으로는 요구를 충족할 수 없습니다.",
+          ""
+        ],
+        "en": [
+          "If simultaneous reception is mandatory, these two setups cannot meet the requirement.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "대상 보드의 카메라 한 대가 받을 수 있는 최대 스트림 수를 확인합니다.",
+          ""
+        ],
+        "en": [
+          "Check the maximum number of streams that one camera on the target board can receive.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "보드의 Self Path 유무, 파이프 수, 카메라 수를 확인해 위 규칙에 넣습니다.",
+          ""
+        ],
+        "en": [
+          "Check whether the board has a self path, the number of pipes and the number of cameras, and apply them to the rule above.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "Raspberry Pi에서 RAW 항목과 처리 영상 항목을 직접 함께 넣었을 때의 결과를 확인합니다.",
+          ""
+        ],
+        "en": [
+          "Check the result of directly adding a Raw entry and a processed image entry together on Raspberry Pi.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "아래 표의 왼쪽 열은 확인할 상황이며, 나머지 두 열은 플랫폼별 처리입니다. <span class=\"code-unit\"><code>Adjusted</code>와</span> <span class=\"code-unit\"><code>Invalid</code>는</span> <span class=\"code-unit\"><code>validate()</code>가</span> 알려 주는 상태입니다.",
+          ""
+        ],
+        "en": [
+          "In the table below, the left column is the situation to check, and the other two columns are the handling on each platform. <code>Adjusted</code> and <code>Invalid</code> are states reported by <code>validate()</code>.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "결과를 받아들일지 적용을 중단할지 결정합니다.",
+          ""
+        ],
+        "en": [
+          "Decide whether to accept the result or stop applying it.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "\"두 개\"나 \"네 개\"라는 말은 무엇을 세는지에 따라 뜻이 달라집니다.",
+          ""
+        ],
+        "en": [
+          "The meaning of \"two\" or \"four\" depends on what is being counted.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "첫 검사에서 <span class=\"code-unit\"><code>Adjusted</code>가</span> 나온 설정은 조정을 수용할 수 있으며, <code>Adjusted</code> 자체가 영구 실패를 뜻하지는 않습니다.",
+          ""
+        ],
+        "en": [
+          "When the first check returns <code>Adjusted</code>, the adjustment can be accepted. <code>Adjusted</code> from that first check is not itself a permanent failure.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "재검사에서 거절됐다면 아직 장치 설정을 시작하지 않았습니다. 요청한 출력과 조정된 값을 다시 비교하십시오. 반면 핸들러가 설정 도중 실패했다면 이전 상태로 돌아갔다고 가정하지 마십시오. 예를 들어 imx8-isi는 영상 경로의 연결(미디어 링크)을 먼저 켜고 센서 포맷을 설정합니다. 포맷 설정이 실패해도 링크는 켜져 있을 수 있습니다.",
+          "재검사에서 거절됐다면 장치 설정은 아직 시작되지 않았으므로 요청한 출력과 조정된 값을 다시 비교합니다. 핸들러가 설정 중 실패했다면 이전 상태로 돌아갔다고 가정하지 마십시오. 예를 들어 imx8-isi는 영상 경로의 연결인 미디어 링크를 먼저 켜고 센서 포맷을 설정하므로, 포맷 설정에 실패해도 링크가 켜져 있을 수 있습니다."
+        ],
+        "en": [
+          "Rejection during revalidation occurs before device setup. Compare the adjusted values with the requested outputs again. If the handler failed during setup, do not assume the previous state was restored. For example, imx8-isi enables the connections along the image path (media links) before setting the sensor format. The links can remain enabled if setting the format fails.",
+          "Revalidation rejection occurs before device setup, so compare the adjusted values with the requested outputs again. If the handler fails during setup, do not assume the previous state was restored. For example, imx8-isi enables media links, the connections along the image path, before setting the sensor format, so they may remain enabled if that setting fails."
+        ]
+      },
+      {
+        "ko": [
+          "촬영을 멈춘 상태에서 실패한 호출을 로그로 찾고, 그 전에 바꾼 링크와 포맷을 장치에서 다시 읽으십시오. 의도한 경로와 다르면 원인을 확인해 바로잡은 뒤 설정을 다시 검증합니다. <span class=\"code-unit\"><code>configure()</code>가</span> 0을 반환하고 필요한 출력이 모두 남았을 때만 그 설정으로 촬영을 준비하십시오.",
+          "촬영을 멈춘 상태에서 로그로 실패한 호출을 찾고 그 전에 바꾼 링크와 포맷을 장치에서 다시 읽습니다. 의도한 경로와 다르면 원인을 확인해 바로잡고 설정을 다시 검증합니다. `configure()`가 0을 반환하고 필요한 출력이 모두 남았을 때만 그 설정으로 촬영을 준비합니다."
+        ],
+        "en": [
+          "Keep capture stopped. Locate the failing call in the log and read back the links and formats changed by earlier calls from the device. If they differ from the intended path, identify and correct the discrepancy before validating the configuration again. Prepare for capture only when <code>configure()</code> returns zero and all required outputs are still present.",
+          "With capture stopped, find the failing call in the log and read back from the device the links and formats changed by earlier calls. If they differ from the intended path, identify and correct the discrepancy, then revalidate. Prepare for capture with that configuration only when `configure()` returns zero and all required outputs remain."
+        ]
+      },
+      {
+        "ko": [
+          "다음으로 보드의 상한을 확인하고, 위 다섯 조건에 제품의 허용 크기와 포맷을 채워 넣습니다.",
+          ""
+        ],
+        "en": [
+          "Next, check the upper limit of the board, and fill in the five conditions above with the sizes and Formats that the product allows.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "시험 전에 제품이 허용할 조정 범위를 정합니다. 수락 조회나 호출 여부가 아니라 패드별 실제 caps와 연속된 프레임 도착으로 판정합니다. 변경 시험에서는 사용하는 변경 방식이 실제로 재협상을 일으키는지도 확인하세요.",
+          "시험 전에 제품이 허용할 조정 범위를 정합니다. 수락 조회나 호출 여부가 아닌 패드별 실제 caps와 연속된 프레임 도착으로 판정합니다. 변경 시험에서는 사용하는 방식이 실제로 재협상을 일으키는지도 확인합니다."
+        ],
+        "en": [
+          "Before testing, decide the range of adjustment the product will allow. Judge by the actual caps of each pad and the arrival of consecutive frames, not by the acceptance query or whether a call was made. In change tests, also confirm that the change method in use actually triggers renegotiation.",
+          "Before testing, set the adjustment range the product will allow. Judge by each pad's actual caps and consecutive frame arrivals, not by the acceptance query or whether a call occurred. In change tests, also confirm that the chosen method actually triggers renegotiation."
+        ]
+      }
+    ],
+    "stream-candidates-pipeline-limits-developers.html": [
+      {
+        "ko": [
+          "<span class=\"code-unit\"><code>generateConfiguration()</code>은</span> 역할 목록을 받아 설정 후보를 만듭니다. 돌려받는 객체는 확정된 구성이 아니라 출발점이 되는 후보입니다. 후보를 만드는 일, 설정을 직접 고치는 일, 검증하고 적용하는 일은 서로 다른 단계입니다.",
+          ""
+        ],
+        "en": [
+          "<code>generateConfiguration()</code> is a function that takes a list of roles and creates candidate configurations. The returned object is not a finalized configuration but a candidate to start from. Creating a candidate, editing the settings directly, and validating and applying them are separate steps.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "스트림 옵션이 있으면 역할 목록은 하나이며 RAW를 다시 시도하지 않습니다.",
+          ""
+        ],
+        "en": [
+          "With stream options there is one role list, and Raw is not retried.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "예를 들어 <span class=\"code-unit\"><code>imx8-isi</code>에서는</span> RAW 요청이 <span class=\"code-unit\"><code>YUYV</code>라는</span> 처리 포맷의 후보로 바뀔 수 있습니다. 이 포맷은 색을 밝기 성분과 색 차이 성분으로 나누어 나타내는 YUV 방식입니다. 이렇게 바뀐 후보도 항목 수가 같으면 수락될 수 있습니다. 처리 영상 역할에 RAW가 들어간 후보도 마찬가지입니다.",
+          "예를 들어 `imx8-isi`에서는 RAW 요청이 밝기와 색 차이 성분으로 색을 나타내는 YUV 방식의 처리 포맷 `YUYV` 후보로 바뀔 수 있습니다. 이렇게 바뀌거나 처리 영상 역할에 RAW가 들어간 후보도 항목 수가 같으면 수락될 수 있습니다."
+        ],
+        "en": [
+          "For example, on <code>imx8-isi</code>, a Raw request can change into a candidate with a processed format called <code>YUYV</code>. This format uses the YUV method, which represents color as a brightness component and color-difference components. A candidate changed in this way can also be accepted if it has the same number of entries. The same is <code>true</code> for a candidate with Raw in a processed video role.",
+          "For example, on `imx8-isi`, a Raw request can become a candidate with the processed format `YUYV`, which uses YUV to represent color as brightness and color-difference components. Such a candidate can be accepted if its entry count stays the same. The same is `true` for a candidate with Raw in a processed video role."
+        ]
+      },
+      {
+        "ko": [
+          "<span class=\"code-unit\"><code>configure()</code>는</span> 검증된 설정을 장치에 적용합니다. 먼저 카메라 상태를 확인합니다. 카메라 연결이 해제되었으면 <code>-ENODEV</code> 오류를 돌려줍니다. 획득 전처럼 구성할 수 없는 상태이면 오류는 <span class=\"code-unit\"><code>-EACCES</code>입니다</span>.",
+          "검증된 설정을 장치에 적용하는 `configure()`는 먼저 카메라 상태를 확인합니다. 연결이 해제됐으면 `-ENODEV`, 획득 전처럼 구성할 수 없는 상태이면 `-EACCES` 오류를 반환합니다."
+        ],
+        "en": [
+          "<code>configure()</code> is the function that applies a validated configuration to the device. It first checks the camera state. If the camera is disconnected, it returns a <code>-ENODEV</code> error. If the state does not allow configuration, such as before acquisition, the error is <code>-EACCES</code>.",
+          "`configure()` applies a validated configuration to the device, first checking the camera state. It returns `-ENODEV` if the camera is disconnected and `-EACCES` if configuration is not allowed, such as before acquisition."
+        ]
+      },
+      {
+        "ko": [
+          "앱은 <span class=\"code-unit\"><code>validate()</code>의</span> <code>Adjusted</code> 결과를 검토해 변경을 받아들일 수 있습니다. <span class=\"code-unit\"><code>configure()</code>는</span> 다시 검증해 <span class=\"code-unit\"><code>Valid</code>만</span> 통과시키며 <span class=\"code-unit\"><code>Adjusted</code>와</span> <span class=\"code-unit\"><code>Invalid</code>는</span> 거절합니다.",
+          ""
+        ],
+        "en": [
+          "When <code>validate()</code> returns <code>Adjusted</code>, the app can inspect the changes. Revalidation inside <code>configure()</code> accepts only <code>Valid</code> and rejects both <code>Adjusted</code> and <code>Invalid</code>.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "남은 경로가 모두 거절하면 <span class=\"code-unit\"><code>Invalid</code>입니다</span>. 앞에서 정한 배정을 되돌려 다시 찾는 코드는 없습니다. 따라서 첫 후보를 Main Path 기준으로 만들었다고 해서 최종 경로가 그때 정해진 것은 아닙니다. 이 배정 순서는 RkISP1에 해당합니다.",
+          "남은 경로가 모두 거절하면 `Invalid`이며, 앞서 정한 배정을 되돌려 다시 찾는 코드는 없습니다. 첫 후보를 Main Path 기준으로 만들어도 최종 경로가 그때 정해지지는 않습니다. 이 배정 순서는 RkISP1에 해당합니다."
+        ],
+        "en": [
+          "If all remaining paths reject it, the result is <code>Invalid</code>. No code undoes the earlier assignments and searches again. Building the first candidate for the Main Path does not fix its eventual assignment. This assignment order is specific to RkISP1.",
+          "If all remaining paths reject it, the result is `Invalid`; no code reverses earlier assignments and searches again. Building the first candidate for the Main Path does not fix its eventual assignment. This order applies to RkISP1."
+        ]
+      },
+      {
+        "ko": [
+          "항목이 둘이고 첫 항목이 두 경로에 모두 맞으면 둘째 항목을 먼저 평가합니다.",
+          ""
+        ],
+        "en": [
+          "If there are two entries and the first fits both paths, the second entry is evaluated first.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "시도 하나가 실패해도 설정이 곧바로 <span class=\"code-unit\"><code>Invalid</code>가</span> 되는 것은 아닙니다. 위의 순서에 따라 다음 시도로 넘어갑니다. 조정을 허용하는 3번과 4번 시도에서는 Dewarper 출력이 조정되었다는 이유로 실패하지 않습니다.",
+          "한 시도가 실패해도 설정이 곧바로 `Invalid`가 되지 않고 위 순서의 다음 시도로 넘어갑니다. 조정을 허용하는 3번과 4번 시도는 Dewarper 출력이 조정됐다는 이유로 실패하지 않습니다."
+        ],
+        "en": [
+          "One failed attempt does not immediately make the configuration <code>Invalid</code>. It moves on to the next attempt in the order above. In attempts 3 and 4, which allow adjustment, an attempt does not fail because the dewarper output was adjusted.",
+          "A failed attempt does not immediately make the configuration `Invalid`; the next attempt follows the order above. Attempts 3 and 4 allow adjustment and do not fail because the dewarper output was adjusted."
+        ]
+      },
+      {
+        "ko": [
+          "항목 순서에 따라 RAW 경로와 처리 영상 경로가 갈립니다.",
+          ""
+        ],
+        "en": [
+          "The order of entries determines whether the Raw path or the processed-image path is taken.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "3번 때문에 RAW 항목을 추가하면 센서 포맷의 선택 기준이 바뀔 수 있습니다.",
+          ""
+        ],
+        "en": [
+          "Because of number 3, adding a Raw entry can change how the Sensor Format is selected.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "RAW와 처리 영상의 혼합은 개수 검사를 통과해도 뒤 검사에서 거절될 수 있습니다.",
+          ""
+        ],
+        "en": [
+          "A mix of Raw and processed streams can pass the count check and still be rejected by a later check.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "큐에 넣은 Request 수와 장치에서 처리 중인 Request 수는 다를 수 있습니다.",
+          ""
+        ],
+        "en": [
+          "The number of queued requests can differ from the number of requests being processed by the device.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "<span class=\"code-unit\"><code>rkisp1</code>은</span> 장치에 보내는 Request 한도를 4로 지정합니다. 이 핸들러의 최소 버퍼 수도 4이지만 두 상수는 역할이 다릅니다. <span class=\"code-unit\"><code>rkisp1</code>은</span> 후보의 <span class=\"code-unit\"><code>bufferCount</code>를</span> 4로 만들고, 이보다 작은 값은 검증할 때 4로 올립니다.",
+          "`rkisp1`은 장치에 보내는 Request 한도와 최소 버퍼 수를 각각 4로 지정하지만 두 상수의 역할은 다릅니다. 후보의 `bufferCount`는 4로 만들고, 더 작은 값은 검증할 때 4로 올립니다."
+        ],
+        "en": [
+          "<code>rkisp1</code> sets the limit on requests sent to the device to 4. The minimum buffer count of this handler is also 4, but the two constants have different roles. <code>rkisp1</code> sets the candidate's <code>bufferCount</code> to 4, and raises any smaller value to 4 during validation.",
+          "`rkisp1` sets both the request limit for the device and the minimum buffer count to 4, but the constants have different roles. It sets the candidate's `bufferCount` to 4 and raises smaller values to 4 during validation."
+        ]
+      },
+      {
+        "ko": [
+          "완료된 Request는 표에 나온 순서대로 판정합니다.",
+          ""
+        ],
+        "en": [
+          "A completed request is judged in the order of the table.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "libcamera에 작성된 시험은 시험마다 확인하는 범위가 다릅니다. 시험 결과를 판단할 때는 그 범위를 함께 확인해야 합니다.",
+          ""
+        ],
+        "en": [
+          "Each test written in libcamera checks a different scope. When you judge a test result, you must also check that scope.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "대상 보드 한 대에서 다음 순서로 시험합니다. 카메라가 두 대라면 앱에서 두 카메라로 동시에 촬영하는 시험도 권장합니다. 앱이 각 카메라에서 <code>requestCompleted</code> 통지를 받으면 해당 Request의 상태가 <span class=\"code-unit\"><code>Request::RequestComplete</code>인지</span> 살펴봅니다. 각 카메라의 버퍼마다 프레임 상태가 <span class=\"code-unit\"><code>FrameMetadata::FrameSuccess</code>인지도</span> 확인합니다.",
+          "대상 보드 한 대에서 다음 순서로 시험합니다. 카메라가 두 대라면 앱에서 동시 촬영도 시험하기를 권장합니다. 앱이 각 카메라의 `requestCompleted` 통지를 받으면 해당 Request의 상태가 `Request::RequestComplete`인지, 각 버퍼의 프레임 상태가 `FrameMetadata::FrameSuccess`인지 확인합니다."
+        ],
+        "en": [
+          "Test on one target board in the following order. If the product has two cameras, we also recommend testing simultaneous capture from both cameras in the app. When the app receives a <code>requestCompleted</code> notification from either camera, check that the corresponding request status is <code>Request::RequestComplete</code>. For each camera, check that every buffer has a frame status of <code>FrameMetadata::FrameSuccess</code>.",
+          "Test on one target board in the following order. If the product has two cameras, we also recommend testing simultaneous capture in the app. When the app receives `requestCompleted` from either camera, check that the corresponding request is `Request::RequestComplete` and every buffer for each camera has frame status `FrameMetadata::FrameSuccess`."
+        ]
+      },
+      {
+        "ko": [
+          "앱이 Viewfinder와 RAW를 직접 요청해 후보를 받는 성공 시나리오에서 요청한 값과 실제 결과를 비교합니다. 후보가 없으면 설정을 직접 구성하는 별도의 시험을 진행합니다.",
+          ""
+        ],
+        "en": [
+          "In the success scenario, where the app directly requests Viewfinder and Raw and receives a candidate, compare the requested values with the actual result. If there is no candidate, run a separate test that builds the configuration by hand.",
+          ""
+        ]
+      }
+    ],
+    "media-links-format-negotiation-developers.html": [
+      {
+        "ko": [
+          "두 번째 미디어 링크를 활성화하지 못하면 첫 번째 미디어 링크는 켜진 채 남을 수 있습니다. 포맷을 전파하는 중에 크기가 조정된 것을 발견하면 이미 적용한 포맷이 남을 수 있습니다. 경로를 기록하는 단계와 장치에 적용하는 단계가 분리되어 있으므로 어느 호출에서 실패했는지에 따라 다시 조회할 상태를 정하면 됩니다.",
+          "두 번째 미디어 링크를 켜지 못하면 첫 번째 링크가 켜진 채 남을 수 있습니다. 포맷 전파 중 크기 조정을 발견하면 이미 적용한 포맷이 남을 수 있습니다. 경로 기록과 장치 적용은 별도 단계이므로 실패한 호출에 따라 다시 조회할 상태를 정합니다."
+        ],
+        "en": [
+          "If activation of the second link fails, the first link may remain enabled. If a size adjustment is detected during format propagation, the formats already applied may remain. Because recording the path and applying it to the devices are separate steps, decide which state to query again according to which call failed.",
+          "If the second media link fails to activate, the first may remain enabled. If a size adjustment is detected during format propagation, already applied formats may remain. Path recording and device application are separate steps, so choose which state to query again based on the failed call."
+        ]
+      },
+      {
+        "ko": [
+          "이후 <span class=\"code-unit\"><code>PipelineHandlerISI::configure</code>는</span> initLinks로 미디어 링크를 켜고 <span class=\"code-unit\"><code>CameraSensor</code>를</span> 통해 센서 포맷을 설정한 다음 뒤쪽 장치로 전파합니다.",
+          ""
+        ],
+        "en": [
+          "<code>PipelineHandlerISI::configure</code> then enables the links through initLinks, sets the sensor format through <code>CameraSensor</code>, and propagates it to the downstream devices.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "탐색은 미디어 링크의 켜짐을 나타내는 표시인 <code>ENABLED</code> 플래그를 보지 않으며 미디어 링크 상태를 바꾸지도 않습니다. 그러므로 꺼진 미디어 링크도 후보에 남습니다. 후보에 들었다는 것이 켜진 미디어 링크라는 뜻은 아닙니다. 이 설명은 <span class=\"code-unit\"><code>imx8-isi</code>가</span> 쓰는 <span class=\"code-unit\"><code>MediaPipeline::init</code>에</span> 해당합니다.",
+          "`imx8-isi`가 쓰는 `MediaPipeline::init`의 탐색은 미디어 링크가 켜졌는지 나타내는 `ENABLED` 플래그를 확인하거나 링크 상태를 바꾸지 않습니다. 따라서 꺼진 링크도 후보에 남으며, 후보라고 해서 켜진 것은 아닙니다."
+        ],
+        "en": [
+          "The search does not look at the <code>ENABLED</code> flag, which indicates that a link is on, and it does not change the link state either. So links that are off also remain as candidates. Being a candidate does not mean that a link is on. This description applies to <code>MediaPipeline::init</code>, which <code>imx8-isi</code> uses.",
+          "In `MediaPipeline::init`, which `imx8-isi` uses, the search neither checks the `ENABLED` flag indicating that a media link is on nor changes link state. An off link can therefore remain a candidate; being a candidate does not mean it is on."
+        ]
+      },
+      {
+        "ko": [
+          "포맷 전파는 센서가 내보내는 포맷을 첫 미디어 링크부터 뒤쪽 장치에 차례로 설정하는 일입니다. 포맷 설정 함수가 성공해도 요청한 값이 그대로 적용되었다는 뜻은 아닙니다. 예를 들어 센서가 요청한 크기를 낼 수 있어도 포매터가 다른 크기로 조정할 수 있습니다.",
+          "포맷 전파는 센서가 내보내는 포맷을 첫 미디어 링크부터 뒤쪽 장치에 차례로 설정하는 일입니다. 설정 함수가 성공해도 요청한 값이 그대로 적용되는 것은 아닙니다. 예를 들어 센서가 요청한 크기를 낼 수 있어도 포매터가 크기를 바꿀 수 있습니다."
+        ],
+        "en": [
+          "Format propagation means setting the format output by the sensor on the downstream devices in order, starting from the first link. Success of a format setting function does not mean that the requested values were applied as they are. For example, even if the sensor can output the requested size, the formatter may adjust it to a different size.",
+          "Format propagation sets the sensor's output format on downstream devices in order, starting at the first media link. A successful format setting call does not guarantee the requested values were applied. For example, even if the sensor can output the requested size, the formatter may change it."
+        ]
+      },
+      {
+        "ko": [
+          "<span class=\"code-unit\"><code>setupFormats</code>는</span> 센서를 먼저 설정합니다. 따라서 <code>ActiveFormat</code> 전파 중에 실패하면 센서 설정과 앞 구간의 포맷이 남을 수 있습니다. 코드와 크기 비교에서 실패했다면 조정된 싱크 포맷도 남습니다. 이 코드에는 복구 처리가 보이지 않습니다.",
+          "`setupFormats`는 센서를 먼저 설정하므로 `ActiveFormat` 전파 중 실패하면 센서 설정과 앞 구간의 포맷이 남을 수 있습니다. 코드와 크기 비교에서 실패하면 조정된 싱크 포맷도 남습니다. 이 코드에는 복구 처리가 보이지 않습니다."
+        ],
+        "en": [
+          "<code>setupFormats</code> configures the Sensor first. Therefore, if a failure occurs during <code>ActiveFormat</code> propagation, the Sensor setting and the Formats of earlier segments may remain. If the failure is in the code and size comparison, the adjusted sink Format also remains. No recovery handling is visible in this code.",
+          "`setupFormats` configures the Sensor first, so failure during `ActiveFormat` propagation may leave the Sensor setting and earlier segment Formats in place. Failure in the code and size comparison also leaves the adjusted sink Format. No recovery handling is visible in this code."
+        ]
+      }
+    ],
+    "buffer-planes-import-vendors.html": [
+      {
+        "ko": [
+          "앱은 외부 버퍼를 제공하거나 <span class=\"code-unit\"><code>FrameBufferAllocator</code>를</span> 사용할 수 있습니다. 영상의 각 메모리 구획(플레인)을 가리키는 파일 디스크립터(fd), 시작 위치(offset), 길이(length)를 장치의 영상 형식과 대조하십시오. 플레인 수만으로는 판정할 수 없습니다. 핸들러가 조정한 개수와 실제 확보한 수량도 비교합니다. UVC에서는 드라이버가 요청보다 적게 할당하면 <span class=\"code-unit\"><code>-ENOMEM</code>으로</span> 실패합니다.",
+          "앱은 외부 버퍼를 제공하거나 `FrameBufferAllocator`를 사용할 수 있습니다. 영상의 각 메모리 구획인 플레인의 파일 디스크립터(fd), 시작 위치(offset), 길이(length)를 장치의 영상 형식과 대조합니다. 플레인 수만으로는 판정할 수 없습니다. 핸들러가 조정한 개수와 실제 확보한 수량도 비교합니다. UVC에서는 드라이버가 요청보다 적게 할당하면 `-ENOMEM`으로 실패합니다."
+        ],
+        "en": [
+          "The app can supply external buffers or use <code>FrameBufferAllocator</code>. Compare each memory region (plane) with the device format using its file descriptor (fd), starting offset and length. Plane counts alone cannot establish compatibility. Compare the count accepted by the handler with the actual allocation too. UVC fails with <code>-ENOMEM</code> if the driver allocates fewer buffers than requested.",
+          "The app can supply external buffers or use `FrameBufferAllocator`. Compare the file descriptor (fd), starting offset, and length of each memory region, or plane, with the device format. Plane counts alone cannot establish compatibility. Also compare the handler-adjusted count with the actual allocation. UVC fails with `-ENOMEM` if the driver allocates fewer buffers than requested."
+        ]
+      },
+      {
+        "ko": [
+          "버퍼 확보와 스트림 시작이 모두 갖춰진 뒤 큐 등록까지 성공해야 첫 프레임을 기다릴 수 있습니다.",
+          ""
+        ],
+        "en": [
+          "You can wait for the first frame only after buffer allocation and stream start are both in place, and queueing has also succeeded.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "공급사에는 할당, 가져오기, 시작, 큐 등록의 반환값과 오류 로그를 요청합니다. 각 단계가 성공해야 첫 프레임을 기다릴 수 있습니다. 실패한 기록이 있으면 어느 단계에서 실패했는지를 구분합니다.",
+          ""
+        ],
+        "en": [
+          "Ask the supplier for the return values and error logs of allocation, import, start, and queueing. Each step must succeed before you can wait for the first frame. If there is a record of a failure, identify at which step it failed.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "외부 버퍼를 받으면 공급사가 넘긴 플레인 배치와 장치 포맷이 요구하는 플레인 수를 함께 확인합니다. 예를 들어 버퍼가 두 플레인이고 장치가 하나를 요구하면 첫 offset은 0, 두 번째는 첫 length여야 하며 두 fd가 같은 메모리를 가리켜야 합니다. 장치도 두 플레인을 요구하면 큐에 fd만 전달되고 offset은 빠지므로 두 번째 시작 위치를 따로 확인합니다.",
+          "외부 버퍼를 받으면 공급사의 플레인 배치와 장치 포맷이 요구하는 플레인 수를 함께 확인합니다. 예를 들어 버퍼가 두 플레인이고 장치가 하나를 요구하면 첫 offset은 0, 두 번째는 첫 length여야 하며 두 fd가 같은 메모리를 가리켜야 합니다. 장치도 두 플레인을 요구하면 큐에 fd만 전달되고 offset은 빠지므로 두 번째 시작 위치를 확인합니다."
+        ],
+        "en": [
+          "For an external buffer, compare the supplier’s plane layout with the plane count required by the device format. For example, if the buffer has two planes and the device expects one, the first offset must be zero and the second must equal the first length. Both fds must refer to the same memory object. If the device also expects two planes, the queue passes fds without offsets. Verify how the second plane is located.",
+          "For an external buffer, compare the supplier's plane layout with the count required by the device format. For example, if the buffer has two planes and the device expects one, the first offset must be zero, the second must equal the first length, and both fds must refer to the same memory object. If the device also expects two planes, the queue passes fds without offsets, so verify how the second plane is located."
+        ]
+      },
+      {
+        "ko": [
+          "장치 포맷의 플레인이 하나인데 버퍼에 틈이 있으면 큐 등록이 거절됩니다. 플레인이 둘이면 0이 아닌 <span class=\"code-unit\"><code>offset</code>의</span> 지원 여부까지 확인한 뒤에 판단합니다.",
+          ""
+        ],
+        "en": [
+          "If the device Format has one plane and the Buffer has a gap, queuing is rejected. If there are two planes, decide only after also checking whether a nonzero <code>offset</code> is supported.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "이 절은 요청한 버퍼 개수가 그대로 쓰이는지를 판단하는 기준을 설명합니다. 결과는 카메라를 맡는 핸들러에 따라 다릅니다.",
+          ""
+        ],
+        "en": [
+          "This section explains the criteria for deciding whether the requested number of buffers is used as is. The result depends on the handler responsible for the camera.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "이 절은 완료된 버퍼의 영상과 부가 정보를 사용해도 되는지를 판단하는 기준을 설명합니다. 완료 알림을 받았다고 해서 둘 다 사용할 수 있는 것은 아닙니다.",
+          ""
+        ],
+        "en": [
+          "This section explains the criteria for deciding whether the image and additional information of a completed buffer may be used. Receiving a completion notification does not mean that both can be used.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "정상 영상의 버퍼는 <span class=\"code-unit\"><code>status</code>가</span> <span class=\"code-unit\"><code>FrameSuccess</code>입니다</span>. 다른 상태이면 표의 처리 방법을 따릅니다.",
+          ""
+        ],
+        "en": [
+          "A Buffer with a normal image has <code>status</code> equal to <code>FrameSuccess</code>. For any other status, follow the handling method in the table.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "이 절은 실패 지점별로 무엇이 남는지와 누가 언제 버퍼를 회수해야 하는지를 설명합니다. 지점마다 남는 상태가 다르므로 책임도 지점별로 정합니다.",
+          ""
+        ],
+        "en": [
+          "This section explains what remains at each failure point, and who must reclaim the buffers and when. The remaining state differs from point to point, so responsibility is also assigned per point.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "<span class=\"code-unit\"><code>VIDIOC_QBUF</code>는</span> 드라이버에 버퍼를 큐에 넣도록 요청하는 호출이고, <span class=\"code-unit\"><code>queueBuffer</code>는</span> 이 호출로 버퍼 하나를 등록하는 함수입니다. <span class=\"code-unit\"><code>streamOff</code>는</span> 장치의 스트림을 정지합니다. Request 완료 통지는 <span class=\"code-unit\"><code>requestCompleted</code>이며</span>, 취소된 버퍼의 상태는 <span class=\"code-unit\"><code>FrameCancelled</code>입니다</span>.",
+          "`VIDIOC_QBUF`는 드라이버에 버퍼 큐 등록을 요청하는 호출이고, `queueBuffer`는 이 호출로 버퍼 하나를 등록하는 함수입니다. `streamOff`는 장치 스트림을 정지합니다. `requestCompleted`는 Request 완료 통지이며, `FrameCancelled`는 취소된 버퍼의 상태입니다."
+        ],
+        "en": [
+          "<code>VIDIOC_QBUF</code> asks the driver to queue a buffer, and <code>queueBuffer</code> registers one buffer through that call. <code>streamOff</code> stops the device stream. <code>requestCompleted</code> is the request completion notification, and <code>FrameCancelled</code> is the status of a canceled buffer.",
+          "`VIDIOC_QBUF` asks the driver to queue a buffer; `queueBuffer` registers one buffer through that call. `streamOff` stops the device stream. `requestCompleted` notifies request completion, and `FrameCancelled` indicates a canceled buffer."
+        ]
+      },
+      {
+        "ko": [
+          "장치를 다시 여는 것은 효과가 보장된 복구 수단이 아닙니다. 따라서 인수 절차에서는 다시 열기만으로 복구된다고 간주하지 않습니다.",
+          ""
+        ],
+        "en": [
+          "Reopening the device is not a recovery method with a guaranteed effect. Therefore, the acceptance procedure does not assume that reopening alone achieves recovery.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "이 절은 인수를 판단하기 위해 공급사에서 받을 기록을 설명합니다. 코드의 동작을 아는 것과 실제 장치에서 결과를 확인하는 것은 구분해야 합니다.",
+          ""
+        ],
+        "en": [
+          "This section explains the records to obtain from the supplier in order to make the acceptance decision. Knowing how the code behaves must be kept distinct from confirming the result on an actual device.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "실패 기록이 있으면 실패 지점을 구분하고 앞서 정한 회수 책임을 적용합니다. 큐 등록이 실패한 경우 버퍼는 Request 완료 통지인 <span class=\"code-unit\"><code>requestCompleted</code>를</span> 받은 뒤에 회수합니다.",
+          ""
+        ],
+        "en": [
+          "If a failure is recorded, identify where it occurred and apply the previously assigned responsibility for reclaiming resources. If queue registration fails, reclaim the buffer after receiving <code>requestCompleted</code>.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "Fence를 정리할 책임은 등록 결과와 신호 결과에 따라 정해집니다.",
+          ""
+        ],
+        "en": [
+          "Responsibility for cleaning up the fence is determined by the registration result and the signal result.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "Request는 촬영에 사용할 버퍼와 제어 값을 담아 카메라에 넣는 작업 단위입니다. libcamera가 이 Request를 처리합니다.",
+          ""
+        ],
+        "en": [
+          "A request is a unit of work that holds the buffers and control values used for capture and is queued to the camera. libcamera processes the request.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "등록 함수는 결과를 반환값으로 알려 줍니다. <span class=\"code-unit\"><code>0</code>은</span> 성공이고 음수는 실패입니다.",
+          ""
+        ],
+        "en": [
+          "The registration function reports the result through its return value. <code>0</code> means success, and a negative number means failure.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "반환값이 <span class=\"code-unit\"><code>0</code>이어도</span> Fence가 null이거나 유효하지 않으면 버퍼로 옮겨지지 않습니다.",
+          ""
+        ],
+        "en": [
+          "Even if the return value is <code>0</code>, a fence that is null or invalid is not moved to the buffer.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "등록 호출에서 Fence의 소유권, 곧 Fence를 정리할 책임이 옮겨지는 조건을 설명합니다.",
+          ""
+        ],
+        "en": [
+          "This explains the condition under which a registration call transfers ownership of the fence, that is, the responsibility for cleaning up the fence.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "<code>300ms</code> 시간 제한이 적용되는 구간과 적용되지 않는 구간을 설명합니다.",
+          ""
+        ],
+        "en": [
+          "Explains the intervals where the <code>300ms</code> time limit applies and where it does not apply.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "일부 신호만 도착했을 때 Request와 버퍼가 어떤 상태로 완료되는지 설명합니다.",
+          ""
+        ],
+        "en": [
+          "This explains the state in which the request and Buffer end up when only some of the signals have arrived.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "아래 표의 왼쪽 열은 관측할 항목이고, 나머지 두 열은 버퍼별 결과입니다.",
+          ""
+        ],
+        "en": [
+          "In the table below, the left column is the item to observe, and the other two columns are the results for each Buffer.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "두 버퍼는 함께 취소되지만 남은 Fence는 다릅니다.",
+          ""
+        ],
+        "en": [
+          "The two Buffers are cancelled together, but their remaining fences differ.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "A와 B가 같은 Request에 속하고 각각 유효한 Fence를 가진 경우를 봅니다. A의 신호를 알림으로 처리해 Fence가 해제된 뒤에도 B가 기다리고 있다면, 준비 타이머 300ms가 만료될 때 두 버퍼가 함께 취소됩니다.",
+          ""
+        ],
+        "en": [
+          "Consider A and B belonging to the same request, each with a valid fence. If A's signal is processed as a notification and its fence is released, but the 300 ms readiness timer expires while B is still waiting, both buffers are cancelled together.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "따라서 Request 완료 콜백이 호출된 뒤 Fence를 회수하기로 정합니다.",
+          ""
+        ],
+        "en": [
+          "Therefore, the rule is that the fence is retrieved after the request completion callback.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "<span class=\"code-unit\"><code>reuse()</code>는</span> Request를 새로 만들지 않고 다시 쓸 수 있게 초기화합니다. Fence를 쓰는 Request는 버퍼를 비우는 기본 <span class=\"code-unit\"><code>reuse()</code>를</span> 사용하거나 Request를 새로 만듭니다.",
+          ""
+        ],
+        "en": [
+          "<code>reuse()</code> is a function that resets a request so that it can be used again without creating a new one. A request that uses fences either uses the default <code>reuse()</code>, which empties the Buffers, or is newly created.",
+          ""
+        ]
+      }
+    ],
+    "buffer-planes-import-developers.html": [
+      {
+        "ko": [
+          "영상 장치 객체의 캐시는 장치의 버퍼 번호인 인덱스별로 연결되어 사용 중인 DMA-BUF를 기록합니다. 플레인 배치가 맞지 않아 나중에 <span class=\"code-unit\"><code>queueBuffer()</code>가</span> 실패해도 이미 0을 반환한 <span class=\"code-unit\"><code>Camera::queueRequest()</code>에는</span> 그 오류가 나타나지 않습니다. 버퍼의 취소 상태와 <span class=\"code-unit\"><code>requestCompleted</code>에서</span> <span class=\"code-unit\"><code>RequestCancelled</code>를</span> 확인합니다. 앞선 요청 때문에 통지가 늦어질 수 있습니다.",
+          "영상 장치 객체의 캐시는 장치의 버퍼 번호인 인덱스별로 사용 중인 DMA-BUF를 기록합니다. 플레인 배치가 맞지 않아 나중에 `queueBuffer()`가 실패해도 이미 0을 반환한 `Camera::queueRequest()`에는 오류가 나타나지 않습니다. 버퍼의 취소 상태와 `requestCompleted`의 `RequestCancelled`를 확인합니다. 앞선 요청 때문에 통지가 늦어질 수 있습니다."
+        ],
+        "en": [
+          "The video device object's cache records the DMA-BUF associated with and in use for each Index, the device's buffer number. If an incompatible plane layout later makes <code>queueBuffer()</code> fail, the earlier zero return from <code>Camera::queueRequest()</code> cannot report that error. Check buffer cancellation and look for <code>RequestCancelled</code> at <code>requestCompleted</code>. Earlier requests can delay notification.",
+          "The video device object's cache records the DMA-BUF in use for each index, the device's buffer number. If an incompatible plane layout later makes `queueBuffer()` fail, the zero already returned by `Camera::queueRequest()` cannot report the error. Check buffer cancellation and `RequestCancelled` at `requestCompleted`. Earlier requests can delay notification."
+        ]
+      },
+      {
+        "ko": [
+          "버퍼 처리에는 두 가지 준비 작업이 있습니다. 내보내기는 장치가 만든 버퍼를 다른 곳에서도 쓸 수 있는 DMA-BUF로 꺼내는 일입니다. DMA-BUF는 장치와 프로세스가 같은 메모리를 함께 쓰게 해 주는 Linux의 버퍼 객체입니다. 가져오기는 이미 있는 DMA-BUF를 장치가 받아 쓰도록 준비하는 일입니다.",
+          "버퍼 준비에는 내보내기와 가져오기가 있습니다. 내보내기는 장치가 만든 버퍼를 다른 곳에서도 쓸 수 있는 DMA-BUF로 꺼내는 일입니다. DMA-BUF는 장치와 프로세스가 같은 메모리를 함께 쓰게 해 주는 Linux 버퍼 객체입니다. 가져오기는 기존 DMA-BUF를 장치가 받아 쓰도록 준비하는 일입니다."
+        ],
+        "en": [
+          "Buffer handling involves two kinds of preparation. Exporting means taking a Buffer created by the device out as a dmabuf that can also be used elsewhere. A dmabuf is a Linux buffer object that lets a device and a Process use the same memory together. Importing means preparing the device to receive and use an existing dmabuf.",
+          "Buffer preparation has two forms. Exporting takes a device-created buffer out as a dmabuf for use elsewhere. A dmabuf is a Linux buffer object that lets a device and a process share memory. Importing prepares the device to receive and use an existing dmabuf."
+        ]
+      },
+      {
+        "ko": [
+          "<span class=\"code-unit\"><code>Camera::queueRequest()</code>가</span> 음수를 반환하면 제출 자체가 거절된 것입니다. 이 요청의 완료 통지는 기다리지 않습니다. 0을 반환하면 요청을 접수한 것이고, 프로그램은 장치 처리가 끝나기 전에 호출에서 돌아올 수 있습니다. 이때 4단계의 실패는 앞서 받은 0이 아니라 이후의 취소 상태와 완료 통지로 확인합니다.",
+          "`Camera::queueRequest()`가 음수를 반환하면 제출 자체가 거절된 것이므로 이 요청의 완료 통지는 기다리지 않습니다. 0은 요청 접수를 뜻하며, 호출은 장치 처리가 끝나기 전에 돌아올 수 있습니다. 이후 4단계의 실패는 앞서 받은 0이 아니라 취소 상태와 완료 통지로 확인합니다."
+        ],
+        "en": [
+          "A negative return from <code>Camera::queueRequest()</code> means submission was rejected. Do not wait for a completion notification for that attempt. Zero means the request was accepted. The call can return before device processing finishes. A subsequent failure in step 4 is visible through cancellation and completion notification, not through that earlier return value.",
+          "A negative return from `Camera::queueRequest()` means submission was rejected, so do not wait for completion notification for that attempt. Zero means the request was accepted, and the call can return before device processing finishes. A subsequent failure in step 4 appears through cancellation and completion notification, not the earlier return value."
+        ]
+      },
+      {
+        "ko": [
+          "영상 장치 객체는 버퍼를 다루기 전에 장치를 열어야 합니다. 객체를 만든 직후의 버퍼 유형 <span class=\"code-unit\"><code>bufferType_</code>은</span> <code>CAPTURE_MPLANE</code> 계열, 곧 여러 플레인을 쓰는 영상 입력입니다. 이때 <span class=\"code-unit\"><code>memoryType_</code>은</span> <span class=\"code-unit\"><code>MMAP</code>이고</span>, 동작 상태 <span class=\"code-unit\"><code>state_</code>는</span> 정지를 뜻하는 <span class=\"code-unit\"><code>Stopped</code>입니다</span>.",
+          "영상 장치 객체는 버퍼를 다루기 전에 장치를 열어야 합니다. 객체를 만든 직후 버퍼 유형 `bufferType_`은 여러 플레인을 쓰는 영상 입력인 `CAPTURE_MPLANE` 계열입니다. `memoryType_`은 `MMAP`이고 동작 상태 `state_`는 정지를 뜻하는 `Stopped`입니다."
+        ],
+        "en": [
+          "The video device object must open the device before it handles buffers. Right after the object is created, the buffer type <code>bufferType_</code> is in the <code>CAPTURE_MPLANE</code> family, that is, video capture using multiple planes. At this point, <code>memoryType_</code> is <code>MMAP</code>, and the operating state <code>state_</code> is <code>Stopped</code>, which means stopped.",
+          "The video device object must open the device before handling buffers. Immediately after creation, its buffer type `bufferType_` is in the `CAPTURE_MPLANE` family, meaning video capture using multiple planes. `memoryType_` is `MMAP`, and operating state `state_` is `Stopped`, meaning stopped."
+        ]
+      },
+      {
+        "ko": [
+          "실패 갈래에서는 정상 정지 상태에 도달했다고 볼 수 없습니다.",
+          ""
+        ],
+        "en": [
+          "On the failure branch, it cannot be assumed that a normal stopped state has been reached.",
+          ""
+        ]
+      },
+      {
+        "list_item": true,
+        "ko": [
+          "각 <span class=\"code-unit\"><code>offset</code>이</span> 0부터 시작하여 앞선 <span class=\"code-unit\"><code>length</code>의</span> 누적합과 같아야 합니다.",
+          "연속 배치로 판정되려면 첫 플레인의 `offset`은 0이고, 이후 각 플레인의 `offset`은 앞선 플레인들의 `length` 합과 같아야 합니다."
+        ],
+        "en": [
+          "Each <code>offset</code> must start at 0 and equal the cumulative sum of the preceding <code>length</code> values.",
+          "For a contiguous layout, the first plane’s `offset` must be 0, and each later plane’s `offset` must equal the sum of the preceding planes’ `length` values."
+        ]
+      }
+    ],
+    "fence-ownership-developers.html": [
+      {
+        "ko": [
+          "<span class=\"code-unit\"><code>Request::addBuffer()</code>가</span> <span class=\"code-unit\"><code>-EEXIST</code>를</span> 반환하면 호출자가 넘긴 포인터의 상태는 바뀌지 않습니다. Fence 대기가 만료된 Request는 장치에 보내지 않고 취소합니다.",
+          ""
+        ],
+        "en": [
+          "If <code>Request::addBuffer()</code> returns <code>-EEXIST</code>, the caller’s pointer is unchanged. A Request that times out waiting for a Fence is cancelled without being sent to the device.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "<span class=\"code-unit\"><code>std::unique_ptr</code>는</span> 객체 하나를 단독으로 소유하는 C++ 스마트 포인터입니다. <span class=\"code-unit\"><code>addBuffer()</code>의</span> Fence 인자 타입은 <span class=\"code-unit\"><code>std::unique_ptr&lt;Fence&gt; &amp;&amp;</code>입니다</span>. 여기에 넘길 때 쓰는 <span class=\"code-unit\"><code>std::move()</code>는</span> 이동을 허용하는 형변환일 뿐이며, 그 자체로는 이동하지 않습니다.",
+          "`std::unique_ptr`는 객체 하나를 단독 소유하는 C++ 스마트 포인터입니다. `addBuffer()`의 Fence 인자 타입은 `std::unique_ptr<Fence> &&`입니다. 값을 넘길 때 쓰는 `std::move()`는 이동을 허용하는 형변환일 뿐, 그 자체로 이동하지는 않습니다."
+        ],
+        "en": [
+          "<code>std::unique_ptr</code> is a C++ smart pointer that solely owns one object. The type of the fence argument of <code>addBuffer()</code> is <code>std::unique_ptr&lt;Fence&gt; &amp;&amp;</code>. The <code>std::move()</code> used when passing a value here is only a cast that permits a move, and does not move anything by itself.",
+          "`std::unique_ptr` is a C++ smart pointer that solely owns one object. The Fence argument of `addBuffer()` has type `std::unique_ptr<Fence> &&`. The `std::move()` used to pass a value is only a cast permitting a move; it does not itself move anything."
+        ]
+      },
+      {
+        "ko": [
+          "<span class=\"code-unit\"><code>PipelineHandler</code>는</span> 파이프라인 핸들러의 기반 클래스입니다. 이 클래스의 <span class=\"code-unit\"><code>queueRequest()</code>는</span> Request를 큐 <span class=\"code-unit\"><code>waitingRequests_</code>에</span> 넣고 <span class=\"code-unit\"><code>prepare(300ms)</code>를</span> 호출합니다. <span class=\"code-unit\"><code>prepare()</code>는</span> Request를 장치에 넘길 준비를 위해 Fence 대기를 설정합니다.",
+          "파이프라인 핸들러의 기반 클래스인 `PipelineHandler`의 `queueRequest()`는 Request를 큐 `waitingRequests_`에 넣고 `prepare(300ms)`를 호출합니다. `prepare()`는 Request를 장치에 넘길 준비를 위해 Fence 대기를 설정합니다."
+        ],
+        "en": [
+          "<code>PipelineHandler</code> is the base class of pipeline handlers. <code>queueRequest()</code> of this class puts the request into the waiting queue <code>waitingRequests_</code> and calls <code>prepare(300ms)</code>. <code>prepare()</code> is a function that sets up the fence wait so that the request becomes ready to be handed to the device.",
+          "In `PipelineHandler`, the base class for pipeline handlers, `queueRequest()` puts the Request in `waitingRequests_` and calls `prepare(300ms)`. `prepare()` sets up the Fence wait to prepare the Request for handoff to the device."
+        ]
+      },
+      {
+        "ko": [
+          "<span class=\"code-unit\"><code>cancel()</code>은</span> 앞에서 설명한 버퍼 취소와 <code>bufferCompleted</code> 신호 발생을 바로 수행합니다. 그리고 Request에 취소 표시 <span class=\"code-unit\"><code>cancelled_</code>를</span> 남긴 뒤 <code>pending_</code>, 감시자, 타이머를 비웁니다. 다만 Request의 완료 상태는 이 함수에서 확정하지 않습니다. 완료 상태는 다음 순서로 확정됩니다.",
+          "`cancel()`은 앞에서 설명한 버퍼 취소와 `bufferCompleted` 신호 발생을 바로 수행합니다. 이어 Request에 취소 표시 `cancelled_`를 남기고 `pending_`, 감시자, 타이머를 비웁니다. 이 함수는 Request의 완료 상태를 확정하지 않으며, 완료 상태는 다음 순서로 확정됩니다."
+        ],
+        "en": [
+          "<code>cancel()</code> immediately performs the Buffer cancellation described earlier and emits the <code>bufferCompleted</code> signal. It then leaves the cancellation mark <code>cancelled_</code> on the request and clears <code>pending_</code>, the notifiers, and the timer. However, this function does not finalize the completion state of the request. The completion state is finalized in the following order.",
+          "`cancel()` immediately performs the buffer cancellation described earlier and emits `bufferCompleted`. It then marks the Request as canceled with `cancelled_` and clears `pending_`, the notifiers, and the timer. It does not finalize the Request's completion state; that happens in the following order."
+        ]
+      },
+      {
+        "ko": [
+          "만료 처리와 Request 상태 확정은 서로 다른 시점일 수 있습니다.",
+          ""
+        ],
+        "en": [
+          "Expiry handling and finalization of the request status can happen at different times.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "Fence를 붙이는 코드는 Request를 다시 큐에 넣는 <code>requestRequeue()</code> 함수 안에 있습니다. 이 코드는 완료 번호가 <span class=\"code-unit\"><code>signalledRequestId_ - nbuffers_</code>일</span> 때 Fence를 붙입니다. 이 값을 계산하면 <span class=\"code-unit\"><code>nbuffers_</code>이므로</span> <span class=\"code-unit\"><code>expiredRequestId_</code>와</span> 같습니다.",
+          "Fence를 붙이는 코드는 Request를 다시 큐에 넣는 `requestRequeue()` 안에 있습니다. 완료 번호가 `signalledRequestId_ - nbuffers_`일 때 Fence를 붙입니다. 이 값을 계산하면 `nbuffers_`이므로 `expiredRequestId_`와 같습니다."
+        ],
+        "en": [
+          "The code that attaches the fence is inside the <code>requestRequeue()</code> function, which queues a request again. This code attaches the fence when the completion number is <code>signalledRequestId_ - nbuffers_</code>. Evaluating this value gives <code>nbuffers_</code>, so it is equal to <code>expiredRequestId_</code>.",
+          "The fence is attached in `requestRequeue()`, which queues a request again, when the completion number is `signalledRequestId_ - nbuffers_`. This evaluates to `nbuffers_`, which equals `expiredRequestId_`."
+        ]
+      }
+    ],
+    "request-queue-completion-developers.html": [
+      {
+        "ko": [
+          "<span class=\"code-unit\"><code>completeBuffer()</code>는</span> 버퍼가 끝날 때마다 알립니다. 마지막 버퍼가 끝나도 요청이 자동으로 완료되지는 않습니다. 핸들러가 <span class=\"code-unit\"><code>completeRequest()</code>를</span> 호출하면 큐 앞에서부터 상태가 확정된 요청을 순서대로 알립니다. 따라서 B의 버퍼 완료를 먼저 알려도 요청 완료는 A 다음에 알립니다.",
+          "`completeBuffer()`는 버퍼가 끝날 때마다 알리지만 마지막 버퍼가 끝나도 요청은 자동 완료되지 않습니다. 핸들러가 `completeRequest()`를 호출하면 큐 앞에서부터 상태가 확정된 요청을 순서대로 알립니다. B의 버퍼 완료를 먼저 알려도 요청 완료는 A 다음입니다."
+        ],
+        "en": [
+          "<code>completeBuffer()</code> reports each finished buffer. Even the last buffer does not automatically complete its request. When the handler calls <code>completeRequest()</code>, requests with final status are reported in order from the head of the queue. B’s buffer can be reported first, but its request completion still follows A’s.",
+          "`completeBuffer()` reports each finished buffer, but even the last buffer does not automatically complete its request. When the handler calls `completeRequest()`, requests with final status are reported in queue order. B’s buffer may be reported first, but its request completion follows A’s."
+        ]
+      },
+      {
+        "ko": [
+          "같은 카메라에서 버퍼 하나씩을 담은 A와 B를 순서대로 접수한 경우를 따라가겠습니다.",
+          ""
+        ],
+        "en": [
+          "Consider two Requests with one buffer each, accepted by the same camera in the order A, then B.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "마지막 버퍼가 끝나도 Request는 자동으로 완료되지 않습니다. <span class=\"code-unit\"><code>PipelineHandler::completeRequest</code>가</span> B의 상태를 먼저 확정해도 앞의 A가 <span class=\"code-unit\"><code>Pending</code>이면</span> B의 <span class=\"code-unit\"><code>requestCompleted</code>를</span> 보내지 않고 기다립니다.",
+          ""
+        ],
+        "en": [
+          "A request does not complete automatically when its last buffer finishes. Even if <code>PipelineHandler::completeRequest</code> finalizes B's state first, emission of B's <code>requestCompleted</code> signal is deferred while the earlier request A is <code>Pending</code>.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "앞 Request의 준비가 끝나지 않았거나 장치 Request 한도에 도달하면 제출이 멈춥니다. 뒤 Request가 준비되어도 같은 카메라의 큐 선두를 추월하지 못합니다.",
+          ""
+        ],
+        "en": [
+          "Submission stops if an earlier request is not ready or the device request limit has been reached. Even if a later request is ready, it cannot overtake the head of the same camera's queue.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "등록 실패 시 공통 취소 경로는 남은 버퍼를 취소하고 <span class=\"code-unit\"><code>bufferCompleted</code>를</span> 직접 발신한 뒤 Request를 완료합니다.",
+          ""
+        ],
+        "en": [
+          "On registration failure, the common cancellation path cancels remaining buffers, emits <code>bufferCompleted</code> directly, and then completes the request.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "진단을 추가한다면 발신 지점과 콜백 지점에서 각각 사건 종류, cookie, Request 순번, 스레드와 관찰 시각을 기록하세요.",
+          ""
+        ],
+        "en": [
+          "When adding diagnostics, record the event type, cookie, request sequence number, thread, and observation time at both the emission and callback points.",
+          ""
+        ]
+      }
+    ],
+    "request-queue-completion-vendors.html": [
+      {
+        "ko": [
+          "네 자리가 다섯 번째 등록 시도까지 모두 사용 중이면 빈 자리가 없어 등록이 실패할 수 있습니다. 공통 파이프라인의 장치 Request 한도 32는 실제 장치와 드라이버가 Request 32개를 등록받는다는 뜻이 아닙니다. 실제 결과는 구성과 드라이버, 그때까지의 완료 여부에 따라 달라집니다.",
+          ""
+        ],
+        "en": [
+          "If all four slots are still in use when registration of the fifth buffer is attempted, registration may fail because no slot is available. The common pipeline limit of 32 device requests does not mean that the actual device and driver will accept registration of 32 requests. The result depends on the configuration, the driver, and whether earlier requests have completed by then.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "동시 Request 수는 필요한 조건에서 장치에 실제로 등록되어 처리되는 수로 정합니다. 완료 순서는 같은 카메라에서 <span class=\"code-unit\"><code>requestCompleted</code>를</span> 보내는 순서로 따로 정하고 콜백이 실행된 시각과 혼동하지 않습니다.",
+          ""
+        ],
+        "en": [
+          "Define concurrent request capacity as the number of requests actually registered with and processed by the device under the required conditions. Define completion order separately as the order in which <code>requestCompleted</code> is emitted for the same camera. Do not confuse it with callback execution time.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "같은 설정으로 다시 촬영할 때는 <code>stop()</code> 반환값과 장치 오류 로그를 모두 확인하십시오. 접수한 요청별로 완료 통지와 남은 Fence를 확인해 회수하고 이전 회차의 재제출 작업을 버립니다. 중지나 회수가 불확실하면 재사용을 보류합니다. 요청을 다시 준비한 뒤 <span class=\"code-unit\"><code>start()</code>가</span> 0을 반환해야 재제출할 수 있습니다.",
+          "같은 설정으로 다시 촬영하려면 `stop()` 반환값과 장치 오류 로그를 확인합니다. 접수한 요청마다 완료 통지와 남은 Fence를 확인해 회수하고 이전 회차의 재제출 작업을 버립니다. 중지나 회수가 불확실하면 재사용을 보류합니다. 요청을 다시 준비하고 `start()`가 0을 반환한 뒤에만 재제출합니다."
+        ],
+        "en": [
+          "To restart with the same configuration, check both the <code>stop()</code> result and device error logs. Account for each accepted request’s completion, reclaim remaining Fences and discard resubmission jobs from the previous run. Defer reuse if shutdown or recovery is uncertain. Prepare the requests again and resubmit only after <code>start()</code> returns zero.",
+          "To restart with the same configuration, check the `stop()` result and device error logs. Account for completion and reclaim remaining Fences for each accepted request; discard resubmission jobs from the previous run. Defer reuse if shutdown or recovery is uncertain. Prepare requests again and resubmit only after `start()` returns zero."
+        ]
+      },
+      {
+        "ko": [
+          "제품은 먼저 A로 복귀할지 B를 재시도할지 복구할 설정을 정해야 합니다. Camera가 연결되어 있고 A의 중지가 끝났다면, 어느 쪽이든 새 <span class=\"code-unit\"><code>configure()</code>가</span> 0을 반환하고 그 결과로 스트림, 버퍼, Request를 다시 준비한 뒤에 시작하기를 권합니다. <span class=\"code-unit\"><code>start()</code>도</span> 0을 반환한 뒤에만 Request를 제출합니다.",
+          "제품은 먼저 A로 복귀할지 B를 재시도할지 정해야 합니다. Camera가 연결되어 있고 A의 중지가 끝났다면, 어느 쪽이든 새 `configure()`가 0을 반환한 결과로 스트림, 버퍼, Request를 다시 준비한 뒤 시작하기를 권합니다. `start()`도 0을 반환한 뒤에만 Request를 제출합니다."
+        ],
+        "en": [
+          "The product must first choose whether to recover by returning to A or retrying B. Assuming the Camera is connected and A has finished stopping, the recommendation in either case is to wait for a new <code>configure()</code> to return 0 and prepare Stream, Buffer, and Request objects again from its result before starting. Submit requests only after <code>start()</code> also returns 0.",
+          "The product must first choose whether to return to A or retry B. If the Camera is connected and A has finished stopping, the recommendation in either case is to wait for a new `configure()` to return 0, then prepare Stream, Buffer, and Request objects from its result before starting. Submit requests only after `start()` also returns 0."
+        ]
+      },
+      {
+        "ko": [
+          "공개 libcamera의 Android 어댑터는 스트림 구성, JPEG와 NV12 후처리, 결과와 오류 통지를 제공합니다. 고객사는 대상 제품에 필요한 출력 조합과 크기를 정하고 실제 데이터까지 확인해야 합니다. 여기의 합격 기준은 인수 시험을 위한 제안이며 실장치에서는 아직 검증하지 않았습니다.",
+          "공개 libcamera의 Android 어댑터는 스트림 구성, JPEG와 NV12 후처리, 결과와 오류 통지를 제공합니다. 고객사는 제품에 필요한 출력 조합과 크기를 정하고 실제 데이터까지 확인해야 합니다. 여기의 합격 기준은 인수 시험 제안이며 실장치에서 아직 검증하지 않았습니다."
+        ],
+        "en": [
+          "The Android adapter in public libcamera provides stream configuration, JPEG and NV12 post-processing, and result and error notification. Vendors must decide the output combinations and sizes required by the target product and verify them down to the actual data. The pass criteria here are proposals for acceptance testing and have not yet been verified on a real device.",
+          "The public libcamera Android adapter provides stream configuration, JPEG and NV12 post-processing, and result and error notification. Vendors must choose the product’s required output combinations and sizes and verify the actual data. These proposed acceptance criteria have not yet been verified on a real device."
+        ]
+      },
+      {
+        "ko": [
+          "JPEG는 버퍼 상태가 OK여도 크기 정보와 실제 디코딩 결과를 확인해야 합니다. 특히 libjpeg의 공간 부족은 버퍼 오류로 통지된다고 가정하면 안 됩니다. flush 시험의 합격 기준은 이 어댑터가 선언한 장치 API 3.3의 camera3.h 계약을 따릅니다. 계약상 <span class=\"code-unit\"><code>flush()</code>는</span> 남은 Request와 버퍼가 없을 때 반환해야 하며, 반환 시한은 1000 ms입니다. 이는 현재 구현이 보장하는 동작이 아니라 시험으로 확인할 요구 사항입니다.",
+          "JPEG는 버퍼 상태가 OK여도 크기 정보와 실제 디코딩 결과를 확인해야 합니다. libjpeg의 공간 부족이 버퍼 오류로 통지된다고 가정해서는 안 됩니다. flush 시험은 이 어댑터가 선언한 장치 API 3.3의 camera3.h 계약을 합격 기준으로 삼습니다. 이 계약은 `flush()`가 남은 Request와 버퍼가 없을 때 1000 ms 이내에 반환하도록 요구합니다. 현재 구현의 보장이 아닌 시험으로 확인할 요구 사항입니다."
+        ],
+        "en": [
+          "For JPEG, verify the size information and the actual decoding result even when the buffer status is OK. In particular, do not assume that insufficient space in libjpeg is reported as a buffer error. The pass criteria for the flush test follow the camera3.h contract for device API 3.3, which this adapter declares. Under that contract, <code>flush()</code> must return only when no requests or buffers remain outstanding, and must return within 1000 ms. This is a requirement to verify by testing, not behavior that the current implementation guarantees.",
+          "For JPEG, verify size information and actual decoding even when buffer status is OK; do not assume libjpeg reports insufficient space as a buffer error. The flush test uses the camera3.h contract for device API 3.3, which this adapter declares: `flush()` must return within 1000 ms, with no requests or buffers outstanding. This is a test requirement, not a guarantee of the current implementation."
+        ]
+      }
+    ],
+    "request-cancel-reuse-developers.html": [
+      {
+        "ko": [
+          "<span class=\"code-unit\"><code>PipelineHandler::stop()</code>은</span> 아직 제출하지 않은 Request를 별도 큐로 옮긴 뒤 <span class=\"code-unit\"><code>stopDevice()</code>를</span> 호출합니다. 장치에 넘긴 Request는 장치별 코드가 완료해야 합니다. 그다음 공통 코드가 대기 중인 Request를 순서대로 취소하므로 앞선 장치 Request부터 정리할 수 있습니다. 이는 중지 코드가 지켜야 할 순서입니다. UVC에서 <span class=\"code-unit\"><code>streamOff</code>가</span> 실패하면 장치의 취소 통지가 오지 않을 수 있습니다. 그때는 장치가 멈추고 버퍼 사용이 끝났는지 확인할 때까지 해당 요청과 버퍼를 재사용하지 않습니다.",
+          "`PipelineHandler::stop()`은 아직 제출하지 않은 Request를 별도 큐로 옮기고 `stopDevice()`를 호출합니다. 장치별 코드가 장치에 넘긴 Request를 완료한 뒤 공통 코드가 대기 중인 Request를 순서대로 취소해야 앞선 장치 Request부터 정리할 수 있습니다. UVC에서 `streamOff`가 실패하면 장치의 취소 통지가 오지 않을 수 있으므로, 장치가 멈추고 버퍼 사용이 끝났는지 확인할 때까지 해당 요청과 버퍼의 재사용을 보류합니다."
+        ],
+        "en": [
+          "<code>PipelineHandler::stop()</code> moves Requests that have not yet been submitted to a separate queue, then calls <code>stopDevice()</code>. Device-specific code must complete Requests already handed to the device. The common code then cancels waiting Requests in order, allowing the earlier device Requests to be cleared first. This is the required shutdown order. If UVC <code>streamOff</code> fails, device cancellation notifications may never arrive. Withhold reuse of the affected requests and buffers until device shutdown and the end of buffer access are confirmed.",
+          "`PipelineHandler::stop()` moves unsubmitted Requests to a separate queue and calls `stopDevice()`. Device-specific code must complete Requests handed to the device before common code cancels waiting Requests in order, so earlier device Requests can be cleared first. If UVC `streamOff` fails, cancellation notifications may not arrive. Withhold reuse of affected requests and buffers until device shutdown and the end of buffer access are confirmed."
+        ]
+      },
+      {
+        "ko": [
+          "<code>PipelineHandler</code> 클래스의 stop 함수는 <span class=\"code-unit\"><code>waitingRequests_</code>를</span> 지역 큐와 맞바꾼 뒤 <span class=\"code-unit\"><code>stopDevice</code>를</span> 호출합니다. 장치에 넘긴 Request는 <span class=\"code-unit\"><code>stopDevice</code>가</span> 완료해야 하고, 지역 큐의 Request는 공통 코드가 cancel과 doQueueRequest를 차례로 호출해 정리합니다.",
+          "`PipelineHandler`의 stop 함수는 `waitingRequests_`를 지역 큐와 맞바꾸고 `stopDevice`를 호출합니다. `stopDevice`는 장치에 넘긴 Request를 완료해야 합니다. 공통 코드는 지역 큐의 Request에 cancel과 doQueueRequest를 차례로 호출해 정리합니다."
+        ],
+        "en": [
+          "The stop function of the <code>PipelineHandler</code> class swaps <code>waitingRequests_</code> with a local queue and then calls <code>stopDevice</code>. Requests handed to the device must be completed by <code>stopDevice</code>, and common code clears requests in the local queue by calling cancel and doQueueRequest in turn.",
+          "`PipelineHandler`’s stop function swaps `waitingRequests_` with a local queue and calls `stopDevice`. `stopDevice` must complete Requests handed to the device; common code clears the local queue’s Requests by calling cancel and then doQueueRequest."
+        ]
+      },
+      {
+        "ko": [
+          "stop 함수를 바꿀 때는 장치 Request와 대기 Request를 함께 남긴 상태에서 통지 순서와 두 큐의 비움을 확인해 보세요. 완료 콜백의 즉시 재제출, 늦은 재제출, Fence가 남은 두 재사용 방식도 별도 사례로 시험해야 합니다.",
+          ""
+        ],
+        "en": [
+          "When changing the stop function, check notification order and emptying of both queues with both device requests and pending requests outstanding. Immediate resubmission from the completion callback, late resubmission, and both reuse modes with a remaining fence also need separate test cases.",
+          ""
+        ]
+      }
+    ],
+    "reconfigure-request-validation-developers.html": [
+      {
+        "ko": [
+          "Request는 각 출력 경로(Stream)에 촬영용 버퍼를 연결합니다. 직전 설정을 A, 새로 시도할 설정을 B라고 하겠습니다. A 설정으로 촬영한 뒤 B 설정을 적용하다 실패해도 A의 Request가 검사를 통과할 수 있습니다. Request가 접수됐다는 결과만으로 A 설정과 객체를 계속 안전하게 사용할 수 있다고 판단하면 안 됩니다.",
+          "Request는 각 출력 경로(Stream)에 촬영 버퍼를 연결합니다. 직전 설정 A로 촬영한 뒤 새 설정 B를 적용하다 실패해도 A의 Request가 검사를 통과할 수 있습니다. 접수 결과만으로 A의 설정과 객체를 계속 안전하게 사용할 수 있다고 판단해서는 안 됩니다."
+        ],
+        "en": [
+          "A Request associates capture buffers with each output stream (Stream). Let A be the previous configuration and B the one being attempted. After capturing with configuration A and then failing while applying configuration B, a Request for A may still pass the checks. Do not conclude from acceptance alone that the settings and Objects of A can still be used safely.",
+          "A Request associates capture buffers with each output stream (Stream). After capture with configuration A, a Request for A may pass the checks even if applying the new configuration B fails. Acceptance alone does not establish that A’s settings and Objects remain safe to use."
+        ]
+      },
+      {
+        "ko": [
+          "다음은 장치가 어떻게 응답할지 가정하고 Camera의 검사만 따라가는 예입니다. 실제 장치와 통신하는 핸들러 대신 시험용 핸들러가 B 설정에는 오류를, 그 뒤의 시작 요청에는 성공을 반환한다고 가정합니다. 이 예로 확인할 수 있는 것은 A의 Request가 검사에 통과할 수 있다는 점까지입니다. <strong>실제 장치에 이전 Request를 다시 제출해 시험하지 마십시오.</strong>",
+          "이 예는 실제 장치와 통신하는 핸들러 대신 시험용 핸들러가 B 설정에는 오류를, 이후 시작 요청에는 성공을 반환한다고 가정하고 Camera의 검사만 살펴봅니다. A의 Request가 검사를 통과할 수 있다는 점까지만 확인합니다. **실제 장치에 이전 Request를 다시 제출해 시험하지 마십시오.**"
+        ],
+        "en": [
+          "The example isolates the checks made by Camera. Imagine a test handler in place of the one that talks to the device. It reports an error when applying B and success on the subsequent start. This example shows only that a Request from A can pass the checks. <strong>Do not test this by resubmitting an old Request on real hardware.</strong>",
+          "This example isolates Camera’s checks using a test handler in place of the device handler: it returns an error for configuration B and success for the subsequent start. It shows only that a Request from A can pass the checks. **Do not test this by resubmitting an old Request on real hardware.**"
+        ]
+      },
+      {
+        "ko": [
+          "libcamera API를 직접 호출할 때 <span class=\"code-unit\"><code>addBuffer()</code>가</span> <code>nullptr</code> 스트림을 거절한 <span class=\"code-unit\"><code>-EINVAL</code>은</span> <span class=\"code-unit\"><code>queueRequest()</code>의</span> 스트림 조회에 도달한 결과가 아닙니다. V4L2 호환 경로의 <span class=\"code-unit\"><code>QBUF</code>는</span> 이 거절에 도달하기 전에 빈 버퍼 목록에 접근할 수 있으므로 같은 방식으로 해석하지 않습니다.",
+          "libcamera API를 직접 호출할 때 `addBuffer()`가 `nullptr` 스트림을 거절해 반환한 `-EINVAL`은 `queueRequest()`의 스트림 조회 결과가 아닙니다. V4L2 호환 경로의 `QBUF`는 이 거절 전에 빈 버퍼 목록에 접근할 수 있으므로 같은 방식으로 해석하지 않습니다."
+        ],
+        "en": [
+          "When the libcamera API is called directly, the <code>-EINVAL</code> from <code>addBuffer()</code> rejecting a <code>nullptr</code> Stream is not a result of reaching the Stream lookup in <code>queueRequest()</code>. <code>QBUF</code> on the V4L2 compatibility path may access an empty Buffer list before reaching that rejection, so do not interpret it the same way.",
+          "With direct libcamera API calls, `-EINVAL` from `addBuffer()` rejecting a `nullptr` Stream does not come from the Stream lookup in `queueRequest()`. On the V4L2 compatibility path, `QBUF` may access an empty Buffer list before that rejection, so do not interpret it the same way."
+        ]
+      }
+    ],
+    "isp-completion-conditions-developers.html": [
+      {
+        "ko": [
+          "영상 처리 장치 ISP의 매개변수 버퍼도 돌아와야 합니다. 통계에 이어 영상 알고리즘 모듈 IPA의 메타데이터 처리도 끝나야 합니다. 이 세 조건을 한 Request에서 확인하면 앱은 영상 버퍼의 완료와 촬영 전체의 완료를 구분할 수 있습니다. 어느 조건이 마지막에 채워지는지는 콜백의 도착 순서에 따라 달라집니다.",
+          "영상 처리 장치 ISP의 매개변수 버퍼도 돌아와야 하고, 영상 알고리즘 모듈 IPA의 통계에 이은 메타데이터 처리도 끝나야 합니다. 한 Request에서 세 조건을 확인하면 앱은 영상 버퍼 완료와 촬영 전체 완료를 구분할 수 있습니다. 마지막으로 채워지는 조건은 콜백 도착 순서에 따라 달라집니다."
+        ],
+        "en": [
+          "The parameter buffer for the Image Signal Processor, or ISP, must also return. The Image Processing Algorithm module, or IPA, must finish the metadata processing that follows from the statistics. Checking all three conditions for the same Request lets the application distinguish image buffer completion from completion of the whole capture. Which condition is satisfied last depends on the order in which the callbacks arrive.",
+          "The Image Signal Processor (ISP) parameter buffer must also return, and the Image Processing Algorithm module (IPA) must finish metadata processing following the statistics. Checking all three conditions for one Request lets the application distinguish image buffer completion from whole-capture completion. The last condition satisfied depends on callback arrival order."
+        ]
+      },
+      {
+        "ko": [
+          "통계 버퍼의 도착 자체는 완료 조건이 아닙니다. 매개변수 버퍼와 통계 버퍼는 Request에 담긴 버퍼가 아니라 핸들러의 내부 버퍼이므로, 남은 버퍼 목록만 보아서는 상태를 알 수 없습니다. <span class=\"code-unit\"><code>paramDequeued</code>는</span> 매개변수 버퍼가 돌아왔는지, <span class=\"code-unit\"><code>metadataProcessed</code>는</span> 메타데이터 처리가 끝났는지를 나타냅니다. RAW에서는 매개변수 버퍼를 기다리지 않습니다. 영상이 정상 완료되면 <span class=\"code-unit\"><code>metadataReady</code>가</span> 필요하지만 취소되면 <span class=\"code-unit\"><code>metadataProcessed</code>가</span> 바로 참이 됩니다.",
+          "통계 버퍼의 도착 자체는 완료 조건이 아닙니다. 매개변수와 통계 버퍼는 Request가 아닌 핸들러의 내부 버퍼이므로 남은 버퍼 목록만으로 상태를 알 수 없습니다. `paramDequeued`는 매개변수 버퍼의 반환을, `metadataProcessed`는 메타데이터 처리 완료를 나타냅니다. RAW는 매개변수 버퍼를 기다리지 않습니다. 영상이 정상 완료되면 `metadataReady`가 필요하지만 취소되면 `metadataProcessed`가 바로 참이 됩니다."
+        ],
+        "en": [
+          "The arrival of the statistics buffer is not in itself a completion condition. The parameter buffer and the statistics buffer are internal buffers of the handler, not buffers carried by the Request, so the list of remaining buffers alone does not reveal their state. <code>paramDequeued</code> tracks return of the parameter buffer and <code>metadataProcessed</code> tracks metadata processing. RAW skips the parameter buffer wait. Normal RAW image completion still needs <code>metadataReady</code>, whereas cancellation sets <code>metadataProcessed</code> immediately.",
+          "Statistics buffer arrival is not itself a completion condition. The parameter and statistics buffers are internal to the handler, not carried by the Request, so the remaining-buffer list alone does not reveal their state. `paramDequeued` tracks parameter buffer return; `metadataProcessed` tracks metadata processing. RAW does not wait for the parameter buffer. Normal RAW image completion requires `metadataReady`, but cancellation immediately sets `metadataProcessed`."
+        ]
+      },
+      {
+        "ko": [
+          "RAW는 매개변수 버퍼와 통계 버퍼를 쓰지 않습니다. 정상 영상이면 <span class=\"code-unit\"><code>imageBufferReady</code>가</span> bufferId 0으로 processStats를 요청하므로, 영상 버퍼를 완료한 뒤에도 metadataReady는 필요합니다. 영상이 취소되면 metadataProcessed를 바로 참으로 바꿉니다.",
+          "RAW는 매개변수와 통계 버퍼를 쓰지 않습니다. 정상 영상에서는 `imageBufferReady`가 bufferId 0으로 processStats를 요청하므로 영상 버퍼 완료 후에도 metadataReady가 필요합니다. 영상이 취소되면 metadataProcessed를 바로 참으로 바꿉니다."
+        ],
+        "en": [
+          "RAW uses neither the parameter buffer nor the statistics buffer. For a normal image, <code>imageBufferReady</code> requests processStats with bufferId 0, so metadataReady is still required after the image buffer has been completed. If the image is cancelled, metadataProcessed is set to <code>true</code> immediately.",
+          "RAW uses neither parameter nor statistics buffers. For a normal image, `imageBufferReady` requests processStats with bufferId 0, so metadataReady is required even after image buffer completion. Cancellation immediately sets metadataProcessed to `true`."
+        ]
+      },
+      {
+        "ko": [
+          "선두 Request의 IPA 메타데이터가 오지 않는 상황을 가정합니다.",
+          ""
+        ],
+        "en": [
+          "A situation is assumed in which the IPA metadata for the head Request never arrives.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "먼저 대상이 선두 Request인지 확인합니다. 그다음 tryCompleteRequest의 조건 중 남은 것을 찾고, 그 조건을 채우는 콜백으로 거슬러 올라갑니다.",
+          ""
+        ],
+        "en": [
+          "First check whether the Request in question is the head Request. Then find which of the tryCompleteRequest conditions remains, and trace back to the callback that satisfies it.",
+          ""
+        ]
+      }
+    ],
+    "hotplug-exclusive-access-developers.html": [
+      {
+        "ko": [
+          "Android 기기에 외장 카메라를 꽂아 연결을 알리는 <span class=\"code-unit\"><code>PRESENT</code>를</span> 받아도 열기는 실패할 수 있습니다. 등록할 정보를 준비하려고 잠시 얻는 사용권은 정보를 준비한 뒤 반환합니다. 실제로 촬영하려면 열 때 다시 사용권을 얻어 닫을 때까지 유지해야 합니다. 분리할 때도 목록에서 빠지는 시점과 객체가 사라지는 시점은 다를 수 있습니다.",
+          "Android 기기에 외장 카메라를 꽂아 연결 알림인 `PRESENT`를 받아도 열기는 실패할 수 있습니다. 등록 정보를 준비하려고 잠시 얻은 사용권은 준비 후 반환합니다. 촬영하려면 열 때 사용권을 다시 얻어 닫을 때까지 유지해야 합니다. 분리할 때 목록에서 빠지는 시점과 객체가 사라지는 시점도 다를 수 있습니다."
+        ],
+        "en": [
+          "Android may receive <code>PRESENT</code>, a notification that an external camera is available, yet fail to open it. The adapter temporarily acquires the camera to prepare registration information and releases it afterwards. Opening requires another acquisition, held until close. On removal, an object can outlive its list entry.",
+          "Android may receive `PRESENT`, an external camera availability notification, yet fail to open it. The adapter temporarily acquires the camera to prepare registration information, then releases it. Opening requires another acquisition, held until close. On removal, an object can outlive its list entry."
+        ]
+      },
+      {
+        "ko": [
+          "PRESENT와 NOT_PRESENT 알림은 Android에 한정된 동작입니다.",
+          ""
+        ],
+        "en": [
+          "The PRESENT and NOT_PRESENT notifications are specific to Android.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "처음에는 <span class=\"code-unit\"><code>CameraHalManager::cameraAdded()</code>부터</span> 읽고, 열기와 제거를 맡는 <span class=\"code-unit\"><code>CameraDevice::open()</code>과</span> <span class=\"code-unit\"><code>cameraRemoved()</code>를</span> 확인해 보십시오.",
+          ""
+        ],
+        "en": [
+          "Start reading from <code>CameraHalManager::cameraAdded()</code>, then examine <code>CameraDevice::open()</code> and <code>cameraRemoved()</code>, which handle opening and removal.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "Android 프레임워크와 libcamera 사이의 어댑터에서 어떤 객체가 목록과 알림을 맡는지부터 살펴봅니다.",
+          ""
+        ],
+        "en": [
+          "First, let’s see which objects manage the list and notifications in the adapter between the Android framework and libcamera.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "예를 들어 외장 카메라를 먼저 꽂고 콜백을 나중에 등록하면, 등록하는 호출 안에서 알림을 받습니다.",
+          ""
+        ],
+        "en": [
+          "For example, if you plug in an external camera first and register the callback later, you receive the notification within the registration call.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "장치를 열지 못하면 오류 값이 아래 계층에서 위 계층으로 전달됩니다. 이 과정에서 원래의 오류 원인이 합쳐지거나 버려집니다.",
+          ""
+        ],
+        "en": [
+          "If the open fails, the error value is passed from the lower layer to the upper layer. In this process, the original causes are merged or discarded.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "CameraHalManager 목록에 등록된 외장 카메라라면 콜백이 없을 때 null 포인터를 역참조합니다. 목록에 없으면 바로 반환합니다.",
+          ""
+        ],
+        "en": [
+          "If the external camera is registered in the CameraHalManager list, a null pointer is dereferenced when no callback is set. If it is not in the list, the function returns immediately.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "예외와 주의점은 다음과 같습니다.",
+          ""
+        ],
+        "en": [
+          "The exceptions and cautions are as follows.",
+          ""
+        ],
+        "occurrences": 6
+      }
+    ],
+    "hotplug-exclusive-access-vendors.html": [
+      {
+        "ko": [
+          "등록에 성공한 적이 없으면 새 카메라입니다. 첫 등록에 실패한 뒤 다시 연결한 경우도 여기에 해당합니다. libcamera가 외장으로 보고하면 외장으로 분류하되, HAL 설정의 <span class=\"code-unit\"><code>location</code>이</span> <span class=\"code-unit\"><code>front</code>나</span> <span class=\"code-unit\"><code>back</code>이면</span> 내장으로 분류합니다. libcamera가 위치를 보고하지 않거나 내장으로 보고한 경우도 내장으로 분류합니다. 내장 카메라를 등록하려면 유효한 설정 파일과 해당 카메라 항목이 필요합니다. Location 속성이 Front나 Back이면 해당 속성을 사용하고, Location 속성이 없으면 설정에 facing이 필요합니다. Rotation 속성이 없으면 카메라 항목에 rotation이 필요합니다.",
+          "등록에 성공한 적이 없는 카메라는 첫 등록 실패 후 다시 연결한 경우를 포함해 새 카메라입니다. libcamera가 외장으로 보고해도 HAL 설정의 `location`이 `front`나 `back`이면 내장으로 분류합니다. 위치를 보고하지 않거나 내장으로 보고한 경우도 내장으로 분류합니다. 내장 카메라 등록에는 유효한 설정 파일과 해당 카메라 항목이 필요합니다. Location 속성이 Front나 Back이면 그 값을 사용하고, 속성이 없으면 설정에 facing이 필요합니다. Rotation 속성이 없으면 카메라 항목에 rotation이 필요합니다."
+        ],
+        "en": [
+          "A camera is new if registration has never succeeded, including when it reconnects after a failed first attempt. If libcamera reports an external camera, the manager treats it as external unless the HAL configuration sets <code>location</code> to <code>front</code> or <code>back</code>, which makes it internal. The manager also treats a camera as internal if libcamera reports no location or a location other than external. Registration of an internal camera requires a valid configuration file and a camera entry. A Front or Back Location property is used when present; if the Location property is absent, facing is required in the configuration. If the Rotation property is absent, rotation is required in the camera entry.",
+          "A camera is new if registration has never succeeded, including after a failed first attempt and reconnection. The manager treats a camera reported as external by libcamera as internal if the HAL configuration sets `location` to `front` or `back`. It also treats a camera as internal if libcamera reports no location or a location other than external. Internal registration requires a valid configuration file and camera entry. A Front or Back Location property is used when present; if absent, the configuration requires facing. If the Rotation property is absent, the camera entry requires rotation."
+        ]
+      },
+      {
+        "ko": [
+          "외장 카메라가 정상적으로 연결되면 <code>PRESENT</code> 알림을 받고 카메라 열기에도 성공합니다. 열기는 알림과 별개의 단계이므로 알림을 받았더라도 실패할 수 있습니다. 따라서 대상 제품에서 카메라를 연결하고 두 결과를 각각 확인해야 합니다.",
+          ""
+        ],
+        "en": [
+          "In a normal connection of an external camera, both receipt of <code>PRESENT</code> and a successful open occur. Opening is a separate step from the notification, so it can fail even if the notification was received. Therefore, you must connect a camera on the target product and check each of the two results.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "이미 등록에 성공한 적이 있는 카메라는 다시 분류하지 않고, 이전 ID와 분류로 다시 등록을 시도합니다.",
+          ""
+        ],
+        "en": [
+          "A camera that has been registered successfully before is not classified again; registration is retried with the previous ID and classification.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "<span class=\"code-unit\"><code>PRESENT</code>는</span> 카메라가 등록됐다는 알림입니다. 실제로 열 수 있는지는 열기 요청을 보낸 시점에 결정됩니다.",
+          ""
+        ],
+        "en": [
+          "<code>PRESENT</code> reports that the camera has been registered. Whether it can be opened depends on conditions at the time of the open request.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "알림을 받은 뒤에 이 조건 가운데 하나라도 충족되지 않으면 어댑터는 오류를 돌려줍니다.",
+          ""
+        ],
+        "en": [
+          "If any one of these conditions is not met after the notification is received, the adapter returns an error.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "등록 중 획득이나 초기화에 실패하면 알림이 없으며, 알림을 받은 뒤에도 열기는 실패할 수 있습니다.",
+          ""
+        ],
+        "en": [
+          "If acquisition or initialization fails during registration, there is no notification, and opening can still fail after a notification is received.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "그림은 외장 카메라가 <span class=\"code-unit\"><code>setCallbacks</code>까지</span> 등록 상태를 유지한 경우에 한정됩니다. 알림 뒤에도 카메라 ID가 목록에 없거나 사용권 획득에 실패하면 열기 오류가 반환됩니다. 등록 중 획득이나 초기화에 실패하면 알림 자체가 없습니다. 콜백 등록 전에 이미 등록된 1000 이상의 외장 카메라 ID가 제거되면 <span class=\"code-unit\"><code>cameraRemoved</code>가</span> null 검사 없이 콜백에 접근할 위험이 있습니다.",
+          "그림은 외장 카메라가 `setCallbacks`까지 등록 상태를 유지한 경우에만 해당합니다. 알림 뒤에도 카메라 ID가 목록에 없거나 사용권 획득에 실패하면 열기 오류가 반환됩니다. 등록 중 획득이나 초기화에 실패하면 알림은 없습니다. 콜백 등록 전에 이미 등록된 1000 이상의 외장 카메라 ID가 제거되면 `cameraRemoved`가 null 검사 없이 콜백에 접근할 위험이 있습니다."
+        ],
+        "en": [
+          "The diagram applies only if the external camera remains registered until <code>setCallbacks</code>. An open error is returned if the camera ID is no longer in the list or exclusive access cannot be acquired. If acquisition or initialization fails during registration, no notification is sent. If a previously registered external camera with an ID of 1000 or higher is removed before callback registration, <code>cameraRemoved</code> risks accessing the callback without a null check.",
+          "The diagram applies only if the external camera stays registered until `setCallbacks`. Opening fails if the camera ID is no longer listed or exclusive access cannot be acquired. Acquisition or initialization failure during registration sends no notification. If a previously registered external camera with an ID of 1000 or higher is removed before callback registration, `cameraRemoved` risks accessing the callback without a null check."
+        ]
+      },
+      {
+        "ko": [
+          "알림이 없거나 열기에 실패했을 때 먼저 확보할 정보와 출시 전에 검토할 위험을 안내합니다.",
+          ""
+        ],
+        "en": [
+          "This section explains what information to gather first when there is no notification or opening fails, and what risks to review before release.",
+          ""
+        ]
+      }
+    ],
+    "android-hal-request-lifetime-developers.html": [
+      {
+        "ko": [
+          "요청이 정상으로 접수되고 후처리가 필요한 경우입니다.",
+          ""
+        ],
+        "en": [
+          "The case where a request is accepted normally and needs post-processing.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "Mapped의 원본인 Direct 출력이 이번 요청에 없으면 내부 버퍼를 빌려 원본 libcamera 스트림에 넣습니다. Fence는 버퍼를 사용해도 되는 시점을 알리는 신호입니다. Direct의 acquire Fence는 Request에 넘기고, 완료 뒤 <span class=\"code-unit\"><code>FrameBuffer</code>에</span> 남아 있으면 회수해 release_fence로 돌려줍니다.",
+          "Mapped의 원본인 Direct 출력이 이번 요청에 없으면 내부 버퍼를 빌려 원본 libcamera 스트림에 넣습니다. 버퍼를 사용해도 되는 시점을 알리는 신호인 Fence 중 Direct의 acquire Fence는 Request에 넘깁니다. 완료 뒤 `FrameBuffer`에 남아 있으면 회수해 release_fence로 돌려줍니다."
+        ],
+        "en": [
+          "If the Direct output that is the source of a Mapped stream is absent from the current request, an internal buffer is borrowed and added to the source libcamera stream. A fence is a signal that indicates when a buffer may be used. The acquire fence of a Direct stream is passed to the Request, and if it remains in the <code>FrameBuffer</code> after completion, it is recovered and returned as release_fence.",
+          "If the Direct output supplying a Mapped stream is absent from the current request, an internal buffer is borrowed for the source libcamera stream. A fence signals when a buffer may be used. The Direct stream’s acquire fence is passed to the Request; if it remains in the `FrameBuffer` after completion, it is recovered and returned as release_fence."
+        ]
+      },
+      {
+        "ko": [
+          "원본을 찾지 못하거나 Fence 대기, 목적지 준비, 인코딩에서 실패가 확인되면 해당 버퍼를 오류로 표시하고 CAMERA3_MSG_ERROR_BUFFER를 알립니다. 빌린 내부 버퍼는 Fence 대기나 목적지 준비가 실패한 때와 후처리 완료 통지를 받은 때에 성공과 실패를 가리지 않고 풀에 반환합니다. 반면 원본을 찾지 못한 분기에는 내부 버퍼를 풀에 반환하는 호출이 없습니다.",
+          "원본을 찾지 못하거나 Fence 대기, 목적지 준비, 인코딩에서 실패가 확인되면 해당 버퍼를 오류로 표시하고 CAMERA3_MSG_ERROR_BUFFER를 알립니다. 빌린 내부 버퍼는 Fence 대기나 목적지 준비에 실패했을 때와 후처리 완료 통지를 받았을 때 성공 여부와 관계없이 풀에 반환합니다. 다만 원본을 찾지 못한 분기에는 내부 버퍼를 풀에 반환하는 호출이 없습니다."
+        ],
+        "en": [
+          "If a failure is detected in finding the source, waiting on the fence, preparing the destination or encoding, the buffer is marked as an error and CAMERA3_MSG_ERROR_BUFFER is notified. A borrowed internal buffer is returned to the pool when fence waiting or destination preparation fails, and when post-processing completion is reported, whether it succeeded or failed. The branch where the source is not found, however, has no call that returns the internal buffer to the pool.",
+          "If source lookup, fence waiting, destination preparation or encoding is found to fail, the buffer is marked as an error and CAMERA3_MSG_ERROR_BUFFER is notified. A borrowed internal buffer returns to the pool on fence-wait or destination-preparation failure and on post-processing completion, whether successful or not. The source-not-found branch, however, has no call to return it to the pool."
+        ]
+      },
+      {
+        "ko": [
+          "libcamera Request가 정상 완료된 Request를 전제로 합니다.",
+          ""
+        ],
+        "en": [
+          "Assumes a request whose libcamera Request completed normally.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "후처리 작업이 남은 상태에서 stop을 호출한 경우를 코드 순서로 나타냅니다.",
+          ""
+        ],
+        "en": [
+          "Shows, in code order, the case where stop is called while post-processing work remains.",
+          ""
+        ]
+      }
+    ],
+    "v4l2-buffer-request-pool-developers.html": [
+      {
+        "ko": [
+          "파일 디스크립터(fd)는 열린 파일 객체를 가리키는 번호입니다. <span class=\"code-unit\"><code>dup</code>은</span> 같은 객체를 가리키는 번호를 하나 더 만듭니다. 별도로 열면 새 객체가 생깁니다. 한 프로세스에서 카메라를 열어 A를 얻고 A를 <span class=\"code-unit\"><code>dup</code>한</span> 뒤 같은 장치를 다시 열어 B를 얻는다고 가정합니다. 이때 fd는 셋이지만 파일 객체는 둘이고 버퍼와 Request 풀은 하나입니다.",
+          "파일 디스크립터(fd)는 열린 파일 객체를 가리키는 번호입니다. `dup`은 같은 객체를 가리키는 번호를 하나 더 만들고, 별도로 열면 새 객체가 생깁니다. 한 프로세스가 카메라를 열어 A를 얻고 A를 `dup`한 뒤 같은 장치를 다시 열어 B를 얻으면, fd는 셋이지만 파일 객체는 둘이고 버퍼와 Request 풀은 하나입니다."
+        ],
+        "en": [
+          "A file descriptor (fd) is a number referring to an open file object. <code>dup</code> supplies another number for the same object. A separate open creates a new object. Suppose one process opens a camera to get A, uses <code>dup</code> on A, and then opens the same device again to get B. There are three fds but two file objects and one pool of buffers and Requests.",
+          "A file descriptor (fd) is a number referring to an open file object. `dup` creates another number for the same object; a separate open creates a new object. If one process opens a camera as A, duplicates A with `dup`, then opens the same device as B, it has three fds, two file objects and one pool of buffers and Requests."
+        ]
+      },
+      {
+        "ko": [
+          "책임은 네 클래스에 나뉩니다.",
+          ""
+        ],
+        "en": [
+          "Responsibilities are divided among four classes.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "<strong>두 번째 제출만 실패한 경우</strong>를 살펴봅니다. <span class=\"code-unit\"><code>pendingRequests_</code>는</span> 제출을 기다리는 Request의 포인터 목록입니다. <span class=\"code-unit\"><code>V4L2Camera::streamOn</code>은</span> 모든 제출이 성공한 뒤에야 이 목록을 비웁니다. 두 번째 제출에서 오류로 반환하면 이미 제출한 첫 Request의 포인터도 목록에 남습니다. Camera는 시작됐고 <span class=\"code-unit\"><code>isRunning_</code>은</span> 참입니다.",
+          "**두 번째 제출만 실패한 경우**입니다. `pendingRequests_`는 제출을 기다리는 Request의 포인터 목록이며, `V4L2Camera::streamOn`은 모든 제출이 성공해야 이를 비웁니다. 두 번째 제출에서 오류로 반환하면 이미 제출한 첫 Request의 포인터도 목록에 남습니다. Camera는 시작됐고 `isRunning_`은 참입니다."
+        ],
+        "en": [
+          "<strong>Failure on the second submission.</strong> <code>pendingRequests_</code> holds pointers to Requests awaiting submission. <code>V4L2Camera::streamOn</code> clears the list only after every submission succeeds. When the second submission fails, the list still contains the pointer to the first Request even though it has already been submitted. Camera has started and <code>isRunning_</code> is true.",
+          "**Only the second submission fails.** `pendingRequests_` holds pointers to Requests awaiting submission. `V4L2Camera::streamOn` clears it only after all submissions succeed, so failure on the second leaves the already submitted first Request’s pointer in the list. Camera has started and `isRunning_` is true."
+        ]
+      },
+      {
+        "ko": [
+          "Request의 reuse는 Request를 다시 제출 대기 상태로 돌리며, 기본 설정에서는 붙은 버퍼도 떼어 냅니다. 실행 중 <span class=\"code-unit\"><code>STREAMOFF</code>는</span> 대기 목록을 비우고 stop을 호출하지만, 취소 콜백은 통지와 reuse 없이 끝납니다. 따라서 취소된 Request에는 버퍼가 남아 같은 색인의 다음 <span class=\"code-unit\"><code>QBUF</code>가</span> ENOMEM으로 실패할 수 있습니다.",
+          "Request의 reuse는 Request를 다시 제출 대기 상태로 돌리고, 기본 설정에서는 붙은 버퍼도 떼어 냅니다. 실행 중 `STREAMOFF`는 대기 목록을 비우고 stop을 호출하지만 취소 콜백은 통지와 reuse 없이 끝납니다. 취소된 Request에는 버퍼가 남아 같은 색인의 다음 `QBUF`가 ENOMEM으로 실패할 수 있습니다."
+        ],
+        "en": [
+          "Calling reuse on a Request returns it to the pending-submission status, and by default it also detaches the attached Buffers. <code>STREAMOFF</code> while running clears the pending list and calls stop, but the cancellation callback ends without notification or reuse. A cancelled Request therefore keeps its Buffer, and the next <code>QBUF</code> of the same index can fail with ENOMEM.",
+          "Request reuse returns it to pending-submission status and, by default, detaches its Buffers. `STREAMOFF` while running clears the pending list and calls stop, but the cancellation callback ends without notification or reuse. The cancelled Request keeps its Buffer, so the next `QBUF` of the same index can fail with ENOMEM."
+        ]
+      },
+      {
+        "ko": [
+          "이 닫기와 다시 열기의 오류 경로는 실기기 대신 시험 대역에 실패를 주입해 확인해 주세요.",
+          ""
+        ],
+        "en": [
+          "Check this close and reopen error path by injecting the failure into a test double rather than on real hardware.",
+          ""
+        ]
+      }
+    ],
+    "v4l2-buffer-request-pool-vendors.html": [
+      {
+        "ko": [
+          "먼저 앱이 장치를 여는 코드를 살펴보고, 연결되지 않았다면 libcamerify -d 로그의 메시지와 경로를 확인하십시오.",
+          ""
+        ],
+        "en": [
+          "First look at the code where the application opens the device. If it is not connected, check the message and path in the libcamerify -d log.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "<span class=\"code-unit\"><code>QBUF</code>는</span> 색인 0부터 차례로 넣습니다. <span class=\"code-unit\"><code>DQBUF</code>는</span> 실제 완료된 버퍼를 골라내지 않고 색인을 순서대로 돌려줍니다. 따라서 받은 순서 그대로 같은 색인을 다시 <span class=\"code-unit\"><code>QBUF</code>해야</span> 합니다. 영상 처리가 늦게 끝난다는 이유로 반납 순서를 바꾸면 반환 색인과 영상 내용이 어긋날 수 있으므로, 색인과 영상이 맞는지도 시험해 주세요.",
+          "`QBUF`는 색인 0부터 차례로 넣습니다. `DQBUF`는 실제 완료된 버퍼를 고르지 않고 색인을 순서대로 반환하므로, 받은 순서 그대로 같은 색인을 다시 `QBUF`해야 합니다. 영상 처리가 늦게 끝나 반납 순서를 바꾸면 반환 색인과 영상 내용이 어긋날 수 있으므로 둘이 맞는지도 시험합니다."
+        ],
+        "en": [
+          "Pass buffers to <code>QBUF</code> in order starting from index 0. <code>DQBUF</code> does not pick out the buffer that actually completed but returns indexes in sequence. You must therefore queue the same indexes again in the order you received them. Changing the return order because some frame processing finishes later can make the returned index disagree with the image content, so also test that each index matches its image.",
+          "Pass buffers to `QBUF` in order from index 0. `DQBUF` returns indexes in sequence rather than selecting the buffer that actually completed, so requeue the same indexes in the order received. Changing that order because some frame processing finishes later can make an index disagree with its image; test that they match."
+        ]
+      },
+      {
+        "ko": [
+          "시험용 호환 계층에 로그를 추가합니다. Request를 제출할 때 회차를 저장합니다. <span class=\"code-unit\"><code>requestComplete()</code>에서는</span> 콜백이 실행된 시점의 회차 대신 저장해 둔 회차를 완료 기록에 붙이고, <span class=\"code-unit\"><code>updateBuffers()</code>에서</span> 그 기록이 어느 색인에 반영되는지 추적합니다. 첫 <span class=\"code-unit\"><code>DQBUF</code>가</span> 돌려준 색인에 반영된 기록의 회차를 현재 회차와 대조합니다. 두 회차가 일치하고 영상에 B가 보이면 통과입니다. 이전 기록이나 A가 확인되면 실패로 기록합니다. 같은 색인이 다시 쓰일 수 있으므로 기록의 출처를 추적할 수 없다면 판정을 보류합니다.",
+          "시험용 호환 계층에 로그를 추가해 Request 제출 시 회차를 저장합니다. `requestComplete()`에서는 콜백 실행 시점의 회차 대신 저장한 회차를 완료 기록에 붙이고, `updateBuffers()`에서 기록이 반영되는 색인을 추적합니다. 첫 `DQBUF`가 반환한 색인에 반영된 기록의 회차가 현재 회차와 같고 영상에 B가 보이면 통과입니다. 이전 기록이나 A가 확인되면 실패로 기록합니다. 색인은 재사용할 수 있으므로 기록의 출처를 추적할 수 없으면 판정을 보류합니다."
+        ],
+        "en": [
+          "In an instrumented compatibility layer, save the run ID at Request submission. In <code>requestComplete()</code>, tag the completion record with the saved ID, even if the callback runs after a restart. Trace which index each record updates in <code>updateBuffers()</code>. For the index returned by the first <code>DQBUF</code>, compare the run tag of the applied record with the current run. Pass if the runs match and the image shows B. Fail if the record is stale or the image shows A. Indices can be reused, so leave the result inconclusive if you cannot trace the record.",
+          "Instrument the compatibility layer to save the run ID at Request submission. In `requestComplete()`, tag the completion record with that ID, even if the callback runs after a restart, and trace its index in `updateBuffers()`. For the first index returned by `DQBUF`, pass if the applied record is from the current run and the image shows B. Fail if the record is stale or the image shows A. Indices can be reused, so withhold judgment if the record cannot be traced."
+        ]
+      }
+    ],
+    "gstreamer-memory-lifetime-developers.html": [
+      {
+        "ko": [
+          "요청이 제출되고 정상 완료되는 경우입니다.",
+          ""
+        ],
+        "en": [
+          "The case in which a request is submitted and completes normally.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "원본 프레임의 플레인이 두 개이고 마지막 참조가 차례로 해제되는 경우입니다.",
+          ""
+        ],
+        "en": [
+          "The case in which the original frame has two planes and their last references are released one after the other.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "원본 메모리를 가진 샘플이 마지막 할당자 사용자가 되는 경우입니다.",
+          ""
+        ],
+        "en": [
+          "The case in which a sample holding original memory becomes the last user of the allocator.",
+          ""
+        ]
+      }
+    ],
+    "gstreamer-negotiation-developers.html": [
+      {
+        "ko": [
+          "패드는 GStreamer 요소의 연결 지점입니다. 상대 패드는 거기에 연결된 반대편 패드입니다. 풀은 버퍼를 미리 마련해 빌려 주고 돌려받는 곳입니다. <span class=\"code-unit\"><code>libcamerasrc</code>는</span> 소스 패드마다 스트림 하나를 맡겨 상대의 caps를 조회합니다. 카메라를 설정한 뒤에는 풀의 버퍼를 Request에 담아 제출합니다. 영상 한 줄의 시작점에서 다음 줄의 시작점까지의 바이트 간격인 stride도 살펴볼 값입니다. 실행 중 재협상도 같은 협상 함수를 쓰지만 실패한 뒤의 진행은 최초 협상과 다릅니다.",
+          "패드는 GStreamer 요소의 연결 지점이고 상대 패드는 반대편에 연결된 패드입니다. 풀은 버퍼를 미리 마련해 빌려 주고 돌려받습니다. `libcamerasrc`는 소스 패드마다 스트림 하나를 맡겨 상대의 caps를 조회하고, 카메라 설정 후 풀의 버퍼를 Request에 담아 제출합니다. 영상 한 줄의 시작점에서 다음 줄 시작점까지의 바이트 간격인 stride도 살펴봐야 합니다. 실행 중 재협상은 같은 협상 함수를 쓰지만 실패 후 진행은 최초 협상과 다릅니다."
+        ],
+        "en": [
+          "A pad is a connection point of a GStreamer element. A peer pad is the pad connected at the opposite end. A pool prepares buffers in advance, lends them out, and takes them back. <code>libcamerasrc</code> assigns one stream to each source pad and queries the peer's caps. After configuring the camera, it submits the pool's buffers in a Request. Stride, the byte distance between the start of one image row and the next, is another value to examine. Runtime renegotiation uses the same negotiation function, but the path after a failure differs from that of the initial negotiation.",
+          "A pad is a GStreamer element's connection point; its peer pad is connected at the opposite end. A pool prepares buffers in advance, lends them out, and takes them back. `libcamerasrc` assigns one stream per source pad and queries the peer's caps. After configuring the camera, it submits pool buffers in a Request. Also examine stride, the byte distance between the starts of consecutive image rows. Runtime renegotiation uses the same negotiation function, but follows a different path after failure than initial negotiation."
+        ]
+      },
+      {
+        "ko": [
+          "하류가 1280x720을 요청해도 validate가 다른 크기로 조정할 수 있습니다. 가령 크기만 1280x960으로 바뀌고 스트림 설정 수는 그대로라면 상태는 <span class=\"code-unit\"><code>Adjusted</code>이고</span>, 요소는 정보 메시지를 남긴 뒤 조정된 설정으로 <span class=\"code-unit\"><code>Camera::configure</code>를</span> 호출합니다. <span class=\"code-unit\"><code>Invalid</code>이거나</span> 설정 호출이 실패하면 협상은 거기서 끝납니다. 다만 <span class=\"code-unit\"><code>Adjusted</code>에서는</span> validate가 스트림 설정을 제거해 수가 줄어들 수도 있으며, 이 경우는 예외입니다. 요소가 설정 수와 패드 수를 assert로 비교하는 시점은 최초 generateConfiguration 직후이고, configure가 성공한 뒤에는 개수를 다시 검사하지 않고 패드 수만큼 설정에 접근합니다. 설정 수가 패드 수보다 적으면 범위를 벗어난 접근이 되어 동작이 정의되지 않으므로, 협상 실패 반환이나 버스 오류 같은 정상적인 오류 통지를 보장할 수 없습니다. 따라서 제품에 필요한 출력 수가 validate 뒤에도 보존되는 조합만 지원하고, 모든 패드에 허용한 caps의 영상이 계속 도착하는지를 제품에서 확인해야 합니다.",
+          "하류가 1280x720을 요청해도 validate는 크기를 조정할 수 있습니다. 크기만 1280x960으로 바꾸고 스트림 설정 수를 유지하면 상태는 `Adjusted`이며, 요소는 정보 메시지를 남긴 뒤 조정된 설정으로 `Camera::configure`를 호출합니다. `Invalid`이거나 설정 호출이 실패하면 협상이 끝납니다. 다만 `Adjusted`에서 validate가 스트림 설정을 제거할 수도 있습니다. 요소는 최초 generateConfiguration 직후에만 설정 수와 패드 수를 assert로 비교합니다. configure 성공 뒤에는 개수를 다시 검사하지 않고 패드 수만큼 설정에 접근합니다. 설정이 패드보다 적으면 범위 밖 접근으로 동작이 정의되지 않아 협상 실패 반환이나 버스 오류 같은 정상적인 오류 통지를 보장할 수 없습니다. 따라서 validate 뒤에도 제품에 필요한 출력 수가 보존되는 조합만 지원하고, 모든 패드에 허용된 caps의 영상이 계속 도착하는지 제품에서 확인해야 합니다."
+        ],
+        "en": [
+          "Even if downstream requests 1280x720, validate may adjust it to a different size. If only the size changes, to 1280x960 for instance, and the number of stream configurations stays the same, the status is <code>Adjusted</code>, and the element leaves an info message and then calls <code>Camera::configure</code> with the adjusted configuration. If the status is <code>Invalid</code> or the configure call fails, negotiation ends there. The exception is that an <code>Adjusted</code> result may also come from validate removing stream configurations, which reduces their number. The element compares the configuration count with the pad count by an assert right after the initial generateConfiguration, and after configure succeeds it does not check the count again but accesses one configuration per pad. If there are fewer configurations than pads, this is an out-of-range access with undefined behaviour, so normal error reporting such as a negotiation failure return or a bus error cannot be guaranteed. Therefore support only combinations in which the number of outputs the product requires is preserved after validate, and confirm on the product that video with allowed caps keeps arriving on all pads.",
+          "Even if downstream requests 1280x720, validate may change the size. If it changes only the size to 1280x960, for example, and keeps the stream configuration count, the status is `Adjusted`. The element then logs an info message and calls `Camera::configure` with the adjusted configuration. Negotiation ends if the status is `Invalid` or configure fails. However, validate may also remove stream configurations in an `Adjusted` result. The element asserts that the configuration and pad counts match only after the initial generateConfiguration. After configure succeeds, it accesses one configuration per pad without checking the count again. Fewer configurations than pads cause out-of-range access and undefined behaviour, so normal error reporting, such as a negotiation failure return or bus error, is not guaranteed. Support only combinations that preserve the product's required output count after validate, and verify on the product that video with allowed caps keeps arriving on every pad."
+        ]
+      },
+      {
+        "ko": [
+          "실행 중 협상 함수가 <span class=\"code-unit\"><code>false</code>를</span> 반환한 경우입니다.",
+          ""
+        ],
+        "en": [
+          "The case where the negotiation function returns <code>false</code> at runtime.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "일부 패드의 버퍼를 얻은 뒤 다음 패드에서 실패한 경우입니다.",
+          ""
+        ],
+        "en": [
+          "The case where buffers were obtained for some pads and then the next pad failed.",
+          ""
+        ]
+      }
+    ],
+    "native-app-cam-output-developers.html": [
+      {
+        "ko": [
+          "KMSSink가 화면 표시를 위해 Request를 받아들인 경우입니다.",
+          ""
+        ],
+        "en": [
+          "This is the case where KMSSink has accepted a Request for display.",
+          ""
+        ]
+      }
+    ],
+    "runtime-diagnostics-developers.html": [
+      {
+        "ko": [
+          "추적 도구 LTTng는 특정 지점의 시각을 기록합니다. 영상 알고리즘 모듈 IPA의 호출 구간은 앱 전체 지연과 다릅니다. Debayer는 Bayer 원본에서 색 영상을 만듭니다. CPU로 처리하는 경로와 EGL을 통해 GPU로 처리하는 경로가 있습니다. 실제 경로와 측정 시작·종료 지점을 확인해 비교합니다.",
+          "추적 도구 LTTng는 특정 지점의 시각을 기록합니다. 영상 알고리즘 모듈 IPA의 호출 구간은 앱 전체 지연과 다릅니다. Debayer는 Bayer 원본에서 색 영상을 만들며 CPU 또는 EGL을 통한 GPU 경로로 처리합니다. 실제 경로와 측정 시작·종료 지점을 확인한 뒤 비교합니다."
+        ],
+        "en": [
+          "The LTTng tracing tool records timestamps at specific points. The call interval for IPA, an image processing algorithm module, differs from overall app latency. Debayer produces color images from Bayer raw data. It can use a CPU path or an EGL path that uses the GPU. Check the actual path and the measurement start and end points before comparing results.",
+          "The LTTng tracing tool records timestamps at specific points. The call interval for IPA, an image processing algorithm module, differs from overall app latency. Debayer produces color images from Bayer raw data using either a CPU path or a GPU path through EGL. Check the actual path and measurement start and end points before comparing."
+        ]
+      },
+      {
+        "ko": [
+          "각 후보의 결과에 따라 세 가지 중 하나를 선택합니다.",
+          ""
+        ],
+        "en": [
+          "Choose one of the three outcomes for each candidate.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "LTTng는 특정 지점의 시각을 기록합니다. Meson의 tracing 설정과 lttng-ust 의존성이 설치본에 반영되었는지 확인하고, 사용자 공간의 libcamera 이벤트를 활성화한 세션에서 앱을 실행하십시오. 추적 지원이 없으면 일반 Macro는 인자를 빈 함수에 전달하고 IPA 시작과 종료 Macro는 코드를 만들지 않습니다.",
+          "LTTng는 특정 지점의 시각을 기록합니다. Meson의 tracing 설정과 lttng-ust 의존성이 설치본에 반영됐는지 확인한 뒤, 사용자 공간 libcamera 이벤트를 활성화한 세션에서 앱을 실행하십시오. 추적 지원이 없으면 일반 Macro는 인자를 빈 함수에 전달하고 IPA 시작·종료 Macro는 코드를 만들지 않습니다."
+        ],
+        "en": [
+          "LTTng records timestamps at specific points. Check that the Meson tracing setting and lttng-ust dependency are reflected in the installed build, then run the app in a session with userspace libcamera events enabled. Without tracing support, the general macro passes its arguments to an empty function, and the IPA begin and end macros generate no code.",
+          "LTTng records timestamps at specific points. Check that the installed build reflects the Meson tracing setting and lttng-ust dependency, then run the app in a session with userspace libcamera events enabled. Without tracing support, the general macro passes arguments to an empty function; the IPA begin and end macros generate no code."
+        ]
+      },
+      {
+        "ko": [
+          "추적 지원이 포함된 빌드와 LTTng 사용자 공간 추적 환경이 필요합니다.",
+          ""
+        ],
+        "en": [
+          "A build with tracing support and an LTTng userspace tracing environment are required.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "<span class=\"code-unit\"><code>Request::reuse</code>는</span> 재사용 추적을 기록한 뒤 상태와 제어 값을 초기화합니다. <span class=\"code-unit\"><code>ReuseBuffers</code>는</span> 기존 버퍼를 다시 연결하지만 Fence는 재사용하지 않습니다. Fence를 사용하는 경우 <code>ReuseBuffers</code> 플래그를 사용하지 마십시오. 호출 시 request_queue와 request_device_queue는 Request 포인터를, request_complete와 request_complete_buffer는 <code>Request::Private</code> 포인터를 받으므로 주소가 같다고 가정하지 마십시오. 동시 Request마다 서로 다른 앱 cookie를 할당하고, 앱 로그의 제출 번호와 재사용 경계를 함께 기록하십시오. 주소나 cookie는 반복될 수 있으며 빌드마다 디코딩된 필드도 다를 수 있습니다. 확인 가능한 정보를 대조해 유일하게 연결되는 이벤트만 매칭하고, 모호한 구간은 제외하십시오. 자세한 완료 절차는 Request 완료와 재사용 문서를 참조하십시오.",
+          "`Request::reuse`는 재사용 추적을 기록한 뒤 상태와 제어 값을 초기화합니다. `ReuseBuffers`는 기존 버퍼를 다시 연결하지만 Fence는 재사용하지 않으므로 Fence를 사용할 때는 이 플래그를 쓰지 마십시오. request_queue와 request_device_queue는 Request 포인터를, request_complete와 request_complete_buffer는 `Request::Private` 포인터를 받으므로 주소가 같다고 가정하지 마십시오. 동시 Request마다 다른 앱 cookie를 할당하고 앱 로그의 제출 번호와 재사용 경계를 함께 기록하십시오. 주소와 cookie는 반복될 수 있고 디코딩된 필드는 빌드마다 다를 수 있습니다. 확인 가능한 정보를 대조해 유일하게 연결되는 이벤트만 매칭하고 모호한 구간은 제외하십시오. 자세한 완료 절차는 Request 완료와 재사용 문서를 참조하십시오."
+        ],
+        "en": [
+          "<code>Request::reuse</code> records a reuse trace before resetting the status and controls. <code>ReuseBuffers</code> reconnects existing buffers but does not reuse the Fence. Do not use the <code>ReuseBuffers</code> flag if fences are used. At call sites, request_queue and request_device_queue take Request pointers, while request_complete and request_complete_buffer take <code>Request::Private</code> pointers. Do not assume their addresses are identical. Assign a distinct app cookie to each concurrent request, and pair it with the submission number and reuse boundary from the app log. Addresses and cookies can recur, and decoded fields may differ between builds. Compare available evidence, match only uniquely associated events, and exclude ambiguous intervals. Refer to the request completion and reuse document for the detailed completion procedure.",
+          "`Request::reuse` records a reuse trace, then resets status and controls. `ReuseBuffers` reconnects existing buffers but does not reuse the Fence, so do not use this flag with fences. request_queue and request_device_queue take Request pointers, while request_complete and request_complete_buffer take `Request::Private` pointers; do not assume their addresses match. Assign a distinct app cookie to each concurrent request and record it with the submission number and reuse boundary from the app log. Addresses and cookies can recur, and decoded fields can differ between builds. Compare available evidence, match only uniquely associated events, and exclude ambiguous intervals. See the request completion and reuse document for the detailed completion procedure."
+        ]
+      },
+      {
+        "ko": [
+          "완료 이벤트와 앱의 관찰 시각은 서로 다른 지점입니다.",
+          ""
+        ],
+        "en": [
+          "The completion event and the app observation time are different points.",
+          ""
+        ]
+      },
+      {
+        "ko": [
+          "먼저 GlobalConfiguration의 선택 결과와 Benchmark가 읽을 값을 확인하고, 실제 SoftwareIsp 처리 경로를 확인한 다음 동일한 구간에서 실패 없이 수집한 집계값을 반복 비교하십시오. 프레임별 비교가 필요하면 별도로 계측하십시오. gpu 설정은 실제 GPU 사용의 증거가 아닙니다. SoftwareIsp 구현은 EGL 지원 빌드에서 디스플레이를 찾지 못하면 CPU를 선택하며, EGL 지원이 없는 빌드도 CPU 경로를 사용합니다. 로그만으로 경로가 확정되지 않으면 해당 객체 생성 지점을 관찰하십시오.",
+          "먼저 GlobalConfiguration의 선택 결과와 Benchmark가 읽을 값을 확인하고 실제 SoftwareIsp 처리 경로를 확인하십시오. 그런 다음 동일한 구간에서 실패 없이 수집한 집계값을 반복 비교하고, 프레임별 비교가 필요하면 별도로 계측하십시오. gpu 설정은 실제 GPU 사용의 증거가 아닙니다. SoftwareIsp는 EGL 지원 빌드에서 디스플레이를 찾지 못하거나 EGL 지원 없이 빌드되면 CPU 경로를 사용합니다. 로그만으로 경로가 확정되지 않으면 해당 객체 생성 지점을 관찰하십시오."
+        ],
+        "en": [
+          "First check the GlobalConfiguration selection result and the values Benchmark will read, then verify the actual SoftwareIsp processing path and repeatedly compare aggregates collected without failures from the same interval. Use separate instrumentation if individual frame comparisons are needed. A gpu setting is not evidence of actual GPU use. The SoftwareIsp implementation selects the CPU if it cannot find a display in a build with EGL support, and builds without EGL support also use the CPU path. If logs alone do not establish the path, observe the relevant object creation point.",
+          "First check the GlobalConfiguration selection result, the values Benchmark will read, and the actual SoftwareIsp processing path. Then repeatedly compare aggregates collected without failures from the same interval; use separate instrumentation for individual frame comparisons. A gpu setting does not prove GPU use. SoftwareIsp uses the CPU if an EGL-enabled build cannot find a display or if the build lacks EGL support. If logs alone do not establish the path, observe the relevant object creation point."
+        ]
+      },
+      {
+        "ko": [
+          "설정 오류, 취소, 버퍼 오류와 CPU 매핑 실패 또는 EGL 처리 실패를 기록합니다. 실패가 발생한 실행의 내장 집계값은 버리고 실패 없이 다시 측정하거나 별도 계측으로 프레임별 결과를 수집하십시오. 수집되지 않은 이벤트나 로그는 적용 성공의 증거가 아닙니다. 제품 수용 시험은 첫 프레임 문서의 설정 고정과 지연 수용 시험으로 이어집니다.",
+          "설정 오류, 취소, 버퍼 오류, CPU 매핑 실패와 EGL 처리 실패를 기록합니다. 실패한 실행의 내장 집계값은 버리고 실패 없이 다시 측정하거나 별도 계측으로 프레임별 결과를 수집하십시오. 수집되지 않은 이벤트나 로그는 적용 성공의 증거가 아닙니다. 제품 수용 시험은 첫 프레임 문서의 설정 고정과 지연 수용 시험으로 이어집니다."
+        ],
+        "en": [
+          "Record configuration errors, cancellations, buffer errors, CPU mapping failures, and EGL processing failures. Discard the built-in aggregate from a run with failures and repeat without failures, or use separate instrumentation to collect individual frame results. Events or logs that were not collected are not evidence of successful application. Continue with Fixed settings and latency acceptance tests in the first-frame document for product acceptance testing.",
+          "Record configuration errors, cancellations, buffer errors, CPU mapping failures, and EGL processing failures. Discard built-in aggregates from failed runs and measure again without failures, or collect individual frame results with separate instrumentation. Uncollected events or logs do not prove successful application. For product acceptance testing, continue with Fixed settings and latency acceptance tests in the first-frame document."
+        ]
+      },
+      {
+        "ko": [
+          "변경 대상 하나를 제외한 시험 조건을 고정합니다.",
+          ""
+        ],
+        "en": [
+          "Keep test conditions fixed except for the one item being changed.",
+          ""
+        ]
+      }
+    ],
+    "build-contribution-code-index-developers.html": [
+      {
+        "ko": [
+          "앱이 카메라를 획득하고 설정을 준비하는 사례입니다.",
+          ""
+        ],
+        "en": [
+          "This example assumes the application has acquired the camera and is preparing a configuration.",
+          ""
+        ]
+      }
+    ]
+  }
+}

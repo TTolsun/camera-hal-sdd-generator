@@ -15,6 +15,14 @@ def test_report_only_substantial_same_language_passages():
     assert not repeated_passages(pages, 20)
 
 
+def test_review_reused_sentence_without_merging_distinct_conditions():
+    common = "기존 요청이 끝나면 버퍼를 돌려줍니다."
+    text = f"정상 경로입니다. {common}\n\n```text\n\n{common}\n\n```\n\n{common} 취소 여부는 별도로 확인합니다."
+    matches = repeated_passages({"one": {"ko": text}}, 12)
+    assert len(matches) == 1
+    assert matches[0]["locations"] == [dict(page="one", paragraph=i) for i in (1, 2)]
+
+
 def example():
     inventory = {"entry": ["install"], "result": ["measure", "trace"]}
     plan = {
