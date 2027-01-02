@@ -87,6 +87,13 @@ def manuscripts(book, inputs, project):
 
     headings = {slug + '#' + part['id']: part['title']
                 for slug, doc in documents.items() for part in doc['sections']}
+
+    def section_link(dest):
+        if dest not in headings:
+            raise ValueError(f'Unknown reference target: {dest}')
+        name, key = dest.split('#')
+        return f'[{pair(headings[dest])}]({name}.md#{key})'
+
     for slug, meta in book.items():
         if not re.fullmatch('[a-z0-9-]+', slug):
             raise ValueError(slug)
@@ -106,6 +113,8 @@ def manuscripts(book, inputs, project):
             first = next(part['figure'] for part in doc['sections'] if 'figure' in part)
             blocks.append(f"[{pair(overview['title'])}](index.md#{overview['anchor']}) · "
                           f"[{pair(first['title'])}](#{first['anchor']})\n{{: .chapter-route}}")
+        if dest := doc.get('see'):
+            blocks.append(section_link(dest))
         for part in doc['sections']:
             current[page].append(part['id'])
             blocks.append(f"## {pair(part['title'])} {{#{part['id']}}}")
@@ -130,8 +139,7 @@ def manuscripts(book, inputs, project):
             if 'reference' in part:
                 add_reference(blocks, part, headings, pair, body_start)
             if dest := part.get('see'):
-                name, key = dest.split('#')
-                blocks.append(f'[{pair(headings[dest])}]({name}.md#{key})')
+                blocks.append(section_link(dest))
             if routes := part.get('routes'):
                 blocks.append(' · '.join(f"[{pair(book[name]['menu'])}]({name}.md)" for name in routes))
         (pages / rel).write_text('\n\n'.join(blocks) + '\n', encoding='utf8', newline='\n')

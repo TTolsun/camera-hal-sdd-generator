@@ -3,6 +3,7 @@
     "미리보기에서 화면이 보유하던 버퍼를 다음 촬영에 다시 쓰려면 화면의 사용이 끝났는지부터 확인해야 합니다. 제품은 필요한 출력과 외부 메모리의 사용 조건을 정하고, 촬영 결과와 버퍼 회수를 확인한 뒤 재사용하거나 다시 시작합니다.",
     "Before reusing a buffer held by the display for the next preview capture, the product must establish whether the display has finished using it. The product defines its required outputs and external memory conditions, checks capture results and buffer recovery, and then decides whether to reuse the buffer or restart."
   ],
+  "see": "request-cancel-reuse-developers#configure-failures",
   "sections": [
     {
       "title": [

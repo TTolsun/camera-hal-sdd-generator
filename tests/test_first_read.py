@@ -188,6 +188,19 @@ def test_render_uses_only_active_paired_manuscripts(tmp_path):
     assert set(current) == {p.stem + ".html" for p in (tmp_path / "pages").glob("*.md")} | {"glossary.html"}
     assert set(current).isdisjoint(redirects)
     assert aliases["index.html"]["key-features"] == "product-overview"
+    # An introductory cross-reference must leave the diagram route and
+    # the link in the restart section intact in both languages.
+    slug = "stream-candidates-pipeline-limits-vendors"
+    target = "request-cancel-reuse-developers"
+    text = (tmp_path / "pages" / (slug + ".md")).read_text(encoding="utf8")
+    intro, body = text.split("\n## ", 1)
+    dest = target + ".md#configure-failures"
+    sections = module["read"](base / "chapters" / (target + ".json"))["sections"]
+    ko, en = next(part["title"] for part in sections if part["id"] == "configure-failures")
+    link = f"[{ko}]({dest})"
+    assert intro.index("{: .chapter-route}") < intro.index(link)
+    assert intro.count(link) == body.count(link) == 1
+    assert strings[ko] == en
     for key, meta in book.items():
         assert strings[meta["title"][0]] == meta["title"][1]
         assert len(views[key + ".md"]) == len(figures[key + ".html"])
