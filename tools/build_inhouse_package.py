@@ -153,6 +153,8 @@ def build(repo, output, ref="HEAD", public_repo=PUBLIC_REPO, *, profile="develop
                 "src/sdd/evaluate_pipeline.py", "src/sdd/provenance.py", "src/sdd/design_replay.py",
                 "src/sdd/cli.py", "tools/verify_import.py", "tools/run_sdd.py", "uv.lock"}
     required.update(START_FILES.values())
+    required.update({"src/sdd/reader_checks.py", "src/sdd/reader_markup.py",
+                     "docs/concepts/reader-quality.md", "examples/mini-hal/config/reader-checks.ko.json"})
     if runtime:
         required.update({"src/sdd/weekly.py", "docs/inhouse/weekly.md", "examples/inhouse-template/weekly.yaml",
                          "examples/mini-hal/config/reader-sections.yaml", "pyproject.toml", "LICENSE",

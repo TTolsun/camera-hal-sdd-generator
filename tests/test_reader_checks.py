@@ -95,3 +95,46 @@ def test_checks_are_taught_before_generation_and_during_review():
                           ("그림", "실측"), ("독자", "반환 조건"), ("번역", "diagnostic strings"),
                           ("영문 대조", "recovery links")]:
         assert phrase in editorial.guidance(stage)
+
+
+def test_private_project_names_and_visible_relative_links(tmp_path, profile):
+    profile.write_text(json.dumps([
+        dict(section="client/session.v2.html#setup", kind="prose", links=["../terms/vocab.html#entry"]),
+        dict(section="terms/vocab.html#entry", kind="term", links=["#owner"], both=["Owner"]),
+    ]), "utf8")
+    for base in (tmp_path, tmp_path / "en"):
+        (base / "client").mkdir()
+        (base / "terms").mkdir()
+        (base / "client/session.v2.html").write_text(
+            '<article><h2 id="setup">Open</h2><p><span><a href="../terms/vocab.html#entry">'
+            'Meaning</a></span></p></article>', "utf8")
+        (base / "terms/vocab.html").write_text(
+            '<article><h2 id="owner">Return</h2><ul><li><strong id="entry">Owner</strong>'
+            '<small><a href="#owner">Details</a></small></li></ul></article>', "utf8")
+    check_edition(tmp_path, profile, dict(inputs={}, engine={}))
+    page = tmp_path / "en/client/session.v2.html"
+    page.write_text(page.read_text("utf8").replace("<span>", "<span hidden>"), "utf8")
+    with pytest.raises(ValueError, match="Lost link in en"):
+        check_edition(tmp_path, profile, dict(inputs={}, engine={}))
+
+
+@pytest.mark.parametrize("target", ["../start.html#start", "en/start.html#start", "//host/page.html",
+                                     "/start.html", "https://host/page.html", "%2e%2e/start.html"])
+def test_links_must_stay_inside_language_tree(tmp_path, profile, target):
+    rule = dict(section="start.html#pic", kind="prose", links=[target])
+    profile.write_text(json.dumps([rule]), "utf8")
+    (tmp_path / "start.html").write_text(PAGE.replace("next.html#done", target), "utf8")
+    with pytest.raises(ValueError, match="reader link|language root"):
+        check_edition(tmp_path, profile, dict(inputs={}, engine={}))
+
+
+def test_korean_only_is_explicit_and_cannot_mask_missing_translation(tmp_path, profile):
+    korean = dict(section="start.html#start", kind="prose", ko=["map()"])
+    profile.write_text(json.dumps(dict(languages=["ko"], checks=[korean])), "utf8")
+    with pytest.raises(ValueError, match="bilingual site"):
+        check_edition(tmp_path, profile, dict(inputs={}, engine={}))
+    (tmp_path / "en").rename(tmp_path / "draft")
+    check_edition(tmp_path, profile, dict(inputs={}, engine={}))
+    profile.write_text(json.dumps(RULES), "utf8")
+    with pytest.raises(ValueError, match="en/start.html"):
+        check_edition(tmp_path, profile, dict(inputs={}, engine={}))

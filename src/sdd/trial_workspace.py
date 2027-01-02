@@ -10,6 +10,7 @@ from typing import Iterable
 import yaml
 
 from .config import Config
+from .reader_checks import profile_path
 
 
 def is_link(path: Path) -> bool:
@@ -63,6 +64,8 @@ def validate_output(cfg: Config, out: Path, *, previous: Iterable[Path] = ()) ->
                   [site.get('intro'), site.get('english_catalog'), site.get('mermaid_dir'), visuals.get('file')]
                   if path]
     protected += [reject_symlinks(path).resolve() for path in previous]
+    if cfg.site.reader_checks is not None:
+        protected.append(profile_path(cfg))
     from .product_context import input_paths
     protected += input_paths(cfg)
     if (out.exists() or cfg.root.resolve().is_relative_to(out)
@@ -92,6 +95,13 @@ def clone_config(cfg: Config, out: Path, *, sections_file: Path | None = None) -
     site = trial.raw.get('site') or {}
     trial.raw['site'] = site
     site['enabled'] = False
+    if cfg.site.reader_checks is not None:
+        # A snapshot must stay project-relative when replayed away from the original workspace.
+        source = contained_path(cfg.root, cfg.site.reader_checks).read_bytes()
+        snapshot = contained_path(trial.root, 'reader-checks.json')
+        with snapshot.open('xb') as output:
+            output.write(source)
+        site['reader_checks'] = snapshot.name
     for key in ('intro', 'mermaid_dir', 'english_catalog'):
         if site.get(key):
             site[key] = str((cfg.root / site[key]).resolve())

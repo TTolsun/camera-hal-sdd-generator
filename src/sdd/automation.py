@@ -119,6 +119,8 @@ def _resume(cfg, opts, pub, out, path, state, job):
         job["build_id"] = manifest["build_id"]
         phase("copy")
     staged = cfg.build_dir / "automation-site"
+    from .reader_checks import verify_configured
+    verify_configured(cfg, staged)
     with deployment(staged, out) as replace:
         if job["phase"] == "copy":
             replace(bilingual=False, expected=job["build_id"], browser=pub.get("browser", False))

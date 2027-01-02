@@ -1,0 +1,15 @@
+{
+  "languages": ["ko"],
+  "checks": [
+    {
+      "section": "vendor-contract.html#연동-순서와-책임",
+      "kind": "prose",
+      "ko": ["initialize()로 콜백을 등록하고", "configureStreams()로 스트림을 설정"]
+    },
+    {
+      "section": "architecture-contract.html#처음-읽을-코드와-순서",
+      "kind": "prose",
+      "ko": ["camera_device_open()", "submit()", "onFrame()", "sendResult()"]
+    }
+  ]
+}
