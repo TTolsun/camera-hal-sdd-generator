@@ -42,8 +42,8 @@
       ],
       "body": [
         [
-          "화면 장치가 쓰던 버퍼를 카메라에 맡기려면 앞선 사용이 끝났거나 그 종료를 알리는 신호를 함께 전달해야 합니다. 공급사와 버퍼 공급자, 삭제 주체와 회수 주체도 정합니다.",
-          "Before handing a display buffer to the camera, confirm that the previous use has ended or pass a signal that indicates when it ends. Agree with the supplier on who provides, deletes and recovers the buffer."
+          "화면 장치가 쓰던 버퍼를 카메라에 맡기려면 앞선 사용이 끝났거나 그 종료를 알리는 신호를 함께 전달해야 합니다. 공급사와 누가 버퍼를 제공하고 삭제할지 합의합니다. 외부 버퍼를 누가 언제 회수할지는 공급 계약에 명시합니다. Fence를 회수하는 것과 메모리를 반환하는 것은 별개입니다. 공급사에 메모리를 반환하기 전에 카메라와 다른 모든 사용자의 버퍼 사용이 끝났고 계약상 반환 조건이 충족됐는지 확인합니다. 불확실하면 반환을 미룹니다.",
+          "Before handing a display buffer to the camera, confirm that the previous use has ended or pass a signal that indicates when it ends. Agree with the supplier on who provides and deletes buffers. Specify in the supply contract who takes external buffers back and when. Recovering a Fence is separate from returning the memory. Before returning memory to the supplier, confirm that the camera and all other users are done with the buffer and that the contractual return conditions are met. If either is unclear, defer the return."
         ],
         [
           "영상 메모리의 각 구획인 플레인마다 fd, 시작 위치 offset, 길이 length를 장치 포맷과 대조합니다. 버퍼는 두 플레인이고 장치는 하나를 요구한다면 첫 offset은 0, 둘째는 첫 length와 같아야 하며 두 fd는 같은 메모리를 가리켜야 합니다.",
@@ -95,7 +95,15 @@
           "Differing fence states of two buffers"
         ]
       },
-      "see": "fence-ownership-developers#dev-signal-cancel"
+      "see": "fence-ownership-developers#dev-signal-cancel",
+      "reference": {
+        "target": "stream-candidates-pipeline-limits-vendors#vendor-plane-layout",
+        "after": "figure",
+        "label": [
+          "외부 버퍼는 누가 회수하나요?",
+          "Who takes back external buffers?"
+        ]
+      }
     },
     {
       "title": [
@@ -145,6 +153,10 @@
         [
           "설정 전환이 실패해도 장치가 이전 설정으로 돌아간 것은 아닙니다. 촬영을 멈춘 채 로그를 확인하고, 장치 적용 중 실패했다면 바뀐 링크와 포맷을 다시 읽어 의도한 경로와 다를 때 원인을 바로잡습니다. 연결이 끊겼다면 이전 Camera로 재시도하지 않고 다시 연결된 카메라를 찾아 acquire()로 사용권을 얻습니다. 복구할 설정을 정해 다시 검증하고 필요한 출력을 확인한 뒤 configure()가 0을 반환하면 새 스트림과 버퍼, Request를 준비하고 start() 성공을 확인합니다.",
           "A failed configuration change does not mean the device returned to its previous configuration. Keep capture stopped and check the logs. If applying the configuration failed, read back the affected links and formats and correct the cause if the path differs from the intended one. If the camera was disconnected, do not retry with the old Camera; find the reconnected camera and obtain access with acquire(). Choose and revalidate a recovery configuration and check its required outputs. Once configure() returns 0, prepare new streams, buffers and Requests, then confirm that start() succeeds."
+        ],
+        [
+          "전환 실패 후 제품 복구 시험에서 configure() 또는 start() 중 하나라도 실패하면 Request 제출을 보류합니다. 필요한 각 출력이 실제로 생성되는지 확인하고, 각 출력의 실제 크기와 픽셀 포맷을 해당 출력에 적용된 설정과 비교합니다. Request가 완료되더라도 필요한 출력이 없거나 크기 또는 픽셀 포맷이 일치하지 않으면 복구되지 않은 것으로 판정합니다.",
+          "In the product recovery test after a failed switch, withhold Request submission if either configure() or start() fails. Check that each required output is produced and compare its actual size and pixel format with its own applied configuration. Treat recovery as unsuccessful if any required output is missing or its size or pixel format does not match, even if the Request completes."
         ]
       ],
       "id": "stop",
