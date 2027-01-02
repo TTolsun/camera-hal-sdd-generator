@@ -45,7 +45,7 @@ def test_profile_is_bound_to_checked_input(tmp_path, profile):
     data = dict(inputs={}, engine={})
     check_edition(tmp_path, profile, data)
     assert data["inputs"]["reader_checks"] == sha256(profile.read_bytes()).hexdigest()
-    assert set(data["engine"]) == {"reading_paths.py", "reader_checks.py"}
+    assert set(data["engine"]) == {"reader_markup.py", "reader_checks.py"}
     profile.write_text(json.dumps(RULES[:-1]), "utf8")
     with pytest.raises(ValueError, match="changed"):
         check_edition(tmp_path, profile, data)

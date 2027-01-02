@@ -5,37 +5,26 @@ import json
 from pathlib import Path
 import re
 
-import html5lib
-
-from . import reading_paths
-from .reading_paths import _prose, _visible
+from . import reader_markup
+from .reader_markup import article, prose, visible
 from .site_paths import owned_path
 
 
 def _words(node):
-    return " ".join("".join(_prose(node)).split())
+    return " ".join("".join(prose(node)).split())
 
 
 def _children(node, tag):
-    return [child for child in node if child.tag == tag and _visible(child)]
+    return [child for child in node if child.tag == tag and visible(child)]
 
 
 def _page(path):
-    tree = html5lib.parse(path.read_bytes(), override_encoding="utf-8", namespaceHTMLElements=False)
-    articles = tree.findall(".//article")
-    parents = {c: p for p in tree.iter() for c in p}
-    if len(articles) != 1:
-        raise ValueError(f"Expected one article in {path}")
-    ancestor = articles[0]
-    while ancestor is not None:
-        if not _visible(ancestor):
-            raise ValueError(f"Hidden article in {path}")
-        ancestor = parents.get(ancestor)
+    tree, body = article(path)
     ids = {}
     for node in tree.iter():
         if node.get("id"):
             ids.setdefault(node.get("id"), []).append(node)
-    return articles[0], ids
+    return body, ids
 
 
 def _location(page, key, term):
@@ -43,7 +32,7 @@ def _location(page, key, term):
     if len(ids.get(key, [])) != 1:
         raise ValueError(f"Missing or ambiguous anchor: {key}")
     anchor = ids[key][0]
-    if _visible(anchor):
+    if visible(anchor):
         if term:
             for listing in _children(article, "ul"):
                 for item in _children(listing, "li"):
@@ -54,7 +43,7 @@ def _location(page, key, term):
             for node in article[list(article).index(anchor) + 1:]:
                 if node.tag in ("h2", "h3"):
                     break
-                if _visible(node):
+                if visible(node):
                     nodes.append(node)
             return nodes
     raise ValueError(f"Invalid reading location: {key}")
@@ -65,7 +54,7 @@ _SVG = "{http://www.w3.org/2000/svg}"
 
 def _labels(node):
     for child in node:
-        if _visible(child):
+        if visible(child):
             if child.tag == _SVG + "g":
                 yield from _labels(child)
             elif child.tag == _SVG + "text":
@@ -149,5 +138,5 @@ def check_edition(root: Path, path: Path, manifest: dict):
                 if fragment:
                     _location(destination, fragment, filename == "glossary.html" or (term and not filename))
     manifest["inputs"]["reader_checks"] = fingerprint
-    for module in (Path(__file__), Path(reading_paths.__file__)):
+    for module in (Path(__file__), Path(reader_markup.__file__)):
         manifest["engine"][module.name] = sha256(module.read_bytes()).hexdigest()
