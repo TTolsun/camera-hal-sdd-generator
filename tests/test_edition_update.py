@@ -101,10 +101,14 @@ def test_every_contract_is_required_and_an_unresolved_one_blocks_all(history, bo
         dict(kind="invoke", actor="driver", change="argument order"),
         dict(kind="transfer", actor="client", change="release on failure")]
     checks = agent.responses["actions"] = {"c0_0": Script().responses["scope"]}
+    agent.responses["missing_actions"] = {}
     with pytest.raises(ValueError, match="Incomplete reader action"):
         update.propose(*history, book, agent)
-    checks["c0_1"] = Script("review").responses["scope"]
+    assert set(agent.calls["missing_actions"]["items"]) == {"c0_1"}
+    assert agent.calls["missing_actions"]["diff"] == agent.calls["actions"]["diff"]
+    agent.responses["missing_actions"] = {"c0_1": Script("review").responses["scope"]}
     result = update.propose(*history, book, agent)
+    assert result["actions"]["c0_0"] == checks["c0_0"]
     assert result["status"] == "review" and result["paragraphs"] == []
     assert not result["edits"] and "revision" not in agent.calls
 

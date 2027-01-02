@@ -341,9 +341,23 @@ def review_actions(agent, chapters, data, report):
         report = dict(report, summary_only=True)
     if len(body) + len(ACTION_REVIEW) + 2000 > agent.cfg.max_input_chars:
         return dict(report, status="review", reason="과업 대조 입력 한도 초과", paragraphs=[])
-    result = json.loads(agent.chat(ACTION_REVIEW, body, tag="actions"))
-    if not isinstance(result, dict) or result.keys() != items.keys():
+    instruction = ACTION_REVIEW + "\n출력 키 목록입니다. prior도 독립 판정 대상이며 근거가 같아도 합치지 마세요.\n"
+    instruction += json.dumps(list(items))
+    if len(body) + len(instruction) + 512 > agent.cfg.max_input_chars:
+        return dict(report, status="review", reason="과업 목록 입력 한도 초과", paragraphs=[])
+    result = json.loads(agent.chat(instruction, body, tag="actions"))
+    if not isinstance(result, dict) or not result.keys() <= items.keys():
         raise ValueError("Incomplete reader action review")
+    # Never ask the model to reconsider a returned verdict. Request only
+    # missing items once, with the same evidence and no suggested answers.
+    if result.keys() != items.keys():
+        pending = {k: item for k, item in items.items() if k not in result}
+        payload = json.dumps(dict(json.loads(body), items=pending), ensure_ascii=False)
+        missing = json.loads(agent.chat(ACTION_REVIEW + "\n다음 키만 각각 판정하세요.\n" + json.dumps(list(pending)),
+                                        payload, tag="missing_actions"))
+        if not isinstance(missing, dict) or missing.keys() != pending.keys():
+            raise ValueError("Incomplete reader action review")
+        result.update(missing)
     checks = {k: _choice(result[k], rows) for k in items}
     status = next(s for s in ("review", "revise", "keep") if any(v["status"] == s for v in checks.values()))
     chosen = [v for v in checks.values() if v["status"] == status]
