@@ -206,7 +206,8 @@ Windows의 로컬 Ollama와 WSL의 libcamera 빌드를 연결하는 공개 예�
 | `schedule.time`, `schedule.timezone`, `schedule.command` | `--cron`이 출력할 예약 시각과 실행 명령. |
 | `hermes.enabled`, `hermes.command`, `hermes.timeout_sec`, `hermes.max_input_chars` | 근거가 바뀐 설계 설명을 Hermes가 다시 제안하게 합니다. 승인은 하지 않습니다. |
 | `publish.destination` | Git 작업본과 분석 프로젝트 밖의 게시 전용 폴더. 상대 경로는 설정 파일이 기준입니다. 기존 repo, directory, remote, branch를 이 경로로 교체합니다. |
-| `publish.deploy_command`, `publish.verify_command`, `publish.timeout_sec` | 배포와 실제 URL 확인 명령. 게시 폴더의 상위 경로에서 실행하며 `SDD_SOURCE_COMMIT`, `SDD_SITE_DIR`, `SDD_BUILD_ID`를 받습니다. |
+| `publish.browser` | true이면 게시 전에 오프라인 브라우저 검사를 실행합니다. 기본값은 false입니다. |
+| `publish.deploy_command`, `publish.verify_command`, `publish.timeout_sec` | 배포와 실제 URL 확인 명령. 설정 파일이 있는 폴더에서 실행하며 `SDD_SOURCE_COMMIT`, `SDD_SITE_DIR`, `SDD_BUILD_ID`를 받습니다. |
 | `idle_review.enabled`, `sections`, `files`, `source_chars`, `revision` | 새 커밋이 없는 날 기존 문서의 누락을 한 항목씩 보완합니다. `hermes.enabled`가 필요합니다. |
 
 다음 단계: 섹션 정의는 [sections.yaml 참조](sections.md)를 읽습니다.

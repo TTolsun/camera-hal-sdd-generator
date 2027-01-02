@@ -89,3 +89,20 @@ def test_failed_edition_can_retry_without_exposing_partial_pdfs(tmp_path, monkey
     monkeypatch.setitem(render.__globals__, "_render", lambda source, assets, result: result.mkdir())
     render(None, None, target)
     assert target.is_dir() and not (target / "copy.pdf").exists()
+
+
+def test_offline_check_rejects_websocket(tmp_path, monkeypatch):
+    import json
+    from sdd import print_checks
+    pw = pytest.importorskip("playwright.sync_api")
+    (tmp_path / "site-manifest.json").write_text(json.dumps({"outputs": {"index.html": "test"}}))
+    (tmp_path / "index.html").write_text(
+        '<script id="site-config">new WebSocket("wss://example.invalid/stream")</script>')
+    monkeypatch.setattr(print_checks, "check_layout", lambda *args, **kwargs: None)
+    try:
+        with pytest.raises(RuntimeError, match="Unbundled assets.*wss:"):
+            print_checks.check_tree(tmp_path)
+    except pw.Error as exc:
+        if "Executable doesn't exist" in str(exc):
+            pytest.skip("requires Chromium")
+        raise

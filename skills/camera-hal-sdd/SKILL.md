@@ -202,16 +202,14 @@ Claude Code에서 모델 버전을 고정했다면 먼저 짧은 구조화 응�
 
 ## 한영 사이트를 루트에 발행하기
 
-발행용 저장소와 분리한 폴더에 한영 사이트를 빌드한다. 발행 프로필의 `directory`는 저장소 안의 전용 출력 폴더이고 `base_url`은 독자가 여는 주소다. 경로가 달라도 상대 링크는 그대로 쓴다. 사내에서는 `examples/inhouse-template/publication.json`을 복사해 두 값을 바꾼다.
+사이트를 생성기와 별도의 빌드 폴더에 만들고 Git 밖의 게시 전용 폴더를 지정한다. 사내에서는 다음 경로와 주소를 실제 배포 환경에 맞춘다.
 
-소스 트리에서 `PYTHONPATH`를 `src`로 지정하고 다음 명령을 실행한다.
+~~~sh
+python tools/run_sdd.py --config ../hal-sdd-project/sdd.yaml deploy-site --out build/site --dest /srv/www/hal --bilingual
+python tools/run_sdd.py verify-publication --site /srv/www/hal --url https://docs.internal/hal/
+~~~
 
-```sh
-python -m sdd.publish_site publication.json publication-repo --stage build/site
-python -m sdd.publish_site publication.json publication-repo --check-live
-```
-
-첫 명령은 새 빌드와 증분 빌드에 공통으로 쓴다. 비어 있거나 이전 한영 매니페스트와 정확히 일치하는 전용 폴더만 교체한다. 기존 설정 파일이 있으면 별도로 보존하고 배포 단계에서 관리한다. 구판이 섞인 폴더는 변경 목록을 검토한 뒤 별도 브랜치에서 먼저 정리한다. 두 번째 명령은 배포 후 두 언어의 첫 응답과 모든 파일을 리다이렉트 없이 비교한다. 메뉴와 검색, 그림 확대, 인쇄와 다운로드는 브라우저에서도 확인한다.
+첫 명령은 비어 있거나 이전 매니페스트와 일치하는 전용 폴더만 교체한다. 서버 설정 파일은 밖에 둔다. 두 번째 명령은 실제 URL의 매니페스트와 산출물 해시를 대조한다. 공개판은 생성기 병합 SHA를 `publication/generator.rev`에 지정하고 Actions에서 검증한 산출물을 Pages로 보낸다. 생성한 사이트 파일은 커밋하지 않는다.
 
 ### 후속 장 발행의 회귀 검사
 
