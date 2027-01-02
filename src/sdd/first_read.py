@@ -27,6 +27,8 @@ JUDGE = ("이 장만 읽은 답을 질문과 완결 조건에 맞춰 대조하�
          "met이면 독자가 설명할 수 있는 답, blocked이면 수행할 수 없는 필수 과업을 reason에 쓰고 "
          "quote에는 page의 연속된 원문 한 구절을 쓰세요. blocked는 findings에도 Major 이상으로 남기세요. "
          "이 장의 범위 밖이면 outside와 사유, 빈 quote를 쓰세요. newcomer는 모든 장에서 확인하세요. "
+         "plan.criteria의 기준은 지정한 질문 번호(1부터)에 필수이며 outside로 제외할 수 없습니다. "
+         "같은 기준을 여러 질문에 지정하면 frame_1, frame_2처럼 번호별로 독립 판정하고 각 답의 근거를 인용하세요. "
          "표현 취향과 스스로 해결한 불편은 blocked가 아닙니다. "
          " 각 obstacle을 따로 대조하세요. 도입부에서 역할을 몰라 사례를 되짚고 뒤에서 이해했다면 "
          "원문의 소개 순서가 원인인지 확인하고 해당하면 wording으로 기록하세요. "
@@ -37,20 +39,28 @@ JUDGE = ("이 장만 읽은 답을 질문과 완결 조건에 맞춰 대조하�
 FLOW_TYPES = {"check_order": "점검 순서", "late_definition": "개념 소개", "adjacent_repeat": "인접 문단 중복"}
 
 
-def verdict_schema():
+def goal_fields(required):
+    for key in READER_GOALS:
+        numbers = required.get(key, [])
+        yield key, [f"{key}_{n}" for n in numbers] if len(numbers) > 1 else [key]
+
+
+def verdict_schema(required=None):
     from .design_study.analysis import _record
     from .reader_rewrite import IMPACT, TEXT
     finding = _record(impact=IMPACT, location=TEXT, reason=TEXT,
                       flow=dict(type="string", enum=[*FLOW_TYPES, "other"]))
 
+    required = required or {}
+
     def goal(key):
         states = ["met", "blocked"]
-        if key != "newcomer":
+        if key != "newcomer" and key not in required:
             states.append("outside")
         return _record(status=dict(type="string", enum=states), reason=TEXT, quote=dict(type="string"))
 
     return _record(assessment=TEXT, findings=dict(type="array", items=finding),
-                   goals=_record(**{key: goal(key) for key in READER_GOALS}))
+                   goals=_record(**{name: goal(key) for key, names in goal_fields(required) for name in names}))
 
 
 def goal_pages(results):
@@ -96,17 +106,22 @@ def assess(item, page, related, read, judge, check):
     checked = [dict(row, quote_checks=matcher.verify(row["quotes"])) for row in rows]
     missing = [n for n, row in enumerate(checked, 1)
                if not row["answer"].strip() or not citations.supported(row["quote_checks"])]
-    verdict = judge(JUDGE + GUIDE, dict(plan=item, page=page, answers=rows, related=related), verdict_schema())
-    statuses = {}
-    for key in READER_GOALS:
-        goal = verdict["goals"][key]
+    required = item.get("criteria", {})
+    verdict = judge(JUDGE + GUIDE, dict(plan=item, page=page, answers=rows, related=related),
+                    verdict_schema(required))
+    def checked_status(key, goal):
         status = goal["status"]
         quote = goal["quote"]
         if status == "outside":
-            verified = key != "newcomer" and not quote
+            verified = key != "newcomer" and key not in required and not quote
         else:
             verified = citations.supported(matcher.verify([quote]))
-        statuses[key] = status if verified and goal["reason"].strip() else "unverified"
+        return status if verified and goal["reason"].strip() else "unverified"
+
+    statuses = {}
+    for key, names in goal_fields(required):
+        states = {checked_status(key, verdict["goals"][name]) for name in names}
+        statuses[key] = next(state for state in ("blocked", "unverified", "outside", "met") if state in states)
     decisions = attribute(item, page, rows, verdict["findings"], check)
     goals_ok = all(state in ("met", "outside") for state in statuses.values())
     return dict(answers=checked, unsupported_answers=missing, verdict=verdict, attributions=decisions,

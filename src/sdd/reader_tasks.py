@@ -53,6 +53,10 @@ def for_section(system, section, cfg):
 
 def owner_guidance(section, cfg):
     rules = ""
+    for task in (section.get("reader_scope") or {}).get("tasks", []):
+        if task.get("criteria"):
+            rules += f" ‘{task['goal']}’에서 반드시 답할 질문은 " + " ".join(
+                READER_GOALS[key] for key in task["criteria"])
     if owners := ownership(section, cfg):
         if "id" in section and section_output(section) in owners:
             rules += " 이 장이 맡은 질문은 적용 조건부터 판단 근거까지 설명합니다."
@@ -71,6 +75,8 @@ def plan(section, cfg):
     if isinstance(questions, str):
         questions = [questions]
     return dict(role=role(section), reader=section.get("reader", ""), questions=questions,
+                criteria={key: [n for n, task in enumerate(tasks, 1) if key in task.get("criteria", [])]
+                          for key in READER_GOALS if any(key in t.get("criteria", []) for t in tasks)},
                 requirements=[r["question"] for r in section.get("design_requirements", []) if r.get("question")],
                 owners=ownership(section, cfg),
                 completion=[t["completion"] for t in tasks],

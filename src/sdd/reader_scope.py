@@ -6,6 +6,8 @@ import re
 
 from jsonschema import Draft202012Validator
 
+from .editorial import READER_GOALS
+
 TEXT = {'type': 'string', 'minLength': 1, 'pattern': r'\S'}
 IDS = {'type': 'array', 'minItems': 1, 'uniqueItems': True, 'items': TEXT}
 
@@ -18,7 +20,9 @@ def obj(properties, required=None):
 SCHEMA = obj({
     'revision': {'type': 'integer', 'minimum': 1}, 'change_reason': TEXT,
     'tasks': {'type': 'array', 'minItems': 1, 'items': obj({
-        'id': TEXT, 'goal': TEXT, 'completion': TEXT, 'requirements': IDS})},
+        'id': TEXT, 'goal': TEXT, 'completion': TEXT, 'requirements': IDS,
+        'criteria': {**IDS, 'items': {'enum': list(READER_GOALS)}}},
+        required=['id', 'goal', 'completion', 'requirements'])},
     'optional': {'type': 'array', 'items': obj({'id': TEXT, 'location': TEXT, 'reason': TEXT})},
     'excluded': {'type': 'array', 'items': obj({'id': TEXT, 'reason': TEXT})},
     'removed_requirements': {'type': 'array', 'uniqueItems': True, 'items': TEXT},

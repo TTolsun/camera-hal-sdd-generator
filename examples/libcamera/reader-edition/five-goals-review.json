@@ -4,7 +4,7 @@
   "public_base": "f7d2a7725dd1ceb5590e7b46a5415feec05faf3c",
   "build_id": [
     "cdce4cee92887693aa25929c812686b330083e533300da1907757716f59060c0",
-    "d60928009f6996f9d05ee0bc2b4d65873f07a01f90f342189c3d5aac78d3a62b"
+    "9557b24d978781a0c370b558e3353e7fbcaa836c04de1b20755196a2c44d3f39"
   ],
   "human_review": "not-run",
   "profile": "codex gpt-6.1-terra high",
@@ -897,5 +897,7 @@
         "3d28e1475307ac39cfb66eb02f0dbd1df82b422ebc6a4667a22c0c8bc98e6cba"
       ]
     }
-  }
+  },
+  "reviewed_build_id": "d60928009f6996f9d05ee0bc2b4d65873f07a01f90f342189c3d5aac78d3a62b",
+  "verification": "최종 생성기 지문을 반영한 뒤 검토판과 산출물 319개의 경로 및 해시가 모두 같음을 확인했다."
 }
