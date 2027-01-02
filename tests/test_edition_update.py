@@ -48,7 +48,7 @@ class Script:
     def __init__(self, status="revise", effect="changed", target=KEY):
         self.calls = {}
         self.responses = dict(
-            effect=dict(effect=effect, before="false", after="true"),
+            effect=dict(effect=effect, before="false", after="true", contracts=[]),
             scope=dict(status=status, paragraphs=[target] if status == "revise" else [],
                        goals=["frame"], reason="버퍼 반환 조건 확인"),
             revision={KEY: ["교체", "New"]})
@@ -57,7 +57,9 @@ class Script:
         self.calls[tag] = json.loads(user)
         if tag == "check":
             return json.dumps(dict(status="pass", reason="근거 확인"))
-        return json.dumps(self.responses["scope" if tag == "necessity" else tag])
+        if tag == "necessity":
+            return json.dumps(self.responses.get(tag, self.responses["scope"]))
+        return json.dumps(self.responses[tag])
 
 
 def test_compare_git_evidence_then_write_only_selected_pair(history, book):
@@ -76,6 +78,127 @@ def test_compare_git_evidence_then_write_only_selected_pair(history, book):
     assert book["capture"]["sections"][0]["body"][0] == ["기존", "Old"]
     with pytest.raises(ValueError, match="Manuscript changed"):
         update.revised_chapters(draft, report)
+
+
+@pytest.mark.parametrize("initial", ["keep", "review", "revise"])
+def test_missing_provider_requirement_survives_first_decision(history, book, initial):
+    agent = Script(initial)
+    agent.responses["effect"]["contracts"] = [
+        dict(kind="require", actor="provider", change="check availability before registering")]
+    task = Script().responses["scope"]
+    agent.responses["actions"] = {"c0_0": task}
+    agent.responses["necessity"] = task
+    agent.responses["boundary"] = {KEY: dict(kind="shared", reason="existing consumer changed")}
+    if initial != "keep":
+        agent.responses["actions"]["prior"] = task
+    result = update.propose(*history, book, agent)
+    assert result["initial"]["status"] == initial
+    assert result["status"] == "revise" and result["check"]["status"] == "pass"
+    assert result["paragraphs"] == [KEY] and result["actions"]["c0_0"] == task
+    assert "expected" not in agent.calls["actions"]
+    assert agent.calls["actions"]["prose"][KEY] == "기존"
+    assert list(agent.calls).index("actions") < list(agent.calls).index("necessity")
+
+
+@pytest.mark.parametrize("kind,status", [
+    ("direct", "revise"), ("shared", "revise"), ("extension", "keep"), ("unknown", "review"),
+])
+def test_optional_dependency_is_distinct_from_changed_shared_consumer(history, book, kind, status):
+    agent = Script()
+    agent.responses["effect"]["contracts"] = [
+        dict(kind="require", actor="driver", change="supply page dimensions")]
+    task = agent.responses["scope"]
+    agent.responses["actions"] = {"prior": task, "c0_0": task}
+    agent.responses["boundary"] = {KEY: dict(kind=kind, reason="consumer scope")}
+    report = update.propose(*history, book, agent)
+    assert report["status"] == status
+    assert ("revision" in agent.calls) == (status == "revise")
+    assert "reason" not in agent.calls["boundary"]
+    assert "diff" in agent.calls["boundary"]
+    assert report["boundary"][KEY]["kind"] == kind
+    agent.responses["boundary"] = {}
+    with pytest.raises(ValueError, match="boundary"):
+        update.propose(*history, book, agent)
+
+
+def test_new_action_candidate_is_pruned_before_writing(history, book):
+    agent = Script("keep")
+    agent.responses["effect"]["contracts"] = [
+        dict(kind="reject", actor="new plugin", change="plugin-specific format")]
+    agent.responses["actions"] = {"c0_0": Script().responses["scope"]}
+    result = update.propose(*history, book, agent)
+    assert agent.calls["necessity"]["candidates"] == [KEY]
+    assert result["status"] == "keep" and result["pruned"]
+    assert not result["edits"] and "revision" not in agent.calls
+
+
+def test_mixed_proposal_preserves_excluded_passage_for_source_review(history, book):
+    agent = Script()
+    candidate = "capture#intro"
+    agent.responses["effect"]["contracts"] = [dict(kind="invoke", actor="client", change="call")]
+    task = dict(agent.responses["scope"], paragraphs=[KEY, candidate])
+    agent.responses.update(scope=task, actions={"prior": task, "c0_0": task},
+                           boundary={KEY: dict(kind="direct", reason="call changed"),
+                                     candidate: dict(kind="extension", reason="new plugin")})
+    result = update.propose(*history, book, agent)
+    assert result["status"] == "revise" and result["paragraphs"] == [KEY]
+    assert agent.calls["check"]["excluded"] == {
+        candidate: dict(original=book["capture"]["intro"], reason="new plugin")}
+
+
+def test_every_contract_is_required_and_an_unresolved_one_blocks_all(history, book):
+    agent = Script("keep")
+    agent.responses["effect"]["contracts"] = [
+        dict(kind="invoke", actor="driver", change="argument order"),
+        dict(kind="transfer", actor="client", change="release on failure")]
+    checks = agent.responses["actions"] = {"c0_0": Script().responses["scope"]}
+    agent.responses["missing_actions"] = {}
+    with pytest.raises(ValueError, match="Incomplete reader action"):
+        update.propose(*history, book, agent)
+    assert set(agent.calls["missing_actions"]["items"]) == {"c0_1"}
+    assert agent.calls["missing_actions"]["diff"] == agent.calls["actions"]["diff"]
+    agent.responses["missing_actions"] = {"c0_1": Script("review").responses["scope"]}
+    result = update.propose(*history, book, agent)
+    assert result["actions"]["c0_0"] == checks["c0_0"]
+    assert result["status"] == "review" and result["paragraphs"] == []
+    assert not result["edits"] and "revision" not in agent.calls
+
+
+def test_unrelated_condition_is_not_a_reason_to_expand_the_book(history, book):
+    agent = Script("keep")
+    agent.responses["effect"]["contracts"] = [dict(kind="reject", actor="plugin", change="invalid format")]
+    agent.responses["actions"] = {"c0_0": agent.responses["scope"]}
+    result = update.propose(*history, book, agent)
+    assert result["status"] == "keep" and "revision" not in agent.calls
+    del agent.responses["effect"]["contracts"]
+    with pytest.raises(ValueError, match="Incomplete source comparison"):
+        update.propose(*history, book, agent)
+
+
+@pytest.mark.parametrize("decision", ["keep", "revise"])
+def test_uncertainty_in_another_patch_never_skips_a_known_requirement(book, decision):
+    agent = Script("keep")
+    changed = agent.responses["effect"]
+    changed["contracts"] = [dict(kind="invoke", actor="plugin", change="order changed")]
+    report = dict(agent.responses["scope"], changes=[changed, Script(effect="unknown").responses["effect"]])
+    agent.responses["actions"] = {"c0_0": Script(decision).responses["scope"]}
+    agent.responses["retention"] = dict(status="review", reason="unresolved")
+    data = {"diff": "source", "support": []}
+    checked = update.review_actions(agent, book, data, report)
+    assert checked["actions"]["c0_0"]["status"] == decision
+    result = update.confirm_retention(agent, book, data, checked)
+    assert result["status"] == "review" and not result["paragraphs"]
+    assert ("retention" in agent.calls) == (decision == "keep")
+
+
+def test_summary_cannot_resolve_prior_hold_without_original_source(book):
+    agent = Script("review")
+    change = agent.responses["effect"]
+    change["contracts"] = [dict(kind="reject", actor="client", change="unsupported input")]
+    report = dict(agent.responses["scope"], changes=[change])
+    data = dict(diff="x" * agent.cfg.max_input_chars, support=[])
+    assert update.review_actions(agent, book, data, report) == report
+    assert not agent.calls
 
 
 def test_same_tree_no_call_and_reverse_is_rejected(history, book):
@@ -264,6 +387,28 @@ def test_review_cannot_be_bypassed_by_applying_a_draft(history, book):
         advance(book, history[1:], proposal, trial_paths())
 
 
+def test_narrow_alone_can_exceed_the_original_evidence_budget(history, book, monkeypatch):
+    class Shorter(Script):
+        cfg = Script.SimpleNamespace(max_input_chars=13000)
+
+        def chat(self, system, user, tag):
+            if tag == "necessity":
+                assert "diff" in self.calls["scope"]
+                assert json.loads(user)["summary_only"]
+                return json.dumps(Script("keep").responses["scope"])
+            return super().chat(system, user, tag)
+
+    agent = Shorter()
+    agent.responses["scope"]["reason"] = "condition " * 340
+    agent.responses["coverage"] = dict(status="keep", reason="reviewed")
+    agent.responses["resolution"] = dict(status="review", reason="cannot dismiss")
+    delta = "diff --git a/x b/x\n+" + "x" * 7000 + "\n"
+    monkeypatch.setattr(update.source_git, "diff_text", lambda *a, **kw: delta)
+    report = update.propose(*history, book, agent)
+    assert report["status"] == "review" and report["summary_only"]
+    assert agent.calls["resolution"]["diff"] == delta
+
+
 def test_large_keep_checks_all_source_groups_and_stops_on_omission(history, book, monkeypatch):
     class Incomplete(Script):
         def __init__(self):
@@ -286,6 +431,81 @@ def test_large_keep_checks_all_source_groups_and_stops_on_omission(history, book
     report = update.propose(*history, book, agent)
     assert report["status"] == "review" and report["edits"] == {}
     assert len(agent.checked) == 2 and "".join(agent.checked) == delta
+
+
+def test_retention_preserves_patch_boundaries_and_reviews_joint_reason(history, book, monkeypatch):
+    class Groups(Script):
+        cfg = Script.SimpleNamespace(max_input_chars=13000)
+
+        def chat(self, system, user, tag):
+            body = json.loads(user)
+            if tag in ("effect", "coverage"):
+                path = body["diff"].split()[2]
+                if tag == "effect":
+                    return json.dumps(dict(self.responses[tag], after=path))
+                assert body["comparison"]["after"] == path
+                assert "reason" not in body
+                return json.dumps(dict(status="keep", reason=path))
+            if tag == "challenge":
+                assert body["retention_reason"] == self.responses["scope"]["reason"]
+                for i, item in enumerate(body["concerns"]):
+                    assert item["group"] == i and item["files"] == [f"a/{i} b/{i}"]
+                    assert body["comparison"][i]["after"] == item["reason"]
+                return json.dumps(self.responses["scope"])
+            return super().chat(system, user, tag)
+
+    delta = "".join(f"diff --git a/{i} b/{i}\n+" + "x" * 7000 + "\n" for i in range(2))
+    monkeypatch.setattr(update.source_git, "diff_text", lambda *args, **kw: delta)
+    agent = Groups("keep")
+    report = update.propose(*history, book, agent)
+    assert report["status"] == "keep" and len(report["coverage"]) == 2
+    report["changes"].reverse()
+    with pytest.raises(ValueError, match="Mismatched source group"):
+        list(update._coverage_inputs(agent, dict(diff=delta, support=[]), report))
+
+
+@pytest.mark.parametrize("verdict", ["keep", "review"])
+def test_no_summary_only_dismissal_of_a_source_concern(history, book, monkeypatch, verdict):
+    agent = Script("keep")
+    agent.cfg = Script.SimpleNamespace(max_input_chars=13000)
+    agent.responses["coverage"] = dict(status="review", reason="check caller")
+    agent.responses["challenge"] = agent.responses["scope"]
+    agent.responses["resolution"] = dict(status=verdict, reason="checked source")
+    patches = [f"diff --git a/{i} b/{i}\n+" + "x" * 7000 + "\n" for i in range(2)]
+    monkeypatch.setattr(update.source_git, "diff_text", lambda *a, **kw: "".join(patches))
+    report = update.propose(*history, book, agent)
+    assert report["status"] == verdict
+    assert agent.calls["resolution"]["diff"] == patches[0 if verdict == "review" else 1]
+    assert agent.calls["resolution"]["concern"] == "check caller"
+    assert agent.calls["resolution"]["reason"] == agent.responses["scope"]["reason"]
+
+
+@pytest.mark.parametrize("pruned_by", ["actions", "necessity"])
+def test_discarded_revision_returns_to_source_even_after_clean_coverage(history, book, monkeypatch, pruned_by):
+    keep = Script("keep").responses["scope"]
+    revise = dict(Script().responses["scope"], reason="possible missed obligation")
+
+    class Prune(Script):
+        cfg = Script.SimpleNamespace(max_input_chars=13000)
+
+        def chat(self, system, user, tag):
+            if tag == "necessity":
+                return json.dumps(keep if pruned_by == "necessity" else revise)
+            return super().chat(system, user, tag)
+
+    agent = Prune("keep")
+    if pruned_by == "actions":
+        agent.responses["scope"] = revise
+        agent.responses["effect"]["contracts"] = [dict(kind="reject", actor="provider", change="limit")]
+        agent.responses["actions"] = {"prior": keep, "c0_0": keep, "c1_0": keep}
+    agent.responses["coverage"] = dict(status="keep", reason="checked group")
+    agent.responses["challenge"] = revise if pruned_by == "necessity" else keep
+    agent.responses["resolution"] = dict(status="review", reason="risk remains")
+    delta = "".join(f"diff --git a/{i} b/{i}\n+" + "x" * 7000 + "\n" for i in range(2))
+    monkeypatch.setattr(update.source_git, "diff_text", lambda *a, **kw: delta)
+    result = update.propose(*history, book, agent)
+    assert result["status"] == "review"
+    assert agent.calls["resolution"]["concern"] == revise["reason"]
 
 
 def test_intro_changes_require_recheck_and_writing_uses_own_agent(history, book):
