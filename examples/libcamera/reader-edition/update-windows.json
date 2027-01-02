@@ -1,0 +1,8 @@
+[
+  {
+    "symbol": "_d()->hasPendingBuffers()",
+    "file": "include/libcamera/internal/request.h",
+    "start": "class Request::Private :",
+    "end": "ControlList &metadata()"
+  }
+]
