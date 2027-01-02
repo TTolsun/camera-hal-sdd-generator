@@ -34,21 +34,19 @@ def main():
     def reviewer_for(commit):
         return Agent(review.agent, args.output / commit / "review")
 
-    changes = {}
     for report, after in replay(args.source, case["base"], case["head"], start, paths,
                                 agent_for, windows=case["windows"], reviewer_for=reviewer_for):
         sha = report["head"]
-        if after is not None and report["paragraphs"]:
+        # Evaluate only after inference. Never feed a missed change into the
+        # next decision or give the model the expected targets.
+        matched = after is not None and sorted(report["paragraphs"]) == case["expected"].get(sha, [])
+        report["scope_check"] = "matched" if matched else "unresolved"
+        if matched and report["paragraphs"]:
             save(args.output / sha / "chapters.json", after)
         save(args.output / sha / "proposal.json", report)
-        print(sha, report["status"], *report["paragraphs"], flush=True)
-        if after is None:
+        print(sha, report["status"], report["scope_check"], *report["paragraphs"], flush=True)
+        if not matched:
             raise SystemExit(2)
-        if report["paragraphs"]:
-            changes[sha] = sorted(report["paragraphs"])
-    # The expected scope is never included in the CLI inputs.
-    if changes != case["expected"]:
-        raise SystemExit(2)
 
 
 if __name__ == "__main__":

@@ -319,3 +319,32 @@ def test_summary_challenge_can_restore_a_missed_condition(history, book, monkeyp
     result = update.propose(*history, book, Missed())
     assert result["status"] == "revise" and result["check"]["status"] == "pass"
     assert result["paragraphs"] == [KEY] and len(result["coverage"]) == 2
+
+
+def test_series_runner_stops_before_reusing_a_miss(tmp_path, monkeypatch):
+    import sys
+    from types import SimpleNamespace
+
+    folder = Path(__file__).parents[1] / "examples/libcamera/reader-edition"
+    monkeypatch.syspath_prepend(str(folder))
+    entry = runpy.run_path(str(folder / "series.py"))["main"]
+    case = dict(base="base", head="head", inputs="hash", edition="edition",
+                windows=[], expected={"first": [KEY]})
+
+    def incorrect(*args, **kwargs):
+        yield dict(head="first", status="keep", paragraphs=[]), {"chapter": {}}
+        pytest.fail("Missed edit was used as input for the next commit")
+
+    monkeypatch.setattr(sys, "argv", ["series", "source", str(tmp_path / "out")])
+    monkeypatch.setitem(entry.__globals__, "load", lambda *a, **kw: SimpleNamespace(agent=None))
+    for key in ("validate_profiles", "historical_edition", "baseline", "routes", "measure"):
+        monkeypatch.setitem(entry.__globals__, key, lambda *args: {})
+    monkeypatch.setitem(entry.__globals__, "read", lambda _: case)
+    monkeypatch.setitem(entry.__globals__, "file_at", lambda *args: "{}")
+    monkeypatch.setitem(entry.__globals__, "replay", incorrect)
+    with pytest.raises(SystemExit) as stopped:
+        entry()
+    assert stopped.value.code == 2
+    path = tmp_path / "out/first"
+    assert json.loads((path / "proposal.json").read_bytes())["scope_check"] == "unresolved"
+    assert not (path / "chapters.json").exists()

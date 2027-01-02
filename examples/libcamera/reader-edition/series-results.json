@@ -684,5 +684,88 @@
         ]
       }
     }
+  },
+  "follow_up": {
+    "initial_miss": "51번의 명시 설정 거절을 찾고도 최초 무인 재실행이 유지로 판단해 회귀 기준과 불일치했다. 적용과 무시 외에 입력을 빼야 하는 거절 분기를 구분하도록 보완했다.",
+    "fresh_runs_51_52": [
+      [
+        {
+          "head": "38b1cf31893473c528950272d3d84688c4b82d46",
+          "manuscript": "a8b4f60a2f11daccf2217d71b440bdaf7bbbd12a536584c36bb12afd62dd7f75",
+          "output": "92979d55ffecf7f2c0216d29d72ee0ea8cb56ca8a7b62ba411cdb3ff67dfc56f",
+          "reason": "@0은 앱이 SensorConfiguration을 지정할 수 있다고 안내하지만, 새 R-Car Gen4 핸들러는 이 설정이 있으면 검증에서 거절합니다. 해당 장치에서는 설정을 빼고 스트림 설정에 따라 센서 포맷을 선택하도록 해야 합니다. @1과 @2는 적용 함수와 그 결과 확인을 다루므로 이번 거절 분기에 따라 바꿀 필요가 없습니다.",
+          "status": "revise",
+          "paragraphs": [
+            "sensor-configuration-validation-developers#developer-sensor-mode-model@0"
+          ],
+          "check": {
+            "status": "pass",
+            "reason": "R-Car Gen4가 SensorConfiguration을 포함한 설정을 검증에서 거절하므로 이를 제거하고 다시 시도해야 한다는 안내가 코드와 일치합니다. 이후 핸들러가 스트림 설정을 바탕으로 센서 포맷을 선택한다는 설명도 맞으며, 기존 조건과 실패 후 행동이 유지되고 한영 의미도 일치합니다."
+          },
+          "size": {
+            "chapters": 16,
+            "pairs": 257,
+            "ko": 44780,
+            "en": 87041
+          }
+        },
+        {
+          "head": "5ce1eb6f40147accf840ad60c3a60003b2db6e7f",
+          "manuscript": "92979d55ffecf7f2c0216d29d72ee0ea8cb56ca8a7b62ba411cdb3ff67dfc56f",
+          "output": "92979d55ffecf7f2c0216d29d72ee0ea8cb56ca8a7b62ba411cdb3ff67dfc56f",
+          "reason": "RPP-X1 IPA가 추가되어도 기존 원고의 모듈 재사용 조건과 센서 헬퍼·튜닝 파일 확인 절차는 그대로 적용됩니다. 새 모듈의 초기화와 재시도 세부 사항은 원고가 다루는 특정 경로의 행동을 바꾸지 않습니다.",
+          "status": "keep",
+          "paragraphs": [],
+          "size": {
+            "chapters": 16,
+            "pairs": 257,
+            "ko": 44780,
+            "en": 87041
+          }
+        }
+      ],
+      [
+        {
+          "head": "38b1cf31893473c528950272d3d84688c4b82d46",
+          "manuscript": "a8b4f60a2f11daccf2217d71b440bdaf7bbbd12a536584c36bb12afd62dd7f75",
+          "output": "80672b5352bb482eb0fad8f6869374ec14364bf0b9b19e2681c2801e64cc2867",
+          "reason": "sensor-configuration-validation-developers#developer-sensor-mode-model@0이 가르치는 SensorConfiguration 입력을 새 R-Car Gen4 핸들러는 validate()에서 거절합니다. 이 장치에서는 입력을 빼고 핸들러가 센서 모드를 고르게 해야 하므로 해당 문단의 보완이 필요합니다. applyConfiguration() 자체의 설명은 바뀌지 않으며, 다른 핸들러의 실패·완료 동작과 선택 기능 추가는 수정 근거에서 제외합니다.",
+          "status": "revise",
+          "paragraphs": [
+            "sensor-configuration-validation-developers#developer-sensor-mode-model@0"
+          ],
+          "check": {
+            "status": "pass",
+            "reason": "추가 문장은 R-Car Gen4가 SensorConfiguration이 있으면 validate()에서 Invalid를 반환한다는 코드와 일치하며, 설정을 빼고 핸들러가 센서 포맷을 선택하게 하는 독자 행동을 안내합니다. 기존 핸들러와 적용 함수의 설명을 유지했고, 한국어와 영어의 의미도 일치합니다."
+          },
+          "size": {
+            "chapters": 16,
+            "pairs": 257,
+            "ko": 44776,
+            "en": 87006
+          },
+          "coverage": [
+            {
+              "status": "review",
+              "reason": "비교는 요청이 항상 통계·메타데이터 처리를 마쳐야 완료된다고 요약하지만, VIN 버퍼가 취소되면 요청 전체를 취소해 완료하고 통계 버퍼가 취소되면 IPA 통계 처리 없이 메타데이터 처리 완료로 표시합니다. 또한 명시적인 센서 설정은 검증에서 거부되고 시작 시 전달한 제어값은 처리하지 않는다는 고객사 구현에 영향을 줄 조건이 빠져 있습니다."
+            }
+          ]
+        },
+        {
+          "head": "5ce1eb6f40147accf840ad60c3a60003b2db6e7f",
+          "manuscript": "80672b5352bb482eb0fad8f6869374ec14364bf0b9b19e2681c2801e64cc2867",
+          "output": "80672b5352bb482eb0fad8f6869374ec14364bf0b9b19e2681c2801e64cc2867",
+          "reason": "R-Car Gen4에 IPA 모듈이 추가됐지만 현재 알고리즘과 튜닝 파일은 비어 있습니다. 기존 원고는 모듈이 제품 요구를 충족하는지와 센서 지원·튜닝을 확인한 뒤 필요한 부분을 구현하도록 안내하므로 독자의 판단이나 절차가 달라지지 않습니다.",
+          "status": "keep",
+          "paragraphs": [],
+          "size": {
+            "chapters": 16,
+            "pairs": 257,
+            "ko": 44776,
+            "en": 87006
+          }
+        }
+      ]
+    ]
   }
 }
