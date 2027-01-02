@@ -201,9 +201,34 @@ def test_render_uses_only_active_paired_manuscripts(tmp_path):
     assert intro.index("{: .chapter-route}") < intro.index(link)
     assert intro.count(link) == body.count(link) == 1
     assert strings[ko] == en
+    layout = text.split("{#vendor-plane-layout}", 1)[1].split("\n## ", 1)[0]
+    ownership = "fence-ownership-developers.md#dev-add-buffer"
+    assert layout.index("Request::addBuffer()") < layout.index(ownership) < layout.index("{#fig-vendor-plane-layout}")
+    reuse = (tmp_path / "pages" / "fence-ownership-developers.md").read_text(encoding="utf8")
+    after = reuse.split("{#fig-dev-release-reuse}", 1)[1].split("\n~~~\n", 1)[1]
+    assert after.index("FrameBuffer::releaseFence()") < after.index("| --- | --- |")
+    assert after.index("vendor-plane-layout") < after.index("#reuse-fence")
+    assert strings["공급사에 메모리 반환"] == "Return the memory to the supplier"
     for key, meta in book.items():
         assert strings[meta["title"][0]] == meta["title"][1]
         assert len(views[key + ".md"]) == len(figures[key + ".html"])
+
+def test_reader_table_checks_shape_and_destination():
+    script = Path(__file__).parents[1] / "examples/libcamera/reader-edition/render.py"
+    render = runpy.run_path(str(script))["render_table"]
+    link = dict(target="other#rules", label=["반환", "Return"])
+    table = dict(columns=[["행동", "Action"]], rows=[[link]])
+    headings = {"other#rules": ["규칙", "Rules"]}
+    for index, label in enumerate(link["label"]):
+        result = render(table, headings, lambda pair: pair[index])
+        assert f"[{label}](other.md#rules)" in result
+    with pytest.raises(ValueError, match="Unknown reference target"):
+        render(table, {}, lambda pair: pair[0])
+    with pytest.raises(ValueError, match="delimiter"):
+        render(dict(table, rows=[[["반환", "Return | buffer"]]]), headings, lambda pair: pair[0])
+    with pytest.raises(ValueError, match="dimensions"):
+        render(dict(table, rows=[[link, link]]), headings, lambda pair: pair[0])
+
 
 @pytest.mark.parametrize(("after", "position"), [(1, 2), ("figure", 5)])
 def test_reader_reference_preserves_surrounding_blocks(after, position):
