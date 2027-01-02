@@ -1,0 +1,135 @@
+{
+  "intro": [
+    "새 보드에서 사진 한 장을 찍으려는데 카메라 목록부터 비어 있을 수 있습니다. 카메라를 찾고 장치별 제어를 맡는 처리기가 실제 장치와 맞아야 하고, 화질 계산을 맡는 영상 알고리즘 모듈도 필요한 기능을 제공해야 하기 때문입니다.",
+    "On a new board, even a request for a single photo can start with an empty camera list. A device-specific handler must match the hardware, and the image-processing algorithm module must provide the calculations the camera needs."
+  ],
+  "sections": [
+    {
+      "title": [
+        "기존 지원과 첫 프레임 확인",
+        "Checking existing support and the first frame"
+      ],
+      "body": [
+        [
+          "먼저 기존 파이프라인 핸들러가 보드의 장치를 맡을 수 있는지 확인합니다. 공식 문서에는 전용 핸들러의 예로 Intel IPU3와 Raspberry Pi 3·4·Zero가, 범용 핸들러의 예로 USB 비디오 클래스 카메라를 맡는 uvcvideo와 i.MX7 등을 맡는 simple이 기재되어 있습니다. 기재되지 않은 장치는 추가 확인이 필요하며, 기재된 장치도 실제 동작을 보장하지는 않습니다.",
+          "First check whether an existing pipeline handler can manage the board's device. The official documentation lists dedicated handlers for platforms including Intel IPU3 and Raspberry Pi 3, 4, and Zero, and generic handlers including uvcvideo for USB video class cameras and simple for devices including i.MX7. An unlisted device needs further investigation, and a listing does not guarantee operation on a particular device."
+        ],
+        [
+          "cam -l에서 번호가 붙은 카메라가 보이면 cam -c 1로 획득과 기본 설정을 시도합니다. Using camera … as cam0는 두 단계의 성공을 뜻하지만, Failed to get default stream configuration은 획득에 성공한 뒤 설정 생성에 실패한 경우입니다. 이어서 cam -c 1 --capture=1의 완료 줄을 확인하며 시작 안내나 취소된 요청은 완료로 세지 않습니다.",
+          "If cam -l shows a numbered camera, use cam -c 1 to attempt acquisition and create a default configuration. Using camera … as cam0 indicates success in both steps, while Failed to get default stream configuration means acquisition succeeded but configuration creation failed. Then check for a completion line from cam -c 1 --capture=1, without counting the capture start message or a cancelled request as completion."
+        ],
+        [
+          "빈 목록이나 종료 코드 0만으로 미지원이라고 판정할 수 없습니다. 장치와 커널 드라이버, 핸들러의 빌드 포함 여부와 시도 설정, 접근 권한을 확인하고 다시 시험합니다. 첫 완료 줄도 취소되지 않은 요청 하나의 완료만 보여 주므로 영상 내용과 화면 표시, 연속 촬영은 따로 확인합니다.",
+          "An empty list or exit code 0 alone does not establish that a device is unsupported. Check the device and kernel driver, whether the handler was built and allowed to run, and device permissions before testing again. The first completion line proves only that one uncancelled request completed, so check image content, display, and continuous capture separately."
+        ]
+      ],
+      "id": "support-scope-classification",
+      "figure": {
+        "page": "first-camera-check-vendors",
+        "number": 2,
+        "anchor": "fig-empty-list-verdict",
+        "title": [
+          "cam -l의 시작과 목록 결과",
+          "cam -l startup and list results"
+        ]
+      }
+    },
+    {
+      "title": [
+        "핸들러 등록과 반환값",
+        "Handler registration and return values"
+      ],
+      "body": [
+        [
+          "새 보드에서 기존 핸들러가 장치를 맡지 못하면 PipelineHandler를 상속하고 match()를 구현한 뒤 REGISTER_PIPELINE_HANDLER로 이름을 등록합니다. 등록 이름의 중복은 코드가 검사하지 않으므로 공급사가 확인해야 합니다.",
+          "When an existing handler cannot manage a device on a new board, derive from PipelineHandler, implement match(), and register a name with REGISTER_PIPELINE_HANDLER. The code does not check for duplicate registration names, so the vendor must check them."
+        ],
+        [
+          "match()는 필요한 미디어 장치를 점유하고 카메라를 만들어 등록했을 때 true를 반환합니다. 더 맡을 대상이 없거나 카메라를 구성하지 못하면 false를 반환해 반복을 끝내야 합니다.",
+          "Return true from match() when it has acquired the required media devices and created and registered a camera. Return false when there is no further device to handle or a camera cannot be configured, so iteration stops."
+        ],
+        [
+          "관리자는 true가 나오면 같은 팩토리에서 새 핸들러를 만들어 다시 시도합니다. 장치 점유나 카메라 등록 없이 true를 반환하거나 등록한 카메라가 중복 ID로 모두 거절되면 같은 조건을 반복할 수 있습니다.",
+          "After a true return, the manager creates a new handler from the same factory and tries again. Returning true without acquiring a device or registering a camera, or having every registered camera rejected because of duplicate IDs, can cause the same conditions to recur."
+        ]
+      ],
+      "id": "vendor-registration",
+      "figure": {
+        "page": "pipeline-factory-handler-lifetime-vendors",
+        "number": 1,
+        "anchor": "fig-preferred-list",
+        "title": [
+          "목록 유무와 반환값에 따른 팩토리 반복",
+          "Factory iteration by list presence and return value"
+        ]
+      },
+      "see": "first-camera-check-developers#match-loop"
+    },
+    {
+      "title": [
+        "IPA 구현과 설치",
+        "IPA implementation and installation"
+      ],
+      "body": [
+        [
+          "영상 통계로 노출과 색 등을 계산하는 IPA는 대상 핸들러와 이름 및 버전이 맞고 제품 요구를 충족하면 기존 모듈을 사용할 수 있습니다. 센서만 바뀌었다면 CameraSensorHelper의 게인 변환과 튜닝 파일을 먼저 확인합니다. 필요한 계산이 없으면 해당 핸들러의 인터페이스에 맞춰 IPA를 구현하거나 수정합니다.",
+          "An IPA calculates values such as exposure and colour from image statistics. An existing module can be used if its name and version match the handler and it meets product requirements. If only the sensor has changed, first check gain conversion in CameraSensorHelper and the tuning file, and implement or modify the IPA if the required calculations are missing."
+        ],
+        [
+          "공유 객체는 ipaModuleInfo와 ipaCreate를 C 연결 규약으로 내보내야 합니다. 새 핸들러에는 pipeline_ipa_mojom_mapping을 등록하고, 새 IPA는 supported_ipas와 ipas 선택지에 연결해 빌드에서 선택되게 합니다. shared_module의 설치와 ipa_names도 설정하고 핸들러에서는 프록시 클래스와 최소·최대 버전을 지정해 createIPA를 호출합니다.",
+          "The shared object must export ipaModuleInfo and ipaCreate with C linkage. Register a new handler in pipeline_ipa_mojom_mapping, and connect a new IPA to supported_ipas and the ipas choices so it can be selected for the build. Configure shared_module installation and ipa_names, then call createIPA from the handler with the proxy class and minimum and maximum versions."
+        ],
+        [
+          "설치본이 선택됐는지 ipa.module_paths와 모듈의 이름 및 버전을 확인합니다. 서명 검증이 가능하고 검증에 성공하면 IPA는 같은 프로세스의 별도 스레드에서 실행됩니다. 다만 ipa.force_isolation이 참이면 격리되며, 서명 검증을 지원하지 않는 빌드나 서명이 없거나 검증에 실패한 경우에도 별도 프로세스로 격리됩니다. 아래 그림의 설치 후 재서명은 서명 대상에 포함해 libcamera와 함께 빌드한 모듈의 사례입니다. 설치 후 바이너리가 바뀌면 서명을 다시 확인합니다. 따로 빌드한 모듈은 자동 서명되지 않으므로 격리에 필요한 실행 가능 워커와 사용자·네트워크 네임스페이스 환경도 준비합니다.",
+          "Check ipa.module_paths and the module name and version to confirm that the installed copy is selected. When signature verification is available and succeeds, the IPA runs in a separate thread in the same process. It is nevertheless isolated if ipa.force_isolation is true; it is also isolated in a separate process when the build does not support signature verification or when the signature is missing or invalid. The installation-time re-signing shown below applies to modules included in signing and built together with libcamera. Recheck the signature if the installed binary changes. Separately built modules are not signed automatically, so also prepare an executable worker and the user and network namespace environment needed for isolation."
+        ]
+      ],
+      "id": "vendor-ipa",
+      "figure": {
+        "page": "pipeline-factory-handler-lifetime-vendors",
+        "number": 0,
+        "anchor": "fig-vendors-signature-and-isolation",
+        "title": [
+          "설치본의 서명 확인 시점",
+          "Timing of signature checks on the installed copy"
+        ]
+      },
+      "see": "ipa-loading-isolation-developers#proxy-decision"
+    },
+    {
+      "title": [
+        "결과 반환과 실제 장치 상태",
+        "Result delivery and actual device state"
+      ],
+      "body": [
+        [
+          "RkISP1 IPA의 정상 경로에서는 요청받은 프레임 번호로 결과를 돌려줘야 합니다. 비RAW의 computeParams는 paramsComputed와 bytesused를, processStats는 metadataReady와 메타데이터를 반환합니다. RAW의 processStats도 통계 버퍼 없이 bufferId 0을 처리하고 metadataReady를 반환하는지 확인합니다.",
+          "On normal paths, the RkISP1 IPA must return results with the requested frame number. For non-RAW frames, computeParams returns paramsComputed with bytesused, and processStats returns metadataReady with metadata. For RAW frames, check that processStats handles bufferId 0 without a statistics buffer and returns metadataReady."
+        ],
+        [
+          "결과 신호가 빠지면 요청이 완료되지 않을 수 있으므로 반복 촬영에서 프레임별 반환과 완료를 대조합니다. 통계 버퍼가 취소되면 IPA 호출과 metadataReady가 없으므로 요청 완료만으로 IPA 처리 성공을 판정하지 않습니다. 신호와 완료를 확인해도 영상과 통계의 프레임 일치나 메타데이터 정확성은 별도 시험이 필요합니다.",
+          "A missing result signal can leave a request incomplete, so compare each frame's returned signals and completion during repeated capture. When a statistics buffer is cancelled, there is no IPA call or metadataReady signal, so request completion alone does not prove successful IPA processing. Signal delivery and completion also do not prove that image and statistics belong to the same frame or that metadata is accurate."
+        ],
+        [
+          "ISI 경로에서는 획득에 성공한 뒤 crossbar 라우트를, configure에 성공한 뒤 미디어 링크와 각 패드의 포맷을 장치에서 다시 읽습니다. 공통 포맷 전달은 코드와 크기만 비교하므로 요구하는 색 공간도 따로 대조합니다. 설정 전에 링크가 꺼져 있다는 사실만으로는 결함이라 판단할 수 없습니다.",
+          "For the ISI path, read the crossbar route from the device after successful acquisition, then read media links and each pad's format after configure succeeds. Common format propagation compares only code and size, so also compare any required colour space. A disabled link before configuration is not by itself evidence of a defect."
+        ],
+        [
+          "설정이 중간에 실패하면 앞서 적용된 링크와 포맷이 남을 수 있습니다. media-ctl -p로 실제 링크를 확인하고 캐시를 반환하는 flags()와 비교한 뒤 재시도 방식을 정합니다. rkisp1의 disableLinks 방식은 변경 가능한 링크를 끄고 다시 맞추지만 미디어 장치 전체에 적용되므로 다른 카메라의 사용 여부를 먼저 확인합니다.",
+          "If configuration fails partway through, previously applied links and formats can remain. Check actual links with media-ctl -p, compare them with flags(), which returns cached state, and then decide how to retry. The rkisp1 disableLinks approach turns off changeable links before setting them again, but it affects the whole media device, so first check whether another camera is using it."
+        ]
+      ],
+      "id": "vendor-ipa-results",
+      "figure": {
+        "page": "pipeline-factory-handler-lifetime-vendors",
+        "number": 2,
+        "anchor": "map-vendor-candidate-and-active-route-part-2",
+        "title": [
+          "라우트와 형식의 적용 시점",
+          "Route and Format Application"
+        ]
+      },
+      "see": "stream-candidates-pipeline-limits-vendors#vendor-basics"
+    }
+  ]
+}

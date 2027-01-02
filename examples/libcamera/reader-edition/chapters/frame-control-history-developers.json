@@ -1,0 +1,131 @@
+{
+  "intro": [
+    "미리보기를 보며 사진을 밝게 하려고 노출을 바꿔도 바로 다음 화면은 그대로일 수 있습니다. 밝기를 계산하는 일과 센서에 값을 쓰는 일이 서로 다른 시점에 일어나고, 센서도 새 값을 반영하기까지 시간이 필요하기 때문입니다.",
+    "When you increase exposure while watching a preview, the very next image may still look unchanged. Brightness is calculated and written to the sensor at different times, and the sensor itself needs time to apply the new values."
+  ],
+  "sections": [
+    {
+      "title": [
+        "이번 요청과 다음 자동 계산값",
+        "The current request and the next automatic value"
+      ],
+      "body": [
+        [
+          "RkISP1의 자동 노출 제어인 AGC는 영상의 밝기 통계를 이용해 노출 시간과 아날로그 게인을 계산합니다. 노출 시간은 센서가 빛을 모으는 시간이고, 아날로그 게인은 센서 신호를 증폭하는 배율입니다.",
+          "In RkISP1, automatic exposure control, or AGC, uses image brightness statistics to calculate exposure time and analogue gain. Exposure time is how long the sensor gathers light, while analogue gain is the multiplier applied to the sensor signal."
+        ],
+        [
+          "AGC가 활성인 비RAW 촬영에서 queueRequestDevice는 요청을 접수한 뒤 prepare를 실행합니다. prepare는 여러 요청에 걸친 자동 상태인 activeState를 읽어 이번 요청의 기록인 frameContext에 값을 정합니다.",
+          "In a non-RAW capture with AGC enabled, queueRequestDevice accepts a request and then runs prepare. The prepare step reads activeState, which holds automatic state across requests, and sets values in frameContext, the record for this request."
+        ],
+        [
+          "이후 processStats가 유효한 통계로 다음 자동값을 계산해도 이미 준비된 요청은 바뀌지 않습니다. 같은 호출에서 센서 제어로 보내는 값도 새 계산값이 아니라 이번 frameContext에 이미 정한 값입니다. 통계 항목이 빠지면 이전 자동값을 유지하고, 통계 버퍼가 취소되면 processStats 자체를 호출하지 않습니다.",
+          "When processStats later calculates the next automatic values from valid statistics, requests already prepared do not change. In the same call, the values sent as sensor controls are the values already set in this request's frameContext, not the newly calculated values. Missing statistics leave the previous automatic values in place, while a cancelled statistics buffer skips processStats entirely."
+        ]
+      ],
+      "id": "request-value-path",
+      "figure": {
+        "page": "auto-exposure-isp-features-developers",
+        "number": 0,
+        "anchor": "fig-developers-request-value-path",
+        "title": [
+          "노출값의 생성과 사용 시점",
+          "Creation and Use Points of Exposure Values"
+        ]
+      },
+      "see": "ipa-loading-isolation-developers#call-boundary"
+    },
+    {
+      "title": [
+        "자동과 수동의 선택",
+        "Choosing automatic and manual control"
+      ],
+      "body": [
+        [
+          "노출 시간과 게인의 모드는 따로 정합니다. ExposureTimeMode만 Manual로 바꾸면 노출은 고정되지만 AnalogueGainMode가 Auto인 동안 AGC는 게인을 계속 조절하므로 화면 밝기는 달라질 수 있습니다.",
+          "Exposure time and gain have separate modes. Setting only ExposureTimeMode to Manual fixes exposure, but AGC continues to adjust gain while AnalogueGainMode is Auto, so image brightness can still change."
+        ],
+        [
+          "Camera::patchControlList는 AeEnable을 광고된 모드로 바꾸되 같은 요청에 직접 지정한 모드는 유지합니다. 수동 값은 해당 모드가 Manual일 때만 받아들이며, 자동 상태에서 보낸 값은 나중을 위해 보관하지 않습니다.",
+          "Camera::patchControlList translates AeEnable into advertised modes while preserving modes explicitly set in the same request. A manual value is accepted only when its corresponding mode is Manual, and a value sent in Auto is not saved for later."
+        ],
+        [
+          "값 없이 Auto에서 Manual로 전환하면 prepare가 그때의 자동값을 복사합니다. 새로 구성한 뒤 첫 요청에서 전환하고 아직 통계를 처리하지 않았다면 초기값이 복사됩니다. 반대로 Manual에서 Auto로 돌아갈 때는 마지막 수동값을 복사하지 않고 저장된 자동 상태를 사용하므로, 마지막 수동값에서 시작한다는 제어 계약이 성립하지 않을 수 있습니다. RAW 세션은 두 모드에 Manual만 광고하고 자동 계산을 하지 않습니다.",
+          "When a request switches from Auto to Manual without a value, prepare copies the automatic value available at that point. If the switch occurs on the first request after a fresh configuration and no statistics have been processed, it copies the initial value. When switching from Manual back to Auto, it uses the stored automatic state instead of copying the last manual value, so the control contract to start from the last manual value may not hold. A RAW session advertises only Manual for both modes and does not perform automatic calculation."
+        ]
+      ],
+      "id": "mode-manual-values",
+      "figure": {
+        "page": "auto-exposure-isp-features-developers",
+        "number": 1,
+        "anchor": "fig-developers-manual-switch-values",
+        "title": [
+          "값 없는 수동 전환의 값 복사",
+          "Value Copy in a Manual Transition without Values"
+        ]
+      }
+    },
+    {
+      "title": [
+        "프레임 시작과 센서 쓰기",
+        "Frame start and sensor writes"
+      ],
+      "body": [
+        [
+          "RkISP1에서는 영상 알고리즘 모듈인 IPA가 보낸 센서 제어를 DelayedControls에 쌓습니다. PipelineHandlerRkISP1::createCamera에서 센서별 지연을 등록하고 프레임 시작 신호를 DelayedControls::applyControls에 연결하는 코드를 먼저 볼 수 있습니다.",
+          "In RkISP1, DelayedControls queues sensor controls sent by the image processing algorithm module, or IPA. Start with PipelineHandlerRkISP1::createCamera, which registers sensor-specific delays and connects the frame start signal to DelayedControls::applyControls."
+        ],
+        [
+          "예를 들어 imx219의 노출 지연을 2프레임, 게인 지연을 1프레임으로 두고 순번 0 시작 뒤 노출 2000과 게인 200을 넣습니다. applyControls는 노출을 순번 1에, 게인을 순번 2에 쓰므로 두 값은 순번 3에 반영되는 것으로 계산됩니다.",
+          "For example, assume an imx219 exposure delay of two frames and a gain delay of one frame, and queue exposure 2000 and gain 200 after sequence 0 starts. The applyControls function writes exposure at sequence 1 and gain at sequence 2, so both are calculated to take effect at sequence 3."
+        ],
+        [
+          "이 계산은 연속된 순번과 실제 센서에 맞는 지연값을 전제로 하며 장치 관찰 결과는 아닙니다. 제어가 프레임보다 많이 쌓이면 반영이 더 늦어질 수 있고, VBLANK는 노출 범위에 영향을 줄 수 있어 다른 값보다 먼저 따로 씁니다.",
+          "This calculation assumes consecutive sequences and delays that match the actual sensor. It is not a device observation. Controls queued faster than frames can be applied later, and VBLANK is written separately before other values because it can affect the exposure range."
+        ]
+      ],
+      "id": "frame-start-write",
+      "figure": {
+        "page": "frame-control-history-developers",
+        "number": 0,
+        "anchor": "fig-developers-frame-start-write",
+        "title": [
+          "노출 2000과 게인 200의 쓰기 및 반영 순서",
+          "Write and effect order of exposure 2000 and gain 200"
+        ]
+      },
+      "see": "sensor-configuration-validation-vendors#vendor-control-delay"
+    },
+    {
+      "title": [
+        "번호와 이력의 한계",
+        "Sequence numbers and history limits"
+      ],
+      "body": [
+        [
+          "frame_은 요청 처리와 IPA 호출을 연결하는 제어 번호이고 Request::sequence는 요청이 카메라에 들어간 순서입니다. 장치 순번은 프레임 이벤트와 버퍼에 붙으며, DelayedControls의 이력 색인은 값이 저장된 자리이므로 세 번호를 서로 바꿔 쓸 수 없습니다.",
+          "The control number frame_ connects request processing with IPA calls, while Request::sequence records the order in which requests enter the camera queue. A device sequence comes with frame events and buffers, and a DelayedControls history index identifies a stored entry, so these numbers are not interchangeable."
+        ],
+        [
+          "다음으로 statBufferReady와 imageBufferReady를 보면 비RAW에서는 취소되지 않은 통계 버퍼의 장치 순번으로, RAW에서는 취소되지 않은 영상 버퍼의 장치 순번으로 이력을 조회합니다. 해당 버퍼가 취소되면 조회와 processStats 호출을 건너뜁니다. get은 센서를 다시 읽지 않으며, 얻은 값은 processStats의 계산 입력이지 노출과 게인 메타데이터의 출처가 아닙니다.",
+          "Next, inspect statBufferReady and imageBufferReady. In the non-RAW path, history is looked up using the device sequence of an uncancelled statistics buffer; in the RAW path, it is looked up using the device sequence of an uncancelled image buffer. If the relevant buffer is cancelled, both the lookup and the processStats call are skipped. The get function does not read the sensor again, and the returned values are inputs to processStats rather than the source of exposure and gain metadata."
+        ],
+        [
+          "순번을 건너뛰면 대기 중인 쓰기를 놓쳐 이력과 센서에 마지막으로 요청한 값이 달라질 수 있습니다. 같은 제어를 다시 push하면 쓰기 대상이 되지만, setControls가 실패해도 이력과 센서 값은 일치하지 않을 수 있습니다. 이력은 16칸 순환 버퍼이므로 너무 오래되었거나 아직 채우지 않은 순번의 값도 보장하지 않습니다. 이력 조회나 메타데이터만으로 실제 반영 프레임을 확정할 수는 없습니다.",
+          "If a sequence is skipped, a pending write can be missed and history can differ from the last values requested from the sensor. Pushing the same control again makes it eligible for writing, but history and sensor values can also differ if setControls fails. History is a 16-entry ring buffer, so values are not guaranteed for sequences that are too old or have not yet been filled. Neither history nor metadata alone confirms the frame where the sensor actually applied it."
+        ]
+      ],
+      "id": "history-read",
+      "figure": {
+        "page": "frame-control-history-developers",
+        "number": 1,
+        "anchor": "fig-developers-history-limits",
+        "title": [
+          "순번 건너뜀에 따른 이력과 센서 요청의 분리",
+          "History and sensor requests diverging after skipped sequences"
+        ]
+      },
+      "see": "request-queue-completion-developers#why-request-remains"
+    }
+  ]
+}

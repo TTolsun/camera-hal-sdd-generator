@@ -64,6 +64,10 @@ def catalogs(root, cfg, terms, spell):
             if term:
                 item.update(category=term.category, entry=term.entry,
                             related=[r for r in term.related if r in published])
+                if items is en:
+                    # Code identifiers are searchable in both languages.
+                    aliases = (name for name in term.names() if not HANGUL.search(name))
+                    item['names'] = list(dict.fromkeys([*item['names'], *aliases]))
             if not re.fullmatch(r'term-[\w-]+', item['id']):
                 raise ValueError(item['id'])
             for name in item['names']:
@@ -227,7 +231,7 @@ def fit_nodes(html):
                   fit, html)
 
 
-def reading_sections(root, items, spell, terms):
+def reading_sections(root, items, spell, terms, section_routes=None):
     """Choose a section where the reader actually encounters this term."""
     sections = []
     for path in sorted(root.glob('*.html')):
@@ -244,10 +248,11 @@ def reading_sections(root, items, spell, terms):
             continue
         target = terms.get(item['term'])
         if target and target.section:
-            title = next((label for url, label, _ in sections if url == target.section), None)
+            destination = (section_routes or {}).get(target.section, target.section)
+            title = next((label for url, label, _ in sections if url == destination), None)
             if not title:
                 raise ValueError(f'Missing glossary section: {target.section}')
-            item['section'] = [target.section, spell.text(title)]
+            item['section'] = [destination, spell.text(title)]
             continue
         pattern = re.compile(glossary.BEFORE + re.escape(item['term']) + glossary.AFTER, re.I)
         matches = [(bool(pattern.search(title)), len(pattern.findall(body)), url, title)
@@ -327,7 +332,7 @@ def format_export(out, terms):
         path.write_bytes(reader_text(text, code, prose if ko else None, md=md).encode())
 
 
-def compile_edition(source, output, cfg):
+def compile_edition(source, output, cfg, *, section_routes=None):
     verify_site(source)
     manifest = read(source / MANIFEST)
     payload = {k: v for k, v in manifest.items() if k != 'build_id'}
@@ -357,7 +362,7 @@ def compile_edition(source, output, cfg):
     for lang, items in zip(('', 'en'), catalogs_by_language):
         root = output / lang
         converter = Spelling([]) if lang else spell
-        reading_sections(root, items, converter, {t.term: t for t in terms.terms})
+        reading_sections(root, items, converter, {t.term: t for t in terms.terms}, section_routes)
         if not lang:
             for item in items:
                 if item.get('section'):

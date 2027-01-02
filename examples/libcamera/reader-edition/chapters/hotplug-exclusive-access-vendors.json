@@ -1,0 +1,161 @@
+{
+  "intro": [
+    "외장 카메라를 연결해 사진을 찍으려는데 연결 알림을 받았어도 카메라가 열리지 않을 수 있습니다. Android와 libcamera를 잇는 어댑터가 등록할 때 잠시 얻은 사용권을 돌려주고, 실제로 열 때 다시 얻기 때문입니다. 촬영이 끝난 뒤에도 사진 변환과 앞선 요청의 결과 전달을 기다려야 할 수 있습니다.",
+    "You connect an external camera to take a picture, but opening it can fail even after the connection notification arrives. The adapter between Android and libcamera releases the access it briefly acquired for registration and must acquire it again when the camera is opened. After capture, the picture may still have to wait for conversion and delivery of earlier results."
+  ],
+  "sections": [
+    {
+      "title": [
+        "외장 분류와 연결 알림",
+        "External classification and connection notification"
+      ],
+      "body": [
+        [
+          "어댑터는 현재 프로세스에서 등록에 성공한 적이 없는 카메라를 새 카메라로 분류합니다. 외장으로 보고된 카메라도 HAL 설정의 location이 front나 back이면 내장으로 분류하며, 위치 보고가 없거나 내장으로 보고되면 내장 후보로 봅니다. 내장 등록에는 유효한 설정 파일과 해당 카메라 항목이 필요합니다.",
+          "The adapter classifies a camera as new if registration has never succeeded for it in the current process. Even a camera reported as external is classified as internal when its HAL configuration location is front or back, while a missing or internal location makes it an internal candidate. Internal registration requires a valid configuration file and a matching camera entry."
+        ],
+        [
+          "등록에 성공한 같은 libcamera ID가 다시 연결되면 이전 분류와 Android 번호를 재사용합니다. 프레임워크가 상태 변화를 받으려고 미리 등록한 함수인 콜백이 있으면 등록 성공 직후 PRESENT를 보냅니다. 콜백보다 먼저 등록된 외장 카메라는 목록에 남아 있을 때 setCallbacks에서 알리지만, 추가 처리와 겹치거나 콜백을 다시 등록하면 알림이 중복될 수 있습니다.",
+          "When the same libcamera ID reconnects after successful registration, the adapter reuses its previous classification and Android number. If the framework has registered a callback, a function invoked for status changes, the adapter sends PRESENT immediately after successful registration. An external camera registered earlier is reported by setCallbacks if it remains in the list, but the notification can be duplicated if registration overlaps or the callback is registered again."
+        ],
+        [
+          "알림이 없으면 등록과 설정 로그를 확인합니다. 설정 파일 내용이 잘못되면 HAL configuration file is not valid가 기록되고 카메라 관리자 초기화가 실패하지만, 모듈 init은 0을 반환합니다.",
+          "If no notification arrives, check registration and configuration logs. Invalid configuration content produces HAL configuration file is not valid and causes camera manager initialization to fail, even though module init returns 0."
+        ]
+      ],
+      "id": "vendor-parts",
+      "figure": {
+        "page": "hotplug-exclusive-access-vendors",
+        "number": 1,
+        "anchor": "fig-vendor-present-not-open",
+        "title": [
+          "등록 시점별 알림과 열기 결과",
+          "Notification timing and open outcomes"
+        ]
+      }
+    },
+    {
+      "title": [
+        "등록과 열기의 사용권",
+        "Access for registration and opening"
+      ],
+      "body": [
+        [
+          "CameraDevice::initialize()는 카메라의 특성을 담은 정보와 영상 출력 구성을 준비하려고 사용권을 잠시 얻은 뒤 돌려줍니다. 획득이나 초기화가 실패하면 목록에 등록하지 않으므로 PRESENT도 없습니다. 내장 카메라에서 위치 속성이 없으면 설정에 facing이, 회전 속성이 없으면 rotation이 필요합니다.",
+          "CameraDevice::initialize() briefly acquires access to prepare camera characteristics and video output configurations, then releases it. If acquisition or initialization fails, the camera is not added to the list and no PRESENT notification is sent. For an internal camera, the configuration needs facing when the location property is absent and rotation when the rotation property is absent."
+        ],
+        [
+          "열기에서는 CameraHalManager::open()이 콜백과 카메라 목록을 확인하고 CameraDevice::open()이 사용권을 다시 얻어 close까지 유지합니다. 알림 뒤 장치가 빠지거나 사용권을 얻지 못하면 열기는 실패하며 자동 재시도나 알림 철회는 없습니다.",
+          "On opening, CameraHalManager::open() checks the callback and camera list, and CameraDevice::open() reacquires access and holds it until close. Opening fails if the device is removed after notification or access cannot be acquired, and the adapter neither retries automatically nor withdraws the notification."
+        ],
+        [
+          "열기 결과가 -ENODEV이면 콜백 등록과 ID, 분리 여부를 확인합니다. -EUSERS는 이미 열린 카메라나 다른 프로세스의 사용뿐 아니라 장치 자원 획득 실패도 포함하므로 원인을 단정하지 마십시오. 고객사는 오류와 로그를 기록하고 재시도 및 사용자 안내를 제품 정책으로 정해야 합니다.",
+          "For -ENODEV, check callback registration, the ID, and whether the camera was removed. Do not assign a single cause to -EUSERS, which can indicate an already open camera, use by another process, or failure to acquire device resources. The vendor should record the error and logs and define product behavior for retries and user guidance."
+        ]
+      ],
+      "id": "vendor-present-not-open",
+      "figure": {
+        "page": "hotplug-exclusive-access-developers",
+        "number": 3,
+        "anchor": "fig-dev-temporary-acquire",
+        "title": [
+          "등록과 열기의 acquire 결과별 경로",
+          "Registration and open paths by acquire result"
+        ]
+      },
+      "see": "first-camera-check-developers#ownership-release-duty"
+    },
+    {
+      "title": [
+        "제거와 잠금 위험",
+        "Removal and locking risks"
+      ],
+      "body": [
+        [
+          "CameraHalManager::cameraRemoved()는 목록에 없는 카메라면 반환하고, 내장 카메라는 콜백 유무와 관계없이 알림 없이 삭제합니다. 그림에서 콜백 있음과 콜백 없음으로 갈라지는 두 경로는 외장 카메라에만 해당합니다. 외장 카메라는 NOT_PRESENT를 알린 뒤 삭제하지만 콜백이 없는지 검사하지 않으므로 콜백 등록 전 제거에서 잘못된 메모리 접근이 발생할 수 있습니다. 열린 상태나 촬영 중인지도 확인하지 않아 프레임워크가 삭제된 CameraDevice를 가리킬 위험이 있습니다.",
+          "CameraHalManager::cameraRemoved() returns if the camera is absent from its list and deletes an internal camera without notification regardless of whether a callback exists. In the figure, the callback-present and callback-absent branches apply only to external cameras. For an external camera it sends NOT_PRESENT before deletion, but does not check whether the callback exists, so removal before callback registration can cause invalid memory access. It also does not check whether the camera is open or capturing, leaving a risk that the framework points to a deleted CameraDevice."
+        ],
+        [
+          "어댑터는 목록을 보호하는 mutex_를 잡은 채 콜백을 호출합니다. 콜백이 끝나기 전에 같은 객체로 다시 들어가는 재진입이 일어나 그 자리에서 open이나 getCameraInfo를 동기 호출하면 안전하지 않습니다. 열기가 잠금을 잡고 관리자 스레드의 획득 작업을 기다리는 동안 그 스레드도 같은 잠금을 기다리면 서로 멈출 수 있습니다.",
+          "The adapter invokes callbacks while holding mutex_, the lock protecting its list. Reentry occurs when a callback calls the same object before the original call finishes, and a synchronous call to open or getCameraInfo there is unsafe. A deadlock can also occur if opening holds the lock while waiting for an acquisition on the manager thread and that thread is waiting for the same lock."
+        ],
+        [
+          "등록 중 임시 획득은 관리자 스레드에서 직접 실행되므로 이 상호 대기 순서에는 해당하지 않지만 재진입 위험은 남습니다. 고객사는 콜백 없는 제거와 열린 장치의 제거, 열기와 제거가 겹치는 경우를 시험하고 콜백 검사와 객체 수명을 함께 점검해야 합니다.",
+          "Temporary acquisition during registration runs directly on the manager thread, so it does not follow that deadlock sequence, but the reentry risk remains. The vendor should test removal without a callback, removal of an open device, and overlapping open and removal, then examine both callback checks and object lifetime."
+        ]
+      ],
+      "id": "dev-removal-branches",
+      "figure": {
+        "page": "hotplug-exclusive-access-developers",
+        "number": 5,
+        "anchor": "fig-dev-removal-branches",
+        "title": [
+          "등록 여부·분류·콜백에 따른 제거 결과",
+          "Removal by registration, class and callback"
+        ]
+      }
+    },
+    {
+      "title": [
+        "촬영 완료와 JPEG 출력",
+        "Capture completion and JPEG output"
+      ],
+      "body": [
+        [
+          "촬영 한 건을 묶은 Request가 정상 완료되면 어댑터는 셔터를 알리고 결과 정보를 만든 뒤 필요한 후처리를 시작합니다. 출력별 버퍼와 상태를 기록하는 Camera3RequestDescriptor는 모든 출력 작업이 끝날 때까지 결과를 기다립니다. PostProcessorWorker가 JPEG 변환을 맡으므로 셔터를 받았어도 사진 데이터는 아직 준비되지 않았을 수 있습니다.",
+          "When a Request representing one capture completes successfully, the adapter reports the shutter, creates result metadata, and starts any required post-processing. Camera3RequestDescriptor records each output buffer and its status and waits until all output work is finished. PostProcessorWorker handles JPEG conversion, so picture data may still be unavailable when the shutter notification arrives."
+        ],
+        [
+          "Direct 출력은 Android 버퍼에 바로 촬영하지만 Internal과 Mapped 출력은 원본을 읽어 목적지 버퍼에 씁니다. 후자의 목적지 버퍼를 써도 되는지 알려 주는 Fence는 작업 전에 최대 300 ms를 기준으로 기다리며 실패하면 남은 Fence를 release_fence로 돌려줍니다.",
+          "A Direct output captures into the Android buffer, while Internal and Mapped outputs read a source and write to a destination buffer. For the latter outputs, a Fence signals when the destination can be used. The adapter waits up to 300 ms before processing and returns a remaining Fence as release_fence if the wait fails."
+        ],
+        [
+          "원본을 찾지 못하거나 Fence 대기, 목적지 준비, 인코딩에 실패하면 해당 버퍼를 오류로 표시하고 CAMERA3_MSG_ERROR_BUFFER를 알립니다. 다른 출력 버퍼는 각자의 상태를 유지하지만 요청 기술자 전체에도 오류가 표시되어 partial_result는 1로 설정되지 않습니다. libjpeg 경로에서는 공간 부족이 오류로 바뀌지 않을 수 있으므로 고객사는 버퍼 상태뿐 아니라 JPEG 크기와 실제 디코딩도 확인해야 합니다. ChromeOS의 JEA 인코더는 별도로 확인합니다.",
+          "If the source is missing or fence waiting, destination preparation, or encoding fails, the adapter marks that buffer as erroneous and reports CAMERA3_MSG_ERROR_BUFFER. Other output buffers retain their individual statuses, but the request descriptor is also marked as erroneous and partial_result is not set to 1. On the libjpeg path, insufficient space may not be reported as an error, so the vendor should check JPEG size and actual decoding as well as buffer status. The ChromeOS JEA encoder uses a separate path and needs its own check."
+        ]
+      ],
+      "id": "jpeg-post-processing",
+      "figure": {
+        "page": "android-hal-request-lifetime-developers",
+        "number": 1,
+        "anchor": "fig-developers-jpeg-post-processing",
+        "title": [
+          "JPEG 출력의 후처리 흐름",
+          "Post-processing flow for JPEG output"
+        ]
+      },
+      "see": "request-queue-completion-developers#order"
+    },
+    {
+      "title": [
+        "결과 순서와 정지 중 수명",
+        "Result ordering and lifetime during stop"
+      ],
+      "body": [
+        [
+          "JPEG가 필요한 A 다음에 미리보기만 필요한 B를 접수하면 B가 먼저 끝나도 결과는 A의 후처리가 끝날 때까지 기다립니다. B의 셔터는 B의 촬영 완료 때 알리므로 A의 결과보다 먼저 도착할 수 있습니다. Request 전체가 실패하면 셔터와 후처리 없이 요청 오류를 알리고 모든 출력 버퍼를 오류로 반환합니다. 다만 어댑터는 기술자를 큐에 넣은 뒤 Camera::queueRequest의 반환값을 확인하지 않습니다. 요청이 즉시 거부되면 해당 기술자와 그 뒤의 결과가 대기할 수 있습니다.",
+          "If A needs JPEG and B needs only preview, B's result waits for A's post-processing even when B finishes first. B's shutter notification is sent when B's capture completes and can arrive before A's result. If the whole Request fails, the adapter reports a request error and returns all output buffers as erroneous without shutter notification or post-processing. However, the adapter does not check the return value of Camera::queueRequest after placing the descriptor in the queue. If the request is rejected immediately, its descriptor and later results may remain waiting."
+        ],
+        [
+          "flush()는 카메라를 정지하지만 CameraStream::flush는 호출하지 않으므로 반환만으로 후처리 결과가 모두 전달됐다고 볼 수 없습니다. CameraDevice::stop은 기술자를 비운 뒤 스트림을 해제하며, 내부 버퍼 해제도 작업 스레드 종료 대기보다 앞섭니다. 실행 중인 후처리가 해제된 기술자나 버퍼에 접근할 가능성은 코드 검토에서 확인된 위험이며 실행으로 재현된 결함은 아닙니다.",
+          "flush() stops the camera but does not call CameraStream::flush, so its return alone does not establish that all post-processing results were delivered. CameraDevice::stop clears the descriptors and then releases the streams, with internal buffers also released before the worker is joined. Access by active post-processing to a freed descriptor or buffer is a risk identified by code inspection, not a defect reproduced at runtime."
+        ],
+        [
+          "고객사는 후처리 중 flush와 close, 재구성을 반복해 요청별 결과와 버퍼 반환, 남은 Fence를 확인해야 합니다. 종료 경로를 바꿀 때는 새 작업 접수를 막고 실행 중 작업과 결과 처리를 마친 뒤 기술자와 버퍼를 해제하는 순서를 점검합니다.",
+          "The vendor should repeatedly test flush, close, and reconfiguration during post-processing, checking each request result, buffer return, and remaining fence. When changing the shutdown path, check the sequence for blocking new work, finishing active work and result handling, and then releasing descriptors and buffers."
+        ]
+      ],
+      "id": "ordered-delivery",
+      "figure": {
+        "page": "android-hal-request-lifetime-developers",
+        "number": 2,
+        "anchor": "fig-developers-ordered-delivery",
+        "title": [
+          "먼저 끝난 요청이 기다리는 순서",
+          "Waiting order of an earlier-finished request"
+        ]
+      },
+      "see": "stream-candidates-pipeline-limits-vendors#stop"
+    }
+  ]
+}

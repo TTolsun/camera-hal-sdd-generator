@@ -1,0 +1,122 @@
+{
+  "intro": [
+    "미리보기 화면을 켜려는데 카메라 설정이 실패하면, 아무것도 바뀌지 않았으리라 생각하기 쉽습니다. 실제로는 영상이 지나갈 연결이나 영상 형식이 일부 적용된 뒤 실패할 수 있어, 다시 시도하기 전에 남은 상태를 살펴야 합니다.",
+    "When preview configuration fails, it is easy to expect that nothing has changed. In practice, some connections or image formats may already have been applied, so their state needs checking before another attempt."
+  ],
+  "sections": [
+    {
+      "title": [
+        "imx8-isi의 영상 연결 요소",
+        "Image connections in imx8-isi"
+      ],
+      "body": [
+        [
+          "미리보기의 한 프레임은 빛을 영상 데이터로 바꾸는 센서에서 출발합니다. 예시에서는 픽셀 형식을 맞추는 포매터를 거쳐 여러 센서 입력을 처리 경로에 연결하는 crossbar로 갑니다. 포매터는 구성에 따라 없을 수도 있습니다.",
+          "A preview frame starts at the sensor, which turns light into image data. In this example it passes through a formatter, which adjusts the pixel format, and reaches the crossbar, which connects sensor inputs to processing paths. Some configurations have no formatter."
+        ],
+        [
+          "crossbar 뒤의 ISI는 영상 입력의 크기와 형식을 처리합니다. 장치에서 데이터가 드나드는 지점을 패드라고 하며, 미디어 링크는 앞 장치의 출력 패드와 다음 장치의 입력 패드를 잇습니다.",
+          "Behind the crossbar, the ISI processes the size and format of the incoming image. A pad is a point where data enters or leaves a device, and a media link connects one device's output pad to the next device's input pad."
+        ]
+      ],
+      "id": "parts-and-connections",
+      "figure": {
+        "page": "media-links-format-negotiation-developers",
+        "number": 0,
+        "anchor": "map-parts-and-connections",
+        "title": [
+          "영상이 지나는 장치",
+          "Image Data Path"
+        ]
+      },
+      "see": "sensor-configuration-validation-developers#developer-sensor-mode-model"
+    },
+    {
+      "title": [
+        "탐색 후보와 라우트 적용",
+        "Discovery candidates and route application"
+      ],
+      "body": [
+        [
+          "PipelineHandlerISI의 match부터 열면 MediaPipeline::init()이 센서마다 crossbar까지의 경로를 가까운 장치부터 찾아 기록합니다. 이 탐색은 미디어 링크를 켜거나 켜짐 상태를 확인하지 않으므로, 꺼진 링크도 후보가 됩니다.",
+          "Start with PipelineHandlerISI and its match function. MediaPipeline::init() searches outward from each sensor and records a path as far as the crossbar. The search neither enables media links nor checks whether they are enabled, so disabled links remain candidates."
+        ],
+        [
+          "장치 내부에서 입력 패드와 출력 패드를 잇는 설정을 라우트라고 합니다. 센서 다음 장치부터 routedSourcePads는 활성 라우트로 후보를 좁히지만, 활성 라우트가 없거나 조회에 실패하면 모든 출력 패드를 후보로 둡니다. 잘못된 활성 라우트로 목표에 닿지 못하면 버린 후보를 다시 살피지 않습니다.",
+          "A route connects input and output pads inside a device. Beyond the sensor, routedSourcePads narrows the candidates using active routes, but retains all output pads when none are active or routing cannot be queried. If a wrong active route leads away from the target, discarded candidates are not reconsidered."
+        ],
+        [
+          "경로가 없으면 MediaPipeline::init()은 -ENOLINK를 반환하고 match는 그 센서를 건너뜁니다. 경로를 찾으면 crossbar용 라우트를 모아 두었다가 acquireDevice에서 useCount()가 0일 때 적용합니다. 적용에 실패하면 획득이 실패하고 구성으로 넘어가지 않습니다.",
+          "If no path is found, MediaPipeline::init() returns -ENOLINK and match skips that sensor. Otherwise, the handler collects crossbar routes and acquireDevice applies them when useCount() is 0. If application fails, acquisition fails and configuration does not proceed."
+        ]
+      ],
+      "id": "dev-route-candidates-and-call-order",
+      "figure": {
+        "page": "media-links-format-negotiation-developers",
+        "number": 1,
+        "anchor": "fig-dev-route-candidates-and-call-order",
+        "title": [
+          "imx8-isi의 탐색, 획득, 구성 순서",
+          "imx8-isi discovery, acquisition, and configuration order"
+        ]
+      }
+    },
+    {
+      "title": [
+        "둘째 링크 실패 뒤의 상태",
+        "State after the second link fails"
+      ],
+      "body": [
+        [
+          "획득에 성공하면 PipelineHandlerISI::configure가 initLinks()를 호출합니다. 센서 쪽부터 이미 켜진 링크는 건너뛰고 꺼진 링크는 setEnabled로 켜며, 커널 요청이 성공한 뒤에만 저장된 상태를 갱신합니다.",
+          "After acquisition succeeds, PipelineHandlerISI::configure calls initLinks(). Starting at the sensor, it skips links recorded as enabled and calls setEnabled on disabled ones. The stored state changes only after the kernel request succeeds."
+        ],
+        [
+          "둘째 링크에서 실패하면 첫째 링크는 켜진 채 남고 센서 포맷 설정은 시작되지 않습니다. 재시도 전에 media-ctl -p로 커널의 연결 상태를 다시 읽어 선택한 경로와 경쟁 경로를 확인합니다. 저장된 상태와 실제 상태가 다르면 장치를 안전하게 다시 열거하고 차이가 남는 동안 촬영을 재개하지 않습니다.",
+          "If the second link fails, the first can remain enabled and sensor format setup does not begin. Before retrying, use media-ctl -p to read the kernel's current connections and check both the selected and competing paths. If stored and actual states differ, safely re-enumerate the devices and do not resume capture while the discrepancy remains."
+        ]
+      ],
+      "id": "dev-link-activation-callers",
+      "figure": {
+        "page": "media-links-format-negotiation-developers",
+        "number": 3,
+        "anchor": "fig-dev-link-activation-callers",
+        "title": [
+          "둘째 링크 실패 후에도 켜진 첫 링크",
+          "First link left enabled after second-link failure"
+        ]
+      },
+      "see": "request-cancel-reuse-developers#configure-failures"
+    },
+    {
+      "title": [
+        "포맷 전파와 색 공간 검사",
+        "Format propagation and color space checks"
+      ],
+      "body": [
+        [
+          "링크가 준비되면 sensor->setFormat이 센서의 영상 크기와 데이터 표현 방식을 설정하고 MediaPipeline::configure()가 그 결과를 뒤로 전달합니다. 각 입력 패드에 실제 포맷을 적용한 뒤 장치 간 데이터 표현을 나타내는 미디어 버스 코드와 크기를 비교합니다. 둘 중 하나가 달라지면 조정된 포맷을 남긴 채 -EINVAL을 반환합니다.",
+          "Once the links are ready, sensor->setFormat sets the sensor's image size and data representation, and MediaPipeline::configure() propagates the result. After applying the actual format to each input pad, it compares the size and the media bus code, which describes the data representation between devices. If either differs, it returns -EINVAL and leaves the adjusted format in place."
+        ],
+        [
+          "색을 해석하는 방법과 값의 범위를 나타내는 색 공간만 달라졌다면 이 비교는 오류를 내지 않습니다. 마지막 링크에서 돌려받은 색 공간은 남아서 첫 ISI 입력 패드의 요청에 쓰입니다. 이후 ISI 입력 패드들은 같은 포맷 변수를 차례로 사용하지만 조정 결과를 비교하지 않습니다.",
+          "The comparison does not reject a difference in color space, the information that describes how colors and their value ranges are interpreted. The color space returned by the last link remains in the format used to request the first ISI input pad's format. Subsequent ISI input pads use the same format variable in turn without comparing their adjusted results."
+        ],
+        [
+          "실패 후에는 켜진 링크와 센서 및 앞 구간의 포맷을 장치에서 다시 확인하고, 호출자가 보관한 값과 구분합니다. 색 공간 검사 변경을 살핀다면 공통 MediaPipeline::configure()가 rkisp1에도 쓰인다는 점과 simple이 setupFormats에서 따로 비교한다는 점까지 확인합니다.",
+          "After a failure, read the enabled links and the sensor and earlier pad formats from the devices, keeping them distinct from values held by callers. When considering a color space check, also examine the shared MediaPipeline::configure() path used by rkisp1 and the separate comparison in simple's setupFormats."
+        ]
+      ],
+      "id": "dev-format-propagation-and-color-space",
+      "figure": {
+        "page": "media-links-format-negotiation-developers",
+        "number": 4,
+        "anchor": "fig-dev-format-propagation-and-color-space",
+        "title": [
+          "형식 비교에 따른 계속 진행과 -EINVAL 반환",
+          "Continuation or -EINVAL return after format comparison"
+        ]
+      }
+    }
+  ]
+}

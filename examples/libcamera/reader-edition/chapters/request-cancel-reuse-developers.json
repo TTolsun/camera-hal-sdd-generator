@@ -1,0 +1,135 @@
+{
+  "intro": [
+    "미리보기를 멈췄는데도 마지막 화면에 쓰인 버퍼가 곧바로 다시 사용 가능한 것은 아닙니다. 촬영 한 건을 나타내는 Request가 끝나더라도 장치의 사용이나 버퍼의 이전 작업이 끝났는지 따로 확인해야 합니다.",
+    "Stopping a preview does not necessarily make the buffer used for the last frame ready for reuse. Even when a Request representing one capture has completed, the application must separately check whether the device and the buffer's previous user have finished with it."
+  ],
+  "sections": [
+    {
+      "title": [
+        "장치 요청과 대기 요청의 취소",
+        "Cancelling device and waiting requests"
+      ],
+      "body": [
+        [
+          "한 프레임의 Request는 이미 장치에 넘어갔을 수도 있고 차례를 기다릴 수도 있습니다. 장치별 설정과 촬영을 맡는 파이프라인 핸들러의 PipelineHandler::stop()부터 열어 두 경우의 책임이 갈리는 지점을 살펴봅니다.",
+          "A frame's Request may already have reached the device or may still be waiting its turn. Start with PipelineHandler::stop() in the pipeline handler, which handles device-specific configuration and capture, to see where responsibility for the two cases divides."
+        ],
+        [
+          "공통 코드는 waitingRequests_를 지역 대기열로 옮긴 뒤 stopDevice()를 호출합니다. 장치별 구현이 이미 넘긴 Request를 완료하면 공통 코드가 대기 Request에 cancel과 doQueueRequest를 순서대로 호출합니다.",
+          "The common code moves waitingRequests_ into a local queue and calls stopDevice(). Once the device-specific implementation completes the Requests already passed to the device, the common code calls cancel and doQueueRequest on the waiting Requests in order."
+        ],
+        [
+          "취소된 대기 Request는 순번을 받아 queuedRequests_에 들어가지만 장치에 다시 제출되지 않고 completeRequest에서 완료됩니다. 앞선 장치 Request부터 정리되는 순서는 stopDevice가 장치 쪽 Request를 모두 완료해야 유지됩니다.",
+          "A cancelled waiting Request receives a sequence number and enters queuedRequests_, but completeRequest completes it without submitting it to the device. The ordering in which earlier device Requests are cleared first depends on stopDevice completing all Requests on the device side."
+        ]
+      ],
+      "id": "stop",
+      "figure": {
+        "page": "request-cancel-reuse-developers",
+        "number": 0,
+        "anchor": "fig-developers-stop",
+        "title": [
+          "공통 중지 함수의 정리 순서",
+          "Cleanup order of the common stop function"
+        ]
+      },
+      "see": "stream-candidates-pipeline-limits-vendors#stop"
+    },
+    {
+      "title": [
+        "늦은 완료 통지와 버퍼 재사용",
+        "Late completion notifications and buffer reuse"
+      ],
+      "body": [
+        [
+          "completeRequest는 queuedRequests_의 맨 앞 Request가 끝나야 이를 꺼내 완료를 알립니다. 중지 중 같은 실행 흐름의 콜백에서 바로 queueRequest를 호출하면 카메라가 실행 중이 아니므로 -EACCES를 받습니다.",
+          "completeRequest removes and reports a Request only when it is at the front of queuedRequests_ and has finished. A callback in the same execution flow that calls queueRequest during stopping receives -EACCES because the camera is no longer running."
+        ],
+        [
+          "다른 스레드나 앱 작업 큐의 콜백은 stop()이 돌아온 뒤 실행될 수 있습니다. 재시작 뒤에는 작업을 예약한 촬영 회차와 실행한 회차를 비교하고 다르면 이전 작업과 재제출을 버립니다. 시작에 성공해야 카메라는 다시 실행 상태가 되며 시작과 중지는 호출자가 겹치지 않게 조정합니다.",
+          "A callback on another thread or in an application work queue may run after stop() returns. After a restart, compare the capture session that scheduled the work with the one executing it and discard stale work without resubmitting its Request. The camera returns to the running state only after a successful start, and the caller must keep start and stop from overlapping."
+        ],
+        [
+          "완료 뒤 Request::reuse()는 상태를 Pending으로 돌리고 설정과 결과를 비우므로 결과를 먼저 옮기고 설정을 다시 넣습니다. ReuseBuffers는 버퍼 연결을 유지하지만 기본 방식은 addBuffer로 다시 연결해야 하며 처리 중인 Request를 reuse가 거절한다고 기대하면 안 됩니다.",
+          "After completion, Request::reuse() returns the state to Pending and clears controls and metadata, so save the results first and restore the required controls. ReuseBuffers retains the buffer connections, while the default mode requires addBuffer to reconnect them. Do not rely on reuse to reject a Request that is still being processed."
+        ],
+        [
+          "버퍼의 이전 사용이 끝났는지 알려 주는 신호인 Fence는 어느 방식에서도 남을 수 있습니다. 각 버퍼에서 releaseFence()로 남은 Fence를 넘겨받고 이전 사용이 끝났는지 확인합니다. 새 Fence가 필요하면 기본 방식으로 addBuffer에 버퍼와 Fence를 함께 등록합니다.",
+          "A Fence signals whether a buffer's previous use has finished, and it may remain in either reuse mode. Take any remaining Fence from each buffer with releaseFence() and verify that the previous use has ended. If the next capture needs a new Fence, use the default mode and register the buffer and Fence together with addBuffer."
+        ]
+      ],
+      "id": "reuse-fence",
+      "figure": {
+        "page": "request-cancel-reuse-developers",
+        "number": 1,
+        "anchor": "fig-developers-reuse-fence",
+        "title": [
+          "ReuseBuffers 경로의 펜스 분기",
+          "Fence branches on the ReuseBuffers path"
+        ]
+      },
+      "see": "fence-ownership-developers#dev-release-reuse"
+    },
+    {
+      "title": [
+        "재설정 실패 뒤 남은 스트림",
+        "Streams retained after reconfiguration failure"
+      ],
+      "body": [
+        [
+          "촬영을 멈춘 뒤 새 설정 B의 적용이 핸들러에서 실패해도 이전 설정 A의 출력 경로인 스트림이 활성 목록에 남을 수 있습니다. Camera::configure()는 핸들러가 성공한 뒤에야 목록을 교체하므로 실패한 입력 설정을 A의 정상 설정으로 취급하지 않습니다.",
+          "After capture stops, a handler failure while applying configuration B may leave the streams from configuration A in the active list. A stream is an output path. Camera::configure() replaces the list only after the handler succeeds, so the failed input configuration must not be treated as a valid copy of A."
+        ],
+        [
+          "시험용 핸들러에서 이후 start()가 성공하고 이전 Request가 나머지 검사도 통과하면 queueRequest()가 0을 반환할 수 있습니다. 스트림 포인터가 같다는 검사만으로 크기와 포맷이 맞거나 장치에 A의 설정이 남았다는 사실을 보장할 수는 없습니다.",
+          "With a test handler, a subsequent successful start() and an old Request that passes the other checks can lead queueRequest() to return 0. A matching stream pointer does not guarantee compatible dimensions and format or that configuration A remains on the device."
+        ],
+        [
+          "USB 영상 장치 규격인 UVC에서는 setFormat()이 성공해도 반환 포맷이 요청과 다르면 오류를 내며 이전 포맷으로 되돌리는 처리가 없습니다. 이전 객체를 실제 장치에 다시 제출하지 말고 사용할 설정의 configure()가 성공한 뒤 그 스트림으로 버퍼와 Request를 새로 준비합니다. start()까지 성공하면 제출할 수 있습니다.",
+          "In UVC, the USB video device standard, a returned format that differs from the requested format causes an error even if setFormat() succeeded, and the function does not restore the previous format. Do not resubmit the old objects to a real device. After configure() succeeds for the intended configuration, prepare new buffers and Requests for its streams and submit them only after start() succeeds."
+        ]
+      ],
+      "id": "configure-failures",
+      "figure": {
+        "page": "reconfigure-request-validation-developers",
+        "number": 1,
+        "anchor": "fig-developers-configure-failures",
+        "title": [
+          "configure 내부의 갱신 경계",
+          "Update boundary inside configure"
+        ]
+      },
+      "see": "stream-candidates-pipeline-limits-developers#dev-configure-revalidation"
+    },
+    {
+      "title": [
+        "즉시 거절과 접수 후 취소",
+        "Immediate rejection and cancellation after acceptance"
+      ],
+      "body": [
+        [
+          "Camera::queueRequest는 카메라 상태와 Request의 소속 및 Pending 상태, 설정, 버퍼와 스트림을 검사합니다. 여기서 음수로 거절되면 그 호출의 완료 통지를 기다리지 말고 반환값을 처리합니다.",
+          "Camera::queueRequest checks the camera state, the Request's camera and Pending state, controls, buffers, and streams. If it immediately returns a negative error, handle that return value rather than waiting for a completion notification for that call."
+        ],
+        [
+          "0은 파이프라인으로 비동기 전달했다는 뜻입니다. 이후 queueRequestDevice가 실패하면 cancelRequest가 취소와 completeRequest를 진행하며 앞선 Request가 끝나지 않았다면 완료 통지도 기다립니다.",
+          "A return value of 0 means the Request was passed asynchronously to the pipeline. If queueRequestDevice later fails, cancelRequest cancels and completes it through completeRequest, and the notification waits if an earlier Request has not finished."
+        ],
+        [
+          "UVC에서는 streamOff가 실패해 취소 통지가 오지 않을 수 있는데도 releaseBuffers가 호출됩니다. 완료되지 않은 Request와 버퍼는 장치가 멈추고 버퍼 사용이 끝났는지 확인할 때까지 재사용하지 않습니다. 다음으로 stopDevice와 imageBufferReady를 살펴보고 앱에서는 중지와 재제출을 조정합니다.",
+          "In UVC, streamOff can fail without producing cancellation notifications, yet releaseBuffers is still called. Do not reuse an uncompleted Request or its buffers until the device has stopped and its use of those buffers has ended. Inspect stopDevice and imageBufferReady next, and coordinate stopping and resubmission in the application."
+        ]
+      ],
+      "id": "resubmit-failure",
+      "figure": {
+        "page": "request-cancel-reuse-developers",
+        "number": 2,
+        "anchor": "fig-developers-resubmit-failure",
+        "title": [
+          "재제출 실패의 두 관측 경로",
+          "Two observation paths for resubmission failure"
+        ]
+      }
+    }
+  ]
+}

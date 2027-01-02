@@ -276,6 +276,7 @@ terms:
   category: Error
   pronunciation: 에러 넘버
 - term: ASSERT
+  section: buffer-planes-import-developers.html#dev-offset-contiguity
   definition: 조건이 거짓이면 Fatal 로그를 남기고 Process를 중단하는 디버그 검사 Macro이며, NDEBUG를 정의한 빌드에서는 조건을 평가하지 않습니다.
   aliases: []
   kind: exact

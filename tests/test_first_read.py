@@ -171,20 +171,27 @@ def test_readers_do_not_receive_other_chapters_or_solution(tmp_cfg):
         assert result["unsupported_answers"] == [1]
 
 
-def test_render_applies_each_reviewed_layer_in_order(tmp_path, monkeypatch):
+def test_render_uses_only_active_paired_manuscripts(tmp_path):
+    import zipfile
+    from sdd.chapter_lifecycle import reconcile
     script = Path(__file__).parents[1] / "examples/libcamera/reader-edition/render.py"
     module = runpy.run_path(str(script))
-    calls = []
-    def call(cmd, check):
-        assert check
-        calls.append((cmd[2], cmd[3], cmd[5]))
-    monkeypatch.setattr(module["subprocess"], "run", call)
-    module["apply_layers"](tmp_path / "reading", tmp_path)
-    assert [c[2] for c in calls] == ["topic-edits.json", "reader-seven.json", "first-read.json",
-                                    "whole-book.json", "reader-goals.json", "reader-prune.json"]
-    assert calls[0][0] == tmp_path / "reading"
-    assert all(current[0] == previous[1] for previous, current in zip(calls, calls[1:]))
-    assert calls[-1][1] == tmp_path / "site"
+    base = script.parent
+    book = module["read"](base / "book.json")["chapters"]
+    plan = module["read"](base / "chapter-changes.json")
+    with zipfile.ZipFile(base / "inputs.zip") as archive:
+        archive.extractall(tmp_path / "inputs")
+    current, strings, views, figures = module["manuscripts"](book, tmp_path / "inputs", tmp_path)
+    redirects, aliases = reconcile(plan["previous"], current, plan["decisions"])
+    assert len(current) == 18
+    assert [sum(m["group"] == role for m in book.values())
+            for role in ("For Vendors", "For Developers")] == [6, 10]
+    assert set(current) == {p.stem + ".html" for p in (tmp_path / "pages").glob("*.md")} | {"glossary.html"}
+    assert set(current).isdisjoint(redirects)
+    assert aliases["index.html"]["key-features"] == "product-overview"
+    for key, meta in book.items():
+        assert strings[meta["title"][0]] == meta["title"][1]
+        assert len(views[key + ".md"]) == len(figures[key + ".html"]) > 0
 
 def test_first_read_gate_stops_before_export(tmp_cfg, sample_model, monkeypatch):
     from argparse import Namespace

@@ -1,0 +1,259 @@
+{
+  "intro": [
+    "사진 한 장을 요청하면 앱은 바로 영상을 받을 것 같지만, 실제로는 카메라를 찾아 사용권을 얻고 영상이 돌아올 자리까지 준비해야 합니다. libcamera는 장치마다 다른 처리를 맡아 앱이 일관된 방법으로 카메라를 사용할 수 있게 합니다.",
+    "When an app asks for a photo, it might expect an image immediately. In practice, it must first find a camera, acquire it, and prepare a place for the image to return. libcamera handles device-specific work so the app can use cameras through a consistent interface."
+  ],
+  "sections": [
+    {
+      "title": [
+        "장치 차이를 덜어 주는 촬영 인터페이스",
+        "A capture interface that handles device differences"
+      ],
+      "body": [
+        [
+          "앱은 카메라를 고르고 받을 영상의 설정을 정한 뒤 촬영을 요청합니다. 카메라의 센서는 빛을 영상 데이터로 바꾸고, 영상 처리 장치인 ISP는 센서의 원본 데이터를 사용할 수 있는 영상으로 바꿉니다.",
+          "The app selects a camera, chooses how to receive images, and requests a capture. A camera sensor turns light into image data, and an image signal processor, or ISP, converts raw sensor data into a usable image."
+        ],
+        [
+          "libcamera가 모든 카메라를 지원하는 것은 아닙니다. 장치를 움직이는 커널 드라이버와 장치별 처리를 맡는 핸들러가 있어야 하고, 사용하는 빌드에도 해당 핸들러가 포함되어야 합니다.",
+          "libcamera does not support every camera. The system needs a kernel driver for the device and a handler for its device-specific operations, and the handler must be included in the build."
+        ],
+        [
+          "앱은 C++ 공개 인터페이스를 직접 쓰거나 선택적인 Python 바인딩을 사용할 수 있습니다. 기존 V4L2 앱은 호환 공유 라이브러리를 LD_PRELOAD로 불러올 수 있지만, 호환층이 모든 V4L2 기능과 앱의 동작을 보장하지는 않습니다.",
+          "An app can use the public C++ interface directly or use the optional Python bindings. An existing V4L2 app can load the compatibility shared library with LD_PRELOAD, but the layer does not guarantee every V4L2 feature or application behavior."
+        ]
+      ],
+      "id": "product-overview",
+      "figure": {
+        "page": "index",
+        "number": 0,
+        "anchor": "fig-stack",
+        "title": [
+          "앱에서 카메라까지의 연결 경로",
+          "Connection Paths from Apps to Cameras"
+        ]
+      }
+    },
+    {
+      "title": [
+        "일관된 API를 위한 장치별 처리 분리",
+        "Separating device-specific processing for a consistent API"
+      ],
+      "body": [
+        [
+          "카메라 목록을 관리하는 CameraManager에서 시작해 CameraManager::start와 CameraManager::cameras를 확인합니다. 목록에서 고른 카메라를 나타내는 Camera는 앱이 설정과 촬영을 요청하는 창구입니다.",
+          "Start with CameraManager, which manages the camera list, and inspect CameraManager::start and CameraManager::cameras. A Camera represents the selected device and provides the app with access to configuration and capture."
+        ],
+        [
+          "공통 코어는 장치마다 다른 처리를 PipelineHandler에 넘기고, 지원 클래스는 커널 인터페이스와 버퍼 관리 같은 공통 작업을 돕습니다. 새 보드에서는 기존 핸들러와 센서 지원으로 처리할 수 있는지 먼저 확인하고 부족한 부분을 확장합니다. 센서별 게인 변환은 CameraSensorHelper를, 화질 튜닝은 튜닝 파일을 확인합니다.",
+          "The common core delegates device-specific work to a PipelineHandler, while support classes help with shared tasks such as kernel interfaces and buffer management. For a new board, first check whether existing handler and sensor support covers the device, then extend what is missing. Inspect CameraSensorHelper for sensor-specific gain conversion and the tuning files for image quality tuning."
+        ],
+        [
+          "화질 설정값을 계산하는 영상 처리 알고리즘 모듈인 IPA는 필요한 플랫폼에서 ISP 제어에 참여합니다. 모든 요청에 IPA가 필요한 것은 아니며 ISP가 내장된 센서는 IPA 모듈로 제어하지 않습니다.",
+          "An Image Processing Algorithm module, or IPA, calculates image quality settings and participates in ISP control on platforms that need it. Not every request needs an IPA, and an IPA module does not control a sensor with an integrated ISP."
+        ]
+      ],
+      "id": "architecture",
+      "figure": {
+        "page": "index",
+        "number": 1,
+        "anchor": "fig-architecture",
+        "title": [
+          "공개 API와 장치별 처리의 책임",
+          "Public API and Device Responsibilities"
+        ]
+      },
+      "see": "pipeline-factory-handler-lifetime-vendors#support-scope-classification"
+    },
+    {
+      "title": [
+        "설정 유지 기간과 요청 처리 기간",
+        "Configuration duration and request processing duration"
+      ],
+      "body": [
+        [
+          "Camera::generateConfiguration은 영상 출력 방식의 후보를 만듭니다. CameraConfiguration에 담긴 StreamConfiguration을 검증하고 적용한 뒤 실제로 연결된 출력인 스트림을 확인합니다.",
+          "Camera::generateConfiguration creates a candidate configuration for image output. Validate the StreamConfiguration in the CameraConfiguration, apply it, and check the resulting stream, the configured image output."
+        ],
+        [
+          "Camera::createRequest가 만든 요청 객체인 Request는 호출자가 소유합니다. Request::addBuffer는 스트림마다 영상을 담을 메모리인 FrameBuffer를 최대 하나 참조하므로 요청이 완료될 때까지 버퍼를 유지해야 합니다.",
+          "The caller owns the Request returned by Camera::createRequest. Request::addBuffer references at most one FrameBuffer per stream, so the memory holding the image must remain valid until the request completes."
+        ],
+        [
+          "선택적으로 쓰는 FrameBufferAllocator가 만든 버퍼는 해당 스트림을 해제하거나 할당자를 파괴하면 무효가 됩니다. 버퍼의 완료 정보인 FrameMetadata도 버퍼를 재사용하거나 삭제하기 전까지만 유효합니다.",
+          "Buffers made by the optional FrameBufferAllocator become invalid when that stream is freed or the allocator is destroyed. FrameMetadata, the buffer completion information, remains valid only until the buffer is reused or deleted."
+        ]
+      ],
+      "id": "objects",
+      "figure": {
+        "page": "index",
+        "number": 2,
+        "anchor": "fig-objects",
+        "title": [
+          "설정과 요청 객체의 참조와 수명",
+          "Configuration and Request Lifetimes"
+        ]
+      }
+    },
+    {
+      "title": [
+        "발견과 촬영 시작",
+        "Discovery and capture start"
+      ],
+      "body": [
+        [
+          "CameraManager::start가 장치를 열거하면 핸들러가 자신이 맡을 장치를 찾아 카메라를 등록합니다. 목록에 보여도 Camera::acquire에서 독점 사용권을 얻지 못할 수 있으므로 발견과 획득을 따로 확인합니다.",
+          "When CameraManager::start enumerates devices, handlers look for devices they can manage and register cameras. A listed camera may still fail Camera::acquire, which obtains exclusive use, so discovery and acquisition must be checked separately."
+        ],
+        [
+          "CameraConfiguration::validate의 Valid는 후보가 그대로 유효하다는 뜻이고 Adjusted는 조정된 뒤 유효하다는 뜻입니다. Adjusted에서는 값이 바뀌거나 스트림이 제거될 수 있으니 앱이 결과를 받아들일 수 있는지 확인합니다. Camera::configure는 다시 검증했을 때 Valid인 설정만 받으며, Invalid이면 다른 후보가 필요합니다.",
+          "CameraConfiguration::validate returns Valid when the candidate is valid unchanged and Adjusted when it becomes valid after changes. Adjusted can change values or remove streams, so the app must decide whether to accept the result. Camera::configure accepts only a configuration that returns Valid when validated again; Invalid requires another candidate."
+        ],
+        [
+          "이어서 Camera::configure와 버퍼 준비, Camera::start의 결과를 확인합니다. 검증을 통과해도 적용은 실패할 수 있으며, UVC 장치의 검증은 스트림을 하나로 제한합니다.",
+          "Next check Camera::configure, buffer preparation, and Camera::start. Applying a configuration can fail even after validation succeeds, and validation for a UVC device limits it to one stream."
+        ]
+      ],
+      "id": "discovery",
+      "figure": {
+        "page": "index",
+        "number": 3,
+        "anchor": "fig-discovery",
+        "title": [
+          "카메라 발견부터 촬영 시작까지",
+          "From Camera Discovery to Capture Start"
+        ]
+      },
+      "see": "first-camera-check-developers#normal-flow"
+    },
+    {
+      "title": [
+        "UVC 요청의 접수와 완료",
+        "UVC request submission and completion"
+      ],
+      "body": [
+        [
+          "USB 영상 장치 규격인 UVC 카메라가 실행 중이고 단일 스트림에 동기화 신호가 없는 버퍼 하나를 보낸다고 가정합니다. Camera::queueRequest의 반환값 0은 비동기 처리에 넘겼다는 뜻이지 장치 제출이나 촬영 성공을 뜻하지는 않습니다.",
+          "Consider a running UVC camera, which follows a USB video device standard, with one buffer and no synchronization fence on its single stream. A zero return from Camera::queueRequest means the request was passed on for asynchronous processing, not that it reached the device or captured an image."
+        ],
+        [
+          "처리된 버퍼는 V4L2VideoDevice가 되돌려 받아 bufferReady로 핸들러에 알립니다. 핸들러는 PipelineHandler::completeBuffer로 버퍼 완료를 알리고 PipelineHandler::completeRequest로 요청을 별도로 완료합니다. 마지막 버퍼가 완료되어도 요청이 자동으로 완료되지는 않습니다. 앱은 bufferCompleted와 requestCompleted 통지를 받은 뒤에도 Request 상태와 FrameBuffer 메타데이터에서 취소나 오류를 확인해야 합니다.",
+          "V4L2VideoDevice receives the processed buffer back and signals bufferReady to the handler. The handler signals buffer completion with PipelineHandler::completeBuffer and completes the request separately with PipelineHandler::completeRequest. Completing the last buffer does not automatically complete the request. After bufferCompleted and requestCompleted, the app must still check the Request status and FrameBuffer metadata for cancellation or errors."
+        ],
+        [
+          "버퍼를 써도 되는 시점을 알리는 Fence가 있는 경우 앞 요청의 준비가 끝나지 않으면 뒤 요청도 기다립니다. 준비 실패나 시간 초과로 취소된 요청이 완료된 뒤 버퍼에 Fence가 남아 있다면 FrameBuffer::releaseFence로 회수해 처리합니다. 회수만으로 이전 버퍼 사용이 끝나는 것은 아닙니다.",
+          "When a buffer has a fence, a synchronization signal that marks when it may be used, a request waiting at the front also holds up requests behind it. After a request cancelled by preparation failure or timeout completes, recover any fence remaining on its buffer with FrameBuffer::releaseFence and handle it. Recovery alone does not mean the previous use of the buffer has ended."
+        ]
+      ],
+      "id": "frame",
+      "figure": {
+        "page": "index",
+        "number": 4,
+        "anchor": "fig-frame",
+        "title": [
+          "UVC의 한 프레임 요청과 완료",
+          "UVC single-frame request and completion"
+        ]
+      },
+      "see": "request-queue-completion-developers#request"
+    },
+    {
+      "title": [
+        "RkISP1 통계와 센서 제어",
+        "RkISP1 statistics and sensor controls"
+      ],
+      "body": [
+        [
+          "이번에는 센서 신호가 CSI 수신부를 거치고 별도 왜곡 보정 장치 없이 처리 영상을 받는 RkISP1 비RAW 경로를 봅니다. 영상의 밝기와 색이 기대와 다를 때는 영상에서 모은 통계가 이후 센서 제어로 어떻게 이어지는지 확인할 수 있습니다.",
+          "Now consider the RkISP1 non-RAW path where the sensor signal passes through a CSI receiver and a processed image is delivered without a separate distortion correction device. If brightness or color differs from expectations, image statistics show where to trace the controls applied to later images."
+        ],
+        [
+          "PipelineHandlerRkISP1::statBufferReady는 통계 버퍼와 센서 제어 이력을 IPARkISP1::processStats에 전달합니다. 이 함수가 활성 알고리즘을 실행하면 센서 제어와 요청 결과 정보인 메타데이터가 전달됩니다.",
+          "PipelineHandlerRkISP1::statBufferReady passes the statistics buffer and sensor control history to IPARkISP1::processStats. That function runs the active algorithms and sends sensor controls and metadata, the information returned with the request."
+        ],
+        [
+          "DelayedControls는 센서별 지연과 프레임 시작을 고려해 제어를 적용하지만 정확한 적용 프레임은 단정할 수 없습니다. 요청 완료에는 모든 요청 버퍼와 메타데이터 처리, 비RAW 매개변수 회수가 필요하므로 지연을 살필 때 PipelineHandlerRkISP1::tryCompleteRequest도 확인합니다.",
+          "DelayedControls applies controls with sensor-specific delays and frame starts in mind, but the exact frame of application cannot be assumed. Completion requires all request buffers, metadata processing, and recovery of non-RAW parameters, so inspect PipelineHandlerRkISP1::tryCompleteRequest when tracing a delay."
+        ]
+      ],
+      "id": "feedback",
+      "figure": {
+        "page": "index",
+        "number": 5,
+        "anchor": "fig-feedback",
+        "title": [
+          "RKISP1 비RAW 영상의 제어 되먹임",
+          "RKISP1 Non-RAW Control Feedback"
+        ]
+      },
+      "see": "frame-control-history-developers#request-value-path"
+    },
+    {
+      "title": [
+        "첫 실행과 문서 기준",
+        "First run and document baseline"
+      ],
+      "body": [
+        [
+          "시험 프로그램 cam에서 먼저 cam -l로 번호가 붙은 카메라를 찾습니다. 목록이 비어 있어도 미지원으로 단정하지 말고 연결과 드라이버, 핸들러의 빌드 포함 여부와 시도 여부, 접근 권한을 확인합니다.",
+          "First run cam -l to find a numbered camera with the cam test program. An empty list does not prove that the device is unsupported. Check the connection and driver, whether the handler was included and attempted, and device access permissions."
+        ],
+        [
+          "1번 카메라라면 cam -c 1의 Using camera 출력으로 획득과 세션 구성을 확인합니다. 이어서 cam -c 1 --capture=1을 실행하고 seq와 bytesused가 담긴 완료 줄을 찾습니다. 시작 안내만으로 완료를 판정할 수 없고 완료 줄만으로 영상 내용이나 표시 성공도 알 수 없습니다.",
+          "For camera 1, run cam -c 1 and look for the Using camera message to confirm acquisition and session setup. Then run cam -c 1 --capture=1 and look for a completion line containing seq and bytesused. A start message does not prove completion, and the completion line does not prove image content or display is correct."
+        ],
+        [
+          "이 설명은 공개 libcamera v0.8.0의 커밋 9b18b442를 기준으로 한 AI 생성 비공식 설계 문서입니다. 릴리스 사이의 API와 ABI 호환은 보장되지 않으므로 실제 제품의 버전과 장치에서 지원과 동작을 다시 확인합니다.",
+          "This AI-generated unofficial design document describes public libcamera v0.8.0 at commit 9b18b442. API and ABI compatibility between releases is not guaranteed, so verify support and behavior again with the version and device used in the actual product."
+        ]
+      ],
+      "id": "first-steps"
+    },
+    {
+      "id": "vendor-path",
+      "title": [
+        "고객사 구현 경로",
+        "Vendor implementation path"
+      ],
+      "body": [
+        [
+          "제품이 기본으로 처리하는 동작과 고객사가 장치에 맞게 구현할 지점을 구분합니다.",
+          "Distinguish the behavior provided by the product from the parts customers implement for their devices."
+        ]
+      ],
+      "routes": [
+        "pipeline-factory-handler-lifetime-vendors",
+        "sensor-configuration-validation-vendors",
+        "stream-candidates-pipeline-limits-vendors",
+        "hotplug-exclusive-access-vendors",
+        "v4l2-buffer-request-pool-vendors",
+        "gstreamer-negotiation-developers"
+      ]
+    },
+    {
+      "id": "developer-path",
+      "title": [
+        "신입 개발자의 한 프레임 경로",
+        "New developer’s one-frame path"
+      ],
+      "body": [
+        [
+          "한 프레임의 요청과 버퍼를 따라가며 각 구성 요소의 책임과 결과가 돌아오는 과정을 이해할 수 있습니다.",
+          "Following one frame’s request and buffer reveals each component’s responsibility and the path by which results return."
+        ]
+      ],
+      "routes": [
+        "first-camera-check-developers",
+        "stream-candidates-pipeline-limits-developers",
+        "buffer-planes-import-developers",
+        "request-queue-completion-developers",
+        "request-cancel-reuse-developers",
+        "sensor-configuration-validation-developers",
+        "media-links-format-negotiation-developers",
+        "fence-ownership-developers",
+        "ipa-loading-isolation-developers",
+        "frame-control-history-developers"
+      ]
+    }
+  ]
+}
