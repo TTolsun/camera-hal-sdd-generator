@@ -55,6 +55,12 @@ class Script:
 
     def chat(self, system, user, tag):
         self.calls[tag] = json.loads(user)
+        if tag == "decisions":
+            return json.dumps({k: dict(ko="무엇을 하나요?", en="What now?") for k in self.calls[tag]["targets"]})
+        if tag in ("decision_ko", "decision_en"):
+            return json.dumps({k: "answer" for k in self.calls[tag]["questions"]})
+        if tag == "decision_check":
+            return json.dumps({k: dict(status="pass", reason="독자 확인") for k in self.calls[tag]["questions"]})
         if tag == "check":
             return json.dumps(dict(status="pass", reason="근거 확인"))
         if tag == "necessity":
@@ -65,10 +71,11 @@ class Script:
 def test_compare_git_evidence_then_write_only_selected_pair(history, book):
     agent = Script()
     report = update.propose(*history, book, agent, windows=[WINDOW])
-    assert list(agent.calls) == ["effect", "scope", "necessity", "revision", "check"]
+    assert list(agent.calls) == ["effect", "scope", "necessity", "decisions", "decision_ko", "decision_en",
+                                 "revision", "check", "decision_check"]
     assert "prose" not in agent.calls["effect"]
     assert "+return queued();" in agent.calls["effect"]["diff"]
-    evidence, = agent.calls["scope"]["support"]
+    evidence = agent.calls["scope"]["support"][0]
     assert evidence["before"] == evidence["after"] == "bool queued() { return true; }"
     assert agent.calls["revision"]["paragraphs"] == {KEY: ["기존", "Old"]}
     draft = update.revised_chapters(book, report)
@@ -516,7 +523,8 @@ def test_intro_changes_require_recheck_and_writing_uses_own_agent(history, book)
     (report, after), = replay(*history, book, trial_paths(), lambda _: writer, reviewer_for=lambda _: reviewer)
     assert report["status"] == "review" and after is None
     assert list(writer.calls) == ["revision"]
-    assert list(reviewer.calls) == ["effect", "scope", "necessity", "check"]
+    assert list(reviewer.calls) == ["effect", "scope", "necessity", "decisions", "decision_ko", "decision_en",
+                                    "check", "decision_check"]
 
 
 def test_summary_challenge_can_restore_a_missed_condition(history, book, monkeypatch):
@@ -568,3 +576,79 @@ def test_series_runner_stops_before_reusing_a_miss(tmp_path, monkeypatch):
     path = tmp_path / "out/first"
     assert json.loads((path / "proposal.json").read_bytes())["scope_check"] == "unresolved"
     assert not (path / "chapters.json").exists()
+
+def test_single_file_splits_without_losing_line_context():
+    from sdd.patch_groups import located
+
+    head = "diff --git a/settings b/settings\n@@ -7 +7 @@ data\n"
+    delta = head + "-" + "1,2,3," * 80 + "\n+" + '큰 "값", ' * 90
+    parts = list(located(delta, 110))
+    assert len(parts) > 2 and "".join(p for _, p, _ in parts) == delta
+    for start, part, meta in parts:
+        assert len(json.dumps(part, ensure_ascii=False)) <= 110
+        info = meta["fragment"]
+        assert info["file"] == head.splitlines()[0]
+        assert info["start"] == start and delta[start:info["stop"]] == part
+        assert info["preceding"] == delta[max(0, start - 240):start]
+        if start:
+            assert info["hunk"] == "@@ -7 +7 @@ data" and info["prefix"] in "+-"
+        nested = list(located(delta, 65, start, info["stop"]))
+        assert "".join(fragment for _, fragment, _ in nested) == part
+
+
+def test_trace_unchanged_callee_at_both_commits_ignores_worktree(history):
+    records = update.evidence(*history, [])["support"]
+    helper, = (v for v in records if v.get("symbol") == "queued")
+    assert helper["revisions"] == ["before", "after"]
+    assert helper["file"] == "helper.h" and "return true" in helper["code"]
+
+
+def test_ambiguous_methods_are_not_resolved(tmp_path):
+    def git(*args):
+        return subprocess.check_output(["git", *args], cwd=tmp_path, encoding="utf8").strip()
+
+    git("init", "-q")
+    p = tmp_path / "control.cpp"
+    p.write_text("bool A::ready() { return true; }\nbool B::ready() { return false; }\n", encoding="utf8")
+    git("add", ".")
+    git("-c", "user.name=test", "-c", "user.email=test@example.com", "commit", "-qm", "old")
+    p.write_text(p.read_text("utf8") + "bool query() { return target.ready(); }\n", encoding="utf8")
+    git("-c", "user.name=test", "-c", "user.email=test@example.com", "commit", "-qam", "new")
+    evidence = update.evidence(tmp_path, git("rev-parse", "HEAD^"), git("rev-parse", "HEAD"), [])
+    assert "ready" in evidence["support"][-1]["unresolved"]["after"]
+
+
+@pytest.mark.parametrize("recover", [False, True])
+def test_reader_regression_needs_fresh_answers_and_same_question(history, book, recover):
+    from sdd.edition_decisions import verify
+
+    class Readers(Script):
+        attempts = 0
+        prompts = []
+
+        def chat(self, system, user, tag):
+            data = json.loads(user)
+            if tag == "decision_ko":
+                assert set(data) == {"questions", "sections"}
+                self.prompts.append(data)
+            if tag == "decision_check":
+                self.attempts += 1
+                if self.attempts == 1 or not recover:
+                    return json.dumps({KEY: dict(status="review", reason="continuation unclear")})
+            if tag == "revision" and data["feedback"]:
+                assert data["feedback"]["reason"] == "continuation unclear"
+                return json.dumps({KEY: ["계속", "Continue"]})
+            return super().chat(system, user, tag)
+
+    agent = Readers()
+    report = update.propose(*history, book, agent)
+    assert [v["sections"][KEY] for v in agent.prompts] == ["기존", "교체", "계속"]
+    assert len({p["questions"][KEY] for p in agent.prompts}) == 1
+    if not recover:
+        assert report["status"] == "review" and report["edits"] == {}
+        return
+    assert report["status"] == "revise"
+    assert [r["status"] for r in report["decisions"]] == ["review", "pass"]
+    report["decisions"][-1]["after"].pop("ko")
+    with pytest.raises(ValueError, match="local reader"):
+        verify(report)

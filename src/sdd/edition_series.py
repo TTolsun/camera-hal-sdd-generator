@@ -1,5 +1,5 @@
 """Replay a first-parent history against the preceding bilingual manuscript."""
-from . import source_git
+from . import edition_decisions, source_git
 from .edition_update import paragraphs, propose, revised_chapters
 from .editorial import READER_GOALS
 from .state_io import json_digest
@@ -51,6 +51,8 @@ def advance(chapters, pair, report, paths, *, recheck=None):
             normalized = [" ".join(p[lang].split()).casefold() for p in rows.values()]
             if normalized.count(" ".join(rows[key][lang].split()).casefold()) > 1:
                 raise ValueError(f"Duplicate passage: {key}")
+    if report["status"] == "revise":
+        edition_decisions.verify(report)
     return result
 
 
