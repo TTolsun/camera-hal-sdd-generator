@@ -360,6 +360,81 @@ def test_large_keep_checks_all_source_groups_and_stops_on_omission(history, book
     assert len(agent.checked) == 2 and "".join(agent.checked) == delta
 
 
+def test_retention_preserves_patch_boundaries_and_reviews_joint_reason(history, book, monkeypatch):
+    class Groups(Script):
+        cfg = Script.SimpleNamespace(max_input_chars=13000)
+
+        def chat(self, system, user, tag):
+            body = json.loads(user)
+            if tag in ("effect", "coverage"):
+                path = body["diff"].split()[2]
+                if tag == "effect":
+                    return json.dumps(dict(self.responses[tag], after=path))
+                assert body["comparison"]["after"] == path
+                assert "reason" not in body
+                return json.dumps(dict(status="keep", reason=path))
+            if tag == "challenge":
+                assert body["retention_reason"] == self.responses["scope"]["reason"]
+                for i, item in enumerate(body["concerns"]):
+                    assert item["group"] == i and item["files"] == [f"a/{i} b/{i}"]
+                    assert body["comparison"][i]["after"] == item["reason"]
+                return json.dumps(self.responses["scope"])
+            return super().chat(system, user, tag)
+
+    delta = "".join(f"diff --git a/{i} b/{i}\n+" + "x" * 7000 + "\n" for i in range(2))
+    monkeypatch.setattr(update.source_git, "diff_text", lambda *args, **kw: delta)
+    agent = Groups("keep")
+    report = update.propose(*history, book, agent)
+    assert report["status"] == "keep" and len(report["coverage"]) == 2
+    report["changes"].reverse()
+    with pytest.raises(ValueError, match="Mismatched source group"):
+        list(update._coverage_inputs(agent, dict(diff=delta, support=[]), report))
+
+
+@pytest.mark.parametrize("verdict", ["keep", "review"])
+def test_no_summary_only_dismissal_of_a_source_concern(history, book, monkeypatch, verdict):
+    agent = Script("keep")
+    agent.cfg = Script.SimpleNamespace(max_input_chars=13000)
+    agent.responses["coverage"] = dict(status="review", reason="check caller")
+    agent.responses["challenge"] = agent.responses["scope"]
+    agent.responses["resolution"] = dict(status=verdict, reason="checked source")
+    patches = [f"diff --git a/{i} b/{i}\n+" + "x" * 7000 + "\n" for i in range(2)]
+    monkeypatch.setattr(update.source_git, "diff_text", lambda *a, **kw: "".join(patches))
+    report = update.propose(*history, book, agent)
+    assert report["status"] == verdict
+    assert agent.calls["resolution"]["diff"] == patches[0 if verdict == "review" else 1]
+    assert agent.calls["resolution"]["concern"] == "check caller"
+    assert agent.calls["resolution"]["reason"] == agent.responses["scope"]["reason"]
+
+
+@pytest.mark.parametrize("pruned_by", ["actions", "necessity"])
+def test_discarded_revision_returns_to_source_even_after_clean_coverage(history, book, monkeypatch, pruned_by):
+    keep = Script("keep").responses["scope"]
+    revise = dict(Script().responses["scope"], reason="possible missed obligation")
+
+    class Prune(Script):
+        cfg = Script.SimpleNamespace(max_input_chars=13000)
+
+        def chat(self, system, user, tag):
+            if tag == "necessity":
+                return json.dumps(keep if pruned_by == "necessity" else revise)
+            return super().chat(system, user, tag)
+
+    agent = Prune("keep")
+    if pruned_by == "actions":
+        agent.responses["scope"] = revise
+        agent.responses["effect"]["contracts"] = [dict(kind="reject", actor="provider", change="limit")]
+        agent.responses["actions"] = {"prior": keep, "c0_0": keep, "c1_0": keep}
+    agent.responses["coverage"] = dict(status="keep", reason="checked group")
+    agent.responses["challenge"] = revise if pruned_by == "necessity" else keep
+    agent.responses["resolution"] = dict(status="review", reason="risk remains")
+    delta = "".join(f"diff --git a/{i} b/{i}\n+" + "x" * 7000 + "\n" for i in range(2))
+    monkeypatch.setattr(update.source_git, "diff_text", lambda *a, **kw: delta)
+    result = update.propose(*history, book, agent)
+    assert result["status"] == "review"
+    assert agent.calls["resolution"]["concern"] == revise["reason"]
+
+
 def test_intro_changes_require_recheck_and_writing_uses_own_agent(history, book):
     from sdd.edition_series import replay
 
