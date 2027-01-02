@@ -11,7 +11,7 @@ def resolve_commit(source_root: Path, ref: str) -> str:
 
 def commits_between(source_root: Path, base: str, to: str) -> list[str]:
     """base 다음부터 to 까지의 커밋을 오래된 것부터 차례대로. first-parent 만 따라간다."""
-    out = subprocess.check_output(["git", "rev-list", "--reverse", "--first-parent", f"{base}..{to}"],
+    out = subprocess.check_output(["git", "rev-list", "--reverse", "--first-parent", f"{base}..{to}", "--"],
                                   cwd=source_root, encoding="utf-8")
     return [line for line in out.splitlines() if line]
 
@@ -77,11 +77,12 @@ def file_at(source_root: Path, rev: str, path: str) -> str | None:
 
 
 def diff_text(source_root: Path, base: str, head: str, paths: list[str], limit: int | None = 6000,
-              *, context: int | None = None) -> str:
+              *, context: int | None = None, exact_moves: bool = False) -> str:
     """사람이나 모델에게 보여 줄 unified diff. limit 를 넘으면 자르고 잘랐다고 적는다."""
     # --literal-pathspecs: 파일 이름이 ":(glob)**" 같은 pathspec 문법이어도 그 파일 하나만 가리킨다.
     options = [] if context is None else [f"--unified={context}", "--no-textconv"]
-    res = subprocess.run(["git", "--literal-pathspecs", "diff", "--no-color", "--no-ext-diff", "--no-renames", *options,
+    moves = "--find-renames=100%" if exact_moves else "--no-renames"
+    res = subprocess.run(["git", "--literal-pathspecs", "diff", "--no-color", "--no-ext-diff", moves, *options,
                           "--relative",
                           f"{base}..{head}", "--", *paths],
                          cwd=source_root, check=True, capture_output=True, encoding="utf-8", errors="replace")

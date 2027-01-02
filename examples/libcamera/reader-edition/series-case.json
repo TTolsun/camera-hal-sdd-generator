@@ -1,0 +1,59 @@
+{
+  "edition": "554d8b4098680b7ee1aed3daab5f3727f79d1e5f",
+  "base": "df8e348d64b4932a0676256ed24f0da3ee9438bc",
+  "head": "9b18b4427c28a51ceb895f92847adc5f60cfbdfd",
+  "inputs": "0d7821037e15f726fc8d9d9918b5174c5cd17f5e268f10343a93844bde29f867",
+  "before": {
+    "pipeline-factory-handler-lifetime-vendors#vendor-helper-tuning@0": [
+      "센서에 쓰는 게인 코드는 실제 신호 증폭 배율과 같지 않습니다. CameraSensorHelper는 둘을 변환합니다. 사용할 libcamera 버전에 센서 모델이 등록되어 있는지 확인하고, 없으면 센서에 맞는 변환을 구현한 헬퍼를 REGISTER_CAMERA_SENSOR_HELPER에 센서 이름, 헬퍼 클래스 순서로 등록합니다.",
+      "The gain code written to a sensor is not the actual signal amplification multiplier. CameraSensorHelper converts between the two. Check whether the sensor model is registered in the libcamera version in use. If it is absent, implement a helper with conversions suited to the sensor and register it with REGISTER_CAMERA_SENSOR_HELPER, passing the sensor name followed by the helper class."
+    ],
+    "gstreamer-negotiation-developers#runtime-renegotiation-failure@2": [
+      "GstLibcameraSrcState::queueRequest는 촬영 요청인 Request에 노출 시간 같은 대기 중인 제어값을 옮겨 대기 목록에서 지운 뒤, 각 패드의 버퍼 풀에서 버퍼를 얻습니다. 버퍼를 얻지 못하면 이미 얻은 버퍼를 놓고 Request를 폐기한 뒤 재시도를 기다릴 수 있습니다. 폐기된 Request는 앱에 반환되지 않으므로 제어값도 사라집니다. 기다린 뒤 재시도할 때 필요한 제어값을 다시 설정합니다. Request 생성에 실패하면 자원 오류를 알리고 멈춥니다. Camera::queueRequest의 반환값은 확인하지 않으므로 제출이 거절되어도 제어값이 자동으로 재시도된다고 기대하면 안 됩니다. 영상이 없으면 제출 거부 로그와 완료 신호를 함께 확인합니다. 오류가 나면 검증된 조건으로 파이프라인을 다시 구성하고 필요한 제어값을 다시 설정합니다.",
+      "GstLibcameraSrcState::queueRequest moves pending controls, such as exposure time, into a capture Request and clears them from the pending list before obtaining a buffer from each pad's pool. If a buffer cannot be obtained, it releases the buffers already obtained, discards the Request, and may wait before retrying. The discarded Request is not returned to the application, so its controls are also lost. Set the required controls again when retrying after waiting. If Request creation fails, it reports a resource error and stops. Because the return value of Camera::queueRequest is not checked, do not assume the controls will be retried automatically if submission is rejected. When frames are missing, check both submission rejection logs and completion signals. After an error, rebuild the pipeline with verified conditions and set the required controls again."
+    ]
+  },
+  "windows": [
+    {
+      "symbol": "_d()->hasPendingBuffers()",
+      "file": "include/libcamera/internal/request.h",
+      "start": "class Request::Private :",
+      "end": "ControlList &metadata()"
+    },
+    {
+      "symbol": "controls_.applyControls(",
+      "file": "src/gstreamer/gstlibcamera-controls.cpp.in",
+      "start": "void GstCameraControls::applyControls(",
+      "end": "void GstCameraControls::readMetadata("
+    },
+    {
+      "symbol": "controls_.applyControls(",
+      "file": "src/gstreamer/gstlibcamerasrc.cpp",
+      "start": "int GstLibcameraSrcState::queueRequest()",
+      "end": "queuedRequests_.push(std::move(wrap));"
+    },
+    {
+      "file": "src/ipa/libipa/agc_mean_luminance.cpp",
+      "symbol": "impl.configure(session.lineDuration",
+      "start": "void AgcMeanLuminance::configure(",
+      "end": "\n}"
+    },
+    {
+      "file": "src/ipa/libipa/exposure_mode_helper.cpp",
+      "symbol": "impl.configure(session.lineDuration",
+      "start": "void ExposureModeHelper::configure(",
+      "end": "\n}"
+    }
+  ],
+  "expected": {
+    "c19d05128f3ae1f0ebe63acb4deaca9fbb1dde78": [
+      "pipeline-factory-handler-lifetime-vendors#vendor-helper-tuning@0"
+    ],
+    "d694890400a1dfff1251369f6bb0971eab001afc": [
+      "pipeline-factory-handler-lifetime-vendors#vendor-helper-tuning@0"
+    ],
+    "8b48f906ecdd66c3e00b24394856163a17320510": [
+      "gstreamer-negotiation-developers#runtime-renegotiation-failure@2"
+    ]
+  }
+}

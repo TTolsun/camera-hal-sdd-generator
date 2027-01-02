@@ -1,0 +1,468 @@
+{
+  "base": "df8e348d64b4932a0676256ed24f0da3ee9438bc",
+  "head": "9b18b4427c28a51ceb895f92847adc5f60cfbdfd",
+  "agent": "Codex CLI gpt-6.1-terra high",
+  "tasks": {
+    "value": "80d9be11745b7b08ab2542ad2c3707c2bf4839473580f21625c53e354103c705",
+    "structure": "bb8fa61085bc6cae87e50f08b7d1543ea2f8da218d422f90fed2ddae633a7d06",
+    "frame": "87bdddc9fe34ebc2cddae387a56a2fd764352df5d2a4f7c05a6709ebf925e612",
+    "design": "9376481d36ffc711c74f630c22d49ba0f6dc3ed729fb3a6b5cb0c7f09a6f2dec",
+    "newcomer": "77bc9776e6d62c8cd1aa02127bdbf53e72e34a1dd32cf43ee25b1b8492eafed8"
+  },
+  "states": [
+    {
+      "after": 0,
+      "manuscript": "0d7821037e15f726fc8d9d9918b5174c5cd17f5e268f10343a93844bde29f867",
+      "size": {
+        "chapters": 16,
+        "pairs": 257,
+        "ko": 44452,
+        "en": 86334
+      },
+      "render_at": 0,
+      "build": "9a3f63aa6a86c2d8c3225225b189c243350399a5e169d30146a44a2871ac0cba"
+    },
+    {
+      "after": 21,
+      "manuscript": "8e4fae95d052ef59853f6d821f52f09840f9eca97fb0ac9cac7f07fbd55a517c",
+      "size": {
+        "chapters": 16,
+        "pairs": 257,
+        "ko": 44578,
+        "en": 86641
+      },
+      "render_at": 21,
+      "build": "48d85df6ddbdc49ec5cefada0d9f4a84942ce773600aea25939c1d0a30bc907d"
+    },
+    {
+      "after": 32,
+      "manuscript": "a8b4f60a2f11daccf2217d71b440bdaf7bbbd12a536584c36bb12afd62dd7f75",
+      "size": {
+        "chapters": 16,
+        "pairs": 257,
+        "ko": 44675,
+        "en": 86830
+      },
+      "render_at": 32,
+      "build": "114d7e5f5f649424da74d995b82660e5673e20389d84dd44ab0844ce2d902a6b"
+    },
+    {
+      "after": 73,
+      "manuscript": "0528b28fd73a6d813d44c69d2b0170439a0b5cfc71fa48cbcbb8a8e7d0a8ce5d",
+      "size": {
+        "chapters": 16,
+        "pairs": 257,
+        "ko": 44705,
+        "en": 86886
+      },
+      "render_at": 74,
+      "build": "4b837d595895246ee71f7de92ac1cde25620fd777174b0df363839807f3790c7"
+    }
+  ],
+  "steps": [
+    {
+      "head": "25cb6cd274d3112d03d9a825e47eb2c15c70da24",
+      "status": "keep",
+      "reason": "초기 게인 추정의 계산값은 달라질 수 있지만, 기존 원고는 해당 계산식이나 특정 결과값에 의존하지 않습니다. 통계로 노출과 게인을 계산하고 결과를 별도로 검증하는 안내는 그대로 적용됩니다."
+    },
+    {
+      "head": "be7e83e91348250c015aad6d6f59f1468555bae8",
+      "status": "keep",
+      "reason": "Python 바인딩에 설정 항목을 추가하는 선택지가 생겼지만, 현재 원고는 특정 Python 호출 절차에 의존하지 않으며 항목 추가 후 검증해야 한다는 기존 안내도 그대로 적용됩니다."
+    },
+    {
+      "head": "8e97c291de9de5fefb86a434f532194ce9f419d7",
+      "status": "keep",
+      "reason": "Mali-C55에 감마 처리가 추가됐지만, 기존 원고는 대상 플랫폼의 튜닝과 제품 요구에 맞는 IPA를 확인하고 기존 지원을 재사용하도록 안내합니다. 제공된 변경은 원고가 다루는 특정 경로나 독자의 사용 절차를 바꾼 근거가 아닙니다."
+    },
+    {
+      "head": "da31c980c75513398a8abce1e933e667072c502b",
+      "status": "keep",
+      "reason": "소멸자 선언 삭제로 이동 연산이 암시적으로 선언될 가능성은 생겼지만 실제 이동 가능 여부는 확인되지 않습니다. 기존 원고의 사용 절차나 독자가 내릴 판단이 달라진 근거는 없습니다."
+    },
+    {
+      "head": "6406b0eadcfabe464b834a98d2851c0b50d39b24",
+      "status": "keep",
+      "reason": "노출 단계의 자료형과 전달 방식은 바뀌었지만 제시된 계산 순서와 빈 단계의 동작은 같습니다. 기존 원고는 해당 생성자의 사용법이나 단계별 게인 정의를 설명하지 않으므로 독자의 구현·판단 절차는 달라지지 않습니다."
+    },
+    {
+      "head": "4f210b39ff1f4f87c60922403361e31afab8df9f",
+      "status": "keep",
+      "reason": "제거된 노출 시간·게인 한계 접근자를 호출하도록 안내하는 문단이 없어 기존 독자 과업과 다음 행동은 그대로입니다. 제시된 변경은 splitExposure()의 동작이나 실패·재시도 결과가 달라졌다는 근거를 제공하지 않습니다."
+    },
+    {
+      "head": "0688939ee9afa8ca02a616c2ad4abb22271baa5e",
+      "status": "keep",
+      "reason": "튜닝 파싱 실패 시 기존 구현의 보존 방식과 구성 진입점이 바뀌었지만, 현재 원고는 그 내부 상태나 재파싱 절차에 의존하지 않습니다. 튜닝 파일 확인과 IPA 초기화 실패 조사에 관한 기존 안내는 그대로 유효합니다."
+    },
+    {
+      "head": "d61c5a8c7263bbbcdf12e15d14f9856493e73575",
+      "status": "keep",
+      "reason": "노출 단계가 목표를 충족하지 못할 때의 계산과 빈 단계 허용 조건은 바뀌었지만, 원고는 해당 계산이나 단계 구성 방법을 설명하지 않습니다. 기존의 튜닝 준비와 실제 조명·모드에서 화질을 평가하라는 안내는 그대로 적용됩니다."
+    },
+    {
+      "head": "866d8a262e16c61c28db519332d01396e71508e6",
+      "status": "keep",
+      "reason": "자동 제어가 허용되지 않을 때 세 메타데이터가 설정되지 않지만, 기존 원고는 해당 항목의 존재를 전제하거나 이를 이용한 판단을 안내하지 않습니다. 현재 설명한 요청 처리와 노출·게인 확인 절차는 그대로 적용됩니다."
+    },
+    {
+      "head": "c1b145d0d5643aeb83add942e42136d8a4811754",
+      "status": "keep",
+      "reason": "요청된 최대 프레임 지속 시간이 최소값보다 작을 때의 제한 결과가 바뀌지만, 현재 원고는 그 값의 제한 조건이나 해당 상황의 결과를 설명하지 않습니다. 이미 설명한 요청 처리와 자동 노출의 흐름 및 독자가 수행하는 점검은 그대로입니다."
+    },
+    {
+      "head": "2fcbefcef17a021f55692da4ff35e6021103d281",
+      "status": "keep",
+      "reason": "프레임 시간 제한 처리 순서만 바뀌었고 같은 입력에서 상태와 프레임에 전달되는 값은 같습니다. 구성과 구현 진입점에도 확인된 차이가 없어 독자의 설정·분석 행동은 달라지지 않습니다.",
+      "context": 120
+    },
+    {
+      "head": "dbd2612059d08f8a6c84137a1e09281402a49cbb",
+      "status": "keep",
+      "reason": "AGC 결과 메타데이터에 프레임 시간 제한이 추가되지만, 기존 원고의 메타데이터 전달 흐름이나 독자의 판단과 절차는 달라지지 않습니다."
+    },
+    {
+      "head": "f1cb338c69b1c837bb08ab141f29b2b7e7f1feec",
+      "status": "keep",
+      "reason": "프레임 길이 계산이 현재 노출을 반영하도록 바뀌었지만, 원고는 그 계산식을 설명하거나 통계가 없을 때 프레임 길이가 유지된다고 단정하지 않습니다. 기존의 자동값 이력과 실제 프레임 간격 확인 절차는 그대로 사용할 수 있습니다."
+    },
+    {
+      "head": "cc49ec7b4a4e46ce6b9d99d34c860525d300d774",
+      "status": "keep",
+      "reason": "최소 프레임 길이의 올림과 최대 프레임 시간에 따른 제한이 VBLANK 계산에 영향을 줄 수 있지만, 원고는 해당 계산이나 제한을 설명하지 않습니다. 기존의 프레임 시간 측정과 제어 지연 확인 절차는 그대로 수행할 수 있습니다."
+    },
+    {
+      "head": "3976d3e99d7b75c042c64a7548943ff7f4a91ac5",
+      "status": "keep",
+      "reason": "AGC가 제공하는 프레임 지속시간 한계는 달라질 수 있지만, 원고의 프레임 시간 계산은 현재 여백을 이용한 특정 측정 예이며 AGC 한계 산출을 설명하지 않습니다. 기존에 안내한 센서 타이밍 범위와 노출 제어 절차도 이 변경만으로 달라졌다는 근거가 없습니다.",
+      "context": 120
+    },
+    {
+      "head": "5afde9c5db7ee985f766b26b1a3c8fd64cf1574a",
+      "status": "keep",
+      "reason": "공통 AGC와 일부 파이프라인에 VBLANK 전달·지연 제어가 추가되지만, 원고의 제어 흐름은 RkISP1을 예로 들고 있으며 VBLANK의 우선 쓰기와 실제 반영 확인도 이미 안내합니다. 다른 구성에서 VBLANK를 전달하지 않는다는 전제에 의존하는 사용 조건은 없습니다.",
+      "context": 120,
+      "scope_from_comparison": true
+    },
+    {
+      "head": "8d591d930bfdeb83951c4ce1d7f261f35b92ad5d",
+      "status": "keep",
+      "reason": "노출 마진 조회 기능이 추가됐지만 기존 게인 변환과 센서 지원을 확인하는 절차는 그대로 적용됩니다. 제시된 변경에는 노출 제어나 호출자의 동작이 달라졌다는 근거가 없습니다."
+    },
+    {
+      "head": "09427e7c376a41213919f088692c66fa4e783b65",
+      "status": "keep",
+      "reason": "AGC 공통 제어 항목의 설정 순서만 바뀌고 최종 제어 맵과 자동 모드 허용 조건은 같습니다. 따라서 독자가 노출·게인 모드를 설정하거나 프레임별 제어 흐름을 따라가는 방법도 그대로입니다.",
+      "context": 120
+    },
+    {
+      "head": "ee48b02458c85b6c091ea6036cb0c187aee04035",
+      "status": "keep",
+      "reason": "자동 제어가 허용된 세션에서 기본 최소 프레임 지속 시간이 바뀌지만, 원고는 기존 기본 프레임 속도를 전제하지 않고 실제 프레임 간격을 측정하도록 안내합니다. 제시된 문단의 사용 절차나 판단 기준은 그대로 적용할 수 있습니다."
+    },
+    {
+      "head": "e3343236371d69445584a1a65bd7d378d4ea0548",
+      "status": "keep",
+      "reason": "노출 모드가 없는 경우 기본 최대 프레임 시간이 달라지지만, 원고는 해당 기본값을 전제하지 않고 대상 장치의 프레임 간격과 화질을 직접 확인하도록 안내합니다. 기존 독자 과업이나 설명과 충돌하는 변경은 없습니다."
+    },
+    {
+      "head": "c19d05128f3ae1f0ebe63acb4deaca9fbb1dde78",
+      "status": "revise",
+      "reason": "libIPA AGC를 사용하는 센서 통합에서는 최소 노출 줄 수와 센서 노출 마진의 합이 최소 프레임 길이보다 작아야 설정이 거절되지 않으므로 헬퍼를 다루는 곳에 이 준비 조건을 추가해야 합니다. 마진을 얻지 못하면 기본값 4를 사용합니다. 센서 모드 적용 실패는 다른 단계이며, 요청 값 경로와 수동 모드 문단은 요청값이 그대로 적용된다고 주장하지 않으므로 제외합니다.",
+      "candidates": 4,
+      "edits": {
+        "pipeline-factory-handler-lifetime-vendors#vendor-helper-tuning@0": [
+          "센서에 쓰는 게인 코드는 실제 신호 증폭 배율과 같지 않습니다. CameraSensorHelper는 둘을 변환합니다. 사용할 libcamera 버전에 센서 모델이 등록되어 있는지 확인하고, 없으면 센서에 맞는 변환을 구현한 헬퍼를 REGISTER_CAMERA_SENSOR_HELPER에 센서 이름, 헬퍼 클래스 순서로 등록합니다. libIPA AGC를 사용하는 센서 통합에서는 노출에 필요한 여유 줄 수인 센서 노출 마진과 최소 노출 줄 수의 합이 최소 프레임 길이보다 작아야 설정이 거절되지 않습니다. 마진을 얻지 못하면 경고와 함께 4줄을 사용합니다.",
+          "The gain code written to a sensor is not the actual signal amplification multiplier. CameraSensorHelper converts between the two. Check whether the sensor model is registered in the libcamera version in use. If it is absent, implement a helper with conversions suited to the sensor and register it with REGISTER_CAMERA_SENSOR_HELPER, passing the sensor name followed by the helper class. For sensor integration using libIPA AGC, the sum of the minimum exposure in lines and the sensor exposure margin, the extra lines needed for exposure, must be less than the minimum frame length for configuration not to be rejected. If the margin is unavailable, a warning is issued and four lines are used."
+        ]
+      }
+    },
+    {
+      "head": "b6922ed2d2f1e7fbbeb25437571fa215c663ef5a",
+      "status": "keep",
+      "reason": "ColourTemperature가 입력도 받도록 선언됐지만, 현재 원고는 이 제어의 입력 여부나 AWB 적용 조건을 설명하지 않습니다. 제시된 독자 과업과 기존 사용 절차에 필요한 판단은 그대로입니다."
+    },
+    {
+      "head": "da6a6ed33ed0ab305f10b6f8b44736150d39cef4",
+      "status": "keep",
+      "reason": "IMX832용 튜닝 파일이 두 플랫폼에 추가됐지만, 원고는 이미 대상 플랫폼과 센서에 맞는 파일을 확인하고 실제 모드와 화질을 검증하도록 안내합니다. 기존 대체 설정과 새 파일의 실제 적용 여부는 확인되지 않아 선택이나 실패 동작이 달라졌다고 판단할 근거가 없습니다.",
+      "scope_from_comparison": true
+    },
+    {
+      "head": "ba08c0b6efd61a30a58a67c9d012019b7fd0d62a",
+      "status": "keep",
+      "reason": "Histogram::empty()는 전체 빈도를 확인하는 선택적 진입점으로, 기존 원고에서 설명한 통계 처리나 독자의 작업 조건을 바꾸지 않습니다."
+    },
+    {
+      "head": "c9c08fd9e7d8e4f72417113fd34228cf6519ea85",
+      "status": "keep",
+      "reason": "Mali-C55에서 렌즈 셰이딩에 쓰는 색온도의 출처와 AGC의 메타데이터 설정이 바뀌었지만, 원고는 이 플랫폼의 해당 흐름을 설명하지 않습니다. 기존 IPA 재사용과 튜닝 확인 절차 및 RkISP1 예제로 독자가 수행할 작업은 그대로입니다."
+    },
+    {
+      "head": "08c79822a408ea7dbe43320a8d795d2747ea6d33",
+      "status": "keep",
+      "reason": "변경은 Mali-C55의 유효하지 않은 통계 처리에 한정됩니다. 원고의 통계 처리 설명은 RkISP1을 특정하므로 기존 독자 과업과 판단은 달라지지 않습니다."
+    },
+    {
+      "head": "b57f7380ff1cbc85be7992cff8347ba18652ee8e",
+      "status": "keep",
+      "reason": "변경은 중첩 옵션 처리에서 오류를 전파하고 성공 시 후속 처리를 계속하는 분기에 관한 것입니다. 원고는 그 분기의 사용법이나 실패 행동을 설명하지 않으며, 제시된 cam 명령의 사용 조건이 달라졌다는 근거도 없습니다."
+    },
+    {
+      "head": "4b08fac2ccf8ee6d9a73ca24e20bd0f46eb76b5e",
+      "status": "keep",
+      "reason": "imx219 튜닝에 알고리즘이 추가됐지만 이 차이만으로 보정 효과나 기본값은 알 수 없습니다. 기존 원고의 튜닝 확인과 대상 환경에서의 화질 평가 절차는 그대로 적용됩니다."
+    },
+    {
+      "head": "3288b045de5bd989056c6138bd764968e9abf24c",
+      "status": "keep",
+      "reason": "지원 포맷이나 크기를 찾지 못한 경우 Debug 로그에 요청 크기와 최대 크기가 추가되지만, 실패 조건과 빈 값 반환은 그대로입니다. 기존 원고의 설정 실패 조사와 재시도 절차를 바꿀 필요는 없습니다."
+    },
+    {
+      "head": "45c64777e0ef86f8d7862bc8820c1cbf451d83f5",
+      "status": "keep",
+      "reason": "cam에 선택적인 영상 방향 값이 추가됐지만, 원고의 카메라 확인과 촬영 절차는 기존 설명대로 수행할 수 있습니다. 기존에 설명한 판단이나 실패 처리도 바뀌지 않습니다."
+    },
+    {
+      "head": "5efdc682e5b54f7b9f793b1fbf99884d522fd9f9",
+      "status": "keep",
+      "reason": "SoftISP의 IPAContext에서 내부 lsc 멤버가 제거됐지만, 현재 원고는 그 멤버에 접근하는 절차나 동작을 설명하지 않습니다. 제공된 변경만으로는 설명된 독자 과업의 판단이나 행동이 달라진다고 볼 근거가 없습니다."
+    },
+    {
+      "head": "d694890400a1dfff1251369f6bb0971eab001afc",
+      "status": "revise",
+      "reason": "센서 헬퍼를 등록하는 기존 절차의 인자 순서가 바뀌어 그대로 따르면 잘못 등록합니다. 해당 문단에서 헬퍼 클래스 다음에 센서 이름을 쓰도록 고쳐야 합니다. 여러 이름을 함께 등록하는 기능은 선택 사항이므로 다른 문단의 수정 근거로 삼지 않았습니다.",
+      "candidates": 1,
+      "edits": {
+        "pipeline-factory-handler-lifetime-vendors#vendor-helper-tuning@0": [
+          "센서에 쓰는 게인 코드는 실제 신호 증폭 배율과 같지 않습니다. CameraSensorHelper는 둘을 변환합니다. 사용할 libcamera 버전에 센서 모델이 등록되어 있는지 확인합니다. 등록되어 있지 않으면 기존 헬퍼의 게인 변환과 센서 노출 마진을 비롯한 모든 센서별 동작이 해당 센서에 맞는지 확인합니다. 모두 맞으면 그 헬퍼에 센서 이름을 추가하고, 그렇지 않으면 센서에 맞는 헬퍼를 구현하여 REGISTER_CAMERA_SENSOR_HELPER에 헬퍼 클래스, 센서 이름 순서로 등록합니다. libIPA AGC를 사용하는 센서 통합에서는 노출에 필요한 여유 줄 수인 센서 노출 마진과 최소 노출 줄 수의 합이 최소 프레임 길이보다 작아야 설정이 거절되지 않습니다. 마진을 얻지 못하면 경고와 함께 4줄을 사용합니다.",
+          "The gain code written to a sensor is not the actual signal amplification multiplier. CameraSensorHelper converts between the two. Check whether the sensor model is registered in the libcamera version in use. If it is absent, check whether an existing helper's gain conversion and all sensor-specific behavior, including the sensor exposure margin, suit the sensor. If they all match, add the sensor name to that helper; otherwise, implement a helper suited to the sensor and register it with REGISTER_CAMERA_SENSOR_HELPER, passing the helper class followed by the sensor name. For sensor integration using libIPA AGC, the sum of the minimum exposure in lines and the sensor exposure margin, the extra lines needed for exposure, must be less than the minimum frame length for configuration not to be rejected. If the margin is unavailable, a warning is issued and four lines are used."
+        ]
+      }
+    },
+    {
+      "head": "2ed82b8ebb42ae3486cb8e2882bf4e8b7d2c1bee",
+      "status": "keep",
+      "reason": "imx675와 imx832에 헬퍼와 센서 속성이 추가되었지만, 원고는 사용할 버전의 등록 여부와 기존 헬퍼의 적합성을 확인하고 지연을 실측하도록 이미 안내합니다. imx662의 헬퍼 진입점은 바뀌어도 제시된 설정값은 같으며, 기존 지연 기본값 설명과 imx219 예제도 그대로 적용됩니다.",
+      "context": 120
+    },
+    {
+      "head": "1c9a30105bcfbbd9d04d0b0a0eb851dd71679527",
+      "status": "keep",
+      "reason": "두 센서의 헬퍼와 정적 속성이 추가됐지만, 기존 원고는 사용할 버전의 센서 등록 여부를 확인하고 기존 헬퍼가 적합한지 판단하는 절차를 이미 안내합니다. 센서별 지연도 대상 장치에서 검증하도록 안내하므로 문단을 바꿀 필요가 없습니다."
+    },
+    {
+      "head": "adfa719f8ed67d18fd8a0739fc088a1f8b9e7252",
+      "status": "keep",
+      "reason": "imx585와 imx676에 8줄 마진을 적용하는 Raspberry Pi 헬퍼 등록이 추가됐지만, 원고는 이미 센서 등록 여부와 노출 마진을 포함한 센서별 동작을 확인하도록 안내합니다. 기존에 등록된 센서의 4줄 마진도 유지되어 독자의 구현 절차는 달라지지 않습니다."
+    },
+    {
+      "head": "81244e732d28d13bb061d0ddf916d946d2da6813",
+      "status": "keep",
+      "reason": "종료 시 완료 콜백을 명시적으로 연결 해제하도록 바뀌었지만, 현재 원고의 종료 후 메모리 보유 설명이나 독자의 확인 절차가 달라진 근거는 없습니다. 재시도에 남는 자원이나 설정에 미치는 영향도 제시된 자료로는 확인되지 않습니다."
+    },
+    {
+      "head": "1480d3dc8a2b558bed1d9f706a026db8abff44b4",
+      "status": "keep",
+      "reason": "시간 64비트 ioctl 진입점이 추가됐지만, 장치 번호가 일치하지 않을 때 실제 장치를 열어 두는 기존 설명은 그대로 유효합니다. 다음 __ioctl_time64 심볼이 없는 경우의 검사나 대체 경로는 없지만, 제공된 근거만으로 그 상황이 해당 독자 환경에서 발생하거나 기존 절차가 실패한다고 판단할 수 없어 후보를 제외합니다.",
+      "candidates": 1,
+      "context": 120
+    },
+    {
+      "head": "736d4947e2168755da5e2b1167c8c5019e668010",
+      "status": "keep",
+      "reason": "인터셉터의 빌드 방식과 컴파일 설정이 달라졌지만, 제시된 차이만으로 독자가 호환 계층을 빌드하거나 사용하는 절차를 바꿔야 한다는 근거는 없습니다. 기존의 v4l2 옵션과 LD_PRELOAD 사용 설명을 유지합니다."
+    },
+    {
+      "head": "60fb61bd54fa294b96e109cdfa78e53e273fa5eb",
+      "status": "keep",
+      "reason": "변경은 고정소수점 변환의 배율 계산에 관한 것이며, 제시된 원고의 사용 조건이나 독자가 수행할 작업과 연결되는 근거는 없습니다. 구체적인 UT와 F가 없어 특정 구성의 결과 변화도 확정할 수 없습니다."
+    },
+    {
+      "head": "69e422157fd21c360632697181f3d4fd5417f749",
+      "status": "keep",
+      "reason": "Quantized의 사용자 정의 traits에는 타입 조건이 추가됐지만, 현재 원고는 해당 traits의 구현이나 사용법을 다루지 않습니다. 기존 FixedPointQTraits의 변환 방식도 그대로여서 원고의 독자 과업에 필요한 판단은 달라지지 않습니다."
+    },
+    {
+      "head": "0425199479fa158d341588b301813cf9309f97d5",
+      "status": "keep",
+      "reason": "고정소수점의 허용 비트 폭과 부동소수점 타입 선택이 바뀌었지만, 현재 원고는 해당 구현의 사용 조건을 설명하지 않습니다. 기존 독자의 카메라 설정·촬영·통합 판단은 달라지지 않습니다."
+    },
+    {
+      "head": "d0c3176c24ae8d829becad6dbf67dddd9ddeed66",
+      "status": "keep",
+      "reason": "변경은 AWB 통계의 디버그 로그를 분리하고 유효하지 않은 통계에도 표시를 남기는 데 한정됩니다. 기존 원고의 화질 통계 처리와 고객사의 점검 절차에서 독자가 내릴 판단은 달라지지 않습니다."
+    },
+    {
+      "head": "b6a4c801b9a3e2528517daac28fa683b6dea5c8f",
+      "status": "keep",
+      "reason": "부동소수점 기록값의 최댓값 계산은 달라지지만, 원고는 이 계산값이나 그 결과에 의존하는 사용 조건을 설명하지 않습니다. 제시된 변경만으로 독자의 판단이나 행동이 달라지는 경로도 확인되지 않습니다.",
+      "context": 120
+    },
+    {
+      "head": "bb57d4d7c5411abac64e329f9a1cbff76b9fa466",
+      "status": "keep",
+      "reason": "감마 알고리즘의 LUT 노드 수가 2 미만이면 인스턴스화 시 컴파일이 실패하도록 바뀌었지만, 현재 원고에는 이 템플릿의 구성이나 사용 절차가 없습니다. 제시된 독자 과업의 판단과 행동은 그대로입니다."
+    },
+    {
+      "head": "4453cdf6085b216f519e9fe257f1fea6c8082c6a",
+      "status": "keep",
+      "reason": "감마 초기화가 const 구간을 받을 수 있게 되고 RkISP1 배열의 저장 기간이 바뀌었지만, 기존 원고에서 다루는 사용 절차나 독자의 판단이 달라지는 근거는 없습니다. 동일 입력의 성공·거절이나 재시도 동작 변화도 확인되지 않습니다."
+    },
+    {
+      "head": "c16e34cd665664cc3ffb8aa21e2b1b1a137ebf4b",
+      "status": "keep",
+      "reason": "감마 초기화의 공개 인터페이스와 segments 길이 제약이 바뀌었지만, 현재 원고는 해당 호출이나 감마 곡선 구성을 안내하지 않습니다. 기존 IPA 재사용과 구현 판단 및 설명된 절차는 그대로 적용됩니다."
+    },
+    {
+      "head": "266df2bb2fff795e72de1ca83e9792eb528fe080",
+      "status": "keep",
+      "reason": "CCM 오프셋의 내부 자료형은 넓어졌지만, 원고의 튜닝 파일 준비와 대상 플랫폼에서 화질을 평가하는 절차는 그대로 적용됩니다. 제시된 변경만으로 하드웨어에서 사용할 수 있는 오프셋 범위나 결과를 정할 수는 없습니다."
+    },
+    {
+      "head": "2690b15f1f0f8198d54f80d4df65d3d58b090215",
+      "status": "keep",
+      "reason": "Lux의 상태 복사와 메타데이터 보고 책임이 공통 코드로 옮겨졌지만, 제시된 RkISP1 경로의 추정과 통계 부재 시 결과는 같습니다. 원고는 변경된 Lux 진입점을 구체적으로 안내하지 않으므로 독자의 기존 판단이나 절차는 달라지지 않습니다."
+    },
+    {
+      "head": "f72631e48efa1491cd43bc5fb33854fa9f280da7",
+      "status": "keep",
+      "reason": "가져온 커널 헤더에 선택적인 형식과 설정 정의가 추가됐지만, 기존 원고의 준비 절차나 장치 지원 확인 방법을 바꿔야 할 근거는 없습니다. 주석 보완도 원고의 안전 지침과 충돌하지 않습니다."
+    },
+    {
+      "head": "050408703b5d573a67218aa5b0ed60b34917a485",
+      "status": "keep",
+      "reason": "RPP-X1 사용자 공간 헤더와 헤더 갱신 대상이 추가됐지만, 현재 원고의 장치 지원 확인과 기존 핸들러·IPA 재사용 절차를 바꿀 근거는 없습니다. 제시된 변경만으로 드라이버의 검증이나 실패 후 동작이 달라졌다고 판단할 수도 없습니다."
+    },
+    {
+      "head": "38b1cf31893473c528950272d3d84688c4b82d46",
+      "status": "keep",
+      "reason": "새 경로에서 VIN 버퍼 등록이 실패하면 프레임 정보를 제거하고 오류를 반환하므로 기존의 접수 후 취소 설명과 충돌하지 않습니다. 내부 버퍼 부족은 단언이고 중복 프레임 번호는 버퍼를 꺼낸 뒤 실패하지만, 제시된 자료만으로 기존 문단이 다루는 재제출 실패에서 그 상황이 발생하거나 앱의 행동이 달라진다고 판단할 근거는 없습니다.",
+      "candidates": 2,
+      "scope_from_comparison": true
+    },
+    {
+      "head": "5ce1eb6f40147accf840ad60c3a60003b2db6e7f",
+      "status": "keep",
+      "reason": "rppx1 IPA가 추가됐지만 현재 알고리즘과 설정 데이터 목록은 비어 있습니다. 기존 원고는 대상 핸들러와 이름·버전, 제품 요구 충족 여부를 확인한 뒤 기존 IPA를 재사용하고 필요한 계산이 없으면 구현하거나 수정하도록 안내하므로 독자의 판단과 행동은 같습니다."
+    },
+    {
+      "head": "0226ad72381d90e346a45fcbdd124ca77081ee70",
+      "status": "keep",
+      "reason": "RPP-X1에 블랙 레벨 보정이 추가됐지만 기존 원고의 구체적인 프레임 처리 예제는 다른 플랫폼을 다룹니다. 센서 통합 절차도 기존 헬퍼의 모든 센서별 동작을 확인하도록 안내하므로 독자의 기존 판단이나 행동은 바뀌지 않습니다."
+    },
+    {
+      "head": "bc11eeb99fead238c396a25f28f0ed3d0f00646d",
+      "status": "keep",
+      "reason": "RPP-X1에 AGC가 추가되어 기존 모듈을 재사용할 가능성이 생겼지만, 원고는 대상 모듈이 제품 요구를 충족하는지 먼저 확인하고 필요한 계산이 없을 때만 구현하거나 수정하도록 이미 안내합니다. RkISP1을 대상으로 한 프레임과 제어 흐름 설명도 이번 변경으로 달라지지 않습니다."
+    },
+    {
+      "head": "1536c8363a934e0980dbd2bcb695308291fc1a6a",
+      "status": "keep",
+      "reason": "RPP-X1에 AWB 구현이 추가됐지만 원고는 해당 플랫폼의 AWB 동작을 특정하지 않으며, 기존 IPA가 제품 요구를 충족하는지 확인한 뒤 재사용하도록 이미 안내합니다. 녹색 평균이 0일 때의 결과와 실제 알고리즘 선택 여부는 확정할 수 없지만 기존 설명을 바꿀 근거는 아닙니다."
+    },
+    {
+      "head": "09e49298eeaa6d71f799ac72e49ff279e6dfa9fe",
+      "status": "keep",
+      "reason": "RPP-X1에 Lux 알고리즘이 추가됐지만 기존 원고는 특정 플랫폼의 Lux 계산 여부를 단정하지 않습니다. 기존 IPA와 튜닝이 제품 요구를 충족하는지 먼저 확인하고 필요한 계산이 없을 때 수정한다는 절차로 같은 판단을 할 수 있습니다."
+    },
+    {
+      "head": "d3ccb77fc4f1d7522012de9544ea637109f059a8",
+      "status": "keep",
+      "reason": "RPP-X1에 색 보정 계산이 추가됐지만 원고는 해당 플랫폼의 색 보정 절차나 실패 동작을 설명하지 않습니다. 기존 IPA의 계산 지원과 튜닝을 먼저 확인하라는 안내로 같은 판단을 할 수 있습니다."
+    },
+    {
+      "head": "70249b5c5a5b6d3bcc93cdec504531fadcb42838",
+      "status": "keep",
+      "reason": "RPP-X1에 감마 처리가 추가됐지만 현재 원고의 사례나 일반 사용 조건은 바뀌지 않습니다. 기존 IPA가 제품 요구를 충족하는지 확인하고 필요한 계산이 없을 때 수정한다는 안내로 같은 판단을 할 수 있습니다."
+    },
+    {
+      "head": "393631cccb093172500ab4a09a31bc99eb78e17c",
+      "status": "keep",
+      "reason": "RPP-X1에 선택적인 선형화 알고리즘과 튜닝 검사가 추가됐지만, 원고는 해당 알고리즘의 사용법이나 실패 후 상태를 다루지 않습니다. 기존 모듈과 플랫폼별 튜닝의 적합성을 확인하라는 안내로 독자의 현재 과업을 수행할 수 있습니다."
+    },
+    {
+      "head": "260b25f6641df8cda78cdba828df9e204ed6f2fb",
+      "status": "keep",
+      "reason": "RPP-X1에 렌즈 음영 보정이 추가됐지만 원고는 특정 플랫폼의 해당 알고리즘이나 튜닝 형식을 설명하지 않습니다. 기존 IPA와 대상 플랫폼의 튜닝을 먼저 확인하고 필요한 경우에만 수정하라는 안내로 독자가 같은 판단을 할 수 있습니다."
+    },
+    {
+      "head": "f9112fc0c74320832547a1b436204b3d0a4f90fa",
+      "status": "keep",
+      "reason": "rppx1에 보정되지 않은 튜닝 파일이 설치 목록으로 추가됐지만, 제시된 변경만으로 실제 선택이나 처리 결과가 달라지는지는 알 수 없습니다. 기존 안내대로 대상 플랫폼과 센서에 맞는 튜닝을 준비하고 화질을 평가하면 됩니다."
+    },
+    {
+      "head": "a45a559e1a5cfc70dc6f9eda499d6185c20dfc9f",
+      "status": "keep",
+      "reason": "SizeRange 생성자의 상수 평가 가능 여부가 바뀌었지만 초기화 값과 실행 시 동작은 같습니다. 현재 원고의 카메라 설정·촬영·버퍼 처리 과업에서 독자가 판단하거나 수행할 절차는 달라지지 않습니다."
+    },
+    {
+      "head": "7ae183f58d7c2ee8643f002560d3a616e2a77726",
+      "status": "keep",
+      "reason": "HIST가 빠지면 AGC가 통계를 사용하지 않는 새 동작은 통계 항목이 빠질 때 이전 자동값을 유지한다는 기존 설명에 이미 포함됩니다. Lux의 변경도 현재 원고에서 독자에게 안내하는 절차나 판단을 바꾸지 않습니다."
+    },
+    {
+      "head": "ad2414ebb5c30a938c4a55fea14a0ec4432f289c",
+      "status": "keep",
+      "reason": "새 정책은 libcamera 프로젝트에 대한 기여와 프로젝트 인프라 이용에 관한 것이며, 현재 원고가 안내하는 카메라 사용과 제품 구현 절차를 바꾸지 않습니다. AI 생성 비공식 문서라는 표기도 그 자체로 프로젝트 기여를 뜻하지 않습니다."
+    },
+    {
+      "head": "5944ea56612caf61c814ddede241922c2d0e332a",
+      "status": "keep",
+      "reason": "변경은 가상 파이프라인의 버퍼 처리와 완료 신호 순서에 관한 것이며, 원고는 해당 경로나 일치하지 않는 스트림의 단언 실패를 설명하지 않습니다. 기존 UVC 등 명시된 경로의 사용법과 완료 후 수명 관리 판단은 그대로입니다."
+    },
+    {
+      "head": "9f5ba0f0cd184e0c550a10ea26adc4ce6d2220c0",
+      "status": "keep",
+      "reason": "제시된 변경은 cam의 네 파일에서 직접 헤더 포함을 제거한 것으로, 원고가 설명하는 카메라 사용·요청·버퍼 처리나 고객사의 구현 절차를 바꾸는 변경은 나타나지 않습니다. 나머지 코드와 간접 포함 관계가 없어 빌드 성공과 동작 동치는 확정할 수 없지만, 이 불확실성이 다섯 과제의 설명이나 고객사 절차를 수정해야 한다는 근거는 아닙니다.",
+      "context": 120
+    },
+    {
+      "head": "3c8337a0e6d358e6cb21eb6fc22099c93c056208",
+      "status": "keep",
+      "reason": "PiSP는 실제로 처리할 첫 CFE 작업의 완성을 확인하도록 바뀌었지만, 원고의 프레임 처리 설명은 UVC와 RkISP1을 예로 들며 PiSP의 작업 큐 조건을 설명하지 않습니다. 기존 독자 과업과 안내는 그대로 유지할 수 있습니다."
+    },
+    {
+      "head": "5a718192e8ad71d1539f0ddb1a9b01def53bf7af",
+      "status": "keep",
+      "reason": "변경은 ABI 덤프 생성 도구의 C++ 표준 옵션 전달에 관한 것으로, 현재 목차에서 독자가 수행하는 카메라 사용과 통합 작업의 조건이나 판단을 바꾸지 않습니다. 제시된 jq 실패 결과도 현재 설명하는 과업과 연결되지 않습니다."
+    },
+    {
+      "head": "be5651842c1f5d18c7e5ada2b1f71500fb477d14",
+      "status": "keep",
+      "reason": "변경은 cam의 선택적 SDL 화면 출력에 관한 것이며, 원고의 카메라 탐색과 단일 프레임 촬영 확인은 SDL 출력에 의존하지 않습니다. 기존 싱크와 버퍼 재사용 설명도 SDL 버전이나 생성 실패 후 재시도 동작을 전제로 하지 않습니다."
+    },
+    {
+      "head": "f1da7d1ad63332139ee685021c3bd7e1be3b3ee9",
+      "status": "keep",
+      "reason": "헤더 내용은 그대로이고 경로와 생성·갱신 대상만 정리되어, 원고의 독자가 따르는 절차나 판단 조건이 바뀐 근거는 없습니다. 헤더 검색 우선순위에 따른 빌드 결과는 이 diff만으로 확정할 수 없지만, 원고의 전제나 사용법이 달라진다는 근거도 없습니다."
+    },
+    {
+      "head": "fc7ee8f1d7ae65f2bd4f232dec9b03f16cc96355",
+      "status": "keep",
+      "reason": "DRM FourCC 생성기의 입력 파일 수와 중복 처리 순서가 바뀌지만, 현재 목차는 이 생성기의 사용법이나 생성 절차를 다루지 않습니다. 호출부와 실행 성공 여부가 확인되지 않아도 기존 독자 과업에서 안내하는 행동은 달라지지 않습니다."
+    },
+    {
+      "head": "cc00c9690257ca82f311a62af3a7c5d7056cfe3b",
+      "status": "keep",
+      "reason": "로컬 확장 정의의 위치와 헤더 검색 순서가 바뀌었지만, 현재 원고는 upstream 헤더를 직접 포함하는 절차에 의존하지 않습니다. 이 변경만으로 설명된 카메라 통합이나 촬영 절차에서 독자의 판단이나 행동이 달라진다는 근거는 없습니다."
+    },
+    {
+      "head": "8b48f906ecdd66c3e00b24394856163a17320510",
+      "status": "revise",
+      "reason": "버퍼 확보 실패 시 대기 제어값이 사라져 재설정해야 한다는 문구와 제어값을 버퍼 확보 전에 적용한다는 순서가 틀립니다. 모든 버퍼를 확보한 뒤 제어값을 소비하므로 제출 거절에 관한 기존 주의는 유지합니다. 버퍼 참조 해제를 설명하는 다른 문단은 여전히 유효합니다.",
+      "candidates": 1,
+      "edits": {
+        "gstreamer-negotiation-developers#runtime-renegotiation-failure@2": [
+          "GstLibcameraSrcState::queueRequest는 촬영 요청인 Request를 만들고 각 패드의 버퍼 풀에서 버퍼를 얻습니다. 버퍼를 얻지 못하면 이미 얻은 버퍼를 놓고 Request를 폐기한 뒤 재시도를 기다릴 수 있습니다. 이때 노출 시간 같은 대기 중인 제어값은 남아 있으므로 버퍼 획득 실패 때문에 다시 설정할 필요는 없습니다. 모든 버퍼를 얻으면 제어값을 Request에 병합하고 대기 목록에서 지운 뒤 Camera::queueRequest에 전달합니다. Request 생성에 실패하면 자원 오류를 알리고 멈춥니다. Camera::queueRequest의 반환값은 확인하지 않으므로 제출이 거절되어도 제어값이 자동으로 재시도된다고 기대하면 안 됩니다. 영상이 없으면 제출 거부 로그와 완료 신호를 함께 확인합니다. 오류가 나면 검증된 조건으로 파이프라인을 다시 구성하고 필요한 제어값을 다시 설정합니다.",
+          "GstLibcameraSrcState::queueRequest creates a capture Request and obtains a buffer from each pad's pool. If a buffer cannot be obtained, it releases the buffers already obtained, discards the Request, and may wait before retrying. Pending controls, such as exposure time, remain available, so they do not need to be set again because of the buffer acquisition failure. Once all buffers are obtained, it merges the controls into the Request, clears them from the pending list, and passes the Request to Camera::queueRequest. If Request creation fails, it reports a resource error and stops. Because the return value of Camera::queueRequest is not checked, do not assume the controls will be retried automatically if submission is rejected. When frames are missing, check both submission rejection logs and completion signals. After an error, rebuild the pipeline with verified conditions and set the required controls again."
+        ]
+      }
+    },
+    {
+      "head": "9b18b4427c28a51ceb895f92847adc5f60cfbdfd",
+      "status": "keep",
+      "reason": "헤더 내용은 그대로이고 경로만 이동했으며, 제시된 원고에는 해당 경로를 전제로 한 준비 조건이나 사용 절차가 없습니다. 따라서 독자가 수행할 작업이나 판단을 바꿀 근거가 없습니다."
+    }
+  ]
+}
