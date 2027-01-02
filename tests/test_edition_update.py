@@ -88,6 +88,7 @@ def test_missing_provider_requirement_survives_first_decision(history, book, ini
     task = Script().responses["scope"]
     agent.responses["actions"] = {"c0_0": task}
     agent.responses["necessity"] = task
+    agent.responses["boundary"] = {KEY: dict(kind="shared", reason="existing consumer changed")}
     if initial != "keep":
         agent.responses["actions"]["prior"] = task
     result = update.propose(*history, book, agent)
@@ -99,6 +100,27 @@ def test_missing_provider_requirement_survives_first_decision(history, book, ini
     assert list(agent.calls).index("actions") < list(agent.calls).index("necessity")
 
 
+@pytest.mark.parametrize("kind,status", [
+    ("direct", "revise"), ("shared", "revise"), ("extension", "keep"), ("unknown", "review"),
+])
+def test_optional_dependency_is_distinct_from_changed_shared_consumer(history, book, kind, status):
+    agent = Script()
+    agent.responses["effect"]["contracts"] = [
+        dict(kind="require", actor="driver", change="supply page dimensions")]
+    task = agent.responses["scope"]
+    agent.responses["actions"] = {"prior": task, "c0_0": task}
+    agent.responses["boundary"] = {KEY: dict(kind=kind, reason="consumer scope")}
+    report = update.propose(*history, book, agent)
+    assert report["status"] == status
+    assert ("revision" in agent.calls) == (status == "revise")
+    assert "reason" not in agent.calls["boundary"]
+    assert "diff" in agent.calls["boundary"]
+    assert report["boundary"][KEY]["kind"] == kind
+    agent.responses["boundary"] = {}
+    with pytest.raises(ValueError, match="boundary"):
+        update.propose(*history, book, agent)
+
+
 def test_new_action_candidate_is_pruned_before_writing(history, book):
     agent = Script("keep")
     agent.responses["effect"]["contracts"] = [
@@ -108,6 +130,20 @@ def test_new_action_candidate_is_pruned_before_writing(history, book):
     assert agent.calls["necessity"]["candidates"] == [KEY]
     assert result["status"] == "keep" and result["pruned"]
     assert not result["edits"] and "revision" not in agent.calls
+
+
+def test_mixed_proposal_preserves_excluded_passage_for_source_review(history, book):
+    agent = Script()
+    candidate = "capture#intro"
+    agent.responses["effect"]["contracts"] = [dict(kind="invoke", actor="client", change="call")]
+    task = dict(agent.responses["scope"], paragraphs=[KEY, candidate])
+    agent.responses.update(scope=task, actions={"prior": task, "c0_0": task},
+                           boundary={KEY: dict(kind="direct", reason="call changed"),
+                                     candidate: dict(kind="extension", reason="new plugin")})
+    result = update.propose(*history, book, agent)
+    assert result["status"] == "revise" and result["paragraphs"] == [KEY]
+    assert agent.calls["check"]["excluded"] == {
+        candidate: dict(original=book["capture"]["intro"], reason="new plugin")}
 
 
 def test_every_contract_is_required_and_an_unresolved_one_blocks_all(history, book):
