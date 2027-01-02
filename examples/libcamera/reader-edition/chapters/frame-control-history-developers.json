@@ -15,8 +15,8 @@
           "In RkISP1, automatic exposure control, or AGC, uses image brightness statistics to calculate exposure time and analogue gain. Exposure time is how long the sensor gathers light, while analogue gain is the multiplier applied to the sensor signal."
         ],
         [
-          "AGC가 활성인 비RAW 촬영에서 queueRequestDevice는 요청을 접수한 뒤 prepare를 실행합니다. prepare는 여러 요청에 걸친 자동 상태인 activeState를 읽어 이번 요청의 기록인 frameContext에 값을 정합니다.",
-          "In a non-RAW capture with AGC enabled, queueRequestDevice accepts a request and then runs prepare. The prepare step reads activeState, which holds automatic state across requests, and sets values in frameContext, the record for this request."
+          "RAW는 센서 원본 영상입니다. AGC가 활성인 비RAW 촬영에서 queueRequestDevice는 요청을 접수한 뒤 prepare를 실행합니다. prepare는 여러 요청에 걸친 자동 상태인 activeState를 읽어 이번 요청의 기록인 frameContext에 값을 정합니다.",
+          "RAW is the original image from the sensor. In a non-RAW capture with AGC enabled, queueRequestDevice accepts a request and then runs prepare. The prepare step reads activeState, which holds automatic state across requests, and sets values in frameContext, the record for this request."
         ],
         [
           "이후 processStats가 유효한 통계로 다음 자동값을 계산해도 이미 준비된 요청은 바뀌지 않습니다. 같은 호출에서 센서 제어로 보내는 값도 새 계산값이 아니라 이번 frameContext에 이미 정한 값입니다. 통계 항목이 빠지면 이전 자동값을 유지하고, 통계 버퍼가 취소되면 processStats 자체를 호출하지 않습니다.",
@@ -94,7 +94,7 @@
           "Write and effect order of exposure 2000 and gain 200"
         ]
       },
-      "see": "sensor-configuration-validation-vendors#vendor-control-delay"
+      "see": "pipeline-factory-handler-lifetime-vendors#vendor-control-delay"
     },
     {
       "title": [

@@ -1,0 +1,212 @@
+{
+  "value": {
+    "question": {
+      "ko": "USB 웹캠으로 미리보기를 만드는 팀이 다른 센서가 달린 보드를 지원하려고 합니다. 제품이 그대로 제공하는 것은 무엇이며 고객사가 구현하거나 확인할 조건은 무엇인가요?",
+      "en": "A team using a USB webcam for preview wants to support a board with a different sensor. What does the product already provide and what must the customer implement or verify?"
+    },
+    "steps": [
+      {
+        "section": "index.html#product-overview",
+        "ko": [
+          "libcamera가 장치별 처리를 나누어 맡으므로 앱이 웹캠마다 다른 설정 방법을 직접 구현하지 않아도 같은 공개 인터페이스를 사용할 수 있습니다."
+        ],
+        "en": [
+          "libcamera separates out device-specific operations, so the app can use the same public interface without implementing a different configuration method for each webcam."
+        ]
+      },
+      {
+        "section": "index.html#architecture",
+        "ko": [
+          "기존 핸들러와 센서 지원으로 처리할 수 있는지 먼저 확인하고 부족한 부분을 확장합니다."
+        ],
+        "en": [
+          "First check whether existing handler and sensor support covers the device, then extend what is missing."
+        ]
+      },
+      {
+        "section": "pipeline-factory-handler-lifetime-vendors.html#support-scope-classification",
+        "ko": [
+          "장치별 카메라 처리를 맡는 파이프라인 핸들러가 이미 보드의 장치를 지원하는지 먼저 확인합니다."
+        ],
+        "en": [
+          "First check whether an existing pipeline handler, which manages device-specific camera processing, supports the board's device."
+        ]
+      },
+      {
+        "section": "pipeline-factory-handler-lifetime-vendors.html#vendor-registration",
+        "ko": [
+          "기존 핸들러가 장치를 맡지 못한다고 확인되면 PipelineHandler를 상속하고 match()를 구현한 뒤 REGISTER_PIPELINE_HANDLER로 이름을 등록합니다."
+        ],
+        "en": [
+          "Once an existing handler is confirmed unable to manage the device, derive from PipelineHandler, implement match(), and register a name with REGISTER_PIPELINE_HANDLER."
+        ]
+      }
+    ]
+  },
+  "structure": {
+    "question": {
+      "ko": "앱에서 실제 카메라 장치까지 각 구성 요소는 무슨 일을 맡고 무엇을 다음 담당자에게 넘기나요? 관리자 시작과 촬영 시작은 어떻게 다른가요?",
+      "en": "What does each component between the application and the physical camera do and what does it pass to the next component? How does starting the manager differ from starting capture?"
+    },
+    "steps": [
+      {
+        "section": "index.html#architecture",
+        "ko": [
+          "목록에서 고른 장치를 나타내는 Camera는 앱이 설정과 촬영을 요청하는 창구입니다.",
+          "공통 코어는 장치 종류별 처리를 맡는 PipelineHandler에 작업을 넘기고, 지원 클래스는 커널과의 통신과 버퍼 관리를 돕습니다.",
+          "공통 코어를 거쳐 UVC 핸들러가 버퍼와 촬영 설정을 받아 처리하고, 영상 장치를 다루는 V4L2VideoDevice에 버퍼를 넘깁니다.",
+          "V4L2VideoDevice는 준비된 영상 메모리를 커널 드라이버가 사용할 수 있도록 등록합니다.",
+          "드라이버는 웹캠과 함께 촬영을 처리하고, 처리가 끝난 버퍼와 결과 정보를 돌려줍니다.",
+          "V4L2VideoDevice가 이를 받아 핸들러에 알리면 libcamera가 완료를 앱에 통지합니다.",
+          "다른 플랫폼에는 센서의 원본 데이터를 처리하는 영상 처리 장치 ISP와 화질 설정값을 계산하는 영상 처리 알고리즘 모듈 IPA가 필요할 수 있습니다."
+        ],
+        "en": [
+          "A Camera represents the selected device and is the app's entry point for configuration and capture.",
+          "The common core passes work to a PipelineHandler that handles a particular kind of device, while support classes help with kernel communication and buffer management.",
+          "Through the common core, the UVC handler receives the buffer and capture settings, processes them, and passes the buffer to V4L2VideoDevice, which manages the video device.",
+          "V4L2VideoDevice registers the prepared image memory for use by the kernel driver.",
+          "The driver works with the webcam to process the capture and returns the processed buffer and result information.",
+          "V4L2VideoDevice receives them and notifies the handler, and libcamera then notifies the app of completion.",
+          "Other platforms may need an image signal processor, or ISP, to process raw sensor data and an Image Processing Algorithm module, or IPA, to calculate image quality settings."
+        ]
+      },
+      {
+        "section": "index.html#discovery",
+        "ko": [
+          "CameraManager::start가 장치를 열거하면 핸들러가 자신이 맡을 장치를 찾아 카메라를 등록합니다."
+        ],
+        "en": [
+          "When CameraManager::start enumerates devices, handlers look for devices they can manage and register cameras."
+        ]
+      },
+      {
+        "section": "first-camera-check-developers.html#normal-flow",
+        "ko": [
+          "CameraManager::start()는 카메라를 찾고 목록을 준비하는 관리자를 시작합니다.",
+          "Camera::start()는 앱이 고르고 획득한 개별 카메라에서 촬영을 시작합니다."
+        ],
+        "en": [
+          "CameraManager::start() starts the manager that discovers cameras and prepares the list.",
+          "Camera::start() starts capture on an individual camera that the app has selected and acquired."
+        ]
+      }
+    ]
+  },
+  "frame": {
+    "question": {
+      "ko": "UVC 카메라에서 촬영 한 건을 제출한 뒤 완료가 앱의 어느 신호와 함수로 돌아오는지 따라가세요. 버퍼는 언제 돌려받아 다음 촬영에 다시 쓸 수 있나요?",
+      "en": "Follow one capture submitted to a UVC camera and identify the signal and function through which completion reaches the application. When can the buffer be returned and reused for the next capture?"
+    },
+    "steps": [
+      {
+        "section": "index.html#objects",
+        "ko": [
+          "Request::addBuffer는 스트림마다 FrameBuffer를 최대 하나 참조하므로 Request가 완료될 때까지 버퍼를 유지해야 합니다."
+        ],
+        "en": [
+          "Request::addBuffer references at most one FrameBuffer per stream, so the buffer must remain valid until the request completes."
+        ]
+      },
+      {
+        "section": "index.html#frame",
+        "ko": [
+          "Camera::queueRequest가 0을 반환하면 촬영 작업을 비동기 처리에 넘긴 것입니다.",
+          "아직 장치 등록이나 촬영이 성공했다는 뜻은 아닙니다."
+        ],
+        "en": [
+          "A zero return from Camera::queueRequest means the capture operation was passed on for asynchronous processing.",
+          "It does not yet mean that device registration or capture succeeded."
+        ]
+      },
+      {
+        "section": "request-queue-completion-developers.html#request",
+        "ko": [
+          "Camera의 queueRequest가 0을 반환하면 접수된 것이지만 아직 장치 등록이나 촬영 성공을 뜻하지는 않습니다."
+        ],
+        "en": [
+          "A zero return from the Camera queueRequest method means acceptance, not successful device registration or capture."
+        ]
+      },
+      {
+        "section": "request-queue-completion-developers.html#order",
+        "ko": [
+          "UVC에서 정상적으로 버퍼가 돌아오면 UVCCameraData::imageBufferReady가 시각을 기록하고 completeBuffer와 completeRequest를 차례로 호출합니다."
+        ],
+        "en": [
+          "When a UVC buffer returns through the normal path, UVCCameraData::imageBufferReady records its timestamp and calls completeBuffer followed by completeRequest."
+        ]
+      },
+      {
+        "section": "request-queue-completion-developers.html#app-handoff",
+        "ko": [
+          "이 함수는 Camera::requestCompleted 신호를 CameraSession::requestComplete에 연결합니다.",
+          "한도가 남았고 싱크가 즉시 재사용을 허용하면 Request::ReuseBuffers로 버퍼를 유지한 채 Request를 초기화하고 CameraSession::queueRequest로 보냅니다."
+        ],
+        "en": [
+          "It connects the Camera::requestCompleted signal to CameraSession::requestComplete.",
+          "If the limit has not been reached and the sink permits immediate reuse, it resets the request with Request::ReuseBuffers to retain the buffers and passes it to CameraSession::queueRequest."
+        ]
+      },
+      {
+        "section": "request-cancel-reuse-developers.html#reuse-fence",
+        "ko": [
+          "완료 뒤 Request::reuse()는 상태를 Pending으로 돌리고 설정과 결과를 비우므로 결과를 먼저 옮기고 설정을 다시 넣습니다."
+        ],
+        "en": [
+          "After completion, Request::reuse() returns the state to Pending and clears controls and metadata, so save the results first and restore the required controls."
+        ]
+      }
+    ]
+  },
+  "design": {
+    "question": {
+      "ko": "cam은 왜 완료 시점에 후속 처리를 모두 직접 하지 않나요? 화면에 표시 중인 버퍼를 즉시 다시 맡기면 어떤 위험이 있나요?",
+      "en": "Why does cam defer subsequent work when a capture completes? What risk arises if a buffer still being displayed is immediately submitted again?"
+    },
+    "steps": [
+      {
+        "section": "request-queue-completion-developers.html#app-handoff",
+        "ko": [
+          "그 외에는 CameraManager 스레드가 후속 처리에 막히지 않도록 EventLoop::callLater로 CameraSession::processRequest를 이벤트 루프에 맡겨 나중에 실행합니다.",
+          "정상 미리보기에서 화면 장치가 이전 버퍼를 아직 표시하는 동안 카메라에 그 버퍼를 다시 제출하면 표시 중인 영상이 덮어써질 수 있습니다."
+        ],
+        "en": [
+          "Otherwise, it uses EventLoop::callLater to defer CameraSession::processRequest to the event loop so that the CameraManager thread is not blocked by the subsequent processing.",
+          "During normal preview, the display device may still be showing an earlier buffer."
+        ]
+      }
+    ]
+  },
+  "newcomer": {
+    "question": {
+      "ko": "촬영 작업과 영상이 담기는 메모리는 어떻게 다른가요? 첫 촬영을 확인하려면 어떤 명령을 쓰고 그 결과만으로 무엇을 확인할 수 없나요?",
+      "en": "How does a capture task differ from the memory holding its image? What command would you use to check a first capture and what can its output alone not establish?"
+    },
+    "steps": [
+      {
+        "section": "index.html#objects",
+        "ko": [
+          "촬영 한 건을 나타내는 요청을 Request라고 합니다.",
+          "영상이 담길 메모리인 버퍼는 Request와 별개입니다."
+        ],
+        "en": [
+          "A Request represents one capture operation.",
+          "The buffer holding the image is separate from the Request."
+        ]
+      },
+      {
+        "section": "index.html#first-steps",
+        "ko": [
+          "시험 프로그램 cam에서 먼저 cam -l로 번호가 붙은 카메라를 찾습니다.",
+          "이어서 cam -c 1 --capture=1을 실행하고 seq와 bytesused가 담긴 완료 줄을 찾습니다.",
+          "시작 안내만으로 완료를 판정할 수 없고 완료 줄만으로 영상 내용이나 표시 성공도 알 수 없습니다."
+        ],
+        "en": [
+          "First run cam -l to find a numbered camera with the cam test program.",
+          "Then run cam -c 1 --capture=1 and look for a completion line containing seq and bytesused.",
+          "A start message does not prove completion, and the completion line does not prove image content or display is correct."
+        ]
+      }
+    ]
+  }
+}

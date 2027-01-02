@@ -1,7 +1,7 @@
 {
   "intro": [
-    "새 보드에서 사진 한 장을 찍으려는데 카메라 목록부터 비어 있을 수 있습니다. 카메라를 찾고 장치별 제어를 맡는 처리기가 실제 장치와 맞아야 하고, 화질 계산을 맡는 영상 알고리즘 모듈도 필요한 기능을 제공해야 하기 때문입니다.",
-    "On a new board, even a request for a single photo can start with an empty camera list. A device-specific handler must match the hardware, and the image-processing algorithm module must provide the calculations the camera needs."
+    "새 보드에서 첫 프레임을 얻으려면 기존 장치 처리와 센서 지원을 확인한 뒤 필요한 부분만 구현해야 합니다. 카메라가 목록에 나타나는지부터 시작해 센서 정보와 화질 계산을 준비하고, 실제 영상으로 모드와 제어 반영을 확인합니다.",
+    "To obtain the first frame on a new board, check the existing device and sensor support and implement only what is missing. Start with camera discovery, prepare sensor information and image calculations, and then use actual images to verify the mode and control response."
   ],
   "sections": [
     {
@@ -11,16 +11,20 @@
       ],
       "body": [
         [
-          "먼저 기존 파이프라인 핸들러가 보드의 장치를 맡을 수 있는지 확인합니다. 공식 문서에는 전용 핸들러의 예로 Intel IPU3와 Raspberry Pi 3·4·Zero가, 범용 핸들러의 예로 USB 비디오 클래스 카메라를 맡는 uvcvideo와 i.MX7 등을 맡는 simple이 기재되어 있습니다. 기재되지 않은 장치는 추가 확인이 필요하며, 기재된 장치도 실제 동작을 보장하지는 않습니다.",
-          "First check whether an existing pipeline handler can manage the board's device. The official documentation lists dedicated handlers for platforms including Intel IPU3 and Raspberry Pi 3, 4, and Zero, and generic handlers including uvcvideo for USB video class cameras and simple for devices including i.MX7. An unlisted device needs further investigation, and a listing does not guarantee operation on a particular device."
+          "장치별 카메라 처리를 맡는 파이프라인 핸들러가 이미 보드의 장치를 지원하는지 먼저 확인합니다. 공식 문서에는 전용 핸들러의 예로 Intel IPU3와 Raspberry Pi 3·4·Zero가 있고, 범용 핸들러에는 USB 비디오 클래스 카메라용 uvcvideo와 i.MX7 등을 위한 simple이 있습니다. 목록에 없으면 추가 조사가 필요하고, 목록에 있어도 대상 보드에서의 동작을 따로 확인해야 합니다.",
+          "First check whether an existing pipeline handler, which manages device-specific camera processing, supports the board's device. The official documentation lists dedicated handlers for Intel IPU3 and Raspberry Pi 3, 4, and Zero, and generic handlers including uvcvideo for USB video class cameras and simple for devices including i.MX7. An unlisted device needs further investigation, and a listing does not guarantee operation on the target board."
         ],
         [
-          "cam -l에서 번호가 붙은 카메라가 보이면 cam -c 1로 획득과 기본 설정을 시도합니다. Using camera … as cam0는 두 단계의 성공을 뜻하지만, Failed to get default stream configuration은 획득에 성공한 뒤 설정 생성에 실패한 경우입니다. 이어서 cam -c 1 --capture=1의 완료 줄을 확인하며 시작 안내나 취소된 요청은 완료로 세지 않습니다.",
-          "If cam -l shows a numbered camera, use cam -c 1 to attempt acquisition and create a default configuration. Using camera … as cam0 indicates success in both steps, while Failed to get default stream configuration means acquisition succeeded but configuration creation failed. Then check for a completion line from cam -c 1 --capture=1, without counting the capture start message or a cancelled request as completion."
+          "cam -l에 번호가 붙은 카메라가 보이면 cam -c 1로 획득과 기본 설정 생성을 시도합니다. Using camera … as cam0는 두 단계의 성공을 뜻합니다. Failed to get default stream configuration은 획득한 뒤 설정 생성에 실패했다는 뜻이므로 핸들러를 새로 만들기 전에 설정 실패를 조사합니다.",
+          "If cam -l lists a numbered camera, use cam -c 1 to attempt acquisition and create a default configuration. Using camera … as cam0 indicates that both steps succeeded. Failed to get default stream configuration means acquisition succeeded but configuration creation failed, so investigate configuration before creating a new handler."
         ],
         [
-          "빈 목록이나 종료 코드 0만으로 미지원이라고 판정할 수 없습니다. 장치와 커널 드라이버, 핸들러의 빌드 포함 여부와 시도 설정, 접근 권한을 확인하고 다시 시험합니다. 첫 완료 줄도 취소되지 않은 요청 하나의 완료만 보여 주므로 영상 내용과 화면 표시, 연속 촬영은 따로 확인합니다.",
-          "An empty list or exit code 0 alone does not establish that a device is unsupported. Check the device and kernel driver, whether the handler was built and allowed to run, and device permissions before testing again. The first completion line proves only that one uncancelled request completed, so check image content, display, and continuous capture separately."
+          "이어서 cam -c 1 --capture=1에서 완료 줄을 확인합니다. 시작 안내나 취소된 요청은 완료로 세지 않습니다. 완료 줄 하나는 취소되지 않은 요청 하나의 완료만 보여 주므로 영상 내용과 화면 표시, 연속 촬영을 따로 확인합니다.",
+          "Then check for a completion line from cam -c 1 --capture=1. Do not count the start message or a cancelled request as completion. One completion line proves only that one uncancelled request completed, so check image content, display, and continuous capture separately."
+        ],
+        [
+          "빈 목록이나 종료 코드 0만으로 미지원이라 판단하지 않습니다. 장치와 커널 드라이버, 핸들러의 빌드 포함 여부와 시도 설정, 접근 권한을 확인하고 다시 시험합니다.",
+          "An empty list or exit code 0 alone does not establish that the device is unsupported. Check the device and kernel driver, whether the handler was built and allowed to run, and device permissions before testing again."
         ]
       ],
       "id": "support-scope-classification",
@@ -32,25 +36,26 @@
           "cam -l의 시작과 목록 결과",
           "cam -l startup and list results"
         ]
-      }
+      },
+      "see": "first-camera-check-developers#normal-flow"
     },
     {
       "title": [
-        "핸들러 등록과 반환값",
-        "Handler registration and return values"
+        "PipelineHandler 등록과 구현",
+        "PipelineHandler registration and implementation"
       ],
       "body": [
         [
-          "새 보드에서 기존 핸들러가 장치를 맡지 못하면 PipelineHandler를 상속하고 match()를 구현한 뒤 REGISTER_PIPELINE_HANDLER로 이름을 등록합니다. 등록 이름의 중복은 코드가 검사하지 않으므로 공급사가 확인해야 합니다.",
-          "When an existing handler cannot manage a device on a new board, derive from PipelineHandler, implement match(), and register a name with REGISTER_PIPELINE_HANDLER. The code does not check for duplicate registration names, so the vendor must check them."
+          "기존 핸들러가 장치를 맡지 못한다고 확인되면 PipelineHandler를 상속하고 match()를 구현한 뒤 REGISTER_PIPELINE_HANDLER로 이름을 등록합니다.",
+          "Once an existing handler is confirmed unable to manage the device, derive from PipelineHandler, implement match(), and register a name with REGISTER_PIPELINE_HANDLER."
         ],
         [
-          "match()는 필요한 미디어 장치를 점유하고 카메라를 만들어 등록했을 때 true를 반환합니다. 더 맡을 대상이 없거나 카메라를 구성하지 못하면 false를 반환해 반복을 끝내야 합니다.",
-          "Return true from match() when it has acquired the required media devices and created and registered a camera. Return false when there is no further device to handle or a camera cannot be configured, so iteration stops."
+          "UVC는 PipelineHandlerUVC를 uvcvideo라는 이름으로 등록합니다. 새 이름이 기존 등록 이름과 중복되지 않는지 확인합니다.",
+          "UVC registers PipelineHandlerUVC under the name uvcvideo. Check that the new name does not duplicate an existing registration name."
         ],
         [
-          "관리자는 true가 나오면 같은 팩토리에서 새 핸들러를 만들어 다시 시도합니다. 장치 점유나 카메라 등록 없이 true를 반환하거나 등록한 카메라가 중복 ID로 모두 거절되면 같은 조건을 반복할 수 있습니다.",
-          "After a true return, the manager creates a new handler from the same factory and tries again. Returning true without acquiring a device or registering a camera, or having every registered camera rejected because of duplicate IDs, can cause the same conditions to recur."
+          "같은 장치를 반복해서 시도한다면 장치 점유와 카메라 등록을 확인하고 중복 카메라 ID로 등록이 거절됐는지 로그를 조사합니다.",
+          "If the same device is repeatedly tried, check device claims and camera registration, and inspect the logs for registration rejected due to a duplicate camera ID."
         ]
       ],
       "id": "vendor-registration",
@@ -67,17 +72,72 @@
     },
     {
       "title": [
+        "RAW 센서 드라이버 요구사항",
+        "RAW sensor driver requirements"
+      ],
+      "body": [
+        [
+          "영상 처리 전 센서 데이터인 RAW를 사용하는 경우 센서 로그의 matched by 뒤가 CameraSensorRaw인지 확인합니다. 초기화 실패로 이 로그가 없다면 Failed to create sensor보다 앞선 같은 센서의 오류부터 살펴봅니다.",
+          "For RAW, the sensor data before image processing, check whether the sensor log names CameraSensorRaw after matched by. If initialization fails before that message appears, inspect earlier errors for the same sensor before Failed to create sensor."
+        ],
+        [
+          "CameraSensorRaw는 픽셀 배열의 크롭 경계인 CROP_BOUNDS, 기본 영역인 CROP_DEFAULT, 현재 영역인 CROP을 조회합니다. 하나라도 실패하면 초기화가 중단되므로 드라이버 공급자에게 세 영역의 지원을 요청합니다.",
+          "CameraSensorRaw queries CROP_BOUNDS for the pixel array crop limits, CROP_DEFAULT for the default area, and CROP for the current area. Initialization stops if any query fails, so ask the driver supplier to support all three."
+        ],
+        [
+          "빛을 받는 시간인 노출과 신호를 키우는 아날로그 게인, 수평·수직 여백, 픽셀 속도, 카메라 배치 정보가 필요합니다. 각각 V4L2_CID_EXPOSURE, V4L2_CID_ANALOGUE_GAIN, V4L2_CID_HBLANK, V4L2_CID_VBLANK, V4L2_CID_PIXEL_RATE, V4L2_CID_CAMERA_ORIENTATION 중 하나라도 없으면 오류가 나므로 커널 드라이버를 수정해야 합니다.",
+          "Exposure controls how long the sensor receives light, and analogue gain controls signal amplification. Horizontal and vertical blanking, pixel rate, and camera orientation are also required. Missing any of V4L2_CID_EXPOSURE, V4L2_CID_ANALOGUE_GAIN, V4L2_CID_HBLANK, V4L2_CID_VBLANK, V4L2_CID_PIXEL_RATE, or V4L2_CID_CAMERA_ORIENTATION causes an error and requires a kernel driver fix."
+        ],
+        [
+          "검사는 노출 제어의 존재만 확인하므로 단위가 영상의 줄 수인지도 공급자에게 확인합니다. 반전을 쓴다면 반전 제어가 쓰기 가능하고 변경된 색 픽셀 배열을 드라이버가 올바르게 알리는지도 확인합니다. CameraSensorLegacy는 배치 제어가 없어도 그 자체로 실패하지 않고 영역 조회 실패에는 기본값을 사용하므로 같은 실패 기준을 적용하지 않습니다.",
+          "The check only verifies that the exposure control exists, so also ask the supplier to confirm that exposure is expressed in image lines. If flipping is needed, confirm that its controls are writable and that the driver correctly reports changes to the colour pixel arrangement. CameraSensorLegacy does not fail solely for a missing orientation control and uses defaults when crop queries fail, so do not apply the same failure criteria to it."
+        ]
+      ],
+      "id": "vendor-driver-requirements",
+      "figure": {
+        "page": "sensor-configuration-validation-vendors",
+        "number": 0,
+        "anchor": "fig-vendor-driver-requirements",
+        "title": [
+          "RAW 센서의 영역 조회와 필수 control 검사",
+          "RAW sensor crop query and control checks"
+        ]
+      }
+    },
+    {
+      "title": [
+        "CameraSensorHelper와 튜닝",
+        "CameraSensorHelper and tuning"
+      ],
+      "body": [
+        [
+          "센서에 쓰는 게인 코드는 실제 신호 증폭 배율과 같지 않으며 변환 규칙도 센서마다 다릅니다. CameraSensorHelper가 코드와 배율을 양방향으로 변환하므로 사용할 libcamera 버전에 해당 모델이 등록되어 있는지 확인하고 없으면 변환을 구현합니다.",
+          "The gain code written to a sensor is not the signal amplification multiplier, and the conversion differs by sensor. CameraSensorHelper converts in both directions, so check whether the model is registered in the libcamera version in use and implement the conversion if it is absent."
+        ],
+        [
+          "화질을 조정하는 튜닝은 게인 변환과 별개입니다. 대상 플랫폼과 센서에 맞는 튜닝 파일을 준비하고 제품에서 사용할 조명과 모드로 화질을 평가합니다. 같은 센서를 다른 플랫폼에서 지원한다는 사실만으로 파일을 재사용하지 않습니다.",
+          "Tuning adjusts image quality separately from gain conversion. Prepare a tuning file for the target platform and sensor, then evaluate image quality under the lighting and modes intended for the product. Support for the same sensor on another platform does not by itself justify reusing its tuning file."
+        ],
+        [
+          "지원 센서 목록에 모델이 있어도 원하는 모드와 튜닝 상태, 대상 보드의 검증 여부는 알 수 없습니다. 목록에 없는 센서도 Linux 커널이 지원하면 확장할 수 있지만 필요한 통합 작업량은 따로 확인합니다.",
+          "A model in the supported sensor list does not establish that the desired mode, tuning, or target board has been verified. A sensor absent from the list may still be added if the Linux kernel supports it, but the integration effort needs separate assessment."
+        ]
+      ],
+      "id": "vendor-helper-tuning"
+    },
+    {
+      "title": [
         "IPA 구현과 설치",
         "IPA implementation and installation"
       ],
       "body": [
         [
-          "영상 통계로 노출과 색 등을 계산하는 IPA는 대상 핸들러와 이름 및 버전이 맞고 제품 요구를 충족하면 기존 모듈을 사용할 수 있습니다. 센서만 바뀌었다면 CameraSensorHelper의 게인 변환과 튜닝 파일을 먼저 확인합니다. 필요한 계산이 없으면 해당 핸들러의 인터페이스에 맞춰 IPA를 구현하거나 수정합니다.",
-          "An IPA calculates values such as exposure and colour from image statistics. An existing module can be used if its name and version match the handler and it meets product requirements. If only the sensor has changed, first check gain conversion in CameraSensorHelper and the tuning file, and implement or modify the IPA if the required calculations are missing."
+          "영상 통계로 노출과 색 등을 계산하는 별도 모듈을 IPA라고 합니다. 대상 핸들러와 이름 및 버전이 맞고 제품 요구를 충족하면 기존 모듈을 사용합니다. 센서만 바뀌었다면 먼저 CameraSensorHelper의 게인 변환과 튜닝 파일을 확인하고, 필요한 계산이 없을 때 핸들러의 인터페이스에 맞춰 IPA를 구현하거나 수정합니다.",
+          "An IPA is a separate module that calculates values such as exposure and colour from image statistics. Use an existing module if its name and version match the handler and it meets product requirements. If only the sensor has changed, first check gain conversion in CameraSensorHelper and the tuning file, and implement or modify the IPA for the handler's interface if the required calculations are missing."
         ],
         [
-          "공유 객체는 ipaModuleInfo와 ipaCreate를 C 연결 규약으로 내보내야 합니다. 새 핸들러에는 pipeline_ipa_mojom_mapping을 등록하고, 새 IPA는 supported_ipas와 ipas 선택지에 연결해 빌드에서 선택되게 합니다. shared_module의 설치와 ipa_names도 설정하고 핸들러에서는 프록시 클래스와 최소·최대 버전을 지정해 createIPA를 호출합니다.",
-          "The shared object must export ipaModuleInfo and ipaCreate with C linkage. Register a new handler in pipeline_ipa_mojom_mapping, and connect a new IPA to supported_ipas and the ipas choices so it can be selected for the build. Configure shared_module installation and ipa_names, then call createIPA from the handler with the proxy class and minimum and maximum versions."
+          "공유 객체는 ipaModuleInfo와 ipaCreate를 C 연결 규약으로 내보내야 합니다. 새 핸들러에는 pipeline_ipa_mojom_mapping을 등록하고, 새 IPA는 supported_ipas와 ipas 선택지에 연결해 빌드에서 선택되게 합니다. shared_module의 설치와 ipa_names도 설정하고 핸들러에서 프록시 클래스와 최소·최대 버전을 지정해 IPAManager::createIPA를 호출합니다.",
+          "The shared object must export ipaModuleInfo and ipaCreate with C linkage. Register a new handler in pipeline_ipa_mojom_mapping, and connect a new IPA to supported_ipas and the ipas choices so it can be selected for the build. Configure shared_module installation and ipa_names, then call IPAManager::createIPA from the handler with the proxy class and minimum and maximum versions."
         ],
         [
           "설치본이 선택됐는지 ipa.module_paths와 모듈의 이름 및 버전을 확인합니다. 서명 검증이 가능하고 검증에 성공하면 IPA는 같은 프로세스의 별도 스레드에서 실행됩니다. 다만 ipa.force_isolation이 참이면 격리되며, 서명 검증을 지원하지 않는 빌드나 서명이 없거나 검증에 실패한 경우에도 별도 프로세스로 격리됩니다. 아래 그림의 설치 후 재서명은 서명 대상에 포함해 libcamera와 함께 빌드한 모듈의 사례입니다. 설치 후 바이너리가 바뀌면 서명을 다시 확인합니다. 따로 빌드한 모듈은 자동 서명되지 않으므로 격리에 필요한 실행 가능 워커와 사용자·네트워크 네임스페이스 환경도 준비합니다.",
@@ -98,25 +158,52 @@
     },
     {
       "title": [
+        "센서 모드 확인과 실패 후 조치",
+        "Sensor mode checks and failure response"
+      ],
+      "body": [
+        [
+          "제품에 필요한 화각과 센서 모드는 설정 성공만으로 판정하지 않습니다. 성공 후 드라이버가 돌려준 크기와 형식 코드, 센서에서 읽을 영역인 크롭을 요청과 대조합니다. 이웃 픽셀을 합치는 비닝과 일부 픽셀을 건너뛰는 스키핑은 드라이버 자료로 확인합니다.",
+          "Do not judge the field of view and sensor mode required by the product from configuration success alone. After success, compare the size and format code returned by the driver and the crop, which selects the sensor area to read, with the request. Verify binning, which combines neighbouring pixels, and skipping, which skips pixels, against the driver information."
+        ],
+        [
+          "설정에 실패하면 검증, 반전, 형식 설정 중 실패 지점과 실제 장치 상태를 확인한 뒤 다시 설정합니다.",
+          "If configuration fails, identify whether validation, flip, or format setting failed and inspect the actual device state before configuring again."
+        ]
+      ],
+      "id": "vendor-sensor-mode-request",
+      "figure": {
+        "page": "sensor-configuration-validation-vendors",
+        "number": 1,
+        "anchor": "fig-vendor-sensor-mode-request",
+        "title": [
+          "bit depth·출력 크기 대조와 형식 적용",
+          "Bit depth and size matching to apply format"
+        ]
+      },
+      "see": "sensor-configuration-validation-developers#developer-sensor-mode-model"
+    },
+    {
+      "title": [
         "결과 반환과 실제 장치 상태",
         "Result delivery and actual device state"
       ],
       "body": [
         [
-          "RkISP1 IPA의 정상 경로에서는 요청받은 프레임 번호로 결과를 돌려줘야 합니다. 비RAW의 computeParams는 paramsComputed와 bytesused를, processStats는 metadataReady와 메타데이터를 반환합니다. RAW의 processStats도 통계 버퍼 없이 bufferId 0을 처리하고 metadataReady를 반환하는지 확인합니다.",
-          "On normal paths, the RkISP1 IPA must return results with the requested frame number. For non-RAW frames, computeParams returns paramsComputed with bytesused, and processStats returns metadataReady with metadata. For RAW frames, check that processStats handles bufferId 0 without a statistics buffer and returns metadataReady."
+          "RkISP1 IPA의 정상 경로에서는 요청받은 프레임 번호로 결과를 돌려줘야 합니다. 처리된 영상을 만드는 비RAW의 computeParams는 paramsComputed와 bytesused를, processStats는 metadataReady와 메타데이터를 반환합니다. RAW의 processStats도 통계 버퍼 없이 bufferId 0을 처리하고 metadataReady를 반환하는지 확인합니다.",
+          "On normal paths, the RkISP1 IPA must return results with the requested frame number. For non-RAW frames that produce processed images, computeParams returns paramsComputed with bytesused, and processStats returns metadataReady with metadata. For RAW frames, check that processStats handles bufferId 0 without a statistics buffer and returns metadataReady."
         ],
         [
-          "결과 신호가 빠지면 요청이 완료되지 않을 수 있으므로 반복 촬영에서 프레임별 반환과 완료를 대조합니다. 통계 버퍼가 취소되면 IPA 호출과 metadataReady가 없으므로 요청 완료만으로 IPA 처리 성공을 판정하지 않습니다. 신호와 완료를 확인해도 영상과 통계의 프레임 일치나 메타데이터 정확성은 별도 시험이 필요합니다.",
+          "결과 신호가 빠지면 요청이 완료되지 않을 수 있으므로 반복 촬영에서 프레임별 반환과 완료를 대조합니다. 통계 버퍼가 취소되면 IPA 호출과 metadataReady가 없으므로 요청 완료만으로 IPA 처리 성공을 판정하지 않습니다. 신호와 완료를 확인해도 영상과 통계의 프레임 일치, 메타데이터 정확성은 별도 시험이 필요합니다.",
           "A missing result signal can leave a request incomplete, so compare each frame's returned signals and completion during repeated capture. When a statistics buffer is cancelled, there is no IPA call or metadataReady signal, so request completion alone does not prove successful IPA processing. Signal delivery and completion also do not prove that image and statistics belong to the same frame or that metadata is accurate."
         ],
         [
-          "ISI 경로에서는 획득에 성공한 뒤 crossbar 라우트를, configure에 성공한 뒤 미디어 링크와 각 패드의 포맷을 장치에서 다시 읽습니다. 공통 포맷 전달은 코드와 크기만 비교하므로 요구하는 색 공간도 따로 대조합니다. 설정 전에 링크가 꺼져 있다는 사실만으로는 결함이라 판단할 수 없습니다.",
-          "For the ISI path, read the crossbar route from the device after successful acquisition, then read media links and each pad's format after configure succeeds. Common format propagation compares only code and size, so also compare any required colour space. A disabled link before configuration is not by itself evidence of a defect."
+          "ISI 경로는 별도로 확인합니다. 획득에 성공한 뒤 crossbar 라우트를, configure에 성공한 뒤 장치 사이의 연결인 미디어 링크와 각 패드의 포맷을 장치에서 다시 읽습니다. 공통 포맷 전달은 코드와 크기만 비교하므로 요구하는 색 공간도 따로 대조합니다. 설정 전에 링크가 꺼져 있다는 사실만으로는 결함이라 판단하지 않습니다.",
+          "Check the ISI path separately. Read the crossbar route from the device after successful acquisition, then read media links, which connect devices, and each pad's format after configure succeeds. Common format propagation compares only code and size, so also compare any required colour space. A disabled link before configuration is not by itself evidence of a defect."
         ],
         [
-          "설정이 중간에 실패하면 앞서 적용된 링크와 포맷이 남을 수 있습니다. media-ctl -p로 실제 링크를 확인하고 캐시를 반환하는 flags()와 비교한 뒤 재시도 방식을 정합니다. rkisp1의 disableLinks 방식은 변경 가능한 링크를 끄고 다시 맞추지만 미디어 장치 전체에 적용되므로 다른 카메라의 사용 여부를 먼저 확인합니다.",
-          "If configuration fails partway through, previously applied links and formats can remain. Check actual links with media-ctl -p, compare them with flags(), which returns cached state, and then decide how to retry. The rkisp1 disableLinks approach turns off changeable links before setting them again, but it affects the whole media device, so first check whether another camera is using it."
+          "ISI 설정이 중간에 실패하면 앞서 적용된 링크와 포맷이 남을 수 있습니다. media-ctl -p로 실제 링크를 확인하고 저장된 상태를 반환하는 flags()와 비교한 뒤 재시도 방식을 정합니다. 별개의 RkISP1 경로에서 쓰는 disableLinks 방식은 변경 가능한 링크를 끄고 다시 맞추지만 미디어 장치 전체에 적용되므로 그 방식을 고려한다면 다른 카메라의 사용 여부를 먼저 확인합니다.",
+          "If ISI configuration fails partway through, previously applied links and formats can remain. Check actual links with media-ctl -p, compare them with flags(), which returns cached state, and then decide how to retry. The disableLinks approach used on the separate RkISP1 path turns off changeable links before setting them again, but affects the whole media device, so check whether another camera is using it before considering that approach."
         ]
       ],
       "id": "vendor-ipa-results",
@@ -129,7 +216,42 @@
           "Route and Format Application"
         ]
       },
-      "see": "stream-candidates-pipeline-limits-vendors#vendor-basics"
+      "see": "media-links-format-negotiation-developers#dev-format-propagation-and-color-space"
+    },
+    {
+      "title": [
+        "프레임 시간과 제어 반영 확인",
+        "Frame timing and control response"
+      ],
+      "body": [
+        [
+          "프레임은 영상 한 장입니다. 별도의 디지털 크롭이 없는 예에서는 출력 폭에 수평 여백을 더한 값과 출력 높이에 수직 여백을 더한 값을 곱한 뒤 픽셀 속도로 나누어 프레임 시간을 계산합니다. 현재 V4L2_CID_HBLANK, V4L2_CID_VBLANK, V4L2_CID_PIXEL_RATE를 읽어 계산하고 연속 영상의 간격과 비교합니다. 다른 모드에서는 계산에 사용할 크기와 조건을 드라이버 자료로 확인합니다. CameraSensorRaw의 타이밍 범위는 현재 여백이 아니라 여백의 최솟값과 최댓값으로 만든 범위입니다.",
+          "A frame is one image. In an example without separate digital cropping, calculate its duration by multiplying output width plus horizontal blanking by output height plus vertical blanking, then dividing by pixel rate. Read the current V4L2_CID_HBLANK, V4L2_CID_VBLANK, and V4L2_CID_PIXEL_RATE, calculate the duration, and compare it with measured intervals between consecutive images. For other modes, check the dimensions and conditions used in the calculation against the driver information. The CameraSensorRaw timing range uses minimum and maximum blanking values, not the current blanking."
+        ],
+        [
+          "조명과 다른 자동 제어를 고정하고 노출과 게인을 각각 바꿔 영상 버퍼의 sequence에서 밝기가 달라진 프레임을 찾습니다. 요청부터 변화까지의 전체 지연과 센서 쓰기 시도부터 변화까지의 프레임 수를 따로 측정하고 전체 지연을 제품 허용치와 비교합니다.",
+          "Fix the lighting and other automatic controls, change exposure and gain one at a time, and use the image buffer sequence to find the frame where brightness changes. Measure the total delay from request to change separately from the number of frames between the sensor write attempt and the change, then compare the total delay with the product limit."
+        ],
+        [
+          "DelayedControls의 DEBUG 로그에서 Setting 직전의 프레임 시작 순번으로 쓰기 시점을 살피되 Setting 자체를 쓰기 성공으로 판단하지 않습니다. 쓰기 뒤 지연이 반복해서 다르면 성공 여부를 먼저 확인하고, 센서 사양과 실측이 맞을 때 CameraSensorProperties의 해당 모델 exposureDelay 또는 gainDelay를 조정해 다시 시험합니다.",
+          "In the DelayedControls DEBUG log, use the frame start sequence immediately before Setting to locate the write attempt, but do not treat Setting as proof of a successful write. If the delay after writing repeatedly differs, check write success first. When the sensor specification agrees with measurement, adjust the model exposureDelay or gainDelay in CameraSensorProperties and test again."
+        ],
+        [
+          "센서별 지연 정보가 없거나 네 값이 모두 0이면 노출 2, 게인 1, VBLANK 2, HBLANK 2가 기본값으로 쓰이지만 검증된 값은 아닙니다. RkISP1은 HBLANK를 지연 제어에 등록하지 않으며 노출·게인 메타데이터만으로 실제 반영 프레임을 판정할 수 없습니다. 프레임 누락, 정지 후 재시작, 모드 재설정 뒤에도 영상의 밝기 변화를 다시 확인합니다.",
+          "If sensor delay information is absent or all four values are zero, the defaults are exposure 2, gain 1, VBLANK 2, and HBLANK 2, but those values are not verified. RkISP1 does not register HBLANK for delayed control, and exposure and gain metadata alone cannot identify the frame where a change took effect. Check image brightness changes again after dropped frames, restart, and mode reconfiguration."
+        ]
+      ],
+      "id": "vendor-control-delay",
+      "figure": {
+        "page": "sensor-configuration-validation-vendors",
+        "number": 4,
+        "anchor": "fig-vendor-device-comparison",
+        "title": [
+          "요청 기록부터 프레임 간격 실측까지",
+          "From request records to frame interval measurement"
+        ]
+      },
+      "see": "frame-control-history-developers#history-read"
     }
   ]
 }

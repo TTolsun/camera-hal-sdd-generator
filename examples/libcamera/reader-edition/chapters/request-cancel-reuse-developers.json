@@ -15,8 +15,8 @@
           "A frame's Request may already have reached the device or may still be waiting its turn. Start with PipelineHandler::stop() in the pipeline handler, which handles device-specific configuration and capture, to see where responsibility for the two cases divides."
         ],
         [
-          "공통 코드는 waitingRequests_를 지역 대기열로 옮긴 뒤 stopDevice()를 호출합니다. 장치별 구현이 이미 넘긴 Request를 완료하면 공통 코드가 대기 Request에 cancel과 doQueueRequest를 순서대로 호출합니다.",
-          "The common code moves waitingRequests_ into a local queue and calls stopDevice(). Once the device-specific implementation completes the Requests already passed to the device, the common code calls cancel and doQueueRequest on the waiting Requests in order."
+          "공통 코드는 waitingRequests_를 지역 대기열로 옮긴 뒤 stopDevice()를 호출합니다. 대기열을 먼저 분리하면 stopDevice()에서 완료를 처리하는 동안 대기 Request가 다시 장치에 제출되는 일을 막을 수 있습니다. 장치별 구현이 이미 넘긴 Request를 완료하면 공통 코드가 대기 Request에 cancel과 doQueueRequest를 순서대로 호출합니다.",
+          "The common code moves waitingRequests_ into a local queue and calls stopDevice(). Separating the waiting queue first prevents waiting Requests from being submitted to the device while stopDevice() handles completions. Once the device-specific implementation completes the Requests already passed to the device, the common code calls cancel and doQueueRequest on the waiting Requests in order."
         ],
         [
           "취소된 대기 Request는 순번을 받아 queuedRequests_에 들어가지만 장치에 다시 제출되지 않고 completeRequest에서 완료됩니다. 앞선 장치 Request부터 정리되는 순서는 stopDevice가 장치 쪽 Request를 모두 완료해야 유지됩니다.",

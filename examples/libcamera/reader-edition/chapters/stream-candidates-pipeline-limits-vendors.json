@@ -1,7 +1,7 @@
 {
   "intro": [
-    "미리보기 화면이 켜졌다고 해서 요청한 원시 영상까지 함께 나오거나 화면에 쓰던 메모리를 곧바로 촬영에 쓸 수 있는 것은 아닙니다. 카메라를 다루는 라이브러리인 libcamera는 장치에 맞게 출력을 구성하고 버퍼를 처리하지만, 제품이 허용할 결과와 외부 메모리의 회수 조건은 고객사가 정하고 확인해야 합니다.",
-    "A preview on screen does not guarantee that the requested raw output is also available or that memory used by the display is ready for capture. The libcamera library configures outputs and handles buffers for each device, while the product must define and check acceptable results and external memory recovery conditions."
+    "미리보기에서 화면이 보유하던 버퍼를 다음 촬영에 다시 쓰려면 화면의 사용이 끝났는지부터 확인해야 합니다. 제품은 필요한 출력과 외부 메모리의 사용 조건을 정하고, 촬영 결과와 버퍼 회수를 확인한 뒤 재사용하거나 다시 시작합니다.",
+    "Before reusing a buffer held by the display for the next preview capture, the product must establish whether the display has finished using it. The product defines its required outputs and external memory conditions, checks capture results and buffer recovery, and then decides whether to reuse the buffer or restart."
   ],
   "sections": [
     {
@@ -11,16 +11,16 @@
       ],
       "body": [
         [
-          "미리보기와 함께 센서의 가공 전 데이터인 RAW를 받으려면 두 출력이 모두 필요합니다. libcamera가 조합의 설정 후보를 만들지 못해 nullptr을 반환하면 해당 조합을 중단합니다. 그림의 직접 추가 시험은 필요한 각 단일 역할의 후보를 먼저 확보한 경우에만 진행하며, 하나라도 없으면 건너뜁니다.",
-          "Receiving preview alongside RAW, the unprocessed sensor data, requires both outputs. If libcamera returns nullptr because it cannot create a configuration candidate for the combination, stop using that combination. The direct-addition test shown in the diagram can proceed only after candidates for every required individual role have been obtained; skip it if any candidate is unavailable."
+          "제품이 미리보기와 함께 센서의 가공 전 데이터인 RAW도 요구한다면 영상 출력 두 개가 모두 필요합니다. Camera::generateConfiguration()이 해당 조합에 대해 nullptr을 반환하면 조합 사용을 중단합니다. 그림의 직접 추가 시험은 필요한 각 단일 역할의 후보를 모두 확보했을 때만 진행하고 하나라도 없으면 건너뜁니다.",
+          "If the product requires preview and RAW, the unprocessed sensor data, it needs both outputs. If Camera::generateConfiguration() returns nullptr for the combination, stop using that combination. Run the direct addition test shown in the figure only if candidates are available for every required individual role, and skip it if any candidate is unavailable."
         ],
         [
-          "CameraConfiguration의 validate() 전후로 스트림 수와 포맷, 크기를 원래 요청과 비교합니다. Invalid이거나 필수 출력이 빠지면 중단하고, Adjusted이면 변경된 값이 제품 요구를 충족하는지 판단한 뒤 Camera::configure()가 0을 반환하는지 확인합니다.",
-          "Compare the stream count, formats and sizes before and after CameraConfiguration validate() against the original request. Stop if the result is Invalid or a required output is missing. For Adjusted, check the changed values against product requirements and then confirm that Camera::configure() returns 0."
+          "원래 요청을 보관하고 CameraConfiguration의 validate() 전후에 출력 수와 포맷, 크기를 비교합니다. Invalid이거나 필수 출력이 빠지면 중단하고 Adjusted이면 변경된 값이 제품 요구를 충족하는지 판단합니다. 후보 생성 중에도 값이 바뀔 수 있으므로 Valid인 경우에도 원래 요청과 비교합니다. acquire()로 카메라 사용권을 얻고 받아들인 설정을 다시 검증해 Valid인지 확인한 뒤 Camera::configure()가 0을 반환하는지 확인합니다.",
+          "Keep the original request and compare the number of outputs, formats and sizes before and after CameraConfiguration validate(). Stop if the result is Invalid or a required output is missing. If it is Adjusted, decide whether the changed values meet product requirements. Compare a Valid result with the original request as well because values may already have changed during candidate creation. Obtain camera access with acquire(), revalidate the accepted configuration to confirm it is Valid, and then check that Camera::configure() returns 0."
         ],
         [
-          "현재 RkISP1과 imx8-isi 구성은 처리 영상과 RAW를 동시에 제공하지 않습니다. 이 조합이 필수라면 고객사는 장치의 경로 지원과 함께 PipelineHandlerRkISP1::configure() 또는 PipelineHandlerISI::configure()를 살펴야 합니다.",
-          "The current RkISP1 and imx8-isi configurations do not provide processed video and RAW simultaneously. If the combination is mandatory, inspect device path support and the relevant implementation in PipelineHandlerRkISP1::configure() or PipelineHandlerISI::configure()."
+          "현재 RkISP1과 imx8-isi 구성은 처리 영상과 RAW를 동시에 제공하지 않습니다. 제품에 이 조합이 필수라면 장치의 경로 지원과 PipelineHandlerRkISP1::configure() 또는 PipelineHandlerISI::configure()를 확인합니다. 대상 보드에서 요청과 최종 출력 수, 포맷과 크기, configure() 반환값 및 각 버퍼의 프레임 상태를 시험합니다.",
+          "The current RkISP1 and imx8-isi configurations do not provide processed video and RAW simultaneously. If the product requires this combination, check device path support and PipelineHandlerRkISP1::configure() or PipelineHandlerISI::configure(). On the target board, test the requested and final output counts, formats and sizes, the configure() return value and each buffer's frame status."
         ]
       ],
       "id": "vendor-basics",
@@ -46,12 +46,12 @@
           "Before handing a display buffer to the camera, confirm that the previous use has ended or pass a signal that indicates when it ends. Agree with the supplier on who provides and deletes buffers. Specify in the supply contract who takes external buffers back and when. Recovering a Fence is separate from returning the memory. Before returning memory to the supplier, confirm that the camera and all other users are done with the buffer and that the contractual return conditions are met. If either is unclear, defer the return."
         ],
         [
-          "영상 메모리의 각 구획인 플레인마다 fd, 시작 위치 offset, 길이 length를 장치 포맷과 대조합니다. 버퍼는 두 플레인이고 장치는 하나를 요구한다면 첫 offset은 0, 둘째는 첫 length와 같아야 하며 두 fd는 같은 메모리를 가리켜야 합니다.",
-          "Compare each plane, a region of image memory, with the device format using its fd, starting offset and length. If the buffer has two planes and the device requires one, the first offset must be 0, the second must equal the first length, and both fd values must refer to the same memory."
+          "영상 메모리를 나누어 담는 각 영역인 플레인의 fd와 시작 위치 offset, 길이 length를 장치 포맷과 대조합니다. 버퍼는 두 플레인이고 장치는 하나를 요구한다면 첫 offset은 0, 둘째 offset은 첫 length와 같아야 하며 두 fd는 같은 메모리를 가리켜야 합니다.",
+          "Compare the fd, starting offset and length of each plane, a region holding part of the image memory, with the device format. If the buffer has two planes and the device requires one, the first offset must be 0, the second offset must equal the first length, and both fd values must refer to the same memory."
         ],
         [
-          "장치도 두 플레인을 요구하면 연속성 검사를 거치지 않지만 큐 등록 시 offset은 전달되지 않습니다. 공급사에 실제 플레인 값과 장치의 플레인 수, 0이 아닌 offset 지원 여부를 확인합니다.",
-          "If the device also requires two planes, the contiguity check is skipped, but offsets are not passed when the buffer is queued. Ask the supplier for the actual plane values, the device plane count and support for nonzero offsets."
+          "장치도 두 플레인을 요구하면 연속성 검사를 거치지 않지만 장치 큐에 등록할 때 offset은 전달되지 않습니다. 공급사에 실제 플레인 값과 장치의 플레인 수, 0이 아닌 offset 지원 여부를 확인합니다.",
+          "If the device also requires two planes, the contiguity check is skipped, but offsets are not passed when the buffer is queued to the device. Ask the supplier for the actual plane values, the device plane count and support for nonzero offsets."
         ]
       ],
       "id": "vendor-plane-layout",
@@ -73,16 +73,20 @@
       ],
       "body": [
         [
-          "앞선 버퍼 사용의 종료를 알리는 Fence를 이름 있는 변수에 담아 Request::addBuffer()에 전달합니다. 반환값이 0이고 Fence가 유효할 때만 버퍼가 책임을 맡으며, 거절되면 호출자가 남은 Fence를 다시 쓰거나 닫습니다.",
-          "Pass the fence, which signals the end of the previous buffer use, to Request::addBuffer() in a named variable. The buffer takes responsibility only when the call returns 0 and the fence is valid. If the call is rejected, the caller retains the fence and must reuse or close it."
+          "화면의 사용 종료를 알리는 신호인 Fence를 이름 있는 변수에 담아 Request::addBuffer()에 전달합니다. 반환값이 0이고 Fence가 유효할 때만 버퍼가 Fence를 맡습니다. 거절되면 호출자가 남은 Fence를 다시 쓰거나 닫습니다. 성공하더라도 유효하지 않은 Fence는 버퍼에 넘어가지 않습니다.",
+          "Pass a Fence, a signal indicating that display use has ended, to Request::addBuffer() in a named variable. The buffer takes responsibility for the Fence only when the return value is 0 and the Fence is valid. If the call is rejected, the caller must reuse or close the remaining Fence. Even on success, an invalid Fence is not transferred to the buffer."
         ],
         [
-          "Request의 Fence 대기가 시작된 뒤 300ms 안에 두 버퍼 중 하나의 신호만 오면 Request 전체가 취소됩니다. 300ms는 Fence 대기 상한이며 완료 통지까지의 기한은 아닙니다. 신호가 온 Fence는 라이브러리가 닫고, 앱은 Request 완료 뒤 각 버퍼의 releaseFence()를 호출해 신호가 오지 않은 Fence를 회수합니다.",
-          "If only one of the two buffers signals within 300 ms after the Request begins waiting for its fences, the entire Request is cancelled. The 300 ms limit applies to fence waiting, not to delivery of the completion notification. The library closes the signalled fence, and the application calls releaseFence() on each buffer after Request completion to recover any unsignalled fence."
+          "다음 시험은 두 출력에 각각 버퍼를 등록할 수 있는 설정에서 진행합니다. 앞의 미리보기와 RAW 조합이 그 조건을 충족한다고 가정하지 않습니다. Request가 Fence 대기를 시작한 뒤 300ms 안에 두 버퍼 중 하나의 신호만 오면 Request 전체가 취소됩니다. 300ms는 Fence 대기 상한이며 완료 통지까지의 기한은 아닙니다.",
+          "Run the following test with a configuration that permits a buffer to be registered for each of two outputs. Do not assume that the preview and RAW combination above meets that condition. If only one of the two buffers signals within 300 ms after the Request begins waiting for its Fences, the entire Request is cancelled. The 300 ms limit applies to Fence waiting, not to delivery of the completion notification."
         ],
         [
-          "기본 reuse()로 Request를 비우거나 새 Request를 만든 뒤 버퍼를 다시 등록합니다. 앞선 사용이 계속 중이면 회수한 유효한 Fence도 함께 넘기고, 앱이 직접 메모리에 쓰기 전에는 버퍼가 돌아왔고 앞선 사용이 끝났는지 확인합니다.",
-          "Clear the Request with the default reuse() or create a new Request before registering the buffer again. If the previous use is still active, pass the recovered valid fence with it. Before writing to the memory directly, confirm that the buffer has returned and its previous use has ended."
+          "신호가 온 Fence는 라이브러리가 닫습니다. 앱은 Request 완료 뒤 각 버퍼에서 FrameBuffer::releaseFence()를 호출해 신호가 오지 않은 Fence를 회수합니다. 감시 중에는 회수하지 않으며 회수만으로 화면의 사용이 끝났다고 판단하지 않습니다. 기본 Request::reuse()로 버퍼 목록을 비우거나 새 Request를 만든 뒤 버퍼를 다시 등록합니다. 앞선 사용이 계속 중이면 회수한 유효한 Fence도 함께 넘깁니다.",
+          "The library closes the Fence that signalled. After Request completion, the application calls FrameBuffer::releaseFence() on each buffer to recover any unsignalled Fence. Do not recover it while it is being monitored, and do not treat recovery alone as proof that display use has ended. Clear the buffer list with the default Request::reuse() or create a new Request before registering the buffers again. If the previous use is still active, pass the recovered valid Fence with the buffer."
+        ],
+        [
+          "제품 시험에서는 한 Fence만 신호를 보내고 다른 Fence가 300ms 안에 신호를 보내지 않게 한 뒤 Request 취소와 완료, 남은 Fence의 회수와 재등록을 확인합니다. 앱이 메모리에 직접 쓰기 전에는 버퍼가 돌아왔고 앞선 사용이 끝났는지도 확인합니다.",
+          "In the product test, signal only one Fence and leave the other unsignalled for 300 ms, then check Request cancellation and completion, recovery of the remaining Fence and registration for reuse. Before the application writes directly to the memory, also confirm that the buffer has returned and its previous use has ended."
         ]
       ],
       "id": "vendor-partial-signal",
@@ -112,16 +116,16 @@
       ],
       "body": [
         [
-          "Camera::queueRequest()의 반환값 0은 촬영 작업인 Request를 접수했다는 뜻입니다. 앱은 완료 통지에서 RequestComplete와 사용할 버퍼의 FrameSuccess를 모두 확인한 뒤에 정상 영상으로 셉니다.",
-          "A return value of 0 from Camera::queueRequest() means the capture Request was accepted. Count a usable image only after the completion notification shows both RequestComplete and FrameSuccess for the buffer being used."
+          "Camera::queueRequest()의 반환값 0은 버퍼와 촬영 설정을 담은 작업인 Request를 접수했다는 뜻입니다. 음수로 즉시 거절되면 반환값을 처리하고 그 호출의 완료 통지를 기다리지 않습니다. 접수했다면 앱은 Request와 등록한 버퍼를 완료 콜백까지 유효하게 유지합니다.",
+          "A return value of 0 from Camera::queueRequest() means the capture Request, which contains buffers and capture controls, was accepted. If the call immediately returns a negative error, handle the return value without waiting for a completion notification for that call. If accepted, the application keeps the Request and registered buffers valid until the completion callback."
         ],
         [
-          "접수 뒤 장치 등록이 실패하면 Request가 취소될 수 있습니다. FrameCancelled 버퍼는 상태 외의 메타데이터를 사용하지 않고, FrameError 영상도 정상 영상으로 취급하지 않습니다.",
-          "Device registration can fail after acceptance, causing the Request to be cancelled. Do not use metadata other than the status of a FrameCancelled buffer, and do not treat a FrameError image as valid."
+          "앱은 requestCompleted 통지에서 RequestComplete와 사용할 버퍼의 FrameSuccess를 모두 확인한 뒤 정상 영상으로 셉니다. 접수 뒤 장치 등록이 실패하면 Request가 취소될 수 있습니다. FrameCancelled 버퍼는 상태 외의 메타데이터를 사용하지 않고 FrameError 영상도 정상 영상으로 취급하지 않습니다.",
+          "The application counts a usable image only after the requestCompleted notification shows both RequestComplete and FrameSuccess for the buffer being used. Device registration can fail after acceptance and cancel the Request. Do not use metadata other than the status of a FrameCancelled buffer, and do not treat a FrameError image as valid."
         ],
         [
-          "동시 처리량은 접수 건수가 아니라 동시에 장치에 등록된 Request 수와 유효 프레임 결과로 확인합니다. UVC의 기본 버퍼 4개와 공통 파이프라인의 Request 한도 32는 다른 자원이며 실제 장치가 32개를 받아들인다는 뜻은 아닙니다.",
-          "Measure concurrent capacity using the number of Requests registered with the device at the same time and their valid frame results, not the number accepted. The UVC default of four buffers and the common pipeline limit of 32 Requests are different resources and do not establish that a device accepts 32."
+          "제품 시험에서는 접수 건수뿐 아니라 동시에 장치에 등록된 Request 수와 유효 프레임 결과를 확인합니다. UVC의 기본 버퍼 4개와 공통 파이프라인의 Request 한도 32는 다른 자원이며 실제 장치가 32개를 받아들인다는 뜻은 아닙니다.",
+          "In product tests, check the number of Requests registered with the device at the same time and their valid frame results as well as the number accepted. The UVC default of four buffers and the common pipeline limit of 32 Requests are different resources and do not establish that a device accepts 32."
         ]
       ],
       "id": "outcome",
@@ -143,16 +147,20 @@
       ],
       "body": [
         [
-          "미리보기를 다시 시작하기 전에는 stop() 반환값과 장치 오류 로그를 확인하고, 접수한 Request마다 완료 통지와 버퍼별 Fence를 회수합니다. 중지나 회수가 불확실하면 재사용을 보류하고, 요청을 다시 준비한 뒤 start()가 0을 반환할 때 제출합니다.",
-          "Before restarting preview, check the stop() result and device error logs, then confirm completion and recover any remaining fences for each accepted Request. If stopping or recovery is uncertain, hold off on reuse. Prepare the Requests again and submit them only after start() returns 0."
+          "미리보기를 다시 시작하기 전에는 stop() 반환값과 장치 오류 로그를 확인하고 접수한 Request마다 완료 통지와 버퍼별로 남은 Fence를 회수합니다. 중지나 회수가 불확실하면 Request와 버퍼의 재사용을 보류합니다. 앞선 화면 사용이 끝났는지도 확인하고 요청을 다시 준비한 뒤 start()가 0을 반환할 때 제출합니다. 시작과 중지는 호출자가 겹치지 않게 조정합니다.",
+          "Before restarting preview, check the stop() return value and device error logs, then confirm completion and recover any remaining Fences from each buffer for every accepted Request. If stopping or recovery is uncertain, hold off on reusing the Requests and buffers. Also confirm that the previous display use has ended, prepare the Requests again and submit them only after start() returns 0. The caller must keep start and stop from overlapping."
         ],
         [
-          "제품의 작업 큐에는 제출 시점의 촬영 회차를 함께 저장합니다. 재제출 직전에 현재 회차와 다르면 그 작업을 버려 이전 촬영의 늦은 작업이 새 미리보기에 섞이지 않게 합니다.",
-          "Store the capture run identifier with work placed on the product's queue at submission time. Immediately before resubmission, discard work whose identifier differs from the current run so that delayed work from an earlier capture cannot enter the new preview."
+          "제품의 작업 큐에는 제출 시점의 촬영 회차를 함께 저장합니다. 재제출 직전에 현재 회차와 다르면 그 작업을 버려 이전 촬영의 늦은 작업이 새 미리보기에 섞이지 않게 합니다. 제품 시험에서는 이전 회차의 작업을 늦게 실행해 재제출되지 않는지 확인합니다.",
+          "Store the capture run identifier with work placed on the product's queue at submission time. Immediately before resubmission, discard work whose identifier differs from the current run so that delayed work from an earlier capture cannot enter the new preview. In a product test, run work from the previous capture late and confirm that it is not resubmitted."
         ],
         [
-          "설정 전환이 실패해도 장치가 이전 설정으로 돌아간 것은 아닙니다. 촬영을 멈춘 채 로그를 확인하고, 장치 적용 중 실패했다면 바뀐 링크와 포맷을 다시 읽어 의도한 경로와 다를 때 원인을 바로잡습니다. 연결이 끊겼다면 이전 Camera로 재시도하지 않고 다시 연결된 카메라를 찾아 acquire()로 사용권을 얻습니다. 복구할 설정을 정해 다시 검증하고 필요한 출력을 확인한 뒤 configure()가 0을 반환하면 새 스트림과 버퍼, Request를 준비하고 start() 성공을 확인합니다.",
-          "A failed configuration change does not mean the device returned to its previous configuration. Keep capture stopped and check the logs. If applying the configuration failed, read back the affected links and formats and correct the cause if the path differs from the intended one. If the camera was disconnected, do not retry with the old Camera; find the reconnected camera and obtain access with acquire(). Choose and revalidate a recovery configuration and check its required outputs. Once configure() returns 0, prepare new streams, buffers and Requests, then confirm that start() succeeds."
+          "설정 전환이 실패해도 장치가 이전 설정으로 돌아간 것은 아닙니다. 촬영을 멈춘 채 로그를 확인하고 장치 적용 중 실패했다면 바뀐 링크와 포맷을 다시 읽어 의도한 경로와 다를 때 원인을 바로잡습니다. 연결이 끊겼다면 이전 Camera로 재시도하지 않고 다시 연결된 카메라를 찾아 acquire()로 사용권을 얻습니다.",
+          "A failed configuration change does not mean the device returned to its previous configuration. Keep capture stopped and check the logs. If applying the configuration failed, read back the affected links and formats and correct the cause if the path differs from the intended one. If the camera was disconnected, do not retry with the old Camera. Find the reconnected camera and obtain access with acquire()."
+        ],
+        [
+          "복구할 설정을 정해 다시 검증하고 필요한 출력을 확인합니다. configure()가 0을 반환하면 새 스트림과 버퍼, Request를 준비하고 start() 성공을 확인한 뒤 제출합니다. 제품 시험에서는 설정 적용 실패와 연결 끊김 뒤 이 순서를 확인합니다.",
+          "Choose and revalidate a recovery configuration and check its required outputs. Once configure() returns 0, prepare new streams, buffers and Requests, confirm that start() succeeds and then submit them. In product tests, check this sequence after configuration application failure and disconnection."
         ],
         [
           "전환 실패 후 제품 복구 시험에서 configure() 또는 start() 중 하나라도 실패하면 Request 제출을 보류합니다. 필요한 각 출력이 실제로 생성되는지 확인하고, 각 출력의 실제 크기와 픽셀 포맷을 해당 출력에 적용된 설정과 비교합니다. Request가 완료되더라도 필요한 출력이 없거나 크기 또는 픽셀 포맷이 일치하지 않으면 복구되지 않은 것으로 판정합니다.",

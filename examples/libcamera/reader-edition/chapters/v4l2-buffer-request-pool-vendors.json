@@ -76,12 +76,12 @@
       ],
       "body": [
         [
-          "REQBUFS에 네 개를 요청했더라도 앱의 배열과 반복 횟수는 실제 반환된 count에 맞춥니다. 반환된 개수만큼 QUERYBUF와 mmap을 수행하고, 영상 버퍼를 다른 처리부에 넘겼다면 그쪽 사용이 끝난 뒤에만 다시 QBUF하거나 해제합니다.",
-          "Even if REQBUFS requests four buffers, size the application's arrays and loops using the returned count. Perform QUERYBUF and mmap for that count, and requeue or release a buffer only after any downstream consumer has finished using it."
+          "REQBUFS에 네 개를 요청했더라도 앱의 배열과 반복 횟수는 실제 반환된 count에 맞춥니다. 반환된 개수만큼 QUERYBUF와 mmap을 수행하고, 영상 버퍼를 다른 처리부에 넘겼다면 그쪽 사용이 끝난 뒤에만 다시 QBUF하거나 해제합니다. 버퍼 설정의 진입점은 V4L2CameraProxy::vidioc_reqbufs입니다.",
+          "Even if REQBUFS requests four buffers, size the application's arrays and loops using the returned count. Perform QUERYBUF and mmap for that count, and requeue or release a buffer only after any downstream consumer has finished using it. V4L2CameraProxy::vidioc_reqbufs is the entry point for buffer setup."
         ],
         [
-          "시작 전 QBUF는 해당 색인의 Request에 버퍼를 붙여 제출 대기 목록에 두고, 시작 후에는 바로 제출합니다. 완료되면 V4L2Camera::requestComplete가 결과를 저장하고 앱에 알리지만, DQBUF는 실제 완료 색인을 고르는 대신 색인을 순서대로 반환합니다.",
-          "Before streaming starts, QBUF attaches a buffer to the Request for its index and places it in the pending list. During streaming, it submits the Request immediately. On completion, V4L2Camera::requestComplete records the result and notifies the application, but DQBUF returns indices in sequence rather than selecting the actual completed index."
+          "V4L2Camera::qbuf는 시작 전 QBUF에서 해당 색인의 Request에 버퍼를 붙여 제출 대기 목록에 두고, 시작 후에는 바로 제출합니다. 완료되면 V4L2Camera::requestComplete가 결과를 저장하고 앱에 알리지만, DQBUF는 실제 완료 색인을 고르는 대신 색인을 순서대로 반환합니다.",
+          "For QBUF before streaming starts, V4L2Camera::qbuf attaches a buffer to the Request for its index and places it in the pending list. During streaming, it submits the Request immediately. On completion, V4L2Camera::requestComplete records the result and notifies the application, but DQBUF returns indices in sequence rather than selecting the actual completed index."
         ],
         [
           "받은 순서대로 같은 색인을 다시 QBUF하고 반환 색인과 영상 내용이 맞는지 시험합니다. 논블로킹 파일에서 DQBUF가 EAGAIN을 반환하면 poll로 다시 기다리며, ERROR 플래그가 있는 영상은 정상 결과로 사용하지 않습니다.",

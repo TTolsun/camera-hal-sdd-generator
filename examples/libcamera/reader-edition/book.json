@@ -15,11 +15,11 @@
     },
     "pipeline-factory-handler-lifetime-vendors": {
       "title": [
-        "기존 보드 지원과 핸들러·IPA 구현",
-        "Existing board support and handler and IPA implementation"
+        "새 보드의 기본 지원과 추가 구현",
+        "Existing support and additions for a new board"
       ],
       "menu": [
-        "보드 지원과 구현",
+        "보드 지원 범위와 구현 지점",
         "Board support and implementation"
       ],
       "group": "For Vendors",
@@ -28,22 +28,6 @@
         "Board and capture integration"
       ],
       "overview": "fig-stack"
-    },
-    "sensor-configuration-validation-vendors": {
-      "title": [
-        "센서 연결과 튜닝",
-        "Sensor integration and tuning"
-      ],
-      "menu": [
-        "센서 연결과 튜닝",
-        "Sensor integration and tuning"
-      ],
-      "group": "For Vendors",
-      "category": [
-        "보드와 촬영 연동",
-        "Board and capture integration"
-      ],
-      "overview": "fig-feedback"
     },
     "stream-candidates-pipeline-limits-vendors": {
       "title": [
