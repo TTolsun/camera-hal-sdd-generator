@@ -82,10 +82,15 @@ def check_tree(root: Path):
             blocked.append(route.request.url)
             route.abort()
 
+    def block_socket(socket):
+        blocked.append(socket.url)
+        socket.close()
+
     counts = dict(readers=0, print_views=0)
     with sync_playwright() as pw:
         browser = pw.chromium.launch()
-        context = browser.new_context(service_workers='block')
+        context = browser.new_context(service_workers='block', offline=True)
+        context.route_web_socket('**/*', block_socket)
         context.route('**/*', serve)
         for name in names:
             if not name.endswith('.html'):

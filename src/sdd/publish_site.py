@@ -10,6 +10,7 @@ from pathlib import Path
 from urllib.parse import quote, urlsplit
 from urllib.request import HTTPRedirectHandler, build_opener
 
+from .locking import locked
 from .site_build import MANIFEST, verify_site
 
 
@@ -78,6 +79,11 @@ def publish(stage, dest, *, bilingual=True, browser=False, expected=None):
     stage = stage.resolve()
     if dest.is_relative_to(stage) or stage.is_relative_to(dest):
         raise ValueError("Stage and publication directory must be separate")
+    with locked(dest.parent / f".{dest.name}.sdd.lock", "사이트 배포"):
+        return _publish(stage, dest, bilingual, browser, expected)
+
+
+def _publish(stage, dest, bilingual, browser, expected):
     build = validate(stage, bilingual=bilingual)
     if expected is not None and build != expected:
         raise ValueError("Unexpected staged build")

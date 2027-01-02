@@ -85,3 +85,14 @@ def test_reject_tracked_and_unignored_git_destinations(tmp_path):
     subprocess.run(["git", "add", "-f", "build/index.html"], cwd=repo, check=True)
     with pytest.raises(ValueError, match="Git"):
         publish(stage, repo / "build")
+
+
+def test_concurrent_publish_cannot_replace_active_deployment(tmp_path):
+    from sdd.locking import locked
+    stage = site(tmp_path / "stage", "English")
+    dest = tmp_path / "pages"
+    with locked(tmp_path / ".pages.sdd.lock"):
+        with pytest.raises(RuntimeError, match="사이트 배포"):
+            publish(stage, dest)
+        assert not dest.exists()
+    publish(stage, dest)

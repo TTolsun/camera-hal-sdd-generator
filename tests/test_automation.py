@@ -137,7 +137,7 @@ def test_deploy_retry_does_not_regenerate(pipeline):
         sys.executable, "-c", "import pathlib,sys;sys.exit(0 if pathlib.Path('ready').exists() else 7)"]
     with pytest.raises(subprocess.CalledProcessError):
         automation.run(cfg)
-    (repo / "ready").touch()
+    (cfg.root / "ready").touch()
     assert automation.run(cfg) == 0
     assert len(calls) == 1
 
