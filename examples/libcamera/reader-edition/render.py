@@ -1,84 +1,160 @@
-"""Rebuild the reviewed public edition from its paired manuscripts and figures."""
+"""Build the task-based edition from paired prose and selected, verified figures."""
 import argparse
-import hashlib
 import json
 from pathlib import Path
+import re
 import subprocess
-import sys
 import zipfile
 
+from sdd.chapter_lifecycle import apply_bookmarks, next_review, reconcile
 from sdd.config import load
-from sdd.export_site import export_site
-from sdd.reader_projection import forward_page
-from sdd.site_build import verify_site, write_manifest
+from sdd.editorial_titles import inventory
+from sdd.export_site import _render_site, export_site
+from sdd.site_build import MANIFEST, digest, write_manifest
+from sdd.site_localization import source_hash
 from sdd.term_edition import compile_edition
+
+HERE = Path(__file__).resolve().parent
 
 
 def read(path):
     return json.loads(path.read_bytes())
 
 
-# Each layer checks its exact input paragraphs, including both translations.
-LAYERS = ('topic-edits.json', 'reader-seven.json', 'first-read.json', 'whole-book.json',
-          'reader-goals.json', 'reader-prune.json')
+def save(path, data):
+    path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + '\n', encoding='utf8', newline='\n')
 
 
-def apply_layers(reading, output):
-    script = Path(__file__).resolve().parents[1] / 'refresh_topics.py'
-    for edits in LAYERS:
-        target = (output / 'site' if edits == LAYERS[-1]
-                  else output / 'intermediate' / Path(edits).stem)
-        subprocess.run([sys.executable, script, reading, target, '--edits', edits], check=True)
-        reading = target
+def manuscripts(book, inputs, project):
+    """Create a clean active tree. No previous article is used as a chapter body."""
+    pages = project / 'pages'
+    pages.mkdir(parents=True)
+    source = inputs / 'edited'
+    prior = read(source / 'views.json')
+    translated = read(inputs / 'en.json')
+    documents = {p.stem: read(p) for p in (HERE / 'chapters').glob('*.json')}
+    if documents.keys() != book.keys():
+        raise ValueError('Every active chapter must have one paired manuscript')
+    strings, sections, views, figures = {}, [], {}, {}
+    current = {'glossary.html': []}
+
+    def pair(value):
+        ko, en = value
+        if not all(isinstance(v, str) and v.strip() == v and v and '\n' not in v for v in value):
+            raise ValueError(f'Invalid translation unit: {value}')
+        if re.search('[가-힣]', en) or strings.setdefault(ko, en) != en:
+            raise ValueError(f'Ambiguous translation: {value}')
+        return ko
+
+    headings = {slug + '#' + part['id']: part['title']
+                for slug, doc in documents.items() for part in doc['sections']}
+    for slug, meta in book.items():
+        if not re.fullmatch('[a-z0-9-]+', slug):
+            raise ValueError(slug)
+        rel, page = slug + '.md', slug + '.html'
+        title = pair(meta['title'])
+        pair(meta['menu'])
+        row = dict(id=slug, output=rel, kind='manual', group=meta['group'], title=title, offline_search=True)
+        if 'category' in meta:
+            row.update(nav_section=pair(meta['category']), nav_label=pair(meta['menu']))
+        sections.append(row)
+        current[page], views[rel], figures[page] = [], [], []
+        doc = documents[slug]
+        blocks = ['# ' + title, pair(doc['intro'])]
+        if 'overview' in meta:
+            overview = next(part['figure'] for part in documents['index']['sections']
+                            if part.get('figure', {}).get('anchor') == meta['overview'])
+            first = next(part['figure'] for part in doc['sections'] if 'figure' in part)
+            blocks.append(f"[{pair(overview['title'])}](index.md#{overview['anchor']}) · "
+                          f"[{pair(first['title'])}](#{first['anchor']})\n{{: .chapter-route}}")
+        for part in doc['sections']:
+            current[page].append(part['id'])
+            blocks.append(f"## {pair(part['title'])} {{#{part['id']}}}")
+            if not part['body']:
+                raise ValueError(f"Empty section: {slug}#{part['id']}")
+            blocks.extend(pair(value) for value in part['body'])
+            if fig := part.get('figure'):
+                key, number = fig['page'] + '.md', fig['number']
+                view = prior[key][number]
+                diagram = re.findall(r'^~~~mermaid\n(.*?)\n~~~$', (source / 'pages' / key).read_text('utf8'),
+                                     re.S | re.M)[number]
+                current[page].append(fig['anchor'])
+                blocks.extend([f"### {pair(fig['title'])} {{#{fig['anchor']}}}", '~~~mermaid\n'+diagram+'\n~~~'])
+                views[rel].append(view)
+                figures[page].append(translated[fig['page'] + '.html'][number])
+            if dest := part.get('see'):
+                name, key = dest.split('#')
+                blocks.append(f'[{pair(headings[dest])}]({name}.md#{key})')
+            if routes := part.get('routes'):
+                blocks.append(' · '.join(f"[{pair(book[name]['menu'])}]({name}.md)" for name in routes))
+        (pages / rel).write_text('\n\n'.join(blocks) + '\n', encoding='utf8', newline='\n')
+    save(project / 'sections.yaml', dict(sections=sections))
+    terms = read(source / 'terms.yaml')
+    for key, value in read(HERE / 'additional-terms.json').items():
+        terms['terms'].append(dict(term=key, definition=pair(value)))
+        strings['{{0}}: ' + value[0]] = '{{0}}: ' + value[1]
+    save(project / 'terms.yaml', terms)
+    for ko, en in list(strings.items()):
+        strings[ko + ' · Camera HAL SDD'] = en + ' · Camera HAL SDD'
+        strings['{{0}}← ' + ko] = '{{0}}← ' + en
+        strings['{{0}}' + ko + ' →'] = '{{0}}' + en + ' →'
+    return current, strings, views, figures
 
 
 def render(source, assets, output):
-    here = Path(__file__).resolve().parent
-    repo = here.parents[2]
-    plan = read(here / 'projection.json')
-    commit = subprocess.check_output(['git', '-C', source, 'rev-parse', 'HEAD'], text=True)
-    if commit.strip() != plan['source']:
-        raise ValueError('Different libcamera revision')
-    archive = here / 'inputs.zip'
-    if hashlib.sha256(archive.read_bytes()).hexdigest() != plan['sha256']:
-        raise ValueError('Manuscript archive changed')
+    repo = HERE.parents[2]
+    book = read(HERE / 'book.json')
+    change = read(HERE / 'chapter-changes.json')
+    archive = HERE / 'inputs.zip'
+    commit = subprocess.check_output(['git', '-C', source, 'rev-parse', 'HEAD'], text=True).strip()
+    if commit != book['source'] or digest(archive) != book['archive_sha256']:
+        raise ValueError('Different source revision or illustration archive')
     output.mkdir(parents=True)
-    with zipfile.ZipFile(archive) as inputs:
-        inputs.extractall(output / 'inputs')
-    project = output / 'inputs' / 'edited'
-    (project / 'config').mkdir()
-    profile = read(here / 'profile.json')
+    inputs, project = output / 'inputs', output / 'project'
+    with zipfile.ZipFile(archive) as bundle:
+        bundle.extractall(inputs)
+    current, strings, views, figures = manuscripts(book['chapters'], inputs, project)
+    redirects, aliases = reconcile(change['previous'], current, change['decisions'])
+    routes = {name + '#' + key: d['page'] + '#' + value for name, d in redirects.items()
+              for key, value in d['fragments'].items()}
+    routes.update({name + '#' + key: name + '#' + value for name, table in aliases.items()
+                   for key, value in table.items()})
+    profile = read(HERE / 'profile.json')
     profile['paths'].update({k: str(repo / k) for k in ('style', 'templates', 'prompts')})
     profile['source'].update(root=str(source), compile_commands=str(source / 'build/compile_commands.json'))
-    profile['site'].update(mermaid_dir=str(assets), english_catalog=str(output / 'inputs' / 'catalog.json'))
-    config = project / 'sdd.yaml'
-    config.write_text(json.dumps(profile, ensure_ascii=False), encoding='utf8')
-    cfg = load(config, require_explicit_cli=True)
-    cfg.set_figure_views(read(project / 'views.json'))
-    original = output / 'intermediate' / 'original'
-    original.parent.mkdir()
-    export_site(cfg, original, include_source_commit=False, localized_figures=read(output / 'inputs' / 'en.json'))
-    site = output / 'intermediate' / 'edition'
-    compile_edition(original, site, load(here.parent / 'sdd.yaml'))
-    manifest = read(site / 'site-manifest.json')
-    for old, (target, anchors, default) in plan['aliases'].items():
-        if not old.isascii() or not old.replace('-', '').isalnum():
-            raise ValueError('Invalid previous chapter ID')
-        for language in ('ko', 'en'):
-            path = site / ('en' if language == 'en' else '') / (old + '.html')
-            with path.open('x', encoding='utf8') as f:
-                f.write(forward_page(language, target + '.html', anchors, default))
-            manifest['outputs'][path.relative_to(site).as_posix()] = ''
-    write_manifest(site, manifest, manifest['outputs'])
-    verify_site(site)
-    reading = output / 'intermediate' / 'reading'
-    subprocess.run([sys.executable, here.parent / 'refresh_reading_flow.py',
-                    site, reading], check=True)
-    apply_layers(reading, output)
+    profile['site'].update(mermaid_dir=str(assets))
+    (project / 'config').mkdir()
+    save(project / 'sdd.yaml', profile)
+    cfg = load(project / 'sdd.yaml', require_explicit_cli=True)
+    cfg.set_figure_views(views)
+    preview = output / 'preview'
+    _render_site(cfg, preview)
+    catalog = read(inputs / 'catalog.json')
+    catalog['pages'] = {p.name: source_hash(p.read_text('utf8')) for p in preview.glob('*.html')}
+    catalog['strings'].update(strings)
+    save(project / 'catalog.json', catalog)
+    cfg.raw['site']['english_catalog'] = 'catalog.json'
+    original = output / 'original'
+    export_site(cfg, original, include_source_commit=False, localized_figures=figures)
+    final = output / 'finalizing'
+    compile_edition(original, final, load(HERE.parent / 'sdd.yaml'), section_routes=routes)
+    manifest = read(final / MANIFEST)
+    manifest['inputs']['edition'] = dict(source=commit, book=digest(HERE / 'book.json'),
+        lifecycle=digest(HERE / 'chapter-changes.json'), renderer=digest(Path(__file__)),
+        terms=digest(HERE / 'additional-terms.json'), profile=digest(HERE / 'profile.json'),
+        chapters={p.stem: digest(p) for p in sorted((HERE / 'chapters').glob('*.json'))})
+    write_manifest(final, manifest, manifest['outputs'])
+    apply_bookmarks(final, change['previous'], current, change['decisions'])
+    inventory(final, redirects=redirects)
+    save(output / 'next-review.json', next_review(change['previous'], current, change['decisions']))
+    save(output / 'relocations.json', redirects)
+    save(output / 'reading-pages.json', ['index.html','glossary.html'] +
+         [k for k in current if k not in ('index.html','glossary.html')])
+    final.rename(output / 'site')
 
 
 if __name__ == '__main__':
-    parser = argparse.ArgumentParser()
+    parser = argparse.ArgumentParser(description=__doc__)
     for name in ('source', 'assets', 'output'):
         parser.add_argument(name, type=Path)
     args = parser.parse_args()

@@ -1,0 +1,122 @@
+{
+  "intro": [
+    "미리보기를 시작하려는데 프로그램은 정상적으로 시작됐어도 고를 카메라가 없을 수 있습니다. 시작 성공은 최초 장치 조사와 초기화가 끝났다는 뜻이지, 촬영할 카메라를 반드시 찾았거나 모든 장치가 준비됐다는 뜻은 아닙니다. 카메라 관리자는 장치를 찾아 목록을 마련하고, 장치별 처리를 맡은 객체와 함께 앱이 촬영할 대상을 준비합니다.",
+    "You start a preview expecting to choose a camera, but the program can start successfully with none available. A successful start means the initial device discovery and initialization have finished, not that a camera was found or every device is ready. The camera manager prepares the list with help from objects that handle different kinds of devices."
+  ],
+  "sections": [
+    {
+      "title": [
+        "시작 성공과 빈 목록",
+        "Successful startup and an empty list"
+      ],
+      "body": [
+        [
+          "CameraManager::start()는 장치 조사와 초기화를 맡은 전용 관리 스레드의 결과를 기다립니다. 장치를 조사해 모으는 탐색기를 만들지 못하거나 장치 조사에 실패하면 오류를 반환하지만, 카메라를 하나도 만들지 못한 매칭 자체는 시작 실패가 아닙니다.",
+          "CameraManager::start() waits for the result from a dedicated manager thread that discovers devices and initializes the system. Failure to create the enumerator, which collects devices, or to enumerate devices returns an error, but finding no cameras during matching does not by itself make startup fail."
+        ],
+        [
+          "장치 종류별 처리를 맡는 파이프라인 핸들러는 담당 장치를 찾으면 앱이 사용할 Camera를 만들어 관리자에 등록합니다. 목록이 비었다면 CameraManager::start()에서 시작해 핸들러의 match()와 등록을 살펴보십시오. 빈 목록만으로는 장치가 없었는지, 아직 준비 중인지, 매칭이 실패했는지 구분할 수 없습니다.",
+          "A pipeline handler handles a particular kind of device. When it finds a device it can use, it creates a Camera for the application and registers it with the manager. If the list is empty, start at CameraManager::start(), then inspect the handler's match() and registration. The empty list alone cannot distinguish a missing device, one still being prepared, or a failed match."
+        ]
+      ],
+      "id": "normal-flow",
+      "figure": {
+        "page": "first-camera-check-developers",
+        "number": 0,
+        "anchor": "map-participants",
+        "title": [
+          "발견과 등록의 책임",
+          "Discovery and Registration Responsibilities"
+        ]
+      }
+    },
+    {
+      "title": [
+        "팩토리 선택과 장치 점유",
+        "Factory selection and device ownership"
+      ],
+      "body": [
+        [
+          "핸들러를 만드는 팩토리는 등록돼 있어도 실제 장치를 찾았다는 뜻은 아닙니다. 관리자는 pipelines_match_list가 있으면 그 이름과 순서로 팩토리를 고르고, 없으면 등록된 팩토리를 차례로 시도합니다. 지정한 이름을 찾지 못하면 건너뛰며 목록 밖의 팩토리는 시도하지 않습니다.",
+          "A factory creates handlers, but a registered factory does not mean a device has been found. When pipelines_match_list is set, the manager selects factories by its names and order. Otherwise it tries all registered factories in registration order. It skips unknown names and does not try factories outside a configured list."
+        ],
+        [
+          "pipelineFactoryMatch()는 시도할 때마다 새 핸들러를 만들어 match()를 호출합니다. true면 다시 시도하고 false면 그 팩토리의 반복을 끝냅니다. 장치를 맡았다는 표시인 점유가 있으면 다음 검색은 그 장치를 건너뛰지만, UVC 후보의 초기화 실패로 false가 나오면 뒤의 후보도 이번 반복에서는 시도하지 않습니다.",
+          "For each attempt, pipelineFactoryMatch() creates a new handler and calls match(). It retries on true and ends that factory's loop on false. A device marked as claimed by a handler is skipped by the next search, but if initialization of a UVC candidate returns false, later candidates are not tried in that loop."
+        ]
+      ],
+      "id": "match-loop",
+      "figure": {
+        "page": "pipeline-factory-handler-lifetime-developers",
+        "number": 2,
+        "anchor": "fig-match-loop",
+        "title": [
+          "match() 반환값에 따른 재시도와 종료",
+          "Retry or exit based on the match() result"
+        ]
+      },
+      "see": "pipeline-factory-handler-lifetime-vendors#vendor-registration"
+    },
+    {
+      "title": [
+        "등록 시점과 중복 ID",
+        "Registration timing and duplicate IDs"
+      ],
+      "body": [
+        [
+          "핸들러의 registerCamera()는 관리 스레드에서 addCamera()를 호출합니다. 처음 매칭에서 등록된 카메라는 start()가 반환되기 전에 목록에 들어가고, cameras()는 잠금으로 보호된 현재 목록의 복사본을 돌려줍니다. 이 조회가 장치 검색을 다시 시작하지는 않습니다.",
+          "The handler's registerCamera() calls addCamera() on the manager thread. Cameras registered during initial matching enter the list before start() returns, and cameras() returns a copy of the current list under a lock. Reading the list does not restart device discovery."
+        ],
+        [
+          "카메라를 구별하는 ID가 이미 있으면 addCamera()는 오류를 남기고 새 카메라를 넣지 않지만, 등록 거절을 핸들러에 반환하지 않습니다. 따라서 match()가 true여도 등록 성공을 뜻하지 않으며, 모든 등록이 거절되고 다른 강한 참조도 없다면 장치가 반환되어 같은 장치를 반복 시도할 수 있습니다.",
+          "If the ID used to distinguish a camera is already present, addCamera() logs an error and does not add the new camera, but it does not report the rejection to the handler. A true result from match() therefore does not prove registration succeeded. If every registration is rejected and no other strong reference keeps the handler alive, the device can be released and repeatedly matched again."
+        ],
+        [
+          "늦게 준비된 장치는 나중에 다시 매칭될 수 있으므로 추가를 놓치지 않아야 하는 앱은 cameraAdded에도 연결해야 합니다. 이 알림에서 호출되는 함수는 오래 막히는 작업을 피해야 합니다.",
+          "A device that becomes ready later can be matched again, so an application that must notice additions should also connect to cameraAdded. The function called by that notification should avoid long blocking work."
+        ]
+      ],
+      "id": "startup-notification-order",
+      "figure": {
+        "page": "first-camera-check-developers",
+        "number": 1,
+        "anchor": "view-startup-notification-order",
+        "title": [
+          "호출 스레드와 manager 스레드의 통지 관계",
+          "Notification between the calling and manager threads"
+        ]
+      }
+    },
+    {
+      "title": [
+        "앱의 획득과 반환",
+        "Application acquisition and release"
+      ],
+      "body": [
+        [
+          "목록에서 카메라를 찾은 뒤에도 앱은 acquire()로 사용권을 얻어야 합니다. CameraSession은 먼저 번호나 ID로 객체를 찾고, 찾은 경우에만 획득합니다. 따라서 선택 실패와 획득 실패는 서로 다르며 목록의 번호도 장치 추가나 제거 뒤에는 다른 카메라를 가리킬 수 있습니다.",
+          "Even after finding a camera in the list, the application must obtain permission to use it with acquire(). CameraSession first selects an object by number or ID and attempts acquisition only if it finds one. Selection failure and acquisition failure are therefore different, and a list number can refer to another camera after devices are added or removed."
+        ],
+        [
+          "매칭 중 MediaDevice::acquire()가 남기는 점유는 다른 핸들러의 검색에서 장치를 제외합니다. 반면 카메라 획득 때 핸들러는 첫 사용자에 대해 MediaDevice::lock()으로 장치를 잠그고, 준비가 실패하면 잠금을 되돌립니다. 한 카메라를 획득하면 같은 핸들러에 속한 다른 카메라도 다른 libcamera 인스턴스에서 획득하지 못할 수 있으며, 이 제한은 그 핸들러의 모든 카메라를 반환할 때까지 유지됩니다. 획득의 -EBUSY는 상태 거절이나 핸들러 준비 실패에도 쓰이므로 원인을 하나로 확정하지 못합니다.",
+          "During matching, MediaDevice::acquire() claims a device so other handlers skip it during discovery. During camera acquisition, the handler uses MediaDevice::lock() for its first user and rolls the locks back if setup fails. Acquiring one camera may also prevent another libcamera instance from acquiring other cameras belonging to the same handler; this restriction remains until all cameras from that handler are released. An acquisition result of -EBUSY can also mean a state rejection or handler setup failure, so it does not identify a single cause."
+        ],
+        [
+          "획득한 카메라로 제출한 촬영 요청은 완료 신호로 앱에 돌아옵니다. 촬영을 마치고 카메라가 실행 중이면 Camera::stop()을 호출해 0이 반환됐는지 확인합니다. 중지에 실패하면 반환 단계로 넘어가지 않습니다. 중지에 성공하면 release()를 호출하고 그 반환값도 확인합니다. 모든 카메라를 반환한 다음 CameraManager::stop()을 호출합니다. 흐름을 더 살펴보려면 CameraSession의 선택과 acquire() 다음으로 요청 제출과 완료 처리를 확인하십시오.",
+          "A capture request submitted through an acquired camera returns to the application through a completion signal. After capture, if the camera is running, call Camera::stop() and check that it returns 0. If stopping fails, do not proceed to release. Once stopping succeeds, call release() and check its result. Call CameraManager::stop() after returning all cameras. To follow the flow further, inspect selection and acquire() in CameraSession, then the request submission and completion handling."
+        ]
+      ],
+      "id": "ownership-release-duty",
+      "figure": {
+        "page": "first-camera-check-developers",
+        "number": 11,
+        "anchor": "fig-ownership-release-duty",
+        "title": [
+          "상태 검사와 handler의 장치 획득",
+          "State checks and handler device acquisition"
+        ]
+      },
+      "see": "stream-candidates-pipeline-limits-developers#dev-basic-parts"
+    }
+  ]
+}

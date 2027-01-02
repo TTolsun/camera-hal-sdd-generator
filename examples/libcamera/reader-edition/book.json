@@ -1,0 +1,273 @@
+{
+  "source": "9b18b4427c28a51ceb895f92847adc5f60cfbdfd",
+  "archive_sha256": "2ba3a35e9acfe1ff607b7cd6c167c819d83f07719f34012db44db1427c51a419",
+  "chapters": {
+    "index": {
+      "title": [
+        "문서 안내",
+        "Document guide"
+      ],
+      "menu": [
+        "문서 안내",
+        "Document guide"
+      ],
+      "group": "시작하기"
+    },
+    "pipeline-factory-handler-lifetime-vendors": {
+      "title": [
+        "기존 보드 지원과 핸들러·IPA 구현",
+        "Existing board support and handler and IPA implementation"
+      ],
+      "menu": [
+        "보드 지원과 구현",
+        "Board support and implementation"
+      ],
+      "group": "For Vendors",
+      "category": [
+        "보드와 촬영 연동",
+        "Board and capture integration"
+      ],
+      "overview": "fig-stack"
+    },
+    "sensor-configuration-validation-vendors": {
+      "title": [
+        "센서 연결과 튜닝",
+        "Sensor integration and tuning"
+      ],
+      "menu": [
+        "센서 연결과 튜닝",
+        "Sensor integration and tuning"
+      ],
+      "group": "For Vendors",
+      "category": [
+        "보드와 촬영 연동",
+        "Board and capture integration"
+      ],
+      "overview": "fig-feedback"
+    },
+    "stream-candidates-pipeline-limits-vendors": {
+      "title": [
+        "출력 설정과 외부 버퍼 회수 및 촬영 재시작",
+        "Output configuration, external buffer recovery, and capture restart"
+      ],
+      "menu": [
+        "설정·외부 버퍼 회수·재시작",
+        "Configuration, external buffer recovery, and restart"
+      ],
+      "group": "For Vendors",
+      "category": [
+        "보드와 촬영 연동",
+        "Board and capture integration"
+      ],
+      "overview": "fig-objects"
+    },
+    "hotplug-exclusive-access-vendors": {
+      "title": [
+        "Android 카메라 열기와 결과 전달",
+        "Android camera opening and result delivery"
+      ],
+      "menu": [
+        "Android 카메라 연동",
+        "Android camera integration"
+      ],
+      "group": "For Vendors",
+      "category": [
+        "플랫폼 연동",
+        "Platform integration"
+      ],
+      "overview": "fig-stack"
+    },
+    "v4l2-buffer-request-pool-vendors": {
+      "title": [
+        "기존 V4L2 앱 연결",
+        "Existing V4L2 app integration"
+      ],
+      "menu": [
+        "V4L2 앱 연결",
+        "V4L2 app integration"
+      ],
+      "group": "For Vendors",
+      "category": [
+        "플랫폼 연동",
+        "Platform integration"
+      ],
+      "overview": "fig-stack"
+    },
+    "gstreamer-negotiation-developers": {
+      "title": [
+        "GStreamer 출력과 샘플 수명",
+        "GStreamer output and sample lifetime"
+      ],
+      "menu": [
+        "GStreamer 출력",
+        "GStreamer output"
+      ],
+      "group": "For Vendors",
+      "category": [
+        "플랫폼 연동",
+        "Platform integration"
+      ],
+      "overview": "fig-stack"
+    },
+    "first-camera-check-developers": {
+      "title": [
+        "카메라 발견과 핸들러 선택",
+        "Camera discovery and handler selection"
+      ],
+      "menu": [
+        "카메라 발견과 핸들러",
+        "Discovery and handlers"
+      ],
+      "group": "For Developers",
+      "category": [
+        "한 프레임 따라가기",
+        "Following a frame"
+      ],
+      "overview": "fig-discovery"
+    },
+    "stream-candidates-pipeline-limits-developers": {
+      "title": [
+        "스트림 후보와 경로 배정",
+        "Stream candidates and path assignment"
+      ],
+      "menu": [
+        "스트림과 경로 배정",
+        "Streams and paths"
+      ],
+      "group": "For Developers",
+      "category": [
+        "한 프레임 따라가기",
+        "Following a frame"
+      ],
+      "overview": "fig-objects"
+    },
+    "buffer-planes-import-developers": {
+      "title": [
+        "버퍼 할당과 장치 등록",
+        "Buffer allocation and device queueing"
+      ],
+      "menu": [
+        "버퍼 할당과 등록",
+        "Buffer allocation and queueing"
+      ],
+      "group": "For Developers",
+      "category": [
+        "한 프레임 따라가기",
+        "Following a frame"
+      ],
+      "overview": "fig-frame"
+    },
+    "request-queue-completion-developers": {
+      "title": [
+        "Request 제출과 완료",
+        "Request submission and completion"
+      ],
+      "menu": [
+        "Request 제출과 완료",
+        "Request submission and completion"
+      ],
+      "group": "For Developers",
+      "category": [
+        "한 프레임 따라가기",
+        "Following a frame"
+      ],
+      "overview": "fig-frame"
+    },
+    "request-cancel-reuse-developers": {
+      "title": [
+        "중지·재설정과 Request 재사용",
+        "Stop, reconfiguration and request reuse"
+      ],
+      "menu": [
+        "중지와 Request 재사용",
+        "Stop and request reuse"
+      ],
+      "group": "For Developers",
+      "category": [
+        "한 프레임 따라가기",
+        "Following a frame"
+      ],
+      "overview": "fig-frame"
+    },
+    "sensor-configuration-validation-developers": {
+      "title": [
+        "센서 모드의 선택과 적용",
+        "Sensor mode selection and application"
+      ],
+      "menu": [
+        "센서 모드",
+        "Sensor modes"
+      ],
+      "group": "For Developers",
+      "category": [
+        "장치와 메모리",
+        "Devices and memory"
+      ],
+      "overview": "fig-objects"
+    },
+    "media-links-format-negotiation-developers": {
+      "title": [
+        "미디어 링크와 포맷 전파",
+        "Media links and format propagation"
+      ],
+      "menu": [
+        "미디어 링크와 포맷",
+        "Media links and formats"
+      ],
+      "group": "For Developers",
+      "category": [
+        "장치와 메모리",
+        "Devices and memory"
+      ],
+      "overview": "fig-architecture"
+    },
+    "fence-ownership-developers": {
+      "title": [
+        "Fence 대기와 소유권 이전",
+        "Fence waiting and ownership transfer"
+      ],
+      "menu": [
+        "Fence와 소유권",
+        "Fences and ownership"
+      ],
+      "group": "For Developers",
+      "category": [
+        "장치와 메모리",
+        "Devices and memory"
+      ],
+      "overview": "fig-objects"
+    },
+    "ipa-loading-isolation-developers": {
+      "title": [
+        "IPA 선택과 분리 실행 경계",
+        "IPA selection and isolated execution boundaries"
+      ],
+      "menu": [
+        "IPA 분리와 실행 경계",
+        "IPA isolation and boundaries"
+      ],
+      "group": "For Developers",
+      "category": [
+        "영상 알고리즘",
+        "Image processing"
+      ],
+      "overview": "fig-architecture"
+    },
+    "frame-control-history-developers": {
+      "title": [
+        "노출 계산과 센서 반영 시점",
+        "Exposure calculation and sensor control timing"
+      ],
+      "menu": [
+        "노출 계산과 반영",
+        "Exposure and control timing"
+      ],
+      "group": "For Developers",
+      "category": [
+        "영상 알고리즘",
+        "Image processing"
+      ],
+      "overview": "fig-feedback"
+    }
+  }
+}

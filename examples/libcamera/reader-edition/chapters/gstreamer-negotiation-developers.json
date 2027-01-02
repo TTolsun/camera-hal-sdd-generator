@@ -1,0 +1,135 @@
+{
+  "intro": [
+    "미리보기를 켰는데 상대쪽에서 영상 조건을 받아들였다는 응답만 오고 화면은 비어 있을 수 있습니다. 조건을 맞춘 뒤에도 카메라 시작과 촬영 요청 제출, 영상 전달이 이어져야 하기 때문입니다. 전달된 영상을 앱이 보관하면 화면을 끈 뒤에도 원본 메모리가 남을 수 있습니다.",
+    "A preview can remain blank even after the next element accepts the proposed video format. The camera must still start, capture requests must be submitted, and frames must reach the application. If the application retains a frame, its original memory can remain allocated after the preview is shut down."
+  ],
+  "sections": [
+    {
+      "title": [
+        "출력 조건의 조정과 수락",
+        "Adjusted output conditions and acceptance"
+      ],
+      "body": [
+        [
+          "영상 포맷과 크기 같은 조건을 담은 caps를 각 연결 지점인 패드 뒤에 지정합니다. 카메라는 camera-name으로, 용도는 각 패드의 stream-role로 고르고 추가 출력에는 src_%u 요청 패드를 씁니다. 여러 패드의 framerate는 같은 값으로 지정합니다.",
+          "Set caps, which describe conditions such as video format and size, after each pad, the connection point on an element. Select the camera with camera-name and the use of each pad with stream-role, and use a src_%u request pad for each additional output. Set the same framerate on every pad."
+        ],
+        [
+          "협상의 중심인 gst_libcamera_src_negotiate는 패드마다 상대가 지원하는 조건을 조회하고 후보를 스트림 설정으로 옮깁니다. 너비와 높이가 모두 고정된 후보를 범위 후보보다 우선하므로 원하는 크기가 분명하면 둘 다 지정합니다. 포맷 이름은 그대로 같지 않을 수 있으며 GStreamer의 RGB는 libcamera의 BGR888에 대응합니다.",
+          "The negotiation entry point, gst_libcamera_src_negotiate, queries each connected peer for supported conditions and converts a candidate into a stream configuration. A candidate with both width and height fixed takes priority over a range, so specify both when the required size is known. Format names can differ, and GStreamer RGB maps to libcamera BGR888."
+        ],
+        [
+          "검증 결과가 Adjusted이면 카메라에 조정된 설정을 적용한 뒤 상대의 수락을 확인합니다. 앞 패드에 새 조건을 전달한 뒤 다른 패드에서 거절될 수 있고, 거절해도 카메라가 이전 설정으로 돌아간다고 보장되지 않습니다. 수락 뒤에도 버퍼 준비와 촬영이 남으므로 모든 패드에 허용된 조건의 영상이 계속 도착하는지 확인합니다.",
+          "When validation returns Adjusted, the element applies the adjusted camera configuration before checking whether each peer accepts it. A later pad can reject the conditions after an earlier pad has received them, and rejection does not guarantee that the camera returns to its previous configuration. Buffer preparation and capture still follow acceptance, so check that frames with acceptable conditions keep arriving on every pad."
+        ],
+        [
+          "검증이 출력 설정을 삭제해 패드보다 적게 남기면 이후 접근의 동작이 정의되지 않아 정상적인 오류 통지도 보장되지 않습니다. 필요한 출력 수가 검증 뒤에도 유지되는 조합만 지원하고 실제 장치에서 확인합니다.",
+          "If validation removes output configurations and leaves fewer than the number of pads, later access has undefined behavior and normal error reporting is not guaranteed. Support only combinations that retain the required number of outputs after validation, and verify them on the target device."
+        ]
+      ],
+      "id": "caps-configuration-conversion",
+      "figure": {
+        "page": "gstreamer-negotiation-developers",
+        "number": 0,
+        "anchor": "fig-developers-adjusted-result-acceptance",
+        "title": [
+          "조정된 설정의 협상 순서",
+          "Negotiation order for an adjusted configuration"
+        ]
+      },
+      "see": "stream-candidates-pipeline-limits-vendors#vendor-basics"
+    },
+    {
+      "title": [
+        "재협상 실패와 촬영 요청",
+        "Renegotiation failure and capture requests"
+      ],
+      "body": [
+        [
+          "영상이 흐르는 중 조건 변경이 요청돼도 곧바로 카메라를 멈추지는 않습니다. 현재 조건으로 상대를 조회한 결과가 비었거나 첫 구조가 현재와 다를 때 카메라를 멈추고 대기 중인 요청을 정리한 뒤 다시 협상합니다.",
+          "A request to change conditions during streaming does not immediately stop the camera. The source queries the peer using the current conditions and stops the camera, clears pending requests, and renegotiates only if the result is empty or its first structure differs from the current one."
+        ],
+        [
+          "최초 협상에 실패하면 오류를 알리고 작업을 멈춘 뒤 반환합니다. 실행 중 재협상에 실패하면 오류와 작업 중지를 요청해도 같은 반복에서 Camera::start와 촬영 한 건을 묶은 Request의 제출까지 진행합니다. 시작 반환값을 확인하지 않으므로 호출만 보고 재시작 성공으로 판단하면 안 됩니다.",
+          "If initial negotiation fails, the source reports an error, stops the task, and returns. If renegotiation fails during streaming, it reports an error and requests a task stop, but the same iteration continues to Camera::start and submission of a Request, which represents one capture. The start return value is not checked, so the call alone does not establish that the camera restarted."
+        ],
+        [
+          "GstLibcameraSrcState::queueRequest는 패드마다 버퍼를 미리 마련하는 풀에서 버퍼를 얻습니다. 하나라도 부족하면 이미 얻은 버퍼를 놓고 기다릴 수 있으며, Request 생성에 실패하면 자원 오류를 알리고 멈춥니다. Camera::queueRequest의 반환값은 확인하지 않으므로 영상이 없으면 제출 거부 로그와 완료 신호를 함께 살펴보고, 오류가 나면 검증된 조건으로 파이프라인을 다시 구성합니다.",
+          "GstLibcameraSrcState::queueRequest obtains a buffer from the pool that prepares buffers for each pad. If any buffer is unavailable, it releases those already obtained and may wait. If Request creation fails, it reports a resource error and stops. The return value of Camera::queueRequest is not checked, so inspect both submission rejection logs and completion signals when frames are missing, and rebuild the pipeline with verified conditions after an error."
+        ]
+      ],
+      "id": "runtime-renegotiation-failure",
+      "figure": {
+        "page": "gstreamer-negotiation-developers",
+        "number": 1,
+        "anchor": "fig-developers-runtime-renegotiation-failure",
+        "title": [
+          "재협상 실패 뒤의 같은 반복",
+          "Same iteration after renegotiation failure"
+        ]
+      },
+      "see": "stream-candidates-pipeline-limits-developers#dev-configure-revalidation"
+    },
+    {
+      "title": [
+        "샘플 보관과 원본 버퍼 인계",
+        "Retained samples and original buffer handoff"
+      ],
+      "body": [
+        [
+          "앱이 받은 샘플은 영상 버퍼인 GstBuffer를 가리키고, 버퍼에는 영상 메모리인 GstMemory가 연결됩니다. 원본 경로에서는 이 메모리가 카메라 프레임의 각 구획을 감싸므로 샘플을 오래 보관하면 재사용할 프레임이 줄어 새 요청이 기다릴 수 있습니다.",
+          "A sample received by the application refers to a GstBuffer, which holds one or more GstMemory objects containing image data. On the original path, that memory wraps the camera frame planes. Retaining samples for too long can reduce the frames available for reuse and leave new requests waiting."
+        ],
+        [
+          "요청을 만들 때 RequestWrap의 attachBuffer()는 프레임 버퍼를 Request에 넣고 나중에 찾을 GstBuffer 포인터를 cookie에 보관합니다. 완료 후 processRequest()는 detachBuffer()로 포인터를 꺼내고 cookie를 비웁니다. 취소되거나 버퍼 부족으로 제출되지 않은 요청은 RequestWrap이 남은 버퍼 참조를 해제합니다.",
+          "When preparing a request, RequestWrap uses attachBuffer() to add the frame buffer to the Request and stores the GstBuffer pointer in its cookie for later retrieval. After completion, processRequest() retrieves the pointer with detachBuffer() and clears the cookie. For a cancelled request or one not submitted because a buffer was unavailable, RequestWrap releases the remaining buffer references."
+        ],
+        [
+          "영상의 줄 간 바이트 간격이 맞지 않고 받는 쪽의 영상 메타 지원이 확인되지 않으며 포맷이 ENCODED가 아니면 별도 풀에 복사합니다. 복사 뒤에는 원본 버퍼의 참조를 놓으므로 복사본 보관이 원본을 붙잡지 않습니다. 오래 보관할 영상은 앱 소유의 별도 메모리에 복사한 뒤 원본 샘플을 해제하고, 사용하는 복사 API가 메모리까지 복제하는지 확인합니다.",
+          "The source copies into a separate pool when the camera and GStreamer row strides differ, downstream video metadata support has not been confirmed, and the format is not ENCODED. It releases the original buffer reference after copying, so retaining the copy does not hold the original frame. For long retention, copy pixels into application-owned memory and release the original sample. Verify that the chosen copy API actually creates separate memory."
+        ]
+      ],
+      "id": "sample-source-memory",
+      "figure": {
+        "page": "gstreamer-memory-lifetime-developers",
+        "number": 0,
+        "anchor": "fig-developers-cookie-buffer-handoff",
+        "title": [
+          "Request 사이의 GstBuffer 포인터 인계",
+          "GstBuffer pointer handoff across a Request"
+        ]
+      }
+    },
+    {
+      "title": [
+        "종료 뒤 참조 반환과 읽기 한계",
+        "Reference release and read limits after shutdown"
+      ],
+      "body": [
+        [
+          "소스 요소를 NULL 상태로 내리면 카메라를 멈추고 풀과 소스가 가진 할당자 참조를 해제합니다. 보관 중인 샘플의 메모리가 할당자를 계속 참조할 수 있으므로 NULL 전환만으로 원본 메모리가 회수됐다고 판단하지 않습니다.",
+          "When the source element transitions to NULL, it stops the camera and releases the allocator references held by the pools and source. Memory held by a retained sample can still reference the allocator, so the NULL transition alone does not establish that the original memory has been freed."
+        ],
+        [
+          "프레임의 메모리 구획이 모두 반환되어야 해당 프레임을 다시 쓸 수 있습니다. 버퍼 껍데기가 풀에 돌아오거나 마지막 구획이 반환되는 일은 재사용 준비를 뜻할 수 있지만 실제 메모리 해제와는 다릅니다. 다른 샘플이나 버퍼가 같은 메모리를 보관하는지도 확인합니다.",
+          "All memory planes of a frame must be returned before that frame can be reused. A buffer shell returning to its pool or the last plane being returned can make the frame reusable, but neither alone establishes that the memory has been freed. Check whether other samples or buffers still hold the same memory."
+        ],
+        [
+          "기존 시험은 샘플을 보관한 채 NULL로 전환한 뒤 해제할 때 충돌이 없는지만 확인하며 전환 뒤 픽셀을 읽거나 회수량을 측정하지 않습니다. 제품에서는 필요한 종료 후 읽기와 픽셀 보존을 별도로 시험합니다. 회수는 모든 보유자의 참조 해제를 확인한 뒤 장치에서 유효성을 확인한 사용량 지표로 여러 차례 비교합니다.",
+          "The existing test checks for a crash when a retained sample is released after the transition to NULL. It does not read pixels after the transition or measure reclaimed memory. Test any required post-shutdown reading and pixel preservation separately on the product. To assess reclamation, confirm that all holders have released their references, then compare usage repeatedly with a metric validated on the target device."
+        ]
+      ],
+      "id": "null-retention-limits",
+      "figure": {
+        "page": "gstreamer-memory-lifetime-developers",
+        "number": 2,
+        "anchor": "fig-developers-null-retention-limits",
+        "title": [
+          "보관 샘플이 남은 종료 순서",
+          "Shutdown order with a retained sample"
+        ]
+      },
+      "see": "stream-candidates-pipeline-limits-vendors#vendor-partial-signal"
+    }
+  ]
+}

@@ -1,0 +1,130 @@
+{
+  "intro": [
+    "미리보기 한 프레임을 담을 버퍼를 다시 넘겼는데도 카메라가 곧바로 처리하지 않을 수 있습니다. 앞선 작업이 아직 버퍼를 쓰고 있을 수 있어서, libcamera는 그 작업의 끝을 알리는 펜스를 기다린 뒤 요청을 장치에 넘깁니다.",
+    "A buffer handed back for the next preview frame may not reach the camera device immediately. An earlier operation may still be using it, so libcamera waits for a fence that signals the end of that operation before submitting the request."
+  ],
+  "sections": [
+    {
+      "title": [
+        "버퍼 등록과 조건부 소유권 이동",
+        "Buffer registration and conditional ownership transfer"
+      ],
+      "body": [
+        [
+          "Request는 한 번의 촬영에 필요한 출력별 버퍼와 제어 값을 담습니다. Request::addBuffer()는 스트림, 곧 영상 출력에 버퍼를 연결하며 선택적으로 펜스도 받습니다. 스트림이 null이면 -EINVAL을, 버퍼에 펜스가 남았거나 같은 스트림이 이미 등록됐으면 -EEXIST를 반환합니다.",
+          "A Request holds the buffers and controls for one capture. Request::addBuffer() associates a buffer with a stream, meaning one video output, and optionally accepts a fence. It returns -EINVAL if the stream is null and -EEXIST if the buffer still has a fence or the stream is already registered."
+        ],
+        [
+          "검사를 통과하면 버퍼가 등록되지만, 펜스가 있고 파일 디스크립터가 유효할 때만 setFence()가 펜스의 소유권을 FrameBuffer로 옮깁니다. 따라서 0을 받았어도 펜스 없이 처리될 수 있습니다. 거절된 호출에서는 호출자가 넘긴 펜스의 소유권을 유지합니다.",
+          "After the checks pass, the buffer is registered, but setFence() transfers ownership to the FrameBuffer only when a fence exists and its file descriptor is valid. A return value of 0 can therefore mean that processing will proceed without a fence. If registration is rejected, the caller retains ownership of the supplied fence."
+        ],
+        [
+          "std::move()는 이동을 허용할 뿐 자체로 소유권을 옮기지 않습니다. 호출 자리에서 만든 임시 펜스가 이동되지 않으면 식이 끝날 때 파괴됩니다. Request는 버퍼 포인터만 저장하므로 호출자는 완료 콜백까지 버퍼를 유지해야 합니다.",
+          "std::move() permits a move but does not itself transfer ownership. A temporary fence created in the call and not moved is destroyed at the end of the expression. The Request stores only a buffer pointer, so the caller must keep the buffer alive until the completion callback."
+        ]
+      ],
+      "id": "dev-add-buffer",
+      "figure": {
+        "page": "fence-ownership-developers",
+        "number": 0,
+        "anchor": "fig-dev-add-buffer",
+        "title": [
+          "addBuffer의 거절과 수락 경로",
+          "addBuffer rejection and acceptance paths"
+        ]
+      },
+      "see": "stream-candidates-pipeline-limits-vendors#vendor-partial-signal"
+    },
+    {
+      "title": [
+        "펜스 감시와 요청 타이머",
+        "Fence monitoring and the request timer"
+      ],
+      "body": [
+        [
+          "앱이 요청을 큐에 넣으면 장치별 처리를 맡는 PipelineHandler::queueRequest()가 waitingRequests_에 요청을 넣고 prepare(300ms)를 호출합니다. prepare()는 완료되지 않은 버퍼 중 펜스가 있는 것마다 파일 디스크립터의 읽기 이벤트를 알리는 EventNotifier를 만듭니다.",
+          "When the application queues the request, PipelineHandler::queueRequest(), which handles device-specific processing, adds it to waitingRequests_ and calls prepare(300ms). For each unfinished buffer with a fence, prepare() creates an EventNotifier to report a read event on its file descriptor."
+        ],
+        [
+          "감시할 펜스가 없으면 준비 완료를 바로 알립니다. 감시자가 있으면 요청당 타이머 하나를 시작하고 기다리는 동안 호출 스레드를 막지 않고 반환합니다. 일부 펜스에 신호가 와도 타이머는 다시 시작하지 않으며 300ms는 장치 처리 시간이 아닌 펜스 대기에 적용됩니다.",
+          "If there are no fences to monitor, preparation is reported complete immediately. Otherwise, one timer is started for the request and the call returns without blocking the calling thread. Signals from only some fences do not restart the timer, and the 300ms limit applies to fence waits rather than device processing."
+        ],
+        [
+          "prepare()에 0ms를 직접 넘기면 타이머 없이 신호나 취소를 기다립니다. 준비 완료 알림을 받은 doQueueRequests()는 큐 순서대로 진행하다가 맨 앞 요청이 준비되지 않았으면 멈춥니다. 앞선 요청의 대기는 뒤따르는 요청의 제출에도 영향을 줍니다.",
+          "If prepare() is called with 0ms, it waits for signals or cancellation without a timer. When notified that preparation is complete, doQueueRequests() processes requests in queue order and stops if the first request is not ready. A wait on an earlier request can therefore delay submission of later requests."
+        ]
+      ],
+      "id": "dev-prepare-timeout",
+      "figure": {
+        "page": "fence-ownership-developers",
+        "number": 1,
+        "anchor": "fig-dev-prepare-timeout",
+        "title": [
+          "prepare의 감시 분기",
+          "Monitoring branches in prepare"
+        ]
+      }
+    },
+    {
+      "title": [
+        "신호 도착과 만료 및 취소",
+        "Signal arrival, expiry and cancellation"
+      ],
+      "body": [
+        [
+          "펜스에 신호가 오면 notifierActivated()가 해당 버퍼에서 releaseFence()로 펜스를 꺼내 닫고 감시자를 지웁니다. 마지막 감시자까지 없어지면 타이머를 지우고 준비 완료를 알립니다. 펜스 신호만으로 버퍼가 완료되는 것은 아니며 completeBuffer()가 버퍼 완료를 따로 처리합니다.",
+          "When a fence signals, notifierActivated() takes it from the buffer with releaseFence(), closes it and removes its notifier. Once the last notifier is gone, it removes the timer and reports preparation complete. A fence signal alone does not complete the buffer, which is handled separately by completeBuffer()."
+        ],
+        [
+          "시간이 만료되면 timeout()은 감시자를 지우고 cancel()을 거쳐 준비 완료를 알립니다. 이때 pending_에 남은 모든 버퍼가 취소되고 각각 bufferCompleted 신호가 발생하며, 이미 펜스 신호를 받은 버퍼와 펜스가 없는 버퍼도 포함됩니다.",
+          "When time expires, timeout() removes the notifiers, calls cancel() and reports preparation complete. Every buffer still in pending_ is cancelled and emits bufferCompleted, including buffers whose fences have already signalled and buffers without fences."
+        ],
+        [
+          "요청의 최종 상태는 그 자리에서 확정되지 않습니다. 큐에서 차례가 오면 doQueueRequest()가 장치 제출을 건너뛰고 completeRequest()를 호출하며 Private::complete()가 RequestCancelled로 설정합니다. stop()으로 대기 요청을 취소해도 신호가 오지 않은 펜스는 버퍼에 남을 수 있습니다.",
+          "The request's final status is not set at that point. When its turn in the queue arrives, doQueueRequest() skips device submission and calls completeRequest(), after which Private::complete() sets RequestCancelled. A fence that has not signalled can also remain on a buffer when stop() cancels a waiting request."
+        ]
+      ],
+      "id": "dev-signal-cancel",
+      "figure": {
+        "page": "fence-ownership-developers",
+        "number": 2,
+        "anchor": "fig-dev-signal-cancel",
+        "title": [
+          "신호와 만료의 완료 경로",
+          "Completion paths for signal and expiry"
+        ]
+      }
+    },
+    {
+      "title": [
+        "남은 펜스 회수와 버퍼 재사용",
+        "Recovering remaining fences and reusing buffers"
+      ],
+      "body": [
+        [
+          "요청이 완료된 뒤 FrameBuffer::releaseFence()를 호출하면 남은 펜스의 소유권을 가져오며 다시 호출하면 null을 받습니다. 회수 자체가 앞선 버퍼 사용의 종료를 보장하지는 않습니다. 감시 중인 파일 디스크립터가 닫히지 않도록 대기 중에는 회수하지 않습니다.",
+          "After the request completes, FrameBuffer::releaseFence() transfers ownership of any remaining fence to the caller and returns null on a subsequent call. Recovery does not guarantee that the earlier use of the buffer has ended. Do not recover the fence while it is being monitored, as its file descriptor could be closed."
+        ],
+        [
+          "기본 reuse()는 버퍼 목록을 비우므로 남은 펜스를 회수하고 addBuffer()로 버퍼를 다시 등록할 수 있습니다. 다시 기다려야 한다면 회수한 펜스를 새 등록에 넘길 수 있습니다. ReuseBuffers는 버퍼를 그대로 연결하고 남은 펜스를 다음 prepare()에서 다시 감시하지만 addBuffer()의 검사를 건너뛰므로 펜스를 쓸 때는 기본 reuse()를 선택합니다.",
+          "The default reuse() clears the buffer list, allowing the caller to recover any remaining fence and register the buffer again with addBuffer(). If another wait is needed, the recovered fence can be passed into the new registration. ReuseBuffers keeps the buffers attached and monitors a remaining fence in the next prepare(), but it bypasses the addBuffer() checks, so use the default reuse() when using fences."
+        ],
+        [
+          "코드를 처음 살펴볼 때는 notifierActivated()에서 펜스가 닫히는 순서부터 확인하고 FenceTest의 펜스 부착 조건으로 이어가면 됩니다. 제공된 시험은 신호 시나리오에서 펜스를 붙이는 분기에 도달하지 않으므로 통과만으로 신호 처리 경로를 검증했다고 판단할 수 없습니다.",
+          "Start with the order in which notifierActivated() closes the fence, then inspect the fence attachment condition in FenceTest. The supplied test does not reach the fence attachment branch in its signal scenario, so a passing result alone does not verify the signal handling path."
+        ]
+      ],
+      "id": "dev-release-reuse",
+      "figure": {
+        "page": "fence-ownership-developers",
+        "number": 3,
+        "anchor": "fig-dev-release-reuse",
+        "title": [
+          "재사용 방식별 펜스 검사",
+          "Fence checks by reuse mode"
+        ]
+      },
+      "see": "request-cancel-reuse-developers#reuse-fence"
+    }
+  ]
+}

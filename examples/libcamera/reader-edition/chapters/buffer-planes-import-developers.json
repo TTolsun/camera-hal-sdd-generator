@@ -1,0 +1,165 @@
+{
+  "intro": [
+    "웹캠의 미리보기에서 한 장면이 곧바로 화면에 나타날 것 같지만, 장치가 만든 메모리를 받았다고 해서 곧 촬영할 준비가 끝난 것은 아닙니다. 같은 메모리를 장치에 다시 맡기고 결과를 돌려받는 과정에서 각 담당자가 다른 일을 합니다.",
+    "A webcam preview may look as though each image goes straight to the screen, but receiving memory created by the device does not mean it is ready to capture. Different components have separate jobs as they hand that memory back to the device and receive the result."
+  ],
+  "sections": [
+    {
+      "title": [
+        "UVC 프레임의 메모리와 슬롯",
+        "Memory and slots for a UVC frame"
+      ],
+      "body": [
+        [
+          "웹캠에서 쓰는 USB 영상 장치 표준인 UVC에서는 FrameBuffer가 영상 한 장의 메모리 배치와 결과를 담습니다. 스트림은 영상 출력 하나이고 Request는 그 출력에 쓸 버퍼와 제어 값을 담는 작업 단위입니다. FrameBufferAllocator::allocate()는 선택적으로 버퍼를 준비하며, 설정을 마친 카메라가 정지한 상태에서 호출해야 하지만 이 상태를 직접 검사하지는 않습니다.",
+          "For UVC, the USB video device standard used by webcams, FrameBuffer holds the memory layout and result for one frame. A stream is one video output, and a Request is a unit of work containing the buffer and controls for that output. FrameBufferAllocator::allocate() optionally prepares buffers. It must be called after configuration while the camera is stopped, but it does not check that state itself."
+        ],
+        [
+          "영상 장치는 자신이 할당한 메모리를 다른 장치와 공유할 수 있는 Linux 버퍼인 DMA-BUF로 내보냅니다. exportBuffers()는 장치 버퍼 슬롯을 비운 뒤에도 내보낸 FrameBuffer를 남기므로, 촬영에 쓸 슬롯은 다시 준비해야 합니다.",
+          "The video device exports its allocated memory as DMA-BUF, a Linux buffer that can be shared with other devices. exportBuffers() clears the device buffer slots while leaving the exported FrameBuffer available, so slots must be prepared again for capture."
+        ],
+        [
+          "같은 스트림에 할당기 목록이 이미 있으면 allocate()는 -EBUSY를 반환하고 목록을 유지합니다. 설정을 바꾸고 같은 할당기를 다시 쓰려면 이전 목록을 free()로 지워야 하며, free()는 버퍼가 사용 중인지 검사하지 않습니다.",
+          "If the allocator already has a list for the same stream, allocate() returns -EBUSY and keeps it. After changing the configuration, remove the old list with free() before reusing the allocator, and note that free() does not check whether buffers are in use."
+        ]
+      ],
+      "id": "dev-allocation",
+      "figure": {
+        "page": "buffer-planes-import-developers",
+        "number": 1,
+        "anchor": "fig-dev-allocation",
+        "title": [
+          "버퍼 내보내기 후 장치 버퍼 관리 해제",
+          "Device buffer bookkeeping cleared after export"
+        ]
+      }
+    },
+    {
+      "title": [
+        "플레인 위치와 메모리 연속성",
+        "Plane positions and memory contiguity"
+      ],
+      "body": [
+        [
+          "영상 데이터를 나누어 담는 각 영역을 플레인이라고 합니다. 각 플레인의 fd는 DMA-BUF를 가리키는 번호이고 offset과 length는 그 메모리 안에서 시작 위치와 길이를 바이트로 나타냅니다.",
+          "A plane is a region holding part of an image. Its fd is a descriptor referring to a DMA-BUF, while offset and length give its starting position and size in bytes."
+        ],
+        [
+          "FrameBuffer 생성자는 첫 플레인의 offset이 0이고 이후 위치가 앞선 길이의 합과 같은지 살핍니다. 모든 fd가 같거나 같은 파일 객체를 식별하는 inode를 가리켜야 연속으로 판정하므로, 플레인이 하나여도 첫 offset이 0이 아니면 비연속입니다.",
+          "The FrameBuffer constructor checks that the first plane has an offset of 0 and that each later offset equals the sum of the preceding lengths. All descriptors must also match or refer to the same inode, which identifies a file object, so even a single plane is noncontiguous when its first offset is not 0."
+        ],
+        [
+          "생성자는 확인하는 offset이 초기화되지 않은 값인지 단언하지만 첫 불일치에서 순회를 멈추며, 겹침이나 범위 초과는 검사하지 않습니다. 연속이라는 판정만으로 장치 큐 등록의 성공을 보장하지도 않습니다.",
+          "The constructor asserts that each offset it visits is initialized, but stops at the first mismatch and does not check for overlap or out of bounds regions. A contiguous classification alone does not guarantee successful device queueing."
+        ]
+      ],
+      "id": "dev-offset-contiguity",
+      "figure": {
+        "page": "buffer-planes-import-developers",
+        "number": 2,
+        "anchor": "fig-dev-offset-contiguity",
+        "title": [
+          "offset과 메모리 동일성에 따른 연속성 판정",
+          "Plane contiguity: offset and memory checks"
+        ]
+      },
+      "see": "stream-candidates-pipeline-limits-vendors#vendor-plane-layout"
+    },
+    {
+      "title": [
+        "가져오기와 큐 등록",
+        "Import and device queueing"
+      ],
+      "body": [
+        [
+          "촬영을 시작할 때 PipelineHandlerUVC::start는 importBuffers()로 기존 DMA-BUF를 받을 장치 슬롯을 준비합니다. 이 함수는 메모리를 새로 할당하지 않으며, 성공하면 메모리 방식이 DMABUF가 되고 슬롯별 연결을 기록할 빈 캐시가 생깁니다. 이어 시작 제어 값이 있으면 적용하고 streamOn()으로 스트리밍을 켭니다. 가져오기 성공 뒤 제어 값 적용이나 스트리밍 시작이 실패하면 버퍼 관리를 해제합니다.",
+          "When capture starts, PipelineHandlerUVC::start calls importBuffers() to prepare device slots for existing DMA-BUFs. The function allocates no memory, and on success the memory type becomes DMABUF and an empty cache is created to track slot associations. It then applies any start controls and calls streamOn() to start streaming. If applying controls or starting streaming fails after a successful import, it releases the device buffer bookkeeping."
+        ],
+        [
+          "기존 캐시가 있으면 -EINVAL을 반환하고, 확보한 슬롯이 부족하면 0개를 다시 요청한 뒤 -ENOMEM을 반환합니다. 개수 요청이 실패하거나 부족한 경우에는 캐시가 없어도 memoryType_은 DMABUF로 남으며, UVC의 start는 가져오기 실패 뒤 바로 반환합니다.",
+          "An existing cache causes -EINVAL, while too few available slots cause a request for zero slots followed by -ENOMEM. If the count request fails or supplies too few slots, memoryType_ remains DMABUF without a cache, and UVC start returns immediately after the import failure."
+        ],
+        [
+          "이어 queueRequestDevice()가 Request의 버퍼를 찾아 queueBuffer()로 장치에 등록합니다. 가져오기와 등록이 나뉘어 있어 실패한 단계에 따라 점검할 캐시와 큐 기록을 좁힐 수 있습니다. 인덱스를 얻은 뒤 플레인 검사나 QBUF가 실패하면 사용 표시를 돌려주지만 연결과 사용 순서는 복구하지 않으며, DMABUF 등록은 offset을 전달하지 않습니다.",
+          "Next, queueRequestDevice() finds the buffer in the Request and registers it with the device through queueBuffer(). Separating import preparation from queueing helps narrow down which cache and queue records to inspect when a step fails. If plane validation or QBUF fails after an index is acquired, the index is marked free again, but its associations and usage order are not restored. DMABUF queueing does not pass the offset."
+        ],
+        [
+          "Camera::queueRequest()가 0을 반환해도 이후 장치 등록은 실패할 수 있습니다. 이때 끝나지 않은 버퍼와 요청이 취소되므로 RequestCancelled와 requestCompleted를 확인해야 하며, 앞선 요청이 대기 중이면 완료 알림은 늦어질 수 있습니다.",
+          "Even if Camera::queueRequest() returns 0, later device queueing can fail. Unfinished buffers and the request are then cancelled, so check for RequestCancelled and requestCompleted, and allow for the completion notification to be delayed by an earlier pending request."
+        ]
+      ],
+      "id": "dev-queue-index",
+      "figure": {
+        "page": "buffer-planes-import-developers",
+        "number": 6,
+        "anchor": "fig-dev-queue-index",
+        "title": [
+          "캐시 인덱스의 반환과 장치 큐 등록",
+          "Cache index return and device queueing"
+        ]
+      },
+      "see": "fence-ownership-developers#dev-add-buffer"
+    },
+    {
+      "title": [
+        "완료와 메타데이터의 유효 범위",
+        "Completion and valid metadata"
+      ],
+      "body": [
+        [
+          "장치 처리가 끝나면 dequeueBuffer()가 버퍼를 꺼내 캐시 인덱스와 큐 기록을 정리하고, 결과 상태와 촬영 순번, 시각, 플레인별 사용 바이트를 기록합니다. UVC의 imageBufferReady()는 완료 신호를 받아 요청을 완료합니다.",
+          "After device processing, dequeueBuffer() retrieves the buffer, clears its cache index and queue record, and records the result status, sequence, timestamp, and bytes used per plane. UVC imageBufferReady() receives the completion signal and completes the request."
+        ],
+        [
+          "Request가 완료됐더라도 버퍼 status를 따로 확인해야 합니다. FrameSuccess에서는 모든 필드가 유효하지만 FrameError에서는 status와 sequence, timestamp만, FrameCancelled에서는 status만 유효하며 FrameStartup은 모든 필드가 유효해도 영상 사용을 권장하지 않습니다.",
+          "A completed Request still requires a separate buffer status check. All fields are valid for FrameSuccess, only status, sequence, and timestamp are valid for FrameError, and only status is valid for FrameCancelled. FrameStartup has all fields valid, but use of the image is discouraged."
+        ],
+        [
+          "imageBufferReady()는 상태를 확인하지 않고 timestamp를 SensorTimestamp에 넣기 때문에 정지로 취소된 버퍼에서는 유효하지 않은 값을 읽습니다. DQBUF가 실패하거나 기록에 없는 인덱스가 돌아오면 dequeueBuffer()는 nullptr을 반환하고 완료 신호를 보내지 않습니다.",
+          "Because imageBufferReady() copies timestamp into SensorTimestamp without checking status, it reads an invalid value for a buffer cancelled during stop. If DQBUF fails or returns an index absent from the queue record, dequeueBuffer() returns nullptr without emitting a completion signal."
+        ]
+      ],
+      "id": "dev-completion",
+      "figure": {
+        "page": "buffer-planes-import-developers",
+        "number": 7,
+        "anchor": "fig-dev-completion",
+        "title": [
+          "완료 버퍼 정리부터 요청 완료까지",
+          "From completed buffer cleanup to request completion"
+        ]
+      },
+      "see": "request-queue-completion-developers#request"
+    },
+    {
+      "title": [
+        "정지 실패와 남은 큐",
+        "Stop failure and the remaining queue"
+      ],
+      "body": [
+        [
+          "정지가 성공하면 streamOff()는 남은 버퍼를 취소하고 캐시 점유와 큐 기록을 정리합니다. 반대로 정지 요청이 실패하면 오류를 반환하고 기존 상태와 큐 기록, 캐시 점유와 완료 알림을 그대로 두며 취소 신호도 보내지 않습니다.",
+          "When stopping succeeds, streamOff() cancels remaining buffers and clears their cache occupancy and queue records. If the stop request fails, it returns an error and leaves the previous state, queue records, cache occupancy, and completion notification unchanged without emitting cancellation signals."
+        ],
+        [
+          "UVC의 stopDevice()는 이 결과를 확인하지 않고 releaseBuffers()를 호출합니다. 정지 실패 때 큐에 버퍼가 남아 있었다면 캐시는 사라져도 큐 기록과 이전 상태는 남을 수 있어 정상 정지로 판단할 수 없습니다.",
+          "UVC stopDevice() calls releaseBuffers() without checking that result. If buffers remained queued when stopping failed, the cache can disappear while the queue records and previous state remain, so the device cannot be considered normally stopped."
+        ],
+        [
+          "그 상태에서 늦은 완료를 꺼내거나 다음 streamOff()가 남은 큐를 정리하면, 캐시 존재를 확인하지 않은 cache_->put 호출에 이를 위험이 있습니다. 처음에는 PipelineHandlerUVC::start의 importBuffers() 호출을 열고, 다음으로 stopDevice()와 dequeueBuffer()에서 캐시와 큐 기록이 갈리는 지점을 확인합니다.",
+          "In that state, a late completion or a later successful streamOff() cleanup can reach cache_->put without checking whether the cache exists. Start with the importBuffers() call in PipelineHandlerUVC::start, then inspect stopDevice() and dequeueBuffer() to see where the cache and queue records can diverge."
+        ]
+      ],
+      "id": "dev-streamoff-state",
+      "figure": {
+        "page": "buffer-planes-import-developers",
+        "number": 8,
+        "anchor": "fig-dev-streamoff-state",
+        "title": [
+          "정지 결과와 UVC 해제에 따른 상태 전이",
+          "State transitions through stop results and UVC release"
+        ]
+      }
+    }
+  ]
+}
