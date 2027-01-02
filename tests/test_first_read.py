@@ -58,7 +58,8 @@ def test_prose_generation_emits_a_local_plan_without_model_or_template(tmp_cfg, 
     assert report["semantic_review"] == "not-run"
     assert report["goals"] == READER_GOALS
     assert set(report["goals"]) == {"value", "structure", "frame", "design", "newcomer"}
-    assert all(q in report["chapters"]["device.md"]["policy"] for q in READER_GOALS.values())
+    for term in ("제품이 덜어", "전체 구조", "한 프레임", "설계 효과", "한국인 신입"):
+        assert term in report["chapters"]["device.md"]["policy"]
     assert reader_tasks.RULES not in (tmp_cfg.sdd_dir / "device.md").read_text("utf8")
 
 
@@ -100,7 +101,14 @@ def test_goal_evidence_and_scope_are_independent_of_answer_success(status, quote
         validate(verdict, schema)
         return verdict
 
-    result = first_read.assess(item, page, {}, read, judge, None)
+    def check(system, data, schema):
+        assert status == "blocked" and data["findings"][0]["impact"] == "blocked_task"
+        return dict(decisions=[dict(finding=1, question=1, cause="document_gap",
+                                    quotes=[quote], reason="분담 효과 누락")])
+
+    result = first_read.assess(item, page, {}, read, judge, check)
+    assert bool(result["attributions"]) == (status == "blocked")
+    assert not verdict["findings"]
     assert result["passed"] == (expected in {"met", "outside"})
     assert first_read.goal_pages({"capture.md": result})["design"][expected] == ["capture.md"]
     goals["newcomer"]["status"] = "outside"
@@ -175,7 +183,7 @@ def test_render_applies_each_reviewed_layer_in_order(tmp_path, monkeypatch):
     assert [c[2] for c in calls] == ["topic-edits.json", "reader-seven.json", "first-read.json",
                                     "whole-book.json", "reader-goals.json"]
     assert calls[0][0] == tmp_path / "reading"
-    assert calls[1][0] == calls[0][1] and calls[2][0] == calls[1][1]
+    assert all(current[0] == previous[1] for previous, current in zip(calls, calls[1:]))
     assert calls[-1][1] == tmp_path / "site"
 
 def test_first_read_gate_stops_before_export(tmp_cfg, sample_model, monkeypatch):

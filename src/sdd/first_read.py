@@ -122,10 +122,19 @@ def assess(item, page, related, read, judge, check):
     for key, names in goal_fields(required):
         states = {checked_status(key, verdict["goals"][name]) for name in names}
         statuses[key] = next(state for state in ("blocked", "unverified", "outside", "met") if state in states)
-    decisions = attribute(item, page, rows, verdict["findings"], check)
+    # Preserve the judge's original verdict. Even an omitted finding must reach
+    # cause analysis when the corresponding goal explicitly blocks a task.
+    findings = list(verdict["findings"])
+    if not blockers(findings):
+        for name, goal in verdict["goals"].items():
+            if goal["status"] == "blocked":
+                findings.append(dict(impact="blocked_task", flow="other", location=goal["quote"] or name,
+                                     reason=f"{name} — {goal['reason']}"))
+    decisions = attribute(item, page, rows, findings, check)
     goals_ok = all(state in ("met", "outside") for state in statuses.values())
     return dict(answers=checked, unsupported_answers=missing, verdict=verdict, attributions=decisions,
-                goal_status=statuses, passed=goals_ok and not missing and not blockers(verdict["findings"]))
+                reviewed_findings=findings, goal_status=statuses,
+                passed=goals_ok and not missing and not blockers(findings))
 
 
 def run(args):

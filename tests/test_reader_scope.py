@@ -61,7 +61,10 @@ def test_shared_criterion_requires_evidence_for_each_task():
                                   ("met", "장치가", True)):
         goals["frame_2"] = dict(status=status, quote=quote, reason="통지 주체")
         validate(verdict, schema)
-        result = first_read.assess(item, page, {}, lambda *_: dict(answers=rows), lambda *_: verdict, None)
+        def check(*_):
+            return dict(decisions=[dict(finding=1, question=2, cause="uncertain",
+                                        quotes=["장치가"], reason="두 번째 과업")])
+        result = first_read.assess(item, page, {}, lambda *_: dict(answers=rows), lambda *_: verdict, check)
         assert result["passed"] is passed
 
 
