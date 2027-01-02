@@ -63,6 +63,14 @@
           "Rejection paths and active stream updates in configure"
         ]
       },
+      "reference": {
+        "after": "figure",
+        "target": "request-cancel-reuse-developers#configure-failures",
+        "label": [
+          "재설정 실패 뒤 남은 스트림",
+          "Streams retained after reconfiguration failure"
+        ]
+      },
       "see": "stream-candidates-pipeline-limits-vendors#vendor-basics"
     },
     {
