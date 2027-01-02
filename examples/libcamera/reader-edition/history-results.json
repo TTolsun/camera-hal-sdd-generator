@@ -1,0 +1,483 @@
+{
+  "source": "9b18b4427c28a51ceb895f92847adc5f60cfbdfd",
+  "publication_base": "6441a242a540484ce6b6fa591236d8f4a6b5cbcc",
+  "before": "e365f3ef8663db3f64b90dbc7e9d79a451a52a083414329fdb7817304739133c",
+  "after": "e95ac26d29d3005cf57c3c12bf3cacd32a63579dbfb8596b9f91496980078793",
+  "profile": "Codex CLI gpt-6.1-terra high",
+  "scope": "실제 Git 두 판을 비교한 독립 사례다. 17편 중 용어집을 제외한 한국어 원고에서 수정할 위치를 고르고, 선택한 한영 문단만 교체했다. 이전 동작과 충돌한 4개 문단은 부모 함수 기준으로 복원했다. 나머지는 대조군이다. 전체 과거 사이트나 빌드, 사람 승인, 실물 시험, 사내 HAL에 관한 판정은 포함하지 않는다.",
+  "method": [
+    "기존 경로·근거 매핑은 변경 파일과 공개 설정만 사용했다. Clang 심볼·시나리오를 추출하지 않았다. 이 결과는 구판 검토 후보이며 실제 수정 수가 아니다.",
+    "첫 시험은 외부의 호출 대상이 보이지 않아 동치 변경을 보류했다. 두 번째 시험에서 버퍼 부족 때의 설정 보존을 놓치고 주석 보완을 두 문단에 중복 적용하려 했다.",
+    "별도 호출에서 원고 없이 두 판의 동작을 먼저 대조했다. 이후 두 실행 중 한 번은 헤더 정리의 빌드 영향을 판단하지 못해 보류했다. 문서에 적힌 조건과 컴파일 검증을 분리하고 재시험했다.",
+    "한 번은 사례를 나누고 한 번은 전체를 순서대로 실행했다. 기준 원고와 근거, 질문은 같고 각 CLI 응답은 새로 생성했다. 후보 문장 자체는 달라질 수 있다. 독립 기술 대조에는 첫 실행의 제안을 사용했다."
+  ],
+  "cases": {
+    "0e096da4b": {
+      "files": [
+        "include/libcamera/request.h",
+        "src/libcamera/request.cpp"
+      ],
+      "legacy_candidates": [
+        "vendor-assurance",
+        "pipeline-requests",
+        "overview",
+        "camera-model",
+        "camera-requests",
+        "request-lifecycle",
+        "request-diagnosis",
+        "scenario-complete_request",
+        "scenario-camera_stop",
+        "scenarios",
+        "component-index"
+      ],
+      "evidence": "c3e98fa538a292af75be549ff1bf1ac9321bfaa305d4df6ca623aa0ad0729e4e",
+      "runs": [
+        {
+          "status": "revise",
+          "result": "matched",
+          "changed": [
+            "fence-ownership-developers#dev-add-buffer@1",
+            "fence-ownership-developers#dev-add-buffer@2",
+            "stream-candidates-pipeline-limits-vendors#vendor-partial-signal@0"
+          ],
+          "requests": [
+            "091f2e632edbcd33f4de8e0691044b276a4935967f1640e3866c13070e545bb0",
+            "1cb1cafb15f1c86e54b7a4f5d2cf4d826b3f4e364d07ff6b6e69218203ed3781",
+            "9fd8f16d11ff42f7beae2474031aa7834b72d4589bf7c9faab0682671aa62d4f"
+          ],
+          "responses": [
+            "5f8dc9e01ce15f211fb7883bf0ccc50da056741059823ee61c54eed538535a90",
+            "f8fded32e615ad5af4e3fdfc3d86232ad74b1f9630838e87ce832b30b34df7a0",
+            "eb619f96c656a0f12ae28d910add550cfebc5367caeb4db669c2b9fca12ea324"
+          ]
+        },
+        {
+          "status": "revise",
+          "result": "matched",
+          "changed": [
+            "fence-ownership-developers#dev-add-buffer@1",
+            "fence-ownership-developers#dev-add-buffer@2",
+            "stream-candidates-pipeline-limits-vendors#vendor-partial-signal@0"
+          ],
+          "requests": [
+            "091f2e632edbcd33f4de8e0691044b276a4935967f1640e3866c13070e545bb0",
+            "4387f835f69b7a7ccaa937d304908e302e5953bdbc5c9b2e0914d671e56918bb",
+            "39a68fae92a8ce081d2ec74f2713dcda7be03732de352235b86d76073548f320"
+          ],
+          "responses": [
+            "1787a7b0c3408f46b0ba2fc50099b38adfc79615a44e50f55497dd59455783b3",
+            "7144b47852a1d021d289d02929f5b8248e88c99cb7c613935d989e9e66bee6ba",
+            "0664a5d9bbd0602b8c0688eb55b722e909445a3274750579b152159c72a275b4"
+          ]
+        }
+      ],
+      "reason": "Request::addBuffer()가 거절될 때 이름 있는 Fence의 소유권이 호출자에게 남아 재시도에 사용할 수 있습니다. 기존 문단들은 호출 시 소유권이 이전되고 거절 시 Fence가 파괴된다고 설명하므로 수정해야 합니다. 성공 시 이전과 임시 Fence의 수명도 구분해야 합니다."
+    },
+    "310cd8bc0": {
+      "files": [
+        "src/libcamera/camera.cpp"
+      ],
+      "legacy_candidates": [
+        "vendor-overview",
+        "vendor-assurance",
+        "vendor-integration",
+        "overview",
+        "onboarding",
+        "camera-model",
+        "camera-requests",
+        "request-lifecycle",
+        "request-diagnosis",
+        "scenario-configure",
+        "scenario-camera_start",
+        "scenario-queue_request",
+        "scenario-complete_request",
+        "scenario-camera_stop",
+        "scenarios",
+        "component-index",
+        "uvc-viewfinder-configuration"
+      ],
+      "evidence": "20610978ec94167dccccfcbfb53c2198e727d1339a219b121bf98d663e86d608",
+      "runs": [
+        {
+          "status": "revise",
+          "result": "matched",
+          "changed": [
+            "request-cancel-reuse-developers#resubmit-failure@0"
+          ],
+          "requests": [
+            "0e368966605b7c3b548503c671ced2f163423f9ad93cdf78fd4c3e7cff5ab6e4",
+            "84965e606c951bba1ca7fa8c2f07e509c761a180629e6e9c8b8a1088a2127011",
+            "7283acc49a9b0d8891b8453c0e487f44278d1fd61f42b18d03160842afbdfff5"
+          ],
+          "responses": [
+            "7d363803be3b041a4b8f931bd01560dba6641559168e908599df3aa134753547",
+            "9fd04150431183e2db65661564ea92e194cf010c3aee1b87972a915432356bd9",
+            "bdc69db1727e7e36a971792db964d07433e6ca4fdf7e5decad661cf618411d64"
+          ]
+        },
+        {
+          "status": "revise",
+          "result": "matched",
+          "changed": [
+            "request-cancel-reuse-developers#resubmit-failure@0"
+          ],
+          "requests": [
+            "0e368966605b7c3b548503c671ced2f163423f9ad93cdf78fd4c3e7cff5ab6e4",
+            "e7f3470f5d3b5d6bac0eef44cb0e2da0f95a543dd266013c23a661ab8f7ae398",
+            "53436548cf8df7656358c43e36b9a27531b65ed950ad8ad4f699a265d2b9ff74"
+          ],
+          "responses": [
+            "91b8ea9a22fcfe98a1c38b82a6f63f628c0bb7e2712362d79139d67e4e4ba36c",
+            "d1e15682186997fb6b338c0c6e8e3453500ed57e8b35c116ef2257e45427f186",
+            "9ed60c3428439b17afb8761849b8ba1509a46c7d07cfc3864e203f3dad5e8ec8"
+          ]
+        }
+      ],
+      "reason": "Camera::queueRequest가 해당 카메라의 제어 정보 맵을 가리키지 않는 제어 목록을 -EINVAL로 즉시 거절하는 조건이 추가됐다. 이때 버퍼 검사와 제어 목록 전처리, 파이프라인 전달은 이루어지지 않으므로 제출 검사와 거절 처리를 설명하는 문단을 보완해야 한다."
+    },
+    "8b48f906e": {
+      "files": [
+        "src/gstreamer/gstlibcamerasrc.cpp"
+      ],
+      "legacy_candidates": [
+        "overview",
+        "component-index"
+      ],
+      "evidence": "2debe716a0a2323b184d69dd55330e6e2abefb862b563321cea4a714f64d6db7",
+      "runs": [
+        {
+          "status": "revise",
+          "result": "matched",
+          "changed": [
+            "gstreamer-negotiation-developers#runtime-renegotiation-failure@2"
+          ],
+          "requests": [
+            "54a050a9303f9b8264e5022ff018db0da633a2db837d6d71b847508df815c7b4",
+            "2c1bc3d21d6b7c1de39ab2eb3611bf7f2f2455b4d5f1c2f9eadb6d9fe302ad8b",
+            "d6fe2838caa6838b6b44b4636fed1f41e4361efa6b54c2ede296f6df498c2c64"
+          ],
+          "responses": [
+            "85a2973722d11e822e9fc39c766cf8293fdd6ab0721691fc63a2a03ff84b296d",
+            "16004bf900a02c1b7959878413745866ede1605b7b3e37c331a38a76a406fbd7",
+            "1e9269df63dede0dc1f5045b71821f1d1cc58d3fcc6345a206ca1856c305c263"
+          ]
+        },
+        {
+          "status": "revise",
+          "result": "matched",
+          "changed": [
+            "gstreamer-negotiation-developers#runtime-renegotiation-failure@2"
+          ],
+          "requests": [
+            "54a050a9303f9b8264e5022ff018db0da633a2db837d6d71b847508df815c7b4",
+            "6c18faf0b2e26942cb5681ad72b9bbfd7780ffde50d1cd023eacd7033d0a8f5f",
+            "00ed09f699be9102a3dfb07173bd522ecc8e75a9076a885b352c11e5e53e76c7"
+          ],
+          "responses": [
+            "0bc23d92714d767af8190d136da76b2b8de736bd72fc71cdc219fa550be9f230",
+            "93e13c212365b309eacde17156d3b328ff7164b25aaa5e3b1124b43a859a52bf",
+            "d2f8ead6f816d3ab859099000aa98aac9ae7446dec25cfd7dd8162613997c65d"
+          ]
+        }
+      ],
+      "reason": "GStreamer 요청에서 활성 스트림의 버퍼가 부족할 때 대기 중인 컨트롤이 소모되지 않고 재시도에 남습니다. 버퍼 부족과 재시도를 이미 설명하는 문단에 이 보존 결과가 빠져 있습니다."
+    },
+    "edee28d92": {
+      "files": [
+        "src/libcamera/request.cpp"
+      ],
+      "legacy_candidates": [
+        "pipeline-requests",
+        "overview",
+        "camera-model",
+        "camera-requests",
+        "request-lifecycle",
+        "request-diagnosis",
+        "scenario-complete_request",
+        "scenario-camera_stop",
+        "scenarios",
+        "component-index"
+      ],
+      "evidence": "7f369f0e75d21a9e945a0d36f634103fd1ba98ce2bf93fff498dcea0166a9764",
+      "runs": [
+        {
+          "status": "keep",
+          "result": "matched",
+          "changed": [],
+          "requests": [
+            "41416bca6ee94925197351696189cafc0f1c79e4b86e80f195c061c6341b5520",
+            "d089f06d7314abbbaadb13aa60fb7a4a180b84b913113cf36cf4a8097e3009a4"
+          ],
+          "responses": [
+            "f9b38bbf72da5f852c2143fb60d6aa65d8a6617f71fe0d63ee51967316a092d7",
+            "1d4c6f5dfdba50b6889e4022b8f13c0bf728cf35336be80ed2781d67c7b7cd12"
+          ]
+        },
+        {
+          "status": "keep",
+          "result": "matched",
+          "changed": [],
+          "requests": [
+            "41416bca6ee94925197351696189cafc0f1c79e4b86e80f195c061c6341b5520",
+            "4fecd6aafc81d850b2ba3ca0651d001439c88787c8719bad5cc7e57dc3048fb6"
+          ],
+          "responses": [
+            "cb8a6992ca185fac131bca34384c83b0eb5159eeb5b3c178b7722fd6b7683345",
+            "4ac7e1660059260dc64f890581a8ac427169aac159c20982f52ab0f9fe8e0eb8"
+          ]
+        }
+      ],
+      "reason": "추가된 주의는 펜스를 사용할 때 ReuseBuffers를 피하라는 기존 안전 지침과 일치합니다. 기존 원고는 남은 펜스의 회수와 기본 reuse()를 통한 재등록도 설명하므로 독자의 사용 판단을 바꿀 필요가 없습니다."
+    },
+    "aa110d2e5": {
+      "files": [
+        "src/libcamera/request.cpp"
+      ],
+      "legacy_candidates": [
+        "pipeline-requests",
+        "overview",
+        "camera-model",
+        "camera-requests",
+        "request-lifecycle",
+        "request-diagnosis",
+        "scenario-complete_request",
+        "scenario-camera_stop",
+        "scenarios",
+        "component-index"
+      ],
+      "evidence": "3325e85df317946bcdaf1dc7d18c5c62e0ace77ad07fb08285aeeb9f85d72ba5",
+      "runs": [
+        {
+          "status": "keep",
+          "result": "matched",
+          "changed": [],
+          "requests": [
+            "13fd8cb9fd1230ea96f7abdfe22763b8a6d43fa6f0bc60c55012aa5c3043acdb",
+            "a4be19871e5631525ad0889f5200d11f154d23f9c6e1294e38267ef3122b518c"
+          ],
+          "responses": [
+            "8856faaaa5988f8a8a626638a72e3c33d264214762feeba24c3c51f6d456e025",
+            "d24760db2d5439b2b69344696551b131e6cf05f07f18b88f8f057451aeeacb64"
+          ]
+        },
+        {
+          "status": "keep",
+          "result": "matched",
+          "changed": [],
+          "requests": [
+            "13fd8cb9fd1230ea96f7abdfe22763b8a6d43fa6f0bc60c55012aa5c3043acdb",
+            "bc9f81466029dedee18c434789b99e00b2b37f11fed4518cb22cc2deb669eafc"
+          ],
+          "responses": [
+            "7a42c3ffe541c1e93cc7ccaaa485091ec319126c06c0b7b8c28f50a555bdcaf5",
+            "665623ccea3f01ef47e3a2db4f71033cd4a7587c93a6d4393275b44b0db255a0"
+          ]
+        }
+      ],
+      "reason": "공개 메서드가 내부 메서드에 위임하도록 바뀌었지만 두 구현 모두 pending_이 비어 있지 않은지 확인하므로 독자의 판단과 사용 방법은 달라지지 않습니다."
+    },
+    "4b6c47bd6": {
+      "files": [
+        "src/libcamera/camera.cpp"
+      ],
+      "legacy_candidates": [
+        "vendor-overview",
+        "vendor-assurance",
+        "vendor-integration",
+        "overview",
+        "onboarding",
+        "camera-model",
+        "camera-requests",
+        "request-lifecycle",
+        "request-diagnosis",
+        "scenario-configure",
+        "scenario-camera_start",
+        "scenario-queue_request",
+        "scenario-complete_request",
+        "scenario-camera_stop",
+        "scenarios",
+        "component-index",
+        "uvc-viewfinder-configuration"
+      ],
+      "evidence": "d5e61bd5235573a2bb9afc0719d5d7508e1687a19aaec126847e0ec59c183e1b",
+      "runs": [
+        {
+          "status": "keep",
+          "result": "matched",
+          "changed": [],
+          "requests": [
+            "d4d21f1cb0e842784ac598c94cdd3b6dfeaa22932ba294d2a84fb123f864074a",
+            "2d8fd9a00e07d66f98d8024de81a0e8c164f1a49df85b45d7646d6e1fc33d682"
+          ],
+          "responses": [
+            "9033c7896cb0aba960b77ba93ec7f9394e96117f59b7d0b1a840beeac556997c",
+            "d1cd535841e0a4eb245e340da9ff502750fafae9266cca13077ad1b2d4452aa8"
+          ]
+        },
+        {
+          "status": "keep",
+          "result": "matched",
+          "changed": [],
+          "requests": [
+            "d4d21f1cb0e842784ac598c94cdd3b6dfeaa22932ba294d2a84fb123f864074a",
+            "4bd42826f198a643df23affb23ad116a864ce6ce73294192c38c2dd66491798f"
+          ],
+          "responses": [
+            "1165224ea9e9caeb4aca815421080d614ca7a8b18a808aaee01610f2413a2ddd",
+            "18e65739367e4c82a74d9a18a905d98ab4e11007844456cd8a4d7606022d5ff4"
+          ]
+        }
+      ],
+      "reason": "카메라 생성 시 파이프라인 핸들러 이름을 속성에 설정하지만, 제시된 원고의 장치 지원 확인이나 촬영 절차에서 독자의 판단 또는 행동이 달라지는 근거는 없습니다."
+    },
+    "9f5ba0f0c": {
+      "files": [
+        "src/apps/cam/kms_sink.cpp",
+        "src/apps/cam/kms_sink.h",
+        "src/apps/cam/main.cpp",
+        "src/apps/cam/sdl_sink.cpp"
+      ],
+      "legacy_candidates": [
+        "overview",
+        "component-index"
+      ],
+      "evidence": "c42b08abafc931fb8d7ff579c702f28696525a12ab0a7989423370b1fa1bcde0",
+      "runs": [
+        {
+          "status": "keep",
+          "result": "matched",
+          "changed": [],
+          "requests": [
+            "4167efb5e79a80db5478c014f427a8b521c735a901e2d4c891fc8f5b0c5b13b9",
+            "2e975146f161b0caa4fcea5ab66c1357a2f340ea2693aabfc1b68d93a6677b02"
+          ],
+          "responses": [
+            "e807e9bcbcf3420c6c1489a8dd0c022a8144e49753d32a836805d9af7acc49bc",
+            "0d7432c50ad5b4b4ab68923e2554440fccd4b56f6fe72ef2329e63ded9f3a894"
+          ]
+        },
+        {
+          "status": "keep",
+          "result": "matched",
+          "changed": [],
+          "requests": [
+            "4167efb5e79a80db5478c014f427a8b521c735a901e2d4c891fc8f5b0c5b13b9",
+            "a99b7fcf905167646b46752fb832ccc89bc9a8ad485a40d3fc2262822f43b84d"
+          ],
+          "responses": [
+            "e3867bb14b0b18356f275ad06b971078ac0783756e51e9116017d03395a04622",
+            "d1c6c9b03532d5b0e2851532013be2fc827d90f63c362d9fa7e9a637cbc0245a"
+          ]
+        }
+      ],
+      "reason": "변경은 cam 소스의 include 제거에 한정되며, 기존 원고의 준비 조건이나 사용법과 독자의 판단이 달라진 근거는 없습니다. 제거된 선언에 대한 의존성과 빌드 성공 여부는 제공된 자료만으로 판단할 수 없습니다."
+    },
+    "ad2414ebb": {
+      "files": [
+        "Documentation/ai-policy.rst",
+        "Documentation/contributing.rst",
+        "Documentation/meson.build"
+      ],
+      "legacy_candidates": [
+        "overview"
+      ],
+      "evidence": "4df5b082342a26326f494ddaecb835561d17a85762e877b9340bd8a75935df00",
+      "runs": [
+        {
+          "status": "keep",
+          "result": "matched",
+          "changed": [],
+          "requests": [
+            "cba7a69b5d54355bf90ed8016407334815564d03452604a754159ebf9c5139ab",
+            "c834a050f02de7bee75f6c55f53b2117ad3ec57d1ab042425f2a473d0f1459a2"
+          ],
+          "responses": [
+            "803f893732d78a54501897961e1030a705e3e507b5fff363ef00d3cd203dfb1a",
+            "3211aa56850e7ddb738b5901c3cd208fc556307e992616b56019b8a6df48bf37"
+          ]
+        },
+        {
+          "status": "keep",
+          "result": "matched",
+          "changed": [],
+          "requests": [
+            "cba7a69b5d54355bf90ed8016407334815564d03452604a754159ebf9c5139ab",
+            "4464b0e50c628adddf00eb33419143df207d9c36329e536afbeedd784326be5e"
+          ],
+          "responses": [
+            "8c367c646b17c4cbe1f06a021dc8c7aefc997fbdd4b24d67371e1492b876e606",
+            "569829dd10220aaab1d0279fa688e1c057dda6ef2317a452b0cb2c86e2d8d1d6"
+          ]
+        }
+      ],
+      "reason": "새 정책은 libcamera에 기여하거나 프로젝트 인프라를 이용할 때 적용됩니다. 현재 원고의 제품 사용과 구조·프레임 처리 설명에는 기여 방법이나 AI 사용을 통한 제출 지침이 없고, 실행 동작도 변경되지 않아 독자의 기존 과업이나 판단은 달라지지 않습니다."
+    }
+  },
+  "independent_review": {
+    "generator": "선택한 문단만 한영으로 교체하고 원고 해시를 확인하며, 근거가 부족하거나 문단 교체로 해결할 수 없는 경우 검토로 넘기는 구조는 목표에 부합합니다. 다만 범위 일치 검사는 문단 키만 비교하므로 제안 문장의 정확성까지 입증하지 않습니다.",
+    "history": "8개 사례 모두 기대한 문단 범위와 일치했습니다. 0e096da4b는 Fence 관련 3문단, 310cd8bc0은 제어 목록 1문단, 8b48f906e는 대기 제어값 1문단을 수정하도록 판정했습니다. edee28d92, aa110d2e5, 4b6c47bd6, 9f5ba0f0c, ad2414ebb는 유지 판정했습니다. 제공된 전후 차이와 판단 근거에 비추어 이 범위 판정은 타당합니다. 이는 관련 문단과 범위의 재생 시험이며 과거 발행본 전체의 재현은 아닙니다.",
+    "publication": "최신 소스와 대조한 두 한영 교체는 제어 목록의 즉시 거절 조건과 GStreamer의 버퍼 부족·제출 거절 시 제어값 차이를 같은 뜻으로 설명합니다. 제공된 최신 소스 범위에서 중대한 오류는 발견하지 못했습니다. 공개 배포 여부와 렌더링 결과는 제공 자료만으로 확인할 수 없습니다.",
+    "five": {
+      "value": "한영 답변 모두 공통 인터페이스의 가치와 고객사의 핸들러·센서 지원 확인 및 구현 진입점을 제시합니다.",
+      "structure": "한영 답변 모두 앱에서 Camera, PipelineHandler, V4L2 장치와 드라이버를 거쳐 완료가 돌아오는 책임을 설명합니다.",
+      "frame": "한영 답변 모두 비동기 접수, 장치 처리, 완료 신호와 싱크 해제 후 재사용을 연결합니다.",
+      "design": "한영 답변 모두 이벤트 루프에 후속 처리를 맡기는 효과와 표시 중 버퍼를 재제출할 때의 위험을 설명합니다.",
+      "newcomer": "한영 답변 모두 Request와 버퍼를 구분하고 cam 실행과 완료 확인의 한계를 안내합니다."
+    },
+    "critical": [],
+    "major": [],
+    "minor": [
+      "영문 Fence 최초 답변의 막힘은 후속 링크 재시험에서 해소됐습니다. 재시험의 한영 답변은 거절 시 이름 있는 Fence를 호출자가 보유하고 재사용하거나 닫을 수 있다고 답합니다. 실제 링크 탐색 자체는 제공된 기록을 바탕으로 판단했습니다.",
+      "나머지 두 추가 과제도 한영 답변이 각각 제어 목록 거절과 대기 제어값의 소비 시점을 설명합니다.",
+      "Fence 역사 재생 제안은 실패 시 보유를 바로잡았지만, 성공해도 Fence가 유효하지 않은 경우 소유권이 호출자에게 남는다는 기존 문단의 분기를 명시적으로 복원하지 않습니다. 해당 조건을 덧붙이면 더 분명합니다.",
+      "작성 프롬프트는 인접 문단을 함께 읽도록 요구하지만 실제 작성 호출에는 선택된 문단만 전달합니다. 인접 문단과의 중복이나 모순을 확인할 수 있도록 문맥 전달을 검토할 수 있습니다.",
+      "다섯 과제 답변은 제공된 독자 시험 결과를 검토한 것입니다. 발행본 전체와 그림, 실제 링크의 렌더링을 독립적으로 다시 확인한 결과는 아닙니다."
+    ]
+  },
+  "publication": {
+    "changed": [
+      "request-cancel-reuse-developers#resubmit-failure@0",
+      "gstreamer-negotiation-developers#runtime-renegotiation-failure@2"
+    ],
+    "windows": [
+      "src/libcamera/camera.cpp 1305-1380",
+      "src/gstreamer/gstlibcamerasrc.cpp 180-250",
+      "src/gstreamer/gstlibcamera-controls.cpp.in 272-278"
+    ],
+    "checked": "양쪽 언어의 첫 화면, 목차, 검색, 그림 확대, 이동표와 기존 문서 링크를 확인했다. 기존 5과제의 렌더링된 입력과 별도 3과제를 검토했다. 영어 Fence 처리는 한 절에서 남은 의문을 실제 연결 절까지 확인했다.",
+    "blind": {
+      "ko": {
+        "value": "libcamera는 앱이 장치별 설정 방법을 직접 구현하지 않고 같은 공개 인터페이스로 카메라를 선택하고 영상 설정과 촬영을 요청할 수 있게 합니다. 고객사는 새 보드의 커널 드라이버와 담당 핸들러의 빌드 포함 여부를 확인하고, 기존 핸들러와 센서 지원이 부족하면 확장해야 합니다. 센서별 게인 변환은 CameraSensorHelper, 화질 조정은 튜닝 파일을 확인합니다. 플랫폼에 따라 ISP와 IPA가 필요할 수 있습니다. 기존 핸들러가 장치를 맡지 못하면 PipelineHandler를 상속해 match()를 구현하고 REGISTER_PIPELINE_HANDLER로 중복되지 않는 이름을 등록합니다. 대상 보드에서 획득, 설정, 촬영 완료와 영상 내용·표시·연속 촬영도 따로 확인합니다.",
+        "structure": "앱은 CameraManager에서 카메라 목록을 얻고 Camera를 골라 설정과 촬영을 요청합니다. 공통 코어는 장치별 처리를 PipelineHandler에 넘깁니다. UVC 예에서 앱이 준비한 촬영 작업과 버퍼를 핸들러가 받아 V4L2VideoDevice에 버퍼를 넘기고, 이 클래스는 커널 드라이버가 쓸 수 있게 등록합니다. 드라이버와 웹캠이 촬영한 뒤 버퍼와 결과를 돌려주면 V4L2VideoDevice와 핸들러를 거쳐 앱에 완료가 통지됩니다. CameraManager::start는 장치를 찾아 목록을 준비하는 관리자를 시작하고, Camera::start는 획득한 개별 카메라의 촬영을 시작합니다. 따라서 관리자 시작 성공과 카메라 발견·획득·촬영 시작은 별도로 확인해야 합니다.",
+        "frame": "Camera::queueRequest가 0을 반환하면 비동기 처리에 접수된 상태입니다. PipelineHandler의 queueRequest와 doQueueRequests를 거쳐 queueRequestDevice로 전달되고, UVC에서는 V4L2VideoDevice::queueBuffer로 버퍼를 등록합니다. 정상 처리된 버퍼는 bufferReady를 통해 UVCCameraData::imageBufferReady로 돌아오며, 이 함수가 completeBuffer와 completeRequest를 차례로 호출합니다. 앱에는 bufferCompleted와 requestCompleted가 통지됩니다. cam에서는 Camera::requestComplete가 requestCompleted 신호를 발신하고 CameraSession::requestComplete가 받아 processRequest를 이벤트 루프에 맡깁니다. 요청과 버퍼 상태에서 취소나 오류를 확인해야 합니다. 싱크가 없거나 즉시 재사용을 허용하면 재사용할 수 있고, 화면 싱크가 버퍼를 보유했다면 requestProcessed가 CameraSession::sinkRelease에 전달된 뒤 재사용할 수 있습니다. 남은 Fence가 있으면 회수하고 이전 사용이 끝나 안전한지도 확인해야 합니다.",
+        "design": "cam은 CameraManager 스레드가 후속 처리에 막히지 않도록 완료 후 작업을 이벤트 루프에 맡깁니다. 화면이 이전 버퍼를 아직 표시하는데 카메라에 즉시 다시 제출하면 표시 중인 영상이 덮어써질 수 있습니다. 화면 싱크가 버퍼를 놓고 Request를 돌려준 뒤 재사용합니다.",
+        "newcomer": "Request는 촬영 한 건을 나타내는 작업이고, 버퍼는 영상이 담기는 별도의 메모리입니다. Request는 스트림마다 FrameBuffer를 최대 하나 참조하므로 완료까지 버퍼를 유지해야 합니다. 먼저 cam -l로 카메라를 찾고, 1번이면 cam -c 1로 획득과 세션 구성을 확인합니다. 이어 cam -c 1 --capture=1을 실행해 seq와 bytesused가 있는 완료 줄을 찾습니다. 시작 안내만으로는 촬영 완료를 알 수 없고, 완료 줄만으로는 영상 내용이나 표시 성공을 확인할 수 없습니다.",
+        "dev-add-buffer": "등록이 거절되면 이름 있는 Fence의 소유권은 호출자에게 남습니다. std::move()만으로 소유권이 이전되지는 않으므로 호출자는 거절 이유를 처리한 뒤 그 Fence를 계속 보유하고 사용할 수 있습니다.",
+        "resubmit-failure": "제어 목록을 통째로 교체하면 목록의 infoMap이 해당 카메라의 제어 정보 맵을 가리키지 않아 Camera::queueRequest가 -EINVAL로 거절할 수 있습니다. 기존 목록에 필요한 값을 설정해야 합니다. 처음 제출에서 음수로 거절되면 완료 통지를 기다리지 말고 반환값을 처리합니다. 반면 0을 받은 뒤 장치 제출에 실패하면 취소와 완료 처리가 진행되며 앞선 요청 때문에 완료 통지가 기다릴 수 있습니다.",
+        "runtime-renegotiation-failure": "버퍼가 하나라도 부족하면 이미 얻은 버퍼를 놓고 기다릴 수 있으며, 대기 중인 촬영 제어 값은 남아 재시도에 쓰입니다. 모든 버퍼를 확보한 뒤에는 제어 값을 Request로 옮기면서 대기 목록에서 소비합니다. 그다음 카메라가 제출을 거절해도 반환값을 확인하지 않으므로 제어 값이 자동으로 재시도된다고 기대하면 안 됩니다. 오류가 나면 검증된 조건으로 파이프라인을 다시 구성하고 필요한 제어 값을 다시 설정합니다."
+      },
+      "en": {
+        "value": "libcamera provides a common public interface for selecting a camera, configuring images, and requesting capture, while a device-specific pipeline handler manages the device. For the new board, the customer should verify the kernel driver, built handler, permissions, and existing sensor support, then extend missing support. If no existing handler can manage the device, derive a handler from PipelineHandler, implement match(), and register a unique name. Check sensor-specific gain conversion and image-quality tuning; some platforms also need an ISP and IPA. Verify acquisition, configuration, an uncancelled capture, image content, display, and continuous capture on the target board.",
+        "structure": "CameraManager discovers devices and maintains the camera list. A handler matches a supported device and registers a Camera, which is the application's entry point for configuration and capture. The app submits a capture operation and image buffer to Camera; the common core passes the buffer and settings to the device-specific PipelineHandler. For UVC, the handler processes them and passes the buffer to V4L2VideoDevice, which registers the image memory with the kernel driver. The driver works with the webcam and returns the processed buffer and result information; V4L2VideoDevice notifies the handler, and libcamera notifies the app. CameraManager::start() starts discovery and prepares the list; Camera::start() starts capture on a selected, acquired camera.",
+        "frame": "The app queues a Request with a buffer. A zero return means acceptance for asynchronous processing, not successful capture. The pipeline waiting queue passes ready requests to queueRequestDevice; UVC handles the buffer and controls and calls V4L2VideoDevice::queueBuffer. On return, V4L2VideoDevice signals bufferReady; UVCCameraData::imageBufferReady records the timestamp and calls completeBuffer, then completeRequest. Camera::requestComplete emits Camera::requestCompleted, connected to CameraSession::requestComplete. The app must check Request and buffer metadata status. In cam, processRequest may reuse the request immediately if there is no sink or the sink permits it; otherwise it waits for requestProcessed and sinkRelease. After completion, save needed results and restore controls when reusing the request. Any remaining fence must be recovered and previous buffer use must have ended before reuse.",
+        "design": "cam defers subsequent processing to the event loop so it does not block the CameraManager thread. If a buffer still being displayed is submitted again immediately, the camera could overwrite the image while it is on screen. The display sink holds the request until it releases the buffer, then signals that it can be reused.",
+        "newcomer": "A Request represents one capture operation; the FrameBuffer is separate memory that holds its image and must remain valid until completion. First use cam -l to find a numbered camera, then for camera 1 use cam -c 1 --capture=1 and look for a completion line containing seq and bytesused. A start message alone does not prove completion, and a completion line alone does not prove that image content or display is correct.",
+        "dev-add-buffer": "The caller retains ownership of the named fence when registration is rejected. They can continue to manage it because std::move() alone does not transfer ownership.",
+        "resubmit-failure": "Replacing the control list can leave its infoMap pointing somewhere other than the camera's control information map, causing Camera::queueRequest to reject the request with -EINVAL. Set the required values in the Request's existing control list. If queueRequest immediately returns a negative error, handle that return value instead of waiting for a completion notification for that call.",
+        "runtime-renegotiation-failure": "If any pool buffer is unavailable, already obtained buffers are released and pending capture settings remain available for a retry. Once all buffers are obtained, the settings are transferred to the Request and consumed from the pending list. If camera submission is rejected, its return value is not checked, so automatic retry of those settings cannot be assumed. Inspect rejection logs and completion signals; after an error, rebuild the pipeline with verified conditions and set the required controls again."
+      }
+    },
+    "follow": {
+      "ko": {
+        "answer": "등록이 거절되면 호출자가 이름 있는 Fence의 소유권을 유지하며, 남은 Fence를 다시 사용하거나 닫을 수 있습니다. std::move()를 사용한 것만으로 소유권이 이전되지는 않습니다.",
+        "quote": "거절된 호출에서는 호출자가 넘긴 Fence의 소유권을 유지합니다. / 거절되면 호출자가 남은 Fence를 다시 쓰거나 닫습니다. / std::move()는 이동을 허용할 뿐 자체로 소유권을 옮기지 않습니다.",
+        "blocked": "없음"
+      },
+      "en": {
+        "answer": "If registration is rejected, the caller retains ownership of the named Fence and can reuse or close it. Using std::move() alone does not transfer ownership.",
+        "quote": "If registration is rejected, the caller retains ownership of the supplied fence. / If the call is rejected, the caller must reuse or close the remaining Fence. / std::move() permits a move but does not itself transfer ownership.",
+        "blocked": "None"
+      }
+    }
+  }
+}

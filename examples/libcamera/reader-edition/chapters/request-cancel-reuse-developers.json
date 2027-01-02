@@ -116,8 +116,8 @@
       ],
       "body": [
         [
-          "Camera::queueRequest는 카메라 상태와 Request의 소속 및 Pending 상태, 카메라 제어 항목, 버퍼와 스트림을 검사합니다. 여기서 음수로 거절되면 그 호출의 완료 통지를 기다리지 말고 반환값을 처리합니다.",
-          "Camera::queueRequest checks the camera state, the Request's camera and Pending state, controls, buffers, and streams. If it immediately returns a negative error, handle that return value rather than waiting for a completion notification for that call."
+          "Camera::queueRequest는 카메라 상태와 Request의 소속 및 Pending 상태, 제어 목록, 버퍼와 스트림을 검사합니다. 제어 목록에는 노출 시간처럼 촬영에 적용할 제어값을 담습니다. 목록의 infoMap이 이 카메라의 제어 정보 맵을 가리키지 않으면 -EINVAL로 거절하므로 Request의 제어 목록을 통째로 교체하지 말고 기존 목록에 필요한 값을 설정합니다. 여기서 음수로 거절되면 그 호출의 완료 통지를 기다리지 말고 반환값을 처리합니다.",
+          "Camera::queueRequest checks the camera state, the Request's camera and Pending state, its control list, buffers, and streams. The control list holds capture settings such as exposure time. If its infoMap does not point to this camera's control information map, the call rejects the Request with -EINVAL. Set the required values in the Request's existing control list instead of replacing the list. If the call immediately returns a negative error, handle the return value rather than waiting for a completion notification for that call."
         ],
         [
           "0은 파이프라인으로 비동기 전달했다는 뜻입니다. 이후 queueRequestDevice가 실패하면 cancelRequest가 취소와 completeRequest를 진행하며 앞선 Request가 끝나지 않았다면 완료 통지도 기다립니다.",
