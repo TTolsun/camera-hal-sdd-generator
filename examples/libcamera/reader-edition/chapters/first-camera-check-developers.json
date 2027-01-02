@@ -65,7 +65,8 @@
         "title": [
           "match() 반환값에 따른 재시도와 종료",
           "Retry or exit based on the match() result"
-        ]
+        ],
+        "english_note": "There is no fixed retry limit."
       },
       "see": "pipeline-factory-handler-lifetime-vendors#vendor-registration"
     },
@@ -126,7 +127,8 @@
         "title": [
           "상태 검사와 handler의 장치 획득",
           "State checks and handler device acquisition"
-        ]
+        ],
+        "english_note": "Follow the event references and conditions, not the panel positions."
       },
       "see": "stream-candidates-pipeline-limits-developers#dev-basic-parts"
     }

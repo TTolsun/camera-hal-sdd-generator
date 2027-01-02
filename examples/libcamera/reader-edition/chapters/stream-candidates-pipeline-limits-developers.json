@@ -31,7 +31,8 @@
         "title": [
           "역할 목록 시험에서 설정 보관까지의 분기",
           "Branches from role-list trials to configuration storage"
-        ]
+        ],
+        "english_note": "With explicit stream options, cam does not retry with RAW."
       }
     },
     {
@@ -61,7 +62,8 @@
         "title": [
           "configure의 거절 분기와 활성 스트림 갱신",
           "Rejection paths and active stream updates in configure"
-        ]
+        ],
+        "english_note": "The app can review an Adjusted candidate. Camera::configure requires Valid on revalidation."
       },
       "reference": {
         "after": "figure",
@@ -71,7 +73,14 @@
           "Streams retained after reconfiguration failure"
         ]
       },
-      "see": "stream-candidates-pipeline-limits-vendors#vendor-basics"
+      "see": "stream-candidates-pipeline-limits-vendors#vendor-basics",
+      "follow": {
+        "target": "buffer-planes-import-developers#dev-allocation",
+        "label": [
+          "설정 성공 후 웹캠의 영상 메모리와 장치 슬롯 준비하기",
+          "After configuration succeeds, prepare webcam memory and device slots"
+        ]
+      }
     },
     {
       "title": [
@@ -100,7 +109,8 @@
         "title": [
           "경로 수용, 조정, 거절의 분기",
           "Path acceptance, adjustment, and rejection branches"
-        ]
+        ],
+        "english_note": "With two entries, if the first fits both paths, the second is evaluated first."
       },
       "see": "sensor-configuration-validation-developers#developer-try-versus-set-format"
     },

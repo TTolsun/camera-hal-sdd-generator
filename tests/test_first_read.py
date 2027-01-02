@@ -209,9 +209,39 @@ def test_render_uses_only_active_paired_manuscripts(tmp_path):
     assert after.index("FrameBuffer::releaseFence()") < after.index("| --- | --- |")
     assert after.index("vendor-plane-layout") < after.index("#reuse-fence")
     assert strings["공급사에 메모리 반환"] == "Return the memory to the supplier"
+    guide = (tmp_path / "pages/index.md").read_text(encoding="utf8")
+    assert guide.index("#request)") < guide.index("#app-handoff)")
+    settings = (tmp_path / "pages/stream-candidates-pipeline-limits-developers.md").read_text(encoding="utf8")
+    assert settings.index("#configure-failures)") < settings.index("#dev-allocation)")
+    compat = (tmp_path / "pages/v4l2-buffer-request-pool-vendors.md").read_text(encoding="utf8")
+    assert compat.count("mmap()") == 3
+    assert compat.index("MMAP") < compat.index("mmap()") < compat.index("G_PRIORITY")
+    for name, phrase in [("pipeline-factory-handler-lifetime-vendors", "Failed to create sensor"),
+                         ("pipeline-factory-handler-lifetime-vendors", "Failed to get default stream configuration"),
+                         ("ipa-loading-isolation-developers", "Call timeout!")]:
+        assert f"`{phrase}`" in (tmp_path / "pages" / (name + ".md")).read_text(encoding="utf8")
     for key, meta in book.items():
         assert strings[meta["title"][0]] == meta["title"][1]
         assert len(views[key + ".md"]) == len(figures[key + ".html"])
+
+
+def test_archived_figure_note_preserves_drawing_and_escapes_text():
+    from xml.etree import ElementTree as ET
+
+    script = Path(__file__).parents[1] / "examples/libcamera/reader-edition/render.py"
+    annotate = runpy.run_path(str(script))["annotated_figure"]
+    svg = '<svg viewBox="0 0 792 340"><text>A</text></svg>'
+    note = "A & B < C " + "with some extra text " * 5
+    result = annotate(svg, note.strip())
+    root = ET.fromstring(result)
+    assert int(root.get("viewBox").split()[-1]) > 340
+    assert root[0].text == "A"
+    assert " ".join(t.text for t in root.findall("text")[1:]) == note.strip()
+    with pytest.raises(ValueError, match="unannotated"):
+        annotate(result, note)
+    with pytest.raises(ValueError, match="792px"):
+        annotate(svg.replace("792", "500"), note)
+
 
 def test_reader_table_checks_shape_and_destination():
     script = Path(__file__).parents[1] / "examples/libcamera/reader-edition/render.py"

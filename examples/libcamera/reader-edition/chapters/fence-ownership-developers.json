@@ -92,7 +92,8 @@
         "title": [
           "신호와 만료의 완료 경로",
           "Completion paths for signal and expiry"
-        ]
+        ],
+        "english_note": "Request cancellation may be finalized after timeout handling."
       }
     },
     {

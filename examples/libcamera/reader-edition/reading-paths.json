@@ -150,7 +150,7 @@
       {
         "section": "request-cancel-reuse-developers.html#reuse-fence",
         "ko": [
-          "완료 뒤 Request::reuse()는 상태를 Pending으로 돌리고 설정과 결과를 비우므로 결과를 먼저 옮기고 설정을 다시 넣습니다."
+          "완료 뒤 Request::reuse()는 상태를 Pending으로 돌리고 해당 촬영의 제어 값과 메타데이터를 비웁니다. 필요한 결과를 먼저 보관하고 다음 촬영의 제어 값을 다시 넣습니다."
         ],
         "en": [
           "After completion, Request::reuse() returns the state to Pending and clears controls and metadata, so save the results first and restore the required controls."

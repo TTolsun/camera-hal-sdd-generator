@@ -92,8 +92,8 @@
           "If there is no proxy, RkISP1CameraData::loadIPA returns -ENOENT. If ipa_->init() returns a negative value, it logs IPA initialization failure and returns that error unchanged. Both cases stop before registration of the camera for that sensor, so check proxy creation, initialization, and camera ID registration separately."
         ],
         [
-          "격리 실행의 실패라면 Call timeout!과 Failed to call init 로그와 함께 워커의 표준 오류를 보고 워커 실행과 ipaCreate 로드를 점검합니다. 이어서 하드웨어 리비전, 센서 지원과 튜닝 파일을 확인하며, successfully initialized 로그만으로 성공을 판정하지 않습니다.",
-          "For an isolated execution failure, check the Call timeout! and Failed to call init logs together with the worker's standard error, then inspect worker execution and ipaCreate loading. Next check the hardware revision, sensor support, and tuning file, and do not treat the successfully initialized log alone as proof of success."
+          "격리 실행의 실패라면 `Call timeout!` 로그와 Failed to call init 로그를 확인하고 워커의 표준 오류에서 실행과 ipaCreate 로드 문제를 살펴봅니다. 이어서 하드웨어 리비전, 센서 지원과 튜닝 파일을 확인하며, successfully initialized 로그만으로 성공을 판정하지 않습니다.",
+          "For an isolated execution failure, check the `Call timeout!` and Failed to call init logs together with the worker's standard error, then inspect worker execution and ipaCreate loading. Next check the hardware revision, sensor support, and tuning file, and do not treat the successfully initialized log alone as proof of success."
         ]
       ],
       "id": "failure-returns",

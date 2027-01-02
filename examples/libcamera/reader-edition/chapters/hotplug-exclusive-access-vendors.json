@@ -31,7 +31,8 @@
         "title": [
           "등록 시점별 알림과 열기 결과",
           "Notification timing and open outcomes"
-        ]
+        ],
+        "english_note": "If acquisition or initialization fails during registration, there is no notification. Opening can still fail after notification."
       }
     },
     {
@@ -92,7 +93,8 @@
         "title": [
           "등록 여부·분류·콜백에 따른 제거 결과",
           "Removal by registration, class and callback"
-        ]
+        ],
+        "english_note": "Removal does not first check whether the camera is open or running."
       }
     },
     {

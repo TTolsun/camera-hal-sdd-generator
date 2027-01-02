@@ -11,8 +11,8 @@
       ],
       "body": [
         [
-          "웹캠에서 쓰는 USB 영상 장치 표준인 UVC에서는 FrameBuffer가 영상 한 장의 메모리 배치와 결과를 담습니다. 스트림은 영상 출력 하나이고 Request는 그 출력에 쓸 버퍼와 제어 값을 담는 작업 단위입니다. FrameBufferAllocator::allocate()는 선택적으로 버퍼를 준비하며, 설정을 마친 카메라가 정지한 상태에서 호출해야 하지만 이 상태를 직접 검사하지는 않습니다.",
-          "For UVC, the USB video device standard used by webcams, FrameBuffer holds the memory layout and result for one frame. A stream is one video output, and a Request is a unit of work containing the buffer and controls for that output. FrameBufferAllocator::allocate() optionally prepares buffers. It must be called after configuration while the camera is stopped, but it does not check that state itself."
+          "웹캠에서 쓰는 USB 영상 장치 표준인 UVC에서는 FrameBuffer가 영상 한 장의 메모리 배치와 결과를 담습니다. 스트림은 영상 출력 하나이고 Request는 그 출력에 쓸 버퍼와 제어 값을 담는 작업 단위입니다. FrameBufferAllocator::allocate()는 선택적으로 버퍼를 준비하며, 설정을 마친 카메라가 정지한 상태에서 호출해야 하지만 이 상태를 직접 검사하지는 않습니다. 앱이 Request에 버퍼를 연결하는 일과 처리를 기다리는 버퍼를 장치의 큐에 넣는 일은 별개입니다.",
+          "For UVC, the USB video device standard used by webcams, FrameBuffer holds the memory layout and result for one frame. A stream is one video output, and a Request is a unit of work containing the buffer and controls for that output. FrameBufferAllocator::allocate() optionally prepares buffers. It must be called after configuration while the camera is stopped, but it does not check that state itself. Attaching a buffer to a Request is separate from queuing it for the device to process."
         ],
         [
           "영상 장치는 자신이 할당한 메모리를 다른 장치와 공유할 수 있는 Linux 버퍼인 DMA-BUF로 내보냅니다. exportBuffers()는 장치 버퍼 슬롯을 비운 뒤에도 내보낸 FrameBuffer를 남기므로, 촬영에 쓸 슬롯은 다시 준비해야 합니다.",
@@ -31,7 +31,8 @@
         "title": [
           "버퍼 내보내기 후 장치 버퍼 관리 해제",
           "Device buffer bookkeeping cleared after export"
-        ]
+        ],
+        "english_note": "The exported buffers remain available, but the device still needs queue slots."
       }
     },
     {
@@ -127,7 +128,8 @@
         "title": [
           "완료 버퍼 정리부터 요청 완료까지",
           "From completed buffer cleanup to request completion"
-        ]
+        ],
+        "english_note": "On UVC, a completed Request does not guarantee a successful buffer status."
       },
       "see": "request-queue-completion-developers#request"
     },

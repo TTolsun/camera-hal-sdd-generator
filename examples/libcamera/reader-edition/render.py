@@ -1,5 +1,6 @@
 """Build the task-based edition from paired prose and selected, verified figures."""
 import argparse
+from html import escape
 import tempfile
 import hashlib
 import json
@@ -13,6 +14,7 @@ from sdd.config import load
 from sdd.full_document import publish
 from sdd.editorial_titles import inventory
 from sdd.export_site import _render_site, export_site
+from sdd.figure_style import ACCENT, LINE, MUTED, _wrap
 from sdd.process_views import render_view
 from sdd import reading_paths
 from sdd.site_build import MANIFEST, digest, verify_site, write_manifest
@@ -66,6 +68,25 @@ def add_reference(blocks, part, headings, pair, body_start):
     blocks.insert(position, f"[{pair(reference['label'])}]({name}.md#{key})")
 
 
+def annotated_figure(svg, note):
+    """Add a localized footnote to an archived illustration before site generation."""
+    size = re.search(r'viewBox="0 0 792 ([0-9]+)"', svg.partition('>')[0])
+    if not size or not svg.endswith('</svg>') or '<circle cx="33"' in svg:
+        raise ValueError('Expected an unannotated 792px edition figure')
+    y = int(size[1])
+    lines = _wrap(note, 715, 15)
+    height = y + 26 * len(lines) + 26
+    body = svg[:size.start(1)] + str(height) + svg[size.end(1):-6]
+    return ''.join([
+        body, f'<path d="M24 {y}H768" stroke="{LINE}" stroke-width="2"/>',
+        f'<circle cx="33" cy="{y+24}" r="3" fill="{ACCENT}"/>',
+        *(f'<text x="47" y="{y+29+26*i}" text-anchor="start" font-size="15" '
+          f'fill="{MUTED}" font-weight="400">{escape(line)}</text>'
+          for i, line in enumerate(lines)),
+        '</svg>',
+    ])
+
+
 def render_table(table, headings, pair):
     """Render paired text cells and resolve optional links to existing sections."""
     def cell(value):
@@ -104,7 +125,15 @@ def manuscripts(book, inputs, project):
         ko, en = value
         if not all(isinstance(v, str) and v.strip() == v and v and '\n' not in v for v in value):
             raise ValueError(f'Invalid translation unit: {value}')
-        if re.search('[가-힣]', en) or strings.setdefault(ko, en) != en:
+        # Inline literals are opaque children of the paragraph during localization.
+        key, translation = ko, en
+        if '`' in ko or '`' in en:
+            literals = re.findall(r'`[^`]+?`', ko)
+            if len(literals) != 1 or ko.count('`') != 2 or en.count('`') != 2 or literals[0] not in en:
+                raise ValueError(f'Expected one matching literal: {value}')
+            marker = '{{0}}' if ko.startswith('`') else '{{1}}'
+            key, translation = (v.replace(literals[0], marker) for v in value)
+        if re.search('[가-힣]', en) or strings.setdefault(key, translation) != translation:
             raise ValueError(f'Ambiguous translation: {value}')
         return ko
 
@@ -155,6 +184,8 @@ def manuscripts(book, inputs, project):
                     diagram = re.findall(r'^~~~mermaid\n(.*?)\n~~~$', (source / 'pages' / key).read_text('utf8'),
                                          re.S | re.M)[number]
                     english = translated[fig['page'] + '.html'][number]
+                    if note := fig.get('english_note'):
+                        english = annotated_figure(english, note)
                 current[page].append(fig['anchor'])
                 blocks.extend([f"### {pair(fig['title'])} {{#{fig['anchor']}}}", '~~~mermaid\n'+diagram+'\n~~~'])
                 views[rel].append(view)
@@ -168,8 +199,22 @@ def manuscripts(book, inputs, project):
                 blocks.extend([pair(table['intro']), render_table(table, headings, pair)])
             if dest := part.get('see'):
                 blocks.append(section_link(dest))
+            if extra := part.get('follow'):
+                target = extra['target']
+                if target not in headings:
+                    raise ValueError(f'Unknown reference target: {target}')
+                name, key = target.split('#')
+                blocks.append(f"[{pair(extra['label'])}]({name}.md#{key})")
             if routes := part.get('routes'):
-                blocks.append(' · '.join(f"[{pair(book[name]['menu'])}]({name}.md)" for name in routes))
+                split = part.get('split_at')
+                if split:
+                    if not 0 < split < len(routes):
+                        raise ValueError('Invalid route split')
+                    for group, intro in zip((routes[:split], routes[split:]), part['groups'], strict=True):
+                        blocks.append(pair(intro))
+                        blocks.append(' · '.join(f"[{pair(book[n]['menu'])}]({n}.md)" for n in group))
+                else:
+                    blocks.append(' · '.join(f"[{pair(book[n]['menu'])}]({n}.md)" for n in routes))
         (pages / rel).write_text('\n\n'.join(blocks) + '\n', encoding='utf8', newline='\n')
     save(project / 'sections.yaml', dict(sections=sections))
     terms = read(source / 'terms.yaml')
