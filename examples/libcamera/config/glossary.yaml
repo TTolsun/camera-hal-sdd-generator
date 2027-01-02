@@ -597,8 +597,8 @@ terms:
 - term: Active Route
   aliases:
   - 활성 라우트
-  definition: 한 subdev 내부에서 Sink 쪽 Stream과 Source 쪽 Stream이 현재 이어지도록 설정된 라우트입니다.
-  english: A route inside one subdev, currently set to connect a sink-side stream to a source-side stream.
+  definition: 한 장치(subdev) 안에서 입력 쪽(Sink) 영상 흐름과 출력 쪽(Source) 영상 흐름을 잇는 현재 연결입니다. 각 흐름을 Stream이라고 합니다.
+  english: The active connection between an input (sink) stream and an output (source) stream within a subdev.
   kind: concept
   category: Camera
   pronunciation: 액티브 라우트
@@ -758,10 +758,9 @@ terms:
   category: Memory
   pronunciation: 버퍼 캐시
 - term: FrameBuffer::Plane
-  definition: FrameBuffer::Plane은 Frame의 한 Plane을 저장할 영역을 dmabuf File Descriptor, 시작 Offset, Length로 나타냅니다. 여러 Plane이 같은 dmabuf를
+  definition: 영상 한 장의 일부를 저장하는 영역입니다. 저장할 곳을 가리키는 번호(dmabuf 파일 디스크립터), 시작 위치(오프셋), 길이로 구분합니다. 여러 Plane이 같은 dmabuf를
     쓴다면 Offset이 서로 달라야 하고, Offset과 Length로 정한 영역도 겹치지 않아야 합니다.
-  english: FrameBuffer::Plane describes the storage region for one Plane of a Frame using a dmabuf File Descriptor, an Offset,
-    and a Length. When multiple Planes share a dmabuf, their Offsets must differ and the regions defined by their Offsets
+  english: A region of memory for part of an image. The dmabuf file descriptor identifies the memory, the offset locates the start, and the length gives the size. When multiple Planes share a dmabuf, their Offsets must differ and the regions defined by their Offsets
     and Lengths must not overlap.
   kind: exact
   category: Memory
@@ -973,9 +972,9 @@ terms:
   - StreamConfiguration
   section: stream-candidates-pipeline-limits-developers.html#dev-basic-parts
 - term: CameraConfiguration
-  definition: CameraConfiguration은 여러 StreamConfiguration을 순서대로 담아 함께 검증하는 Object입니다. CameraConfiguration::validate가 Adjusted를
+  definition: 카메라가 내보낼 영상 출력별 설정인 StreamConfiguration을 순서대로 묶어 함께 검증합니다. CameraConfiguration::validate가 Adjusted를
     반환하면 설정이 바뀐 것이므로, 적용하기 전에 조정된 내용을 확인하세요.
-  english: CameraConfiguration holds StreamConfiguration objects in order and validates them together. If CameraConfiguration::validate
+  english: An ordered set of camera output settings, one StreamConfiguration per output, validated together. If CameraConfiguration::validate
     returns Adjusted, check what changed before applying the configuration.
   kind: exact
   category: Camera
@@ -1582,6 +1581,14 @@ terms:
   entry: FrameBufferAllocator::allocate
   section: buffer-planes-import-developers.html#dev-allocation
   preserve_definition: true
+- term: fd
+  definition: File Descriptor의 약칭입니다.
+  english: Short for File Descriptor.
+  kind: exact
+  category: Memory
+  pronunciation: 에프디
+  related:
+  - File Descriptor
 - term: File Descriptor
   aliases:
   - 파일 디스크립터

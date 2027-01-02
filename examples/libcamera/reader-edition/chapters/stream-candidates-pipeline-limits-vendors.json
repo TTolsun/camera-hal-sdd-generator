@@ -75,7 +75,8 @@
         "title": [
           "같은 fd 안의 플레인과 틈의 메모리 위치",
           "Memory positions of planes and a gap within one fd"
-        ]
+        ],
+        "english_note": "These offsets illustrate memory positions, not timings or device measurements."
       },
       "see": "buffer-planes-import-developers#dev-offset-contiguity"
     },

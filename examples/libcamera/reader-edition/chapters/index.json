@@ -163,7 +163,14 @@
           "UVC single-frame request and completion"
         ]
       },
-      "see": "request-queue-completion-developers#request"
+      "see": "request-queue-completion-developers#request",
+      "follow": {
+        "target": "request-queue-completion-developers#app-handoff",
+        "label": [
+          "완료 뒤에도 화면이 버퍼를 쓴다면 누가 재제출을 허용할까?",
+          "Who lets the app resubmit when the display still holds the buffer after completion?"
+        ]
+      }
     },
     {
       "title": [
@@ -225,8 +232,8 @@
       ],
       "body": [
         [
-          "제품이 기본으로 처리하는 동작과 고객사가 장치에 맞게 구현할 지점을 구분합니다.",
-          "Distinguish the behavior provided by the product from the parts customers implement for their devices."
+          "새 보드에서 기존 앱을 쓰려면 보드 지원과 앱의 연결 방식을 따로 확인합니다.",
+          "To use an existing app on a new board, check board support and the app interface separately."
         ]
       ],
       "routes": [
@@ -235,6 +242,17 @@
         "hotplug-exclusive-access-vendors",
         "v4l2-buffer-request-pool-vendors",
         "gstreamer-negotiation-developers"
+      ],
+      "split_at": 2,
+      "groups": [
+        [
+          "새 센서라면 기존 핸들러와 튜닝을 먼저 확인합니다. 외부 메모리를 쓴다면 필요한 출력과 반환 조건을 확인합니다.",
+          "For a new sensor, check the existing handler and tuning first. For external memory, check the required outputs and return conditions."
+        ],
+        [
+          "Android에서는 연결 알림 뒤 실제로 열리는지, 기존 V4L2 앱에서는 캡처 방식이 지원되는지 확인합니다. GStreamer에서는 출력 조건을 수락한 뒤 영상이 도착하는지 봅니다.",
+          "On Android, check that the camera opens after notification. For a V4L2 app, check the capture mode. For GStreamer, check that frames arrive after caps acceptance."
+        ]
       ]
     },
     {
@@ -245,8 +263,8 @@
       ],
       "body": [
         [
-          "한 프레임의 요청과 버퍼를 따라가며 각 구성 요소의 책임과 결과가 돌아오는 과정을 이해할 수 있습니다.",
-          "Following one frame’s request and buffer reveals each component’s responsibility and the path by which results return."
+          "웹캠 미리보기 한 장이 화면에 도착한 뒤 같은 메모리를 언제 다시 쓸 수 있을까요?",
+          "When can a webcam reuse the memory holding a preview frame on screen?"
         ]
       ],
       "routes": [
@@ -260,6 +278,17 @@
         "fence-ownership-developers",
         "ipa-loading-isolation-developers",
         "frame-control-history-developers"
+      ],
+      "split_at": 5,
+      "groups": [
+        [
+          "먼저 카메라를 찾고 출력을 정한 뒤, 촬영 한 건과 그 버퍼가 앱으로 돌아오는 과정까지 따라갑니다.",
+          "First follow one capture from discovery and output setup until the request and buffer return to the app."
+        ],
+        [
+          "장치 설정이나 메모리 대기가 궁금하면 해당 지점부터 읽으세요. 밝기 변화는 별도로 RkISP1의 화질 계산과 센서 반영 시점을 따라갑니다.",
+          "For device setup or memory waits, start at the relevant section. To investigate brightness changes, follow the separate RkISP1 example from image statistics to sensor control."
+        ]
       ]
     }
   ]

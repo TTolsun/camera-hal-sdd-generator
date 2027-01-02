@@ -15,8 +15,8 @@
           "A stream is one camera output delivered to the application. A sensor mode describes the conditions, such as size and format, of each frame the sensor outputs. The image signal processor, or ISP, turns raw sensor data into a usable image, so the stream size alone does not establish the sensor mode."
         ],
         [
-          "센서 영역을 설명하는 공통 참조 모델에서는 전체 픽셀 격자에서 읽을 부분을 고르고, 이웃 픽셀을 합치거나 일부를 건너뛰어 줄인 뒤 다시 잘라낼 수 있습니다. 예를 들어 3840×2160 영역을 2×2로 합치면 1920×1080이 되지만, 이는 설명을 위한 가정이며 실제 센서의 측정값은 아닙니다.",
-          "In the common reference model for sensor areas, the sensor can select a region of its pixel array, reduce it by combining neighboring pixels or skipping pixels, and crop the result again. For example, combining a 3840×2160 region in 2×2 groups produces 1920×1080. This is an illustrative example, not a measurement of a particular sensor."
+          "센서 영역을 설명하는 공통 참조 모델에서는 전체 픽셀 격자에서 읽을 부분을 고르고, 이웃 픽셀을 합치는 비닝이나 일부를 건너뛰는 스키핑으로 줄인 뒤 다시 잘라낼 수 있습니다. 예를 들어 3840×2160 영역을 2×2로 합치면 1920×1080이 되지만, 이는 설명을 위한 가정이며 실제 센서의 측정값은 아닙니다.",
+          "In the common reference model for sensor areas, the sensor can select a region of its pixel array, reduce it by combining neighboring pixels (binning) or omitting some pixels (skipping), and crop the result again. For example, combining a 3840×2160 region in 2×2 groups produces 1920×1080. This is an illustrative example, not a measurement of a particular sensor."
         ],
         [
           "이 모델의 모든 단계가 현재 적용 함수에서 설정되는 것은 아닙니다. SensorConfiguration에 아날로그 크롭과 비닝, 스키핑 필드가 있어도 applyConfiguration()은 이 값들을 센서에 설정하지 않습니다.",
@@ -31,7 +31,8 @@
         "title": [
           "pixel array부터 프레임 출력까지의 영역 변화",
           "Image area changes from pixel array to frame output"
-        ]
+        ],
+        "english_note": "This conceptual model from the official documentation does not imply that applyConfiguration sets every stage shown."
       },
       "see": "pipeline-factory-handler-lifetime-vendors#vendor-driver-requirements"
     },
@@ -92,7 +93,8 @@
         "title": [
           "기준 결정부터 video node 시험까지의 흐름",
           "Flow from reference selection to video node trial"
-        ]
+        ],
+        "english_note": "RAW Bayer order is adjusted before platformValidate in this success case."
       },
       "see": "stream-candidates-pipeline-limits-developers#dev-rkisp1-paths"
     },

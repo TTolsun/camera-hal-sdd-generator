@@ -50,7 +50,7 @@
           "A callback on another thread or in an application work queue may run after stop() returns. After a restart, compare the capture session that scheduled the work with the one executing it and discard stale work without resubmitting its Request. The camera returns to the running state only after a successful start, and the caller must keep start and stop from overlapping."
         ],
         [
-          "완료 뒤 Request::reuse()는 상태를 Pending으로 돌리고 설정과 결과를 비우므로 결과를 먼저 옮기고 설정을 다시 넣습니다. ReuseBuffers는 버퍼 연결을 유지하지만 기본 방식은 addBuffer로 다시 연결해야 하며 처리 중인 Request를 reuse가 거절한다고 기대하면 안 됩니다.",
+          "완료 뒤 Request::reuse()는 상태를 Pending으로 돌리고 해당 촬영의 제어 값과 메타데이터를 비웁니다. 필요한 결과를 먼저 보관하고 다음 촬영의 제어 값을 다시 넣습니다. ReuseBuffers는 버퍼 연결을 유지하지만 기본 방식은 addBuffer로 다시 연결해야 하며 처리 중인 Request를 reuse가 거절한다고 기대하면 안 됩니다.",
           "After completion, Request::reuse() returns the state to Pending and clears controls and metadata, so save the results first and restore the required controls. ReuseBuffers retains the buffer connections, while the default mode requires addBuffer to reconnect them. Do not rely on reuse to reject a Request that is still being processed."
         ],
         [

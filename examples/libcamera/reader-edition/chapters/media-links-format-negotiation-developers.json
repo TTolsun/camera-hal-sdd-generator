@@ -62,7 +62,8 @@
         "title": [
           "imx8-isi의 탐색, 획득, 구성 순서",
           "imx8-isi discovery, acquisition, and configuration order"
-        ]
+        ],
+        "english_note": "This example shows the first acquisition."
       }
     },
     {
@@ -76,8 +77,8 @@
           "After acquisition succeeds, PipelineHandlerISI::configure calls initLinks(). Starting at the sensor, it skips links recorded as enabled and calls setEnabled on disabled ones. The stored state changes only after the kernel request succeeds."
         ],
         [
-          "둘째 링크에서 실패하면 첫째 링크는 켜진 채 남고 센서 포맷 설정은 시작되지 않습니다. 재시도 전에 media-ctl -p로 커널의 연결 상태를 다시 읽어 선택한 경로와 경쟁 경로를 확인합니다. 저장된 상태와 실제 상태가 다르면 장치를 안전하게 다시 열거하고 차이가 남는 동안 촬영을 재개하지 않습니다.",
-          "If the second link fails, the first can remain enabled and sensor format setup does not begin. Before retrying, use media-ctl -p to read the kernel's current connections and check both the selected and competing paths. If stored and actual states differ, safely re-enumerate the devices and do not resume capture while the discrepancy remains."
+          "첫째 링크를 켠 뒤 둘째 링크에서 실패하면 initLinks()는 첫째 링크를 되돌리지 않고 반환합니다. 센서 포맷 설정은 시작되지 않습니다. 재시도 전에 media-ctl -p로 커널의 연결 상태를 다시 읽어 선택한 경로와 경쟁 경로를 확인합니다. 저장된 상태와 실제 상태가 다르면 장치를 안전하게 다시 열거하고 차이가 남는 동안 촬영을 재개하지 않습니다.",
+          "If enabling the second link fails, initLinks() returns without undoing the first change. Sensor format setup does not begin. Before retrying, use media-ctl -p to read the kernel's current connections and check both the selected and competing paths. If stored and actual states differ, safely re-enumerate the devices and do not resume capture while the discrepancy remains."
         ]
       ],
       "id": "dev-link-activation-callers",
@@ -119,7 +120,8 @@
         "title": [
           "형식 비교에 따른 계속 진행과 -EINVAL 반환",
           "Continuation or -EINVAL return after format comparison"
-        ]
+        ],
+        "english_note": "The first link uses the sensor format. On imx8-isi, the last link’s returned color space is used for the ISI sink pad request."
       }
     }
   ]
