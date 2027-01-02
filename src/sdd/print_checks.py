@@ -77,9 +77,9 @@ def check_pdf(path, pdfium):
                 left, top, right, bottom = box
                 if min(left, top, image.width - right, image.height - bottom) < 2:
                     raise RuntimeError(f"Possible PDF clipping: {path.name} p{number}")
-                if len(doc) > 1 and bottom < image.height * 0.12:
-                    raise RuntimeError(f"Isolated content in PDF: {path.name} p{number}")
+                # A short final paragraph is valid. Occupancy alone cannot prove an orphan.
                 if bottom < image.height / 3:
-                    warnings.warn(f"Review PDF whitespace: {path.name} p{number}", stacklevel=2)
+                    kind = "possible isolated content" if bottom < image.height * 0.12 else "whitespace"
+                    warnings.warn(f"Review PDF {kind}: {path} p{number}", stacklevel=2)
             finally:
                 page.close()

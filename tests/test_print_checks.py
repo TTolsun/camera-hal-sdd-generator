@@ -71,8 +71,12 @@ def test_rendered_pdf_rejects_layout_regressions(tmp_path, content, message):
             page = pdf.add_blank_page(page_size=(595, 842))
             page.Contents = pdf.make_stream(drawing)
         pdf.save(path)
-    with pytest.raises(RuntimeError, match=message):
-        check_pdf(path, pdfium)
+    if message == "Isolated":
+        with pytest.warns(UserWarning, match="possible isolated content"):
+            check_pdf(path, pdfium)
+    else:
+        with pytest.raises(RuntimeError, match=message):
+            check_pdf(path, pdfium)
 
 
 def test_diagram_script_changes_the_emitted_asset_key(tmp_cfg, tmp_path, monkeypatch):
