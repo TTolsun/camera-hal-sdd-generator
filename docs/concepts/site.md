@@ -204,7 +204,7 @@ python -m http.server 8765 --bind 127.0.0.1 --directory <설정 디렉터리>/bu
 
 공개 libcamera 사이트에서는 범위 아래의 파일 형식을 누르면 바로 내려받습니다. 영어판 파일은 `en/download/`에 있습니다. 전체 PDF에는 선택한 언어판의 모든 글이 목차 순서로 들어갑니다.
 
-직접 다운로드를 제공하려면 빌드 설정에 `site.pdf_downloads: true`와 로컬 Mermaid 배포본의 위치(`site.mermaid_dir`)를 지정합니다. 빌드 환경에서 `uv sync --extra pdf`와 `uv run --extra pdf python -m playwright install chromium --only-shell`로 렌더러를 준비하고 문서 언어를 지원하는 글꼴을 설치하세요. PDF를 다시 만들 때 같은 Chromium 버전과 글꼴을 사용하세요. PDF 생성 중에는 사이트에 동봉된 자산만 읽으며 그림이나 자산을 불러오지 못하면 빌드가 실패합니다. 기존 설정의 기본값인 `pdf_downloads: false`에서는 PDF 메뉴가 인쇄용 HTML을 엽니다.
+직접 다운로드를 제공하려면 빌드 설정에 `site.pdf_downloads: true`와 로컬 Mermaid 배포본의 위치(`site.mermaid_dir`)를 지정합니다. 빌드 환경에서 `uv sync --extra pdf`와 `uv run --extra pdf python -m playwright install chromium --only-shell`로 렌더러를 준비하고 같은 Chromium 버전을 사용하세요. 한글과 영문 글꼴은 사이트에 동봉됩니다. PDF 생성 중에는 사이트에 동봉된 자산만 읽으며 그림이나 자산을 불러오지 못하면 빌드가 실패합니다. 기존 설정의 기본값인 `pdf_downloads: false`에서는 PDF 메뉴가 인쇄용 HTML을 엽니다.
 
 1. **최종 페이지에서 만듭니다.** 번역과 검토 기록, 다음 단계 링크까지 반영된 페이지 HTML을 메뉴 순서대로 모읍니다. 원고를 다시 읽지 않으므로 사이트와 사본의 내용이 같습니다.
 2. **빠지는 내용이 없어야 합니다.** 접힌 소스 발췌와 검토 기록은 펼친 상태로 넣습니다. Markdown 변환이 본문 글자를 하나라도 쓰지 못하면 빌드가 실패하고 기존 사이트를 유지합니다.
@@ -613,3 +613,12 @@ python -m sdd.system_map model.json SOURCE_ROOT chapters.json bundle.json --titl
 `book_plan.review_keys`는 전권 계획, 독립 목록, 발행 주제, 페이지별 한영 본문과 근거 지문을 받아 검토 키를 계산한다. 이전 검토 키와 일치하고 검토 기준이 같은 경우에만 판정을 재사용한다. `repeated_passages`는 같은 문단의 위치와 지문을 반환한다. 문장 표현이 다른 중복과 필수 전제의 삭제는 별도로 읽어 판단한다. `cross_reference`로 상대 절의 주소와 번역 단위를 조립하고 브라우저에서 두 언어로 이동한다.
 
 순차 CLI 작업에는 실행마다 새 폴더를 둔다. 다음 요청 전 `cli_limits.check_session`으로 이번 실행의 각 하위 폴더에 있는 `events.jsonl`과 중지 표식을 확인한다. 표준 출력과 오류를 별도 바이트 스트림으로 열고 프로세스를 `cli_limits.monitor`에 전달한다. HTTP 429나 사용 한도가 감지되면 해당 호출을 종료하고 새 요청을 중단한다. 최종 반환값이 성공이어도 중간 제한 응답을 무시하지 않는다. 미완료 ID, 검토 입력과 재개 명령을 보존한다. 한도 확인을 위한 재호출은 하지 않는다.
+
+## 폐쇄망에서 화면과 PDF 서식 유지하기
+
+사내 프로젝트는 생성기의 사이트 자산과 배포 명세를 함께 반입합니다. 글꼴 파일과 각 SIL OFL 원문은 생성기의 `src/sdd/site_assets/fonts/`에 있습니다. 출처와 변환 범위는 같은 폴더의 `SOURCES.txt`에 기록합니다. 기본 한영판에는 별도 글꼴 서버가 필요 없습니다. 한자 등 동봉 범위 밖의 문자는 시스템 글꼴을 사용하므로 해당 문자를 쓰는 프로젝트는 빌드 장비에서 글자 표시를 확인하세요.
+
+- `site.theme`은 화면과 인쇄에서 쓸 테마를 정합니다. 공통 글꼴·그림 설정은 `reading.css`, Svelte의 제목·본문·강조색은 `svelte.css`에서 관리합니다. `paths.style`은 집필 규칙입니다.
+- `site.pdf_downloads: true`를 쓰면 빌드에서 1440px와 390px 화면 및 인쇄용 HTML을 확인합니다. 번들 글꼴을 읽지 못하거나 그림이 잘리고 제목이 겹치는 경우 빌드를 중지합니다. PDFium으로 각 PDF를 다시 그려 빈 쪽, 용지 경계에 닿는 내용, 여러 쪽짜리 PDF에서 위쪽 12% 안에만 남은 내용을 검사합니다. 마지막 표시가 쪽 상단 3분의 1 안에 있으면 여백 검토 경고를 남깁니다. 큰 그림 바로 앞의 여백은 정상일 수 있습니다.
+- `site.full_document: false`이면 사본을 만들지 않습니다. 브라우저 인쇄만 사용하면 빌드 시 PDF 검사도 실행되지 않습니다. 배포할 때는 휴대용 사본의 링크가 열리도록 사내 주소를 `site.public_url`에 지정하세요.
+- 사내 개발망에서 승인된 wheel과 브라우저 캐시를 준비한 뒤 [반입 절차](../inhouse/package.md)를 따릅니다. 최종 배포 시 `assets/fonts/`의 WOFF2와 라이선스까지 포함한 출력 디렉터리를 그대로 옮깁니다.

@@ -1,0 +1,11 @@
+Self-hosted WOFF2 fonts for the SDD reader. SIL OFL 1.1, see the four adjacent licenses.
+Source: https://github.com/google/fonts/tree/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/
+DMSerifDisplay.woff2   dmserifdisplay/DMSerifDisplay-Regular.ttf
+FiraCode.woff2         firacode/FiraCode[wght].ttf
+NotoSansKR.woff2       notosanskr/NotoSansKR[wght].ttf
+NotoSerifKR.woff2      notoserifkr/NotoSerifKR[wght].ttf
+
+Converted using fontTools 4.69.1 and Brotli 1.2.1. Noto KR fonts were subset
+with layout features retained, excluding U+3400-9FFF and U+20000-2FFFF
+(CJK ideographs). The Hangul syllables and Latin characters are retained.
+Use system fallbacks for characters outside the bundled coverage.

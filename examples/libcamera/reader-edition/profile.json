@@ -39,7 +39,7 @@
       "For Vendors",
       "For Developers"
     ],
-    "pdf_downloads": false,
+    "pdf_downloads": true,
     "public_url": "https://ttolsun.github.io/libcamera-sdd/",
     "theme": "svelte",
     "title": "Camera HAL SDD"

@@ -480,13 +480,21 @@ def _write_assets(cfg, out, mermaid_dir, visual_sources, terms):
     themes = {"mintlify": (), "svelte": ("svelte.css",), "svelte-dark": ("svelte.css", "svelte-dark.css")}
     if not isinstance(theme, str) or theme not in themes:
         raise ValueError("Unknown site.theme, expected mintlify, svelte or svelte-dark")
-    variants = {file for files in themes.values() for file in files}
+    variants = {"diagram-style.js", *(file for files in themes.values() for file in files)}
     assets = out / "assets"
     shutil.copytree(ASSETS, assets, dirs_exist_ok=True, ignore=shutil.ignore_patterns(*variants))
+    (assets / "site.js").write_bytes(site_config.viewer_script())
     if themes[theme]:
         with (assets / "reading.css").open("ab") as css:
             for name in themes[theme]:
                 css.write(b"\n" + (ASSETS / name).read_bytes())
+    # Font URLs are relative to the stylesheet even in nested print and English views.
+    stylesheet = assets / "reading.css"
+    css_text = stylesheet.read_text(encoding="utf8")
+    for font in re.findall(r'url\("(fonts/[A-Za-z]+\.woff2)"\)', css_text):
+        version = hashlib.sha256((assets / font).read_bytes()).hexdigest()[:12]
+        css_text = css_text.replace(f'"{font}"', f'"{font}?v={version}"')
+    stylesheet.write_text(css_text, encoding="utf8", newline="\n")
     for rel, source in visual_sources.items():
         target = out / rel
         target.parent.mkdir(parents=True, exist_ok=True)

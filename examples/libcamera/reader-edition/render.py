@@ -9,6 +9,8 @@ import zipfile
 
 from sdd.chapter_lifecycle import apply_bookmarks, next_review, reconcile
 from sdd.config import load
+from sdd.full_document import publish
+from importlib.metadata import version
 from sdd.editorial_titles import inventory
 from sdd.export_site import _render_site, export_site
 from sdd.process_views import render_view
@@ -216,16 +218,28 @@ def render(source, assets, output):
     catalog['strings'].update(strings)
     save(project / 'catalog.json', catalog)
     cfg.raw['site']['english_catalog'] = 'catalog.json'
+    # Make downloads once, after the last glossary, link and wording edits.
+    settings = cfg.site
+    cfg.raw['site']['full_document'] = False
     original = output / 'original'
     export_site(cfg, original, include_source_commit=False, localized_figures=figures)
     final = output / 'finalizing'
     compile_edition(original, final, load(HERE.parent / 'sdd.yaml'), section_routes=routes)
+    if settings.full_document:
+        entries = [('', '', name + '.md') for name in book['chapters']]
+        entries.insert(1, ('', '', 'glossary.md'))
+        publish(final, entries,
+                site_title=settings.title, source_commit=commit, public_url=settings.public_url,
+                pdf_downloads=settings.pdf_downloads)
     tasks = HERE / 'reading-paths.json'
     samples = reading_paths.reading_samples(final, read(tasks))
     manifest = read(final / MANIFEST)
     manifest['engine']['reading_paths.py'] = digest(Path(reading_paths.__file__))
     manifest['inputs']['edition'] = edition
-    write_manifest(final, manifest, manifest['outputs'])
+    if settings.full_document and settings.pdf_downloads:
+        manifest['dependencies'].update({name: version(name) for name in ('playwright', 'pikepdf', 'pypdfium2')})
+    write_manifest(final, manifest, [p.relative_to(final).as_posix() for p in final.rglob('*')
+                                    if p.is_file() and p != final / MANIFEST])
     apply_bookmarks(final, change['previous'], current, change['decisions'])
     inventory(final, redirects=redirects)
     if source_revision(source) != commit:

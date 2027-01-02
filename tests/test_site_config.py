@@ -1,4 +1,3 @@
-from pathlib import Path
 import re
 
 import pytest
@@ -36,5 +35,6 @@ def test_print_and_interactive_diagrams_use_identical_mermaid_options():
         init, = re.findall(r'mermaid\.initialize\((.*?)\);', source, re.S)
         return ' '.join(init.split())
 
-    path = Path(site_config.__file__).parent / 'site_assets' / 'site.js'
-    assert options(SCRIPT) == options(path.read_text(encoding='utf-8'))
+    viewer = site_config.viewer_script().decode()
+    assert options(SCRIPT) == options(viewer)
+    assert all("await configureMermaid(mermaid)" in s for s in (SCRIPT, viewer))
