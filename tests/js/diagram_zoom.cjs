@@ -2,7 +2,7 @@ const assert = require('node:assert/strict');
 const vm = require('node:vm');
 const fs = require('node:fs');
 const source = fs.readFileSync('src/sdd/site_assets/site.js', 'utf8');
-const block = source.slice(source.indexOf('  const diagramDialog'), source.indexOf('  const diagrams ='));
+const block = fs.readFileSync('src/sdd/site_assets/diagram-style.js', 'utf8') + source.slice(source.indexOf('  const diagramDialog'), source.indexOf('  const diagrams ='));
 class Element {
   constructor() { this.events = {}; this.style = {}; this.textContent = ''; const names=new Set(); this.classList={add:n=>names.add(n),remove:n=>names.delete(n),contains:n=>names.has(n),toggle(n,on){if(on)names.add(n);else names.delete(n);}}; }
   addEventListener(name, fn) { this.events[name] = fn; }

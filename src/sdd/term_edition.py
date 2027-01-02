@@ -8,7 +8,7 @@ from pathlib import Path
 import re
 import shutil
 
-from . import glossary
+from . import glossary, site_config
 from .config import load
 from .prose_edits import InlineCode, ProseTerms, keep_code_suffixes
 from .site_build import MANIFEST, digest, verify_site, write_manifest
@@ -354,7 +354,7 @@ def compile_edition(source, output, cfg, *, section_routes=None):
         raise ValueError('Symbolic links are not reader assets')
     shutil.copytree(source, output)
     js = output / 'assets/site.js'
-    shutil.copyfile(Path(__file__).with_name('site_assets') / 'site.js', js)
+    js.write_bytes(site_config.viewer_script())
     css = output / 'assets/reading.css'
     current_css = (Path(__file__).with_name('site_assets') / 'reading.css').read_bytes()
     css.write_bytes(refresh_glossary_css(css.read_bytes(), current_css))

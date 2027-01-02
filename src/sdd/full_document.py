@@ -65,21 +65,27 @@ STYLE = (
     '.full-document{background:white;color:#222;print-color-adjust:exact}'
     '.full-document :is(h1,h2,h3,h4,summary,.breadcrumb){break-after:avoid}'
     '.full-document :is(p,li){orphans:2;widows:2;overflow-wrap:anywhere}'
-    '.full-document p:has(+ .mermaid){break-after:avoid}'
+    '.full-document p:has(+ .mermaid),.full-document article>*:has(+ p:last-child>a:first-child){break-after:avoid}'
+    '.full-document article>p:last-child:has(>a:first-child){break-before:avoid;break-inside:avoid}'
+    '.full-document article .mermaid{padding:2mm;margin:3mm auto}'
     '.full-document details,.full-document tr{break-inside:avoid}.full-document thead{display:table-header-group}'
+    '.full-document .term-subjects,.full-document .term-subjects details{break-inside:auto}'
+    '.full-document .term-subjects details>div{display:block;font-size:13px}'
+    '.full-document .term-subjects details>div>a{display:inline-block;margin-right:12px;break-inside:avoid}'
+    '.full-document li:has(>strong[id*="term-"]){break-inside:avoid}'
     '.full-document :is(td,th,code){overflow-wrap:anywhere;white-space:normal}'
     '.full-document pre code{white-space:pre-wrap}'
     '.full-document img{max-width:100%;max-height:230mm;object-fit:contain}'
     '.full-cover{break-after:page}.full-page{break-before:page;border:0;margin:0;padding:0}'
     'pre{white-space:pre-wrap;overflow:visible}pre code{overflow-wrap:anywhere}'
     '.mermaid{overflow:visible;break-inside:avoid;min-height:0;padding:2mm;margin:3mm auto}'
-    '.mermaid svg{max-width:100%!important;max-height:230mm!important;height:auto!important;width:var(--print-width)!important}'
+    '.mermaid svg{max-width:100%!important;max-height:var(--diagram-limit-print,230mm)!important;height:auto!important;width:var(--print-width)!important}'
     '.full-page details>summary{list-style:none}.full-page details>summary::-webkit-details-marker{display:none}}'
 )
 
 # Draw every diagram before printing; printing earlier would put Mermaid source text in the PDF.
-# The Mermaid settings match the site pages (site_assets/site.js).
-SCRIPT = """(() => {
+# Share the exact layout and Mermaid code with the interactive viewer.
+SCRIPT = (Path(__file__).with_name('site_assets') / 'diagram-style.js').read_text('utf8') + """(() => {
   'use strict';
   const config = JSON.parse(document.querySelector('#site-config').textContent);
   const english = config.language === 'en';
@@ -92,10 +98,11 @@ SCRIPT = """(() => {
   async function finish(failed) {
     await document.fonts.ready;
     await Promise.all(Array.from(document.images, image => image.decode().catch(() => {})));
+    const limit = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--diagram-limit-print')) || 230;
     for (const svg of document.querySelectorAll('.mermaid svg')) {
       const {width, height} = svg.viewBox.baseVal;
       if (width > 0 && height > 0) {
-        svg.style.setProperty('--print-width', 'min(100%, ' + width + 'px, ' + (230 * width / height) + 'mm)');
+        svg.style.setProperty('--print-width', 'min(100%, ' + width + 'px, ' + (limit * width / height) + 'mm)');
       }
     }
     button.disabled = false;
@@ -108,17 +115,13 @@ SCRIPT = """(() => {
   }
   const pending = diagrams.filter(diagram => {
     if (!diagram.querySelector(':scope > svg.sdd-process')) return true;
+    prepareDiagram(diagram);
     diagram.dataset.ready = 'true';
     return false;
   });
   if (!pending.length) { finish(0); return; }
   import(new URL(config.mermaid, root).href).then(async ({default: mermaid}) => {
-    mermaid.initialize({startOnLoad: false, securityLevel: 'strict', theme: 'base',
-      themeVariables: {background: '#ffffff', primaryColor: '#edf5f1', primaryTextColor: '#17201e',
-        primaryBorderColor: '#8ba99e', lineColor: '#66766f', secondaryColor: '#f6f7f8',
-        tertiaryColor: '#ffffff', edgeLabelBackground: '#ffffff',
-        fontFamily: 'Geist, Malgun Gothic, system-ui, sans-serif', fontSize: '14px'},
-      flowchart: {htmlLabels: false, curve: 'basis', nodeSpacing: 38, rankSpacing: 65, padding: 16}});
+    await configureMermaid(mermaid);
     let failed = 0;
     // Hide the long body while drawing: otherwise every render re-lays out the whole document
     // (31 pages took over six minutes for 164 diagrams; hidden, about five seconds).

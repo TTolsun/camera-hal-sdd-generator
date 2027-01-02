@@ -1,6 +1,13 @@
 """Read and replace the single site configuration without reserializing page HTML."""
 from html.parser import HTMLParser
 import json
+from pathlib import Path
+
+
+def viewer_script() -> bytes:
+    """Keep the reader self-contained for mounted books and refreshed editions."""
+    assets = Path(__file__).with_name("site_assets")
+    return (assets / "diagram-style.js").read_bytes() + b"\n" + (assets / "site.js").read_bytes()
 
 
 def encode(settings: dict) -> str:

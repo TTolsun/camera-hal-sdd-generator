@@ -490,53 +490,9 @@
     else panCursor();
   });
 
-  function layoutProcessDiagram(diagram, heading) {
-    const svg = diagram.querySelector(':scope > svg.sdd-process[data-view]');
-    if (!svg) return;
-
-    // Count rendered steps and label lines, including edge explanations.
-    const nodes = svg.querySelectorAll('.node').length;
-    const lines = svg.querySelectorAll('text').length;
-    diagram.dataset.size = nodes <= 7 && lines <= 12 ? 'simple'
-      : nodes <= 7 && lines <= 16 ? 'compact'
-      : nodes <= 10 && lines <= 25 ? 'medium' : 'wide';
-
-    // Only trim the process_views title band. Other SVG formats and distinct
-    // subfigure titles must retain their original framing.
-    const normalize = value => value.trim().replace(/\s+/g, ' ');
-    const title = normalize(svg.getAttribute('aria-label') || '');
-    if (!title || title !== normalize(heading?.textContent || '')) return;
-    const labels = [];
-    let part = svg.firstElementChild?.nextElementSibling;
-    while (part?.localName === 'text') {
-      labels.push(part.textContent);
-      part = part.nextElementSibling;
-    }
-    if (normalize(labels.join(' ')) !== title || part?.localName !== 'path') return;
-    const rule = /^M24 (\d+)H768$/.exec(part.getAttribute('d'));
-    const box = svg.viewBox.baseVal;
-    if (!rule || box.y !== 0) return;
-    let top = Number(rule[1]) + 2;
-    // A single relationship legend can repeat the first group caption.
-    // Keep the group and its border, never trim multi-key legends or summaries.
-    if (svg.dataset.view === 'structure') {
-      let key = part.nextElementSibling;
-      while (key?.localName === 'path') key = key.nextElementSibling;
-      const group = key?.nextElementSibling;
-      const caption = group?.nextElementSibling;
-      if (key?.localName === 'text' && group?.localName === 'rect' &&
-          caption?.localName === 'text' && key.textContent === caption.textContent) {
-        top = Math.max(top, Number(group.getAttribute('y')) - 4);
-      }
-    }
-    if (top < box.height) svg.setAttribute('viewBox', `${box.x} ${top} ${box.width} ${box.height - top}`);
-  }
-
   function activateDiagram(diagram) {
     diagram.dataset.ready = 'true';
-    let heading = diagram.previousElementSibling;
-    while (heading && !/^H[1-6]$/.test(heading.tagName)) heading = heading.previousElementSibling;
-    layoutProcessDiagram(diagram, heading);
+    const heading = prepareDiagram(diagram);
     const frame = diagram.querySelector(':scope > svg.sdd-process[data-view]')?.viewBox.baseVal;
     if (frame?.height > 0 && frame.width > 0) {
       diagram.style.setProperty('--diagram-ratio', String(frame.width / frame.height));
@@ -559,12 +515,7 @@
   });
   if (diagrams.length) {
     import(new URL(config.mermaid, root).href).then(async ({default: mermaid}) => {
-      mermaid.initialize({startOnLoad: false, securityLevel: 'strict', theme: 'base',
-        themeVariables: {background: '#ffffff', primaryColor: '#edf5f1', primaryTextColor: '#17201e',
-          primaryBorderColor: '#8ba99e', lineColor: '#66766f', secondaryColor: '#f6f7f8',
-          tertiaryColor: '#ffffff', edgeLabelBackground: '#ffffff',
-          fontFamily: 'Geist, Malgun Gothic, system-ui, sans-serif', fontSize: '14px'},
-        flowchart: {htmlLabels: false, curve: 'basis', nodeSpacing: 38, rankSpacing: 65, padding: 16}});
+      await configureMermaid(mermaid);
       for (const [i, diagram] of diagrams.entries()) {
         const source = diagram.textContent;
         try {

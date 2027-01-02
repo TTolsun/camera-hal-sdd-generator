@@ -45,7 +45,7 @@ def _merged(collections, destination):
 
 def combine_search(stage: Path, legacy: dict[str, list[str]], new_pages: list[str]) -> None:
     """Point only mounted reader pages at the new viewer and merged indexes."""
-    script = (Path(__file__).parents[1] / "site_assets/site.js").read_bytes()
+    script = site_config.viewer_script()
     version = _version(script)
     for root in (stage, stage / "book"):
         owned_path(root, "assets/combined-site.js").write_bytes(script)

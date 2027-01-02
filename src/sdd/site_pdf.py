@@ -7,6 +7,7 @@ from pathlib import Path
 from urllib.parse import quote, unquote, urlsplit
 
 from .site_paths import owned_path
+from .print_checks import check_layout, check_pdf, check_reader
 
 
 def _stable_table_headers(pdf, pikepdf):
@@ -46,6 +47,7 @@ def _stable_table_headers(pdf, pikepdf):
 def render_pdfs(root: Path, views: list[str], public_url: str) -> None:
     try:
         import pikepdf
+        import pypdfium2
         from playwright.sync_api import Error, sync_playwright
     except ImportError as exc:
         raise RuntimeError('PDF downloads require the pdf extra. Install with uv sync --extra pdf.') from exc
@@ -80,6 +82,10 @@ def render_pdfs(root: Path, views: list[str], public_url: str) -> None:
                 raise RuntimeError(f'PDF download path already in use: {target.name}')
             page = context.new_page()
             try:
+                if view.startswith(('download/pages/', 'en/download/pages/')):
+                    reader = view.replace('download/pages/', '', 1)
+                    check_reader(page, base + quote(reader), reader)
+                    page.set_viewport_size({"width": 1280, "height": 720})
                 page.goto(base + quote(view))
                 page.wait_for_function("document.querySelector('#print-document')?.disabled === false",
                                        timeout=120_000)
@@ -89,6 +95,9 @@ def render_pdfs(root: Path, views: list[str], public_url: str) -> None:
                 page.emulate_media(media='print')
                 page.evaluate('async () => { await document.fonts.ready; '
                               'await Promise.all(Array.from(document.images, image => image.decode())); }')
+                check_layout(page, view)
+                if failures:
+                    raise RuntimeError(f'Missing PDF assets in {view}: {failures[:3]}')
                 if not public_url:
                     page.evaluate("""() => { for (const a of document.querySelectorAll('a[href]')) {
                         if (a.origin === location.origin && a.pathname !== location.pathname)
@@ -102,6 +111,7 @@ def render_pdfs(root: Path, views: list[str], public_url: str) -> None:
                         if field in pdf.docinfo:
                             del pdf.docinfo[field]
                     pdf.save(target, deterministic_id=True)
+                check_pdf(target, pypdfium2)
             except Error as exc:
                 raise RuntimeError(f'Could not render PDF for {view}: {exc}') from exc
             finally:
