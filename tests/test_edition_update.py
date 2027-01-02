@@ -336,6 +336,28 @@ def test_review_cannot_be_bypassed_by_applying_a_draft(history, book):
         advance(book, history[1:], proposal, trial_paths())
 
 
+def test_narrow_alone_can_exceed_the_original_evidence_budget(history, book, monkeypatch):
+    class Shorter(Script):
+        cfg = Script.SimpleNamespace(max_input_chars=13000)
+
+        def chat(self, system, user, tag):
+            if tag == "necessity":
+                assert "diff" in self.calls["scope"]
+                assert json.loads(user)["summary_only"]
+                return json.dumps(Script("keep").responses["scope"])
+            return super().chat(system, user, tag)
+
+    agent = Shorter()
+    agent.responses["scope"]["reason"] = "condition " * 340
+    agent.responses["coverage"] = dict(status="keep", reason="reviewed")
+    agent.responses["resolution"] = dict(status="review", reason="cannot dismiss")
+    delta = "diff --git a/x b/x\n+" + "x" * 7000 + "\n"
+    monkeypatch.setattr(update.source_git, "diff_text", lambda *a, **kw: delta)
+    report = update.propose(*history, book, agent)
+    assert report["status"] == "review" and report["summary_only"]
+    assert agent.calls["resolution"]["diff"] == delta
+
+
 def test_large_keep_checks_all_source_groups_and_stops_on_omission(history, book, monkeypatch):
     class Incomplete(Script):
         def __init__(self):
