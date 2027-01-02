@@ -1,4 +1,14 @@
 terms:
+- term: Plane
+  aliases:
+  - 플레인
+  definition: "영상 데이터를 나누어 표현하거나 저장할 때 구분하는 부분입니다. 예를 들어 영상 형식에 따라 밝기와 색 성분을 서로 다른 논리 Plane으로 나눌 수 있습니다. 실제 Buffer의 저장 영역이 어떻게 배치되는지는 별도로 확인합니다."
+  english: "A part distinguished when image data is divided for representation or storage. Depending on the image format, brightness and color components may be divided into separate logical Planes. Check the layout of the storage regions in the actual Buffer separately."
+  kind: concept
+  category: Memory
+  pronunciation: 플레인
+  override: true
+  preserve_definition: true
 - term: ISI
   definition: i.MX8 계열에서 영상 입력을 받아 크기와 형식을 처리하는 Image Sensing Interface입니다.
   kind: acronym
@@ -97,13 +107,14 @@ terms:
   pronunciation: 액티브 스트림
 - term: IPA
   full: Image Processing Algorithms
-  definition: 화질 알고리즘을 담은 별도 모듈(.so)입니다. ISP가 보낸 통계를 보고 다음 프레임에 쓸 ISP 설정값을 계산합니다. 제조사가 소스를 공개하지 않고 제공할 수 있도록 libcamera 본체와
-    분리되어 있습니다.
+  definition: "카메라에서 얻은 영상 통계를 바탕으로 노출이나 색 같은 화질 설정값을 계산하는 소프트웨어 구성 요소입니다. 이 계산은 영상 처리 Algorithm이 수행합니다. 원시 영상 데이터를 색 보정과 잡음 제거 등을 거쳐 영상으로 바꾸는 ISP와 역할을 구분합니다."
   aliases:
   - IPA 모듈
   kind: acronym
   category: Camera
   pronunciation: 아이피에이
+  english: "A software component that uses image statistics from the camera to calculate image quality settings such as exposure and color. Image processing algorithms perform these calculations. Distinguish its role from the ISP, which turns raw image data into images through processing such as color correction and noise reduction."
+  preserve_definition: true
 - term: ISP
   full: Image Signal Processor
   definition: 센서가 출력한 원시(bayer) 데이터를 화면에 쓸 수 있는 영상으로 바꾸는 처리 장치입니다. 블랙 레벨 보정, 렌즈 음영 보정, 화이트 밸런스, 디베이어 등을 수행합니다.
@@ -126,19 +137,23 @@ terms:
   pronunciation: 쓰리 에이
 - term: AGC
   full: Automatic Gain Control
-  definition: 장면 밝기에 맞춰 노출 시간과 센서 게인을 정하는 자동 노출 알고리즘입니다.
+  definition: "장면 밝기에 맞춰 노출 시간과 Sensor 게인을 정하는 자동 노출 알고리즘입니다. 노출 시간은 빛을 받는 시간이며, 게인은 신호에 적용하는 배율입니다."
   aliases:
   - AE
   kind: acronym
   category: Camera
   pronunciation: 에이지씨
+  english: "An automatic exposure algorithm that sets exposure time and sensor gain to match the scene brightness. Exposure time is the time spent receiving light, and gain is a multiplier applied to the signal."
+  preserve_definition: true
 - term: AWB
   full: Auto White Balance
-  definition: 조명의 색온도를 추정하고, 흰색이 흰색으로 보이도록 R·G·B 채널별 게인을 정하는 알고리즘입니다.
+  definition: "Auto White Balance의 약자로, 조명의 색에 맞춰 영상의 색 균형을 자동으로 조정하는 기능입니다."
   aliases: []
   kind: acronym
   category: Camera
   pronunciation: 에이더블유비
+  english: "Short for Auto White Balance, a function that automatically adjusts an image's color balance to suit the color of the lighting."
+  preserve_definition: true
 - term: AF
   full: Auto Focus
   definition: 렌즈 위치를 움직여 초점을 맞추는 알고리즘입니다.
@@ -500,10 +515,8 @@ terms:
 - term: Pipeline Handler
   aliases:
   - 파이프라인 핸들러
-  definition: Pipeline Handler는 장치 종류에 따라 다른 처리를 맡는 Object입니다. 예를 들어 UVC 카메라는 PipelineHandlerUVC가 처리하므로, 동작을 조사할 때는 해당 장치를
-    맡는 Handler부터 확인하세요.
-  english: A Pipeline Handler is an Object responsible for device-specific processing. For example, PipelineHandlerUVC handles
-    UVC cameras, so start with the Handler for the device you are investigating.
+  definition: "장치 종류에 맞게 영상 처리 경로인 Pipeline을 관리하는 객체입니다. 장치를 찾아 카메라를 구성하고 해당 장치의 동작을 처리합니다. 장치별 차이를 담당하므로 동작을 살펴볼 때는 해당 장치를 맡는 Handler부터 확인합니다. 예를 들어 UVC 카메라는 PipelineHandlerUVC가 처리합니다."
+  english: "An object that manages the image processing path, or Pipeline, for a device type. It finds devices, builds a camera from them, and handles device-specific operations. To investigate behavior, start with the Handler responsible for the device. For example, PipelineHandlerUVC handles UVC cameras."
   identifiers:
   - PipelineHandler
   kind: concept
@@ -514,6 +527,7 @@ terms:
   - REGISTER_PIPELINE_HANDLER
   entry: PipelineHandler::match
   section: pipeline-factory-handler-lifetime-developers.html#overview
+  preserve_definition: true
 - term: Media Entity
   aliases:
   - 미디어 엔티티
@@ -827,10 +841,8 @@ terms:
   category: Operation
   pronunciation: 릴리스 릴리스
 - term: CameraSession
-  definition: CameraSession은 cam 프로그램에서 카메라 하나를 선택하고 획득해 설정하는 Object입니다. 선택에 실패한 것과 선택한 카메라의 획득에 실패한 것은 다른 단계이므로 오류 Message를
-    구분해 확인하세요.
-  english: CameraSession is the Object in the cam program that selects, acquires, and configures one camera. Selection and
-    acquisition can fail at different stages, so check the error Message to see which step failed.
+  definition: "cam 프로그램에서 카메라 하나를 선택하고 사용권을 얻어 설정하는 객체입니다. 목록에서 카메라를 고르는 것과 실제로 사용할 권한을 얻는 것은 별도 단계입니다. 실패하면 오류 메시지로 어느 단계에서 문제가 났는지 확인합니다."
+  english: "An object in the cam program that selects, acquires, and configures one camera. Choosing a camera from the list and obtaining the right to use it are separate steps. If an operation fails, check the error message to identify the step."
   kind: exact
   category: Operation
   pronunciation: 카메라 세션
@@ -838,6 +850,7 @@ terms:
   - CameraManager
   - Request
   entry: CameraSession::start
+  preserve_definition: true
 - term: Frame Completion
   definition: 캡처를 요청한 영상 한 장이 처리를 마치고 프로그램에 돌아온 상태입니다.
   english: The state in which one requested image has finished processing and has been returned to the program.
@@ -1018,10 +1031,8 @@ terms:
         '의 Queue', '의 재제출', '도 Pending', '도 앞지르', '도 완료', '만 다시', '들에 담기']
       except_left: [삭제, 종료, 개수, 설정, 역할, 원래, 후보, 열기, 등록, Kernel, 해제, RAW, Format, Pad, 목록, 구성, 정지, 조합, 생성]
       except_right: [' 수신', ' 개수', ' 실패', ' Format', ' 조건', ' 기록', '보다', '이 null']
-  definition: Request는 촬영에 쓸 Buffer와 제어 값을 담아 카메라 Queue에 넣는 작업 단위입니다. Camera::queueRequest가 0을 반환해도 실제 처리가 끝났다는 뜻은 아니므로, 완료
-    결과는 따로 확인하세요.
-  english: A Request is a unit of work containing the Buffers and control values for capture, which is queued to the camera.
-    A return value of 0 from Camera::queueRequest does not mean processing has finished, so check the completion result separately.
+  definition: "촬영에 사용할 Buffer와 촬영 설정인 Control 값을 담아 카메라에 제출하는 작업 단위입니다. Buffer는 결과 영상 데이터를 담을 공간입니다. Camera::queueRequest가 0을 반환하면 제출이 성공한 것이며 촬영이 끝났다는 뜻은 아닙니다. 완료된 Request와 각 Frame의 상태를 따로 확인합니다."
+  english: "A unit of work submitted to a camera containing Buffers for capture and Control values for capture settings. The Buffers provide space for the resulting image data. A return value of 0 from Camera::queueRequest means submission succeeded, not that capture has finished. Check the completed Request and the status of each Frame separately."
   kind: concept
   category: Operation
   pronunciation: 리퀘스트
@@ -1032,6 +1043,7 @@ terms:
   - RequestCancelled
   entry: Camera::queueRequest
   section: request-queue-completion-developers.html#request
+  preserve_definition: true
 - term: bufferCount
   definition: 스트림 하나에 사용할 버퍼의 수를 나타내는 설정 값입니다.
   english: A configuration value giving the number of buffers to use for one stream.
@@ -1222,12 +1234,12 @@ terms:
   category: Error
   pronunciation: 이노링크
 - term: CPU
-  definition: CPU는 컴퓨터에서 프로그램의 명령을 실행하는 중앙 처리 장치이며, 이 문맥에서는 호스트 CPU가 영상 처리 장치인 ISP를 제어하는 플랫폼에서만 IPA가 필요합니다.
-  english: A CPU (central processing unit) is the processor that executes a computer program's instructions, and in this context
-    IPA is needed only on platforms where the host CPU controls the image signal processor (ISP).
+  definition: "컴퓨터에서 프로그램의 명령을 실행하는 중앙 처리 장치입니다."
+  english: "The central processing unit that executes a computer program's instructions."
   kind: acronym
   category: Operation
   pronunciation: 시피유
+  preserve_definition: true
 - term: Bit Depth
   definition: 화소 값 하나를 나타내는 데 쓰는 비트 수입니다.
   english: The number of bits used to represent one pixel value.
@@ -1241,11 +1253,12 @@ terms:
   category: Sensor
   pronunciation: 픽셀 어레이
 - term: libcamera
-  definition: Linux, Android, ChromeOS에서 구조가 복잡한 카메라를 다루기 위한 오픈 소스 라이브러리입니다.
-  english: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
+  definition: "Linux, Android, ChromeOS에서 구조가 복잡한 카메라를 다루기 위한 공개 소프트웨어 라이브러리입니다. 프로그램이 카메라를 찾고 촬영을 요청할 수 있게 하며, 장치에 따라 다른 영상 처리 경로는 해당 Pipeline Handler가 관리합니다."
+  english: "An open source software library for handling cameras with complex structures on Linux, Android, and ChromeOS. It lets a program find cameras and request capture, while the appropriate Pipeline Handler manages the image processing path for the device."
   kind: exact
   category: Camera
   pronunciation: 립카메라
+  preserve_definition: true
 - term: udev
   definition: Linux에서 장치가 연결되거나 분리되는 것을 감지하고, 장치에 접근할 노드를 관리하는 시스템 구성 요소입니다. libcamera는 이를 이용해 장치를 찾고 변화를 통지받습니다.
   english: A system component on Linux that detects when devices are connected or disconnected and manages the nodes used
@@ -1371,9 +1384,8 @@ terms:
   category: Image
   pronunciation: 패킹
 - term: FrameBuffer
-  definition: FrameBuffer는 Frame을 담는 Plane의 Memory 배치와 완료 Metadata를 함께 가진 Object입니다. 저장 영역의 배치와 촬영 결과는 서로 다른 정보이므로 각각 확인하세요.
-  english: 'A FrameBuffer records the layout of the memory regions (Planes) for one image and the results of capture (Metadata).
-    Check the storage layout and capture result separately: they describe different things.'
+  definition: "영상 한 장을 위한 저장 영역의 배치와 촬영이 끝난 뒤의 결과 정보인 Metadata를 보관하는 객체입니다. 저장 영역은 FrameBuffer::Plane으로 나타냅니다. 영역의 배치와 촬영 결과는 서로 다른 정보이므로 각각 확인합니다."
+  english: "An object that records the layout of storage regions for one image and the capture result information called Metadata. The storage regions are described by FrameBuffer::Plane. Check the storage layout and capture result separately because they describe different things."
   kind: exact
   category: Memory
   pronunciation: 프레임 버퍼
@@ -1383,6 +1395,7 @@ terms:
   - Fence
   entry: FrameBuffer::planes
   section: buffer-planes-import-developers.html#dev-offset-contiguity
+  preserve_definition: true
 - term: FrameBufferAllocator
   definition: 응용이 다른 곳에서 버퍼를 구하기 어려울 때 카메라를 통해 버퍼를 만드는 선택적 할당기입니다.
   english: An optional allocator that creates buffers through the camera when it is difficult for the application to obtain
@@ -1542,9 +1555,8 @@ terms:
 - term: Stream
   aliases:
   - 스트림
-  definition: Stream은 카메라가 영상을 내보내는 출력 하나를 나타내는 Object입니다. Request는 이 출력에 사용할 Buffer와 제어 값을 담는 별도의 작업 단위이므로 둘을 구분해 보세요.
-  english: A Stream is an Object representing one camera output. A Request is a separate unit of work that holds the Buffer
-    and control values for that output, so distinguish the two.
+  definition: "카메라가 영상을 내보내는 출력 하나를 나타내는 객체입니다. 예를 들어 미리보기와 녹화는 서로 다른 출력 용도입니다. Request는 촬영 설정과 출력에 사용할 Buffer를 담아 제출하는 별도의 작업 단위입니다. subdev의 Pad를 지나는 흐름을 구별하는 Subdev Stream과도 구분합니다."
+  english: "An object representing one camera output. Preview and recording, for example, are different output uses. A Request is a separate unit of work submitted with capture settings and Buffers for outputs. Distinguish it also from a Subdev Stream, which identifies a flow through a subdev pad."
   kind: concept
   category: Operation
   pronunciation: 스트림
@@ -1554,12 +1566,12 @@ terms:
   - Request
   entry: Camera::generateConfiguration
   section: stream-candidates-pipeline-limits-developers.html#dev-basic-parts
+  preserve_definition: true
 - term: Buffer
   aliases:
   - 버퍼
-  definition: Buffer는 데이터를 담아 두는 Memory 영역입니다. 영상 전체가 항상 하나의 Buffer에 담긴다고 가정하지 말고, 용도와 Format에 따라 어떤 부분을 저장하고 전달하는지 확인하세요.
-  english: A Buffer is a region of Memory used to hold data. Do not assume that one Buffer always contains a whole image;
-    check what it stores and transfers for the chosen use and Format.
+  definition: "데이터를 담아 두는 메모리 영역입니다. 촬영에서는 영상 데이터를 담을 공간으로 사용합니다. 영상 전체가 항상 Buffer 하나에 담긴다고 가정하지 않고, 용도와 영상 형식에 따라 어떤 부분을 저장하고 전달하는지 확인합니다."
+  english: "A region of memory used to hold data. In capture, it provides space for image data. Do not assume that one Buffer always contains a whole image. Check what it stores and transfers for the chosen use and image format."
   kind: concept
   category: Memory
   pronunciation: 버퍼
@@ -1569,6 +1581,7 @@ terms:
   - Fence
   entry: FrameBufferAllocator::allocate
   section: buffer-planes-import-developers.html#dev-allocation
+  preserve_definition: true
 - term: File Descriptor
   aliases:
   - 파일 디스크립터

@@ -124,10 +124,18 @@ class Spelling:
         self.pattern = re.compile(r'(?<![A-Za-z_가-힣])(?:' + (alternatives or '(?!)') + r')(?![A-Za-z0-9_])')
 
     def text(self, value):
+        def defines(match, name):
+            # Keep the Korean explanation in "요청 객체인 Request" and
+            # "촬영 요청을 Request라고 …" instead of naming the term twice.
+            if not HANGUL.search(match[0]) or not name.isascii():
+                return False
+            label = re.escape(name.split()[0])
+            return bool(re.match(r"(?:인 |(?:을|를) )" + label + r"(?![A-Za-z0-9_])", match.string[match.end():]))
+
         def render(match):
             name = self.words[match[0]]
-            if name == match[0]:
-                return name
+            if name == match[0] or defines(match, name):
+                return match[0]
             return (' ' if match.start() and value[match.start()-1].isdigit() else '') + name
 
         value = self.pattern.sub(render, value)
@@ -142,7 +150,7 @@ class Spelling:
                                for w in rule.get(key, ()))
                 def after(key):
                     return right.startswith(tuple(rule.get(key, ())))
-                if before('except_left') or after('except_right'):
+                if before('except_left') or after('except_right') or defines(m, replacement):
                     return m[0]
                 return replacement if before('left') or after('right') else m[0]
             value = pattern.sub(contextual, value)

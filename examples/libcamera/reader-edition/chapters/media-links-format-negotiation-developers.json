@@ -17,6 +17,10 @@
         [
           "crossbar 뒤의 ISI는 영상 입력의 크기와 형식을 처리합니다. 장치에서 데이터가 드나드는 지점을 패드라고 하며, 미디어 링크는 앞 장치의 출력 패드와 다음 장치의 입력 패드를 잇습니다.",
           "Behind the crossbar, the ISI processes the size and format of the incoming image. A pad is a point where data enters or leaves a device, and a media link connects one device's output pad to the next device's input pad."
+        ],
+        [
+          "ISI는 센서의 빨강, 초록, 파랑 픽셀 배열을 담은 베이어 원시 데이터를 처리 영상으로 변환하지 못합니다. 따라서 처리 영상을 요청할 때 센서가 호환되는 YUV 또는 RGB 형식을 내보내지 못하면 구성이 실패합니다. YUV와 RGB는 색을 나타내는 방식입니다. 이 조건은 ISICameraData::getYuvMediaBusFormat과 ISICameraConfiguration::validateYuv에서 확인할 수 있습니다.",
+          "The ISI cannot convert raw Bayer data, which represents the sensor's arrangement of red, green, and blue pixels, into a processed image. When a processed image is requested, configuration therefore fails if the sensor cannot output a compatible YUV or RGB format. YUV and RGB are ways of representing color. Check this condition in ISICameraData::getYuvMediaBusFormat and ISICameraConfiguration::validateYuv."
         ]
       ],
       "id": "parts-and-connections",

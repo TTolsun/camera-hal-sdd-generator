@@ -33,7 +33,7 @@
           "Image area changes from pixel array to frame output"
         ]
       },
-      "see": "sensor-configuration-validation-vendors#vendor-driver-requirements"
+      "see": "pipeline-factory-handler-lifetime-vendors#vendor-driver-requirements"
     },
     {
       "title": [
