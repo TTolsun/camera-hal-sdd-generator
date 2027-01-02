@@ -320,7 +320,7 @@ items의 모든 키를 한 번씩 그대로 사용한 한국어 JSON 객체 하�
 def review_actions(agent, chapters, data, report):
     """Account for each changed obligation, even after a confident no-op or pruning."""
     changes = report["changes"]
-    if report.get("over_budget") or not changes or any(c["effect"] == "unknown" for c in changes):
+    if report.get("over_budget") or not changes:
         return report
     items = {f"c{i}_{j}": item for i, c in enumerate(changes) for j, item in enumerate(c["contracts"])}
     if not items:
@@ -334,6 +334,9 @@ def review_actions(agent, chapters, data, report):
                   comparison=[dict(before=c["before"], after=c["after"]) for c in changes])
     body = json.dumps(dict(**values, **data), ensure_ascii=False)
     if len(body) + len(ACTION_REVIEW) + 2000 > agent.cfg.max_input_chars:
+        # An existing hold needs the original evidence to resolve it.
+        if report["status"] == "review":
+            return report
         body = json.dumps(values, ensure_ascii=False)
         report = dict(report, summary_only=True)
     if len(body) + len(ACTION_REVIEW) + 2000 > agent.cfg.max_input_chars:
@@ -344,10 +347,18 @@ def review_actions(agent, chapters, data, report):
     checks = {k: _choice(result[k], rows) for k in items}
     status = next(s for s in ("review", "revise", "keep") if any(v["status"] == s for v in checks.values()))
     chosen = [v for v in checks.values() if v["status"] == status]
-    return dict(report, initial={k: report[k] for k in ("status", "paragraphs", "reason")},
-                actions=checks, status=status, reason=" ".join(dict.fromkeys(v["reason"] for v in chosen)),
-                paragraphs=sorted({p for v in chosen for p in v["paragraphs"]}),
-                goals=sorted({g for v in chosen for g in v["goals"]}))
+    decision = dict(report, initial={k: report[k] for k in ("status", "paragraphs", "reason")},
+                    actions=checks, status=status, reason=" ".join(dict.fromkeys(v["reason"] for v in chosen)),
+                    paragraphs=sorted({p for v in chosen for p in v["paragraphs"]}),
+                    goals=sorted({g for v in chosen for g in v["goals"]}))
+    if any(c["effect"] == "unknown" for c in changes):
+        # Never promote an uncertain comparison to an edit. A retained
+        # manuscript still needs the separate uncertainty check below.
+        if report["status"] == "review":
+            return dict(report, actions=checks)
+        if status == "revise":
+            return dict(decision, status="review", paragraphs=[], reason="미확정 변경과 수정 근거 대조 필요")
+    return decision
 
 
 def write_revision(agent, chapters, data, report, *, feedback=None):

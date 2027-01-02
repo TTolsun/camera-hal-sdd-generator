@@ -120,6 +120,32 @@ def test_unrelated_condition_is_not_a_reason_to_expand_the_book(history, book):
         update.propose(*history, book, agent)
 
 
+@pytest.mark.parametrize("decision", ["keep", "revise"])
+def test_uncertainty_in_another_patch_never_skips_a_known_requirement(book, decision):
+    agent = Script("keep")
+    changed = agent.responses["effect"]
+    changed["contracts"] = [dict(kind="invoke", actor="plugin", change="order changed")]
+    report = dict(agent.responses["scope"], changes=[changed, Script(effect="unknown").responses["effect"]])
+    agent.responses["actions"] = {"c0_0": Script(decision).responses["scope"]}
+    agent.responses["retention"] = dict(status="review", reason="unresolved")
+    data = {"diff": "source", "support": []}
+    checked = update.review_actions(agent, book, data, report)
+    assert checked["actions"]["c0_0"]["status"] == decision
+    result = update.confirm_retention(agent, book, data, checked)
+    assert result["status"] == "review" and not result["paragraphs"]
+    assert ("retention" in agent.calls) == (decision == "keep")
+
+
+def test_summary_cannot_resolve_prior_hold_without_original_source(book):
+    agent = Script("review")
+    change = agent.responses["effect"]
+    change["contracts"] = [dict(kind="reject", actor="client", change="unsupported input")]
+    report = dict(agent.responses["scope"], changes=[change])
+    data = dict(diff="x" * agent.cfg.max_input_chars, support=[])
+    assert update.review_actions(agent, book, data, report) == report
+    assert not agent.calls
+
+
 def test_same_tree_no_call_and_reverse_is_rejected(history, book):
     root, base, head = history
     agent = Script()
