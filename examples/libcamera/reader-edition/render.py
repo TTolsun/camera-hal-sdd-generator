@@ -149,9 +149,11 @@ def manuscripts(book, inputs, project):
 
 
 def source_revision(source):
-    git = ['git', '-c', 'core.fsmonitor=false', '-C', source]
-    commit = subprocess.check_output([*git, 'rev-parse', 'HEAD'], text=True).strip()
-    if subprocess.check_output([*git, 'status', '--porcelain', '--untracked-files=no']):
+    commit = subprocess.check_output(
+        ['git', 'rev-parse', 'HEAD'], cwd=source, text=True).strip()
+    if subprocess.check_output(
+            ['git', '-c', 'core.fsmonitor=false', 'status', '--porcelain', '--untracked-files=no'],
+            cwd=source):
         raise ValueError('Tracked source edits are outside the reviewed revision')
     return commit
 
