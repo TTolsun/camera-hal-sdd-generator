@@ -73,3 +73,34 @@ def test_rendered_pdf_rejects_layout_regressions(tmp_path, content, message):
         pdf.save(path)
     with pytest.raises(RuntimeError, match=message):
         check_pdf(path, pdfium)
+
+
+def test_diagram_script_changes_the_emitted_asset_key(tmp_cfg, tmp_path, monkeypatch):
+    from sdd import export_site, glossary
+    terms = glossary.load(tmp_cfg)
+    out = tmp_path / "reader"
+    original = site_config.viewer_script()
+    before, _ = export_site._write_assets(tmp_cfg, out, None, {}, terms)
+    monkeypatch.setattr(site_config, "viewer_script", lambda: b"/* changed diagram */" + original)
+    after, _ = export_site._write_assets(tmp_cfg, out, None, {}, terms)
+    assert after != before
+
+
+def test_failed_edition_can_retry_without_exposing_partial_pdfs(tmp_path, monkeypatch):
+    import runpy
+    script = Path(__file__).parents[1] / "examples/libcamera/reader-edition/render.py"
+    render = runpy.run_path(str(script))["render"]
+    target = tmp_path / "release"
+
+    def publish(source, assets, result):
+        result.mkdir()
+        (result / "copy.pdf").write_bytes(b"partial")
+        raise RuntimeError("print error")
+
+    monkeypatch.setitem(render.__globals__, "_render", publish)
+    with pytest.raises(RuntimeError, match="print error"):
+        render(None, None, target)
+    assert not target.exists()
+    monkeypatch.setitem(render.__globals__, "_render", lambda source, assets, result: result.mkdir())
+    render(None, None, target)
+    assert target.is_dir() and not (target / "copy.pdf").exists()

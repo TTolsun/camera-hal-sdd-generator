@@ -1,5 +1,7 @@
 """Build the task-based edition from paired prose and selected, verified figures."""
 import argparse
+from importlib.metadata import version
+import tempfile
 import hashlib
 import json
 from pathlib import Path
@@ -10,12 +12,11 @@ import zipfile
 from sdd.chapter_lifecycle import apply_bookmarks, next_review, reconcile
 from sdd.config import load
 from sdd.full_document import publish
-from importlib.metadata import version
 from sdd.editorial_titles import inventory
 from sdd.export_site import _render_site, export_site
 from sdd.process_views import render_view
 from sdd import reading_paths
-from sdd.site_build import MANIFEST, digest, write_manifest
+from sdd.site_build import MANIFEST, digest, verify_site, write_manifest
 from sdd.site_localization import source_hash
 from sdd.term_edition import compile_edition
 
@@ -185,6 +186,17 @@ def edition_inputs(commit, assets):
 
 
 def render(source, assets, output):
+    # Do not reserve the requested path until all languages and downloads pass.
+    if output.exists() or output.is_symlink():
+        raise FileExistsError(output)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=output.parent, prefix='.edition-') as stage:
+        result = Path(stage) / 'result'
+        _render(source, assets, result)
+        result.rename(output)
+
+
+def _render(source, assets, output):
     repo = HERE.parents[2]
     commit = source_revision(source)
     edition = edition_inputs(commit, assets)
@@ -225,6 +237,7 @@ def render(source, assets, output):
     export_site(cfg, original, include_source_commit=False, localized_figures=figures)
     final = output / 'finalizing'
     compile_edition(original, final, load(HERE.parent / 'sdd.yaml'), section_routes=routes)
+    apply_bookmarks(final, change['previous'], current, change['decisions'])
     if settings.full_document:
         entries = [('', '', name + '.md') for name in book['chapters']]
         entries.insert(1, ('', '', 'glossary.md'))
@@ -240,7 +253,7 @@ def render(source, assets, output):
         manifest['dependencies'].update({name: version(name) for name in ('playwright', 'pikepdf', 'pypdfium2')})
     write_manifest(final, manifest, [p.relative_to(final).as_posix() for p in final.rglob('*')
                                     if p.is_file() and p != final / MANIFEST])
-    apply_bookmarks(final, change['previous'], current, change['decisions'])
+    verify_site(final)
     inventory(final, redirects=redirects)
     if source_revision(source) != commit:
         raise ValueError('Source changed during rendering')
